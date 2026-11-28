@@ -30,6 +30,7 @@ const modules = {
   '@/lib/whatsapp': { buildWhatsAppUrl: message => `https://wa.me/5490000000000?text=${encodeURIComponent(message)}` },
   '@/lib/web-transfer-pricing': { getWebTransferPrice: () => { throw Error('No prices needed for this content test'); } },
   '@/services/products': { getCatalogPublications: async () => [] },
+  '@/services/home-banners': { getHomeSlides: async () => [] },
   '@/lib/catalog/home-selection': { getHomeFeaturedProducts: () => [], getHomeEligibleProducts: () => [] },
   '@/lib/catalog/home-card-presentation': { getHomeCardPricing: () => null, getHomeCardRecommendation: () => null },
   '@/lib/products/public-families': { publicationAvailable: () => false },

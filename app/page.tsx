@@ -4,7 +4,8 @@ import type { Metadata } from "next";
 import { shareImage } from "@/lib/seo/share-image";
 import { cache, Suspense, type CSSProperties } from "react";
 import { HomeProductCarousel } from "./home-product-card";
-import { HomeHeroSlider, type HomeHeroSlide } from "@/components/home-hero-slider";
+import { HomeHeroSlider } from "@/components/home-hero-slider";
+import { getHomeSlides } from "@/services/home-banners";
 import { SiteHeader } from "@/components/site-header";
 import { getHomeCardPricing } from "@/lib/catalog/home-card-presentation";
 import { getHomeFeaturedProducts, getHomeEligibleProducts } from "@/lib/catalog/home-selection";
@@ -171,7 +172,7 @@ async function HomeRitualMatero() {
   return groups.length ? <RitualMatero groups={groups} /> : null;
 }
 
-export default function Home() {
+export default async function Home() {
 
   const giftWhatsAppLink = buildWhatsAppUrl(
     "Hola SFSTORE, quiero armar un regalo y necesito ayuda para elegir.",
@@ -179,33 +180,8 @@ export default function Home() {
   const generalWhatsAppLink = buildWhatsAppUrl(
     "Hola SFSTORE, quiero hacer una consulta desde la web.",
   );
-  const heroSlides: HomeHeroSlide[] = [
-    {
-      composition: "continuous",
-      imageSrc: "/home/femenino-desktop-1600.webp",
-      imageSrcSet: "/home/femenino-desktop-960.webp 960w, /home/femenino-desktop-1200.webp 1200w, /home/femenino-desktop-1600.webp 1600w",
-      mobileImageSrc: "/home/femenino-mobile-768.webp",
-      mobileImageSrcSet: "/home/femenino-mobile-480.webp 480w, /home/femenino-mobile-768.webp 768w",
-      imageAlt: "Perfumes árabes para mujer",
-      title: "Un perfume que habla de vos.",
-      subtitle: "Descubrí nuestra selección de perfumes árabes para mujer.",
-      primaryCtaLabel: "Ver perfumes árabes",
-      primaryCtaHref: "/perfumes?categoria=arabe&genero=femenino",
-    },
-    {
-      composition: "continuous",
-      desktopImagePosition: "85% center",
-      imageSrc: "/home/masculino-desktop-1600.webp",
-      imageSrcSet: "/home/masculino-desktop-960.webp 960w, /home/masculino-desktop-1200.webp 1200w, /home/masculino-desktop-1600.webp 1600w",
-      mobileImageSrc: "/home/masculino-mobile-768.webp",
-      mobileImageSrcSet: "/home/masculino-mobile-480.webp 480w, /home/masculino-mobile-768.webp 768w",
-      imageAlt: "Perfumes árabes para hombre",
-      title: "Perfumes para hacer sentir presencia.",
-      subtitle: "Descubrí nuestra selección de perfumes árabes para hombre.",
-      primaryCtaLabel: "Ver perfumes árabes",
-      primaryCtaHref: "/perfumes?categoria=arabe&genero=masculino",
-    },
-  ];
+  // Banners edited from the admin (Datos de la tienda → Banners de portada), with their dates applied now.
+  const heroSlides = await getHomeSlides();
 
   return (
     <main data-storefront-theme="boutique" className={`${surface.pageBackground} ${sections.page} min-h-screen font-sans`}>

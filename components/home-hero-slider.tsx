@@ -3,25 +3,12 @@
 import { useState, type CSSProperties } from "react";
 import styles from "./home-hero-slider.module.css";
 import { useCarouselRotation } from "./use-carousel-rotation";
+import type { HomeHeroSlide } from "@/lib/catalog/home-banners";
 
 // Long enough to read the title and description before the banner changes.
 const bannerRotationInterval = 5000;
 
-export type HomeHeroSlide = {
-  composition?: "continuous";
-  desktopImagePosition?: string;
-  imageSrc?: string;
-  imageAlt?: string;
-  imageSrcSet?: string;
-  mobileImageSrc?: string;
-  mobileImageSrcSet?: string;
-  title: string;
-  subtitle: string;
-  primaryCtaLabel: string;
-  primaryCtaHref: string;
-  secondaryCtaLabel?: string;
-  secondaryCtaHref?: string;
-};
+export type { HomeHeroSlide } from "@/lib/catalog/home-banners";
 
 type HomeHeroSliderProps = {
   slides: HomeHeroSlide[];
@@ -47,7 +34,7 @@ export function HomeHeroSlider({ slides }: HomeHeroSliderProps) {
   const hasImage = Boolean(activeSlide.imageSrc && activeSlide.imageAlt);
 
   return (
-    <section aria-label="Selección de perfumes árabes" aria-roledescription="carrusel" className="mx-auto max-w-6xl px-5 pb-3 pt-5 sm:px-8 lg:pb-4 lg:pt-8" onMouseEnter={() => setHovering(true)} onMouseLeave={() => setHovering(false)} onFocusCapture={stop} onPointerDown={stop}>
+    <section aria-label="Destacados de la tienda" aria-roledescription="carrusel" className="mx-auto max-w-6xl px-5 pb-3 pt-5 sm:px-8 lg:pb-4 lg:pt-8" onMouseEnter={() => setHovering(true)} onMouseLeave={() => setHovering(false)} onFocusCapture={stop} onPointerDown={stop}>
       <div className="min-w-0">
         <div
           className={`${styles.frame} block min-w-0 overflow-hidden rounded-[2rem] border`}

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { AdminNav } from "@/components/admin/admin-nav";
 import { brand } from "@/lib/brand";
 import { requireAdminSession } from "@/lib/admin-session";
@@ -24,6 +25,11 @@ export default async function AdminConfigPage() {
         <div className="mt-8 rounded-3xl border border-[#556B2F]/20 bg-[#556B2F]/10 p-5 text-sm leading-6 text-[#1F1F1F]/70">
           Datos de contacto que utiliza la tienda. Esta pantalla es de consulta.
         </div>
+
+        <Link href="/admin/configuracion/banners" className="mt-8 flex flex-col gap-1 rounded-3xl border border-[#8B5E3C]/15 bg-white/70 p-5 shadow-sm hover:border-[#556B2F]/40">
+          <span className="text-xl font-semibold">Banners de portada →</span>
+          <span className="text-sm text-[#1F1F1F]/70">Cambiá las imágenes y textos que rotan arriba de todo en la página de inicio, con fechas de inicio y fin.</span>
+        </Link>
       </section>
     </main>
   );

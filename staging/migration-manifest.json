@@ -339,6 +339,12 @@
       "stagingFile": "staging/supabase/migrations/202611290008_purchase_funnel.sql",
       "sourceSha256": "07a78e0f49dc905374198fc3f0e1c6c071169b66b4b1c659b87f9683b5be7067",
       "stagingSha256": "07a78e0f49dc905374198fc3f0e1c6c071169b66b4b1c659b87f9683b5be7067"
+    },
+    {
+      "source": "supabase/migrations/202611290009_home_banners.sql",
+      "stagingFile": "staging/supabase/migrations/202611290009_home_banners.sql",
+      "sourceSha256": "6f145a8e6f9e90f0015ba78602bc456126978baaa0e61ca3f8800d6fd67b1a62",
+      "stagingSha256": "6f145a8e6f9e90f0015ba78602bc456126978baaa0e61ca3f8800d6fd67b1a62"
     }
   ]
 }

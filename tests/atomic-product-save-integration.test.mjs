@@ -141,6 +141,8 @@ test("form freezes ambiguous retries, preserves HEIC and files, and has a synchr
   assert.match(form, /submitLockRef\.current = true/);
   assert.match(form, /finally \{\s*submitLockRef\.current = false/);
   assert.match(form, /fieldset disabled=\{isSubmitting \|\| actionState\.retryMode === "retry"/);
-  assert.match(form, /normalizeHeicFile\(file, "image\/jpeg"\)/);
+  // HEIC conversion lives in the shared preparation module the form uses (also used by home banners).
+  assert.match(form, /import \{ prepareProductImage \} from "@\/lib\/products\/client-image-preparation"/);
+  assert.match(readFileSync(new URL("../lib/products/client-image-preparation.ts", import.meta.url), "utf8"), /normalizeHeicFile\(file, "image\/jpeg"\)/);
   assert.match(form, /versionRef\.current = result\.version/);
 });
