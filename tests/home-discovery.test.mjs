@@ -10,6 +10,7 @@ import { rotationStub } from './fixtures/carousel-rotation-stub.mjs';
 import { renderToStaticMarkup, renderToPipeableStream } from 'react-dom/server';
 import { PassThrough } from 'node:stream';
 import { analyticsRenderStubs } from './fixtures/analytics-render-stubs.mjs';
+import { DEFAULT_HOME_SLIDES } from '../lib/catalog/home-banners.ts';
 import * as visibility from '../lib/catalog/public-product-visibility.ts';
 import * as ordering from '../lib/catalog/availability-order.ts';
 import * as prices from '../lib/web-transfer-pricing.ts';
@@ -141,6 +142,8 @@ async function renderHome(products = [], featuredSelection = selection, hero, is
     '@/lib/catalog/home-card-presentation': cardPresentation,
     '@/lib/whatsapp': { buildWhatsAppUrl: message => 'https://wa.me/000?text=' + encodeURIComponent(message) },
     '@/services/products': { getCatalogPublications: async () => products },
+    // The seeded banners equal the built-in ones, so the home renders the same slides either way.
+    '@/services/home-banners': { getHomeSlides: async () => DEFAULT_HOME_SLIDES },
   };
   const grid = load('components/product-grid.tsx', {
     ...analyticsRenderStubs, ...modules, '@/lib/pricing': savings,

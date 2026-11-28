@@ -31,8 +31,11 @@ test("new images have immediate previews and can be removed before saving", () =
 });
 
 test("HEIC and HEIF are detected by content and converted before preview or upload", () => {
-  assert.match(form, /isHeicFile\(file\)/);
-  assert.match(form, /normalizeHeicFile\(file, "image\/jpeg"\)/);
+  // Shared with the banner uploader since 28/11/2026.
+  const preparation = readFileSync(join(root, "lib", "products", "client-image-preparation.ts"), "utf8");
+  assert.match(preparation, /isHeicFile\(file\)/);
+  assert.match(preparation, /normalizeHeicFile\(file, "image\/jpeg"\)/);
+  assert.match(form, /from "@\/lib\/products\/client-image-preparation"/);
   assert.match(form, /accept=\{PRODUCT_IMAGE_ACCEPT\}/);
   assert.match(imageFiles, /image\/heic/);
   assert.match(imageFiles, /image\/heif/);

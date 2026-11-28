@@ -3,8 +3,6 @@ import { UnsavedChangesGuard } from "@/components/admin/unsaved-changes-guard";
 import { adminMoney } from "@/lib/admin/money";
 
 import { MAX_UPLOAD_FILE_BYTES, assertUploadFormData, UploadLimitError } from "@/lib/uploads/limits";
-import imageCompression from "browser-image-compression";
-import { isHeicFile, normalizeHeicFile } from "heic-normalize";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -33,12 +31,8 @@ import {
   type CatalogAttributeField,
 } from "@/lib/catalog/attribute-config";
 import { MATE_PRODUCT_TYPES, PRODUCT_ATTRIBUTE_NAMES } from "@/lib/product-taxonomy";
-import {
-  MAX_PRODUCT_IMAGE_SOURCE_BYTES,
-  PRODUCT_IMAGE_ACCEPT,
-  isSupportedProductImageSourceMimeType,
-  normalizeProductImageFileType,
-} from "@/lib/products/product-image-files";
+import { PRODUCT_IMAGE_ACCEPT } from "@/lib/products/product-image-files";
+import { prepareProductImage } from "@/lib/products/client-image-preparation";
 import type { AdminCategory, AdminProduct } from "@/services/admin";
 import { calculateListFromSpecial, parseAdminMoneyCents } from "@/lib/products/admin-price-calculation";
 import { calculatePerfumePricePolicy, supportsPerfumePricePolicy } from "@/lib/products/perfume-price-policy";
@@ -84,16 +78,6 @@ function formatFileSize(size: number) {
   return `${(size / 1024 / 1024).toFixed(1)} MB`;
 }
 
-function getOptimizedFileName(fileName: string, extension: "webp" | "jpg") {
-  const nameWithoutExtension = fileName.replace(/\.[^/.]+$/, "");
-  const safeName = nameWithoutExtension
-    .toLowerCase()
-    .replace(/[^a-z0-9-]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-
-  return `${safeName || "producto"}-optimizada.${extension}`;
-}
-
 function replaceSelectedFiles(input: HTMLInputElement, files: File[]) {
   const dataTransfer = new DataTransfer();
 
@@ -102,63 +86,6 @@ function replaceSelectedFiles(input: HTMLInputElement, files: File[]) {
   }
 
   input.files = dataTransfer.files;
-}
-
-async function optimizeProductImage(file: File) {
-  try {
-    const compressedWebp = await imageCompression(file, {
-      maxSizeMB: 0.8,
-      maxWidthOrHeight: 1200,
-      useWebWorker: true,
-      initialQuality: 0.86,
-      fileType: "image/webp",
-    });
-
-    return new File(
-      [compressedWebp],
-      getOptimizedFileName(file.name, "webp"),
-      {
-        type: "image/webp",
-        lastModified: Date.now(),
-      },
-    );
-  } catch {
-    const compressedJpeg = await imageCompression(file, {
-      maxSizeMB: 0.8,
-      maxWidthOrHeight: 1200,
-      useWebWorker: true,
-      initialQuality: 0.86,
-      fileType: "image/jpeg",
-    });
-
-    return new File(
-      [compressedJpeg],
-      getOptimizedFileName(file.name, "jpg"),
-      {
-        type: "image/jpeg",
-        lastModified: Date.now(),
-      },
-    );
-  }
-}
-
-async function prepareProductImage(source: File) {
-  if (source.size > MAX_PRODUCT_IMAGE_SOURCE_BYTES) {
-    throw new Error(`${source.name} supera el limite de 25 MB.`);
-  }
-
-  const file = await normalizeProductImageFileType(source);
-  const isHeic = await isHeicFile(file);
-
-  if (!isHeic && !isSupportedProductImageSourceMimeType(file.type)) {
-    throw new Error(`${file.name} no es una imagen JPG, PNG, WebP, HEIC o HEIF valida.`);
-  }
-
-  const normalized = isHeic
-    ? await normalizeHeicFile(file, "image/jpeg")
-    : file;
-
-  return optimizeProductImage(normalized);
 }
 
 function getAttribute(product: AdminProduct | undefined, name: string) {
