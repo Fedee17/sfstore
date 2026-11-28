@@ -7,17 +7,18 @@ import {PendingSubmitButton} from "@/components/admin/pending-submit-button";
 import {GlobalSearchShortcut} from "@/components/admin/global-search-shortcut";
 
 const groups=[
-  {label:"Ventas y pedidos",links:[["/admin/ventas","Ventas"],["/admin/pedidos","Encargos y entregas"],["/admin/checkout","Pedidos de la web"]]},
-  {label:"Productos y stock",links:[["/admin/consulta","Consulta rápida"],["/admin/productos","Productos"],["/admin/inventario","Disponibilidad y reposición"],["/admin/inventario?view=movements","Movimientos"],["/admin/productos/familias","Familias y variantes"],["/admin/productos/componentes","Cargadores"]]},
-  {label:"Compras",links:[["/admin/compras","Compras"],["/admin/proveedores","Proveedores"]]},
-  {label:"Informes",links:[["/admin/analytics","Resumen mensual"]]},
+  {label:"Vender",links:[["/admin/ventas","Ventas"],["/admin/checkout","Pedidos de la web"],["/admin/pedidos","Encargos y entregas"]]},
+  {label:"Catálogo",links:[["/admin/productos","Productos"],["/admin/productos/familias","Familias y variantes"],["/admin/productos/componentes","Cargadores"],["/admin/productos/precios","Ajustar precios"],["/admin/productos/masivo","Cambiar estado en lote"],["/admin/productos/importar","Importar productos"]]},
+  {label:"Stock y compras",links:[["/admin/consulta","Consulta rápida"],["/admin/inventario","Disponibilidad y reposición"],["/admin/inventario?view=movements","Movimientos"],["/admin/compras","Compras"],["/admin/proveedores","Proveedores"]]},
+  {label:"Tienda",links:[["/admin/configuracion/banners","Banners de portada"],["/admin/configuracion","Datos de la tienda"]]},
+  {label:"Informes",links:[["/admin/analytics","Resumen mensual"],["/admin/analytics#ultimos-dias","Rotación, horarios y embudo"]]},
 ];
 const item="inline-flex min-h-11 items-center rounded-xl px-3 py-2 text-sm font-semibold hover:bg-[#556B2F]/10 focus-visible:outline-2 focus-visible:outline-offset-2";
 export function AdminNav(){
   const pathname=usePathname();
   function active(href:string){
-    if(href.includes("?"))return false;
-    const matches=groups.flatMap(group=>group.links).map(([path])=>path).filter(path=>!path.includes("?")&&(pathname===path||pathname?.startsWith(path+"/")));
+    if(href.includes("?")||href.includes("#"))return false;
+    const matches=groups.flatMap(group=>group.links).map(([path])=>path).filter(path=>!/[?#]/.test(path)&&(pathname===path||pathname?.startsWith(path+"/")));
     return href===matches.sort((a,b)=>b.length-a.length)[0];
   }
   return <header className="border-b border-[#8B5E3C]/15 bg-[#F7F4ED]">
@@ -27,7 +28,6 @@ export function AdminNav(){
         <div className="flex flex-wrap items-center gap-3">
           <GlobalSearchShortcut/>
           <Link href="/admin/ventas/nueva" className="inline-flex min-h-11 items-center rounded-full bg-[#556B2F] px-4 text-sm font-semibold text-white hover:bg-[#465826]">Nueva venta</Link>
-          <Link href="/admin/configuracion" className="text-sm font-semibold text-[#465826]">Datos de la tienda</Link>
           <form action={logoutAdmin}><PendingSubmitButton pendingLabel="Cerrando..." className="min-h-11 px-2 text-sm font-semibold text-black/65">Cerrar sesión</PendingSubmitButton></form>
         </div>
       </div>
