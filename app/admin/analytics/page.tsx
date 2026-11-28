@@ -55,7 +55,7 @@ export default async function AdminAnalyticsPage({ searchParams }: { searchParam
       </header>
       {error && <div role="alert" className="mt-8 rounded-2xl border border-red-300 bg-white p-5 text-red-900">{error}</div>}
       {analytics && <Dashboard data={analytics} />}
-      <section className="mt-12 border-t border-[#8B5E3C]/20 pt-8" aria-labelledby="recent-title">
+      <section id="ultimos-dias" className="mt-12 border-t border-[#8B5E3C]/20 pt-8" aria-labelledby="recent-title">
         <h2 id="recent-title" className="text-2xl font-semibold">Últimos días</h2>
         <p className="mt-2 max-w-3xl text-sm leading-6 text-black/65">La rotación mira los últimos {ABC_WINDOW_DAYS} días; el embudo y las búsquedas, los últimos 30, hasta hoy. Los horarios se pueden ver de los últimos {ABC_WINDOW_DAYS} días o de todo el historial. No cambian con el mes elegido arriba.</p>
         {analytics && <Rotation data={analytics.rotation} error={analytics.rotationError} />}
