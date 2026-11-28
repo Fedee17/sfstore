@@ -36,7 +36,33 @@ export function getHomeEligibleProducts(products: PublicProduct[]): HomeFeatured
   return eligible;
 }
 
-export function getHomeFeaturedProducts(products: PublicProduct[]): HomeFeaturedProduct[] {
+export const HOME_FEATURED_LIMIT = 6;
+
+// Position in the order saved from the admin; products without one go after, in a stable order.
+function rankIn(order: readonly string[]) {
+  const rank = new Map(order.map((id, index) => [id, index]));
+  return (product: { id: string }) => rank.get(product.id) ?? order.length;
+}
+
+/** Every featured product that can be shown, in the saved order and then alphabetically. */
+export function getAllHomeFeaturedProducts(products: PublicProduct[], order: readonly string[] = []): HomeFeaturedProduct[] {
+  const rank = rankIn(order);
   return getHomeEligibleProducts(products.filter(product=>product.featured))
-    .sort((a,b)=>a.name.localeCompare(b.name,"es")||a.id.localeCompare(b.id)).slice(0,6);
+    .sort((a,b)=>rank(a)-rank(b)||a.name.localeCompare(b.name,"es")||a.id.localeCompare(b.id));
+}
+
+export function getHomeFeaturedProducts(products: PublicProduct[], order: readonly string[] = []): HomeFeaturedProduct[] {
+  return getAllHomeFeaturedProducts(products, order).slice(0, HOME_FEATURED_LIMIT);
+}
+
+/** Card order in the carousel: the saved order first; the rest, most expensive first (the rule before the manual order). */
+export function sortFeaturedForDisplay<T extends { id: string }>(products: T[], order: readonly string[], special: (product: T) => number): T[] {
+  const rank = rankIn(order);
+  return [...products].sort((a, b) => rank(a) - rank(b) || special(b) - special(a));
+}
+
+/** The whole list as the admin sees it: the cards on the home in their display order, then the ones that do not fit. */
+export function getHomeFeaturedSequence(products: PublicProduct[], order: readonly string[], special: (product: HomeFeaturedProduct) => number): HomeFeaturedProduct[] {
+  const all = getAllHomeFeaturedProducts(products, order);
+  return [...sortFeaturedForDisplay(all.slice(0, HOME_FEATURED_LIMIT), order, special), ...all.slice(HOME_FEATURED_LIMIT)];
 }

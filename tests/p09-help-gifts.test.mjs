@@ -31,7 +31,8 @@ const modules = {
   '@/lib/web-transfer-pricing': { getWebTransferPrice: () => { throw Error('No prices needed for this content test'); } },
   '@/services/products': { getCatalogPublications: async () => [] },
   '@/services/home-banners': { getHomeSlides: async () => [] },
-  '@/lib/catalog/home-selection': { getHomeFeaturedProducts: () => [], getHomeEligibleProducts: () => [] },
+  '@/services/home-featured-order': { getHomeFeaturedOrder: async () => [] },
+  '@/lib/catalog/home-selection': { getHomeFeaturedProducts: () => [], getHomeEligibleProducts: () => [], sortFeaturedForDisplay: products => products },
   '@/lib/catalog/home-card-presentation': { getHomeCardPricing: () => null, getHomeCardRecommendation: () => null },
   '@/lib/products/public-families': { publicationAvailable: () => false },
 };

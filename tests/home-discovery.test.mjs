@@ -144,6 +144,7 @@ async function renderHome(products = [], featuredSelection = selection, hero, is
     '@/services/products': { getCatalogPublications: async () => products },
     // The seeded banners equal the built-in ones, so the home renders the same slides either way.
     '@/services/home-banners': { getHomeSlides: async () => DEFAULT_HOME_SLIDES },
+    '@/services/home-featured-order': { getHomeFeaturedOrder: async () => [] },
   };
   const grid = load('components/product-grid.tsx', {
     ...analyticsRenderStubs, ...modules, '@/lib/pricing': savings,

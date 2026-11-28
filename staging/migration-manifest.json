@@ -345,6 +345,12 @@
       "stagingFile": "staging/supabase/migrations/202611290009_home_banners.sql",
       "sourceSha256": "6f145a8e6f9e90f0015ba78602bc456126978baaa0e61ca3f8800d6fd67b1a62",
       "stagingSha256": "6f145a8e6f9e90f0015ba78602bc456126978baaa0e61ca3f8800d6fd67b1a62"
+    },
+    {
+      "source": "supabase/migrations/202611290010_home_featured_order.sql",
+      "stagingFile": "staging/supabase/migrations/202611290010_home_featured_order.sql",
+      "sourceSha256": "9eb245e2f021d7ee23294a23c6282876396bf7008b7b4e1fafc3ea8ec1217519",
+      "stagingSha256": "9eb245e2f021d7ee23294a23c6282876396bf7008b7b4e1fafc3ea8ec1217519"
     }
   ]
 }
