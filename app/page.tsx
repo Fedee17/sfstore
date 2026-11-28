@@ -8,7 +8,8 @@ import { HomeHeroSlider } from "@/components/home-hero-slider";
 import { getHomeSlides } from "@/services/home-banners";
 import { SiteHeader } from "@/components/site-header";
 import { getHomeCardPricing } from "@/lib/catalog/home-card-presentation";
-import { getHomeFeaturedProducts, getHomeEligibleProducts } from "@/lib/catalog/home-selection";
+import { getHomeFeaturedProducts, getHomeEligibleProducts, sortFeaturedForDisplay } from "@/lib/catalog/home-selection";
+import { getHomeFeaturedOrder } from "@/services/home-featured-order";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
 import { getCatalogPublications } from "@/services/products";
 import { RitualMatero } from "./ritual-matero";
@@ -141,10 +142,15 @@ const readHomeCatalog = cache(async () => {
   return getCatalogPublications();
 });
 
+// One selection for the whole render, so "Ritual Matero" never repeats a featured card.
+const readHomeFeatured = cache(async () => {
+  const [catalog, order] = await Promise.all([readHomeCatalog(), getHomeFeaturedOrder()]);
+  return { products: getHomeFeaturedProducts(catalog, order), order };
+});
+
 async function FeaturedProducts() {
-  const featuredProducts = getHomeFeaturedProducts(await readHomeCatalog()).sort((a, b) =>
-    (getHomeCardPricing(b)?.special ?? 0) - (getHomeCardPricing(a)?.special ?? 0)
-  );
+  const { products, order } = await readHomeFeatured();
+  const featuredProducts = sortFeaturedForDisplay(products, order, (product) => getHomeCardPricing(product)?.special ?? 0);
   if (!featuredProducts.length) return null;
 
   return (
@@ -158,7 +164,7 @@ async function FeaturedProducts() {
 async function HomeRitualMatero() {
   const catalog = await readHomeCatalog();
   // Featured cards already appear in "Los más elegidos"; do not repeat them here.
-  const featuredIds = new Set(getHomeFeaturedProducts(catalog).map((product) => product.id));
+  const featuredIds = new Set((await readHomeFeatured()).products.map((product) => product.id));
   const products = getHomeEligibleProducts(catalog.filter((product) => product.category === "mates" && !featuredIds.has(product.id)));
   // Owner decision 20/11: only three tabs; the other matero categories stay in the catalog.
   const groups = [

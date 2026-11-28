@@ -30,6 +30,11 @@ export default async function AdminConfigPage() {
           <span className="text-xl font-semibold">Banners de portada →</span>
           <span className="text-sm text-[#1F1F1F]/70">Cambiá las imágenes y textos que rotan arriba de todo en la página de inicio, con fechas de inicio y fin.</span>
         </Link>
+
+        <Link href="/admin/configuracion/destacados" className="mt-4 flex flex-col gap-1 rounded-3xl border border-[#8B5E3C]/15 bg-white/70 p-5 shadow-sm hover:border-[#556B2F]/40">
+          <span className="text-xl font-semibold">Destacados de portada →</span>
+          <span className="text-sm text-[#1F1F1F]/70">Elegí en qué orden aparecen los productos de «Los más elegidos» en la página de inicio.</span>
+        </Link>
       </section>
     </main>
   );
