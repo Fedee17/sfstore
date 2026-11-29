@@ -52,6 +52,21 @@ export async function listManualCheckoutOrders(page=0,pendingOnly=false) {
   }) as AdminCheckoutRow[];
 }
 
+/** Pending web reservations that expire up to `until`, read only, for the home to-do list. A partial read throws. */
+export async function listExpiringCheckoutReservations(until: string) {
+  await requireAdminActionSession();
+  if (!Number.isFinite(Date.parse(until))) throw new Error("Fecha inválida.");
+  const client = getSupabaseAdminClient();
+  const { data, count, error } = await client.from("checkout_operations").select("order_id,expires_at", { count: "exact" })
+    .eq("state", "pending").lte("expires_at", until).order("expires_at").order("order_id").limit(500);
+  if (error || !data || count !== data.length) throw new Error("No se pudieron leer las reservas web.");
+  if (!data.length) return [];
+  const reports = await client.from("checkout_payment_reports").select("order_id").eq("status", "pending").in("order_id", data.map(row => row.order_id));
+  if (reports.error) throw new Error("No se pudieron leer los avisos de pago.");
+  const reported = new Set((reports.data ?? []).map(row => row.order_id));
+  return data.map(row => ({ expires_at: row.expires_at as string, reported: reported.has(row.order_id) }));
+}
+
 export async function listShippingQuotationRequests() {
   await requireAdminActionSession();
   const client = getSupabaseAdminClient();

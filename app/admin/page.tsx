@@ -54,7 +54,7 @@ export default async function AdminPage() {
   </main>;
 }
 function InboxFallback() {
-  return <p role="status" className={panel+" mt-4 text-sm text-black/65"}>Revisando encargos, stock y fichas…</p>;
+  return <p role="status" className={panel+" mt-4 text-sm text-black/65"}>Revisando encargos, reservas, stock y fichas…</p>;
 }
 function Metric({label,value,detail}:{label:string;value:string;detail:string}) {
   return <section className={panel}><h2 className="text-sm font-semibold text-[#8B5E3C]">{label}</h2><p className="mt-3 break-words text-2xl font-semibold">{value}</p><p className="mt-2 text-xs text-black/65">{detail}</p></section>;
