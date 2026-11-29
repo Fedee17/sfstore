@@ -5,6 +5,9 @@ import type { StockCoverage } from "./stock-health.ts";
 export type InboxTone = "critical" | "warning" | "info";
 export type InboxItem = { key: string; tone: InboxTone; count: number; title: string; detail: string; href: string };
 type InboxOrder = { id: string; status: string; estimated_date: string | null };
+/** A pending web reservation; reported means the buyer already sent a payment notice, so it no longer expires. */
+export type InboxReservation = { expires_at: string; reported: boolean };
+export const RESERVATION_WARNING_HOURS = 6;
 const OPEN_ORDER = new Set(["pending", "ordered", "ready"]);
 const rank: Record<InboxTone, number> = { critical: 0, warning: 1, info: 2 };
 const plural = (count: number, one: string, many: string) => count === 1 ? one : many;
@@ -12,9 +15,11 @@ const plural = (count: number, one: string, many: string) => count === 1 ? one :
 /** Today's to-do list for the home screen. A null source failed to load: it is reported, never shown as zero. */
 export function buildHomeInbox(input: {
   today: string;
+  now: string;
   orders: readonly InboxOrder[] | null;
   coverage: ReadonlyMap<string, Pick<StockCoverage, "risk">> | null;
   products: readonly AdminProduct[] | null;
+  reservations: readonly InboxReservation[] | null;
 }) {
   const items: InboxItem[] = [], unavailable: string[] = [];
   if (input.orders) {
@@ -26,6 +31,13 @@ export function buildHomeInbox(input: {
     if (ready) items.push({ key: "ready-orders", tone: "warning", count: ready, href: "/admin/pedidos?status=ready",
       title: `${ready} ${plural(ready, "encargo listo para entregar", "encargos listos para entregar")}`, detail: "Avisale al cliente y coordiná la entrega." });
   } else unavailable.push("encargos");
+  if (input.reservations) {
+    const now = Date.parse(input.now), limit = now + RESERVATION_WARNING_HOURS * 3600000;
+    const expiring = input.reservations.filter(row => !row.reported && Date.parse(row.expires_at) >= now && Date.parse(row.expires_at) <= limit).length;
+    if (expiring) items.push({ key: "expiring-reservations", tone: "warning", count: expiring, href: "/admin/checkout?view=orders",
+      title: `${expiring} ${plural(expiring, "reserva web vence", "reservas web vencen")} en menos de ${RESERVATION_WARNING_HOURS} horas`,
+      detail: "El cliente todavía no pagó ni avisó el pago. Si no paga a tiempo, el stock se libera solo." });
+  } else unavailable.push("reservas web");
   if (input.coverage) {
     const risk = [...input.coverage.values()].filter(row => row.risk).length;
     if (risk) items.push({ key: "stock-risk", tone: "warning", count: risk, href: "/admin/inventario?stock=risk",
