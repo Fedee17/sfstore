@@ -2,6 +2,7 @@
 import { Geist, Geist_Mono } from "next/font/google";
 import { WhatsAppFloatingButton } from "@/components/whatsapp-floating-button";
 import { AnalyticsConsent } from "@/components/analytics-consent";
+import { SiteFooter } from "@/components/site-footer";
 import { Suspense } from "react";
 import { shareImage } from "@/lib/seo/share-image";
 import "./globals.css";
@@ -66,6 +67,7 @@ export default function RootLayout({
     >
       <body className="min-h-full flex flex-col">
         {children}
+        <SiteFooter />
         <WhatsAppFloatingButton />
         <Suspense fallback={null}><AnalyticsConsent /></Suspense>
       </body>
