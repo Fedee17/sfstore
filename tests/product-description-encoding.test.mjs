@@ -75,3 +75,18 @@ test("the product action converts a cleared description to fallback input", () =
   assert.match(actions, /description: description \|\| null/);
   assert.match(actions, /applyAutoDescriptionFallbacks\(payload\.product, autoDescriptions\)/);
 });
+
+// Owner request 01/12: every fallback template is written with its Spanish accents (no «esta», «comoda», «opcion»…).
+test("all fallback templates carry their accents", () => {
+  const unaccented = /\b(?:esta|comoda|tambien|podes|mas|opcion|practica|acompanar|dia|faciles|presentacion|util|comodo)\b/;
+  for (const category of [
+    { name: "Mates", slug: "mates" },
+    { name: "Termos", slug: "termos" },
+    { name: "Accesorios", slug: "accesorios" },
+    { name: "Perfumes", slug: "perfumes" },
+  ]) {
+    const result = descriptions.getAutoDescriptions({ ...perfumeInput, name: "Producto", category });
+    assert.doesNotMatch(result.shortDescription, unaccented, category.slug);
+    assert.doesNotMatch(result.description, unaccented, category.slug);
+  }
+});
