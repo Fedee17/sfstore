@@ -54,6 +54,20 @@ export function formatWebPrice(price: number): string {
   return wholePesoFormatter.format(displayedWebPrice(price));
 }
 
+const centsPesoFormatter = new Intl.NumberFormat("es-AR", {
+  style: "currency",
+  currency: "ARS",
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
+// Exact amount (order total, transfer amount, shipping, rounding gap): cents only when it has them, never «,00»
+// (audit M1, owner request 01/12), so the amount to transfer is never rounded away.
+export function formatExactPesos(amount: number): string {
+  const cents = Math.round(amount * 100);
+  return cents % 100 === 0 ? wholePesoFormatter.format(cents / 100) : centsPesoFormatter.format(cents / 100);
+}
+
 // Owner decision 20/11: the buyer pays the exact amount, a few cents below the rounded-up one shown in the cart;
 // checkout names that gap «Descuento por redondeo». Same rounding as formatWebPrice.
 export function getWebRoundingDiscount(items: { transferPrice?: number | null; quantity: number }[]): number {

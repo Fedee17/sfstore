@@ -30,7 +30,7 @@ test('before order creation cart and checkout never render transfer destination;
  // Owner decision 20/11: the cart has no transfer data yet, so it does not warn against transferring.
  assert.doesNotMatch(render(Cart),/No transfieras/);
  assert.match(render(Checkout),/No transfieras/);
- const checkout=render(Checkout);assert.match(checkout,/150,00/);assert.match(checkout,/24 horas/);assert.match(checkout,/100%/);assert.match(checkout,/No se admiten señas ni pagos parciales/);assert.match(checkout,/Esperá la confirmación del local/);
+ const checkout=render(Checkout);assert.match(checkout,/Total con retiro en el local<\/span><span>\$\s150<\/span>/);assert.match(checkout,/24 horas/);assert.match(checkout,/100%/);assert.match(checkout,/No se admiten señas ni pagos parciales/);assert.match(checkout,/Esperá la confirmación del local/);
 });
 
 const receipt={id:'synthetic-order',payment_method:'transfer',payment_status:'pending',state:'pending',expired:false,order_number:'SYNTHETIC-1',total:150,expiresAt:'2030-01-01T12:00:00Z',lines:[]};
@@ -40,11 +40,11 @@ test('shipping without an accepted quote withholds transfer details and prevents
  const html=render(Checkout);assert.match(html,/Pendiente de cotización; no transfieras/);assert.match(html,/Primero conocé y aceptá el total definitivo/);assert.doesNotMatch(html,/Alias:|Copiar alias/);assert.match(html,/<button[^>]*disabled=""[^>]*>Preparar pedido por transferencia/);
 });
 async function renderReceipt(order){
- let requested;const Page=load('app/checkout/exito/page.tsx',{...mercadoPagoUiStubs,'react/jsx-runtime':jsx,'@/lib/whatsapp':{buildWhatsAppUrl:message=>'/synthetic-whatsapp?text='+encodeURIComponent(message)},'@/components/catalog/catalog-frame':{CatalogFrame:({children})=>React.createElement('main',null,children)},'./checkout.module.css':{default:{}},'../checkout.module.css':{default:{}},'next/link':{default:({children,...props})=>React.createElement('a',props,children)},'@/services/checkout-buyer-receipt':{getBuyerCheckoutReceipt:async id=>{requested=id;return order;}},'@/components/transfer-alias':{TransferAlias:()=>React.createElement('div',{'data-testid':'transfer-details'},'SYNTHETIC-ALIAS')},'@/components/checkout-payment-report-form':{CheckoutPaymentReportForm:()=>null}}).default;
+ let requested;const Page=load('app/checkout/exito/page.tsx',{...mercadoPagoUiStubs,'@/lib/web-transfer-pricing':prices,'react/jsx-runtime':jsx,'@/lib/whatsapp':{buildWhatsAppUrl:message=>'/synthetic-whatsapp?text='+encodeURIComponent(message)},'@/components/catalog/catalog-frame':{CatalogFrame:({children})=>React.createElement('main',null,children)},'./checkout.module.css':{default:{}},'../checkout.module.css':{default:{}},'next/link':{default:({children,...props})=>React.createElement('a',props,children)},'@/services/checkout-buyer-receipt':{getBuyerCheckoutReceipt:async id=>{requested=id;return order;}},'@/components/transfer-alias':{TransferAlias:()=>React.createElement('div',{'data-testid':'transfer-details'},'SYNTHETIC-ALIAS')},'@/components/checkout-payment-report-form':{CheckoutPaymentReportForm:()=>null}}).default;
  const html=renderToStaticMarkup(await Page({searchParams:Promise.resolve({order:'synthetic-order',number:'FORGED',total:'0.01'})}));assert.equal(requested,'synthetic-order');return html;
 }
 test('authorized created order alone supplies definitive total and transfer destination, ignoring query amounts',async()=>{
- const html=await renderReceipt(receipt);assert.match(html,/SYNTHETIC-ALIAS/);assert.match(html,/150,00/);assert.doesNotMatch(html,/FORGED|0,01/);
+ const html=await renderReceipt(receipt);assert.match(html,/SYNTHETIC-ALIAS/);assert.match(html,/\$\s150(?![\d,])/);assert.doesNotMatch(html,/150,00/);assert.doesNotMatch(html,/FORGED|0,01/);
 });
 test('receipt says pedido, pluralizes units, shows hours and the pickup notice only for pickup orders',async()=>{
  const pickup=await renderReceipt({...receipt,shipping_method:'pickup'});
