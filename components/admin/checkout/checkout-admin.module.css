@@ -45,6 +45,13 @@
 .form .check { display: flex; align-items: flex-start; gap: 10px; font-size: 13px; font-weight: 400; line-height: 1.5; padding-block: 6px; }
 .check input { width: 18px; height: 18px; flex: 0 0 auto; margin-top: 2px; accent-color: #556b2f; }
 .form p { margin: 0; }
+.form select { box-sizing: border-box; width: 100%; min-width: 0; min-height: 46px; padding: 10px 12px; border: 1px solid #cbd3bf; border-radius: 10px; background: #fff; color: #1f1f1f; font: inherit; }
+.shell select:focus-visible { outline: 3px solid #0075ca; outline-offset: 3px; }
+.rates { display: grid; gap: 12px; margin: 18px 0 0; padding: 0; list-style: none; }
+.rate { display: grid; gap: 12px; padding: 16px; border: 1px solid #ecece4; border-radius: 14px; background: #fcfcf9; }
+.rateHead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.rateHead strong { overflow-wrap: anywhere; }
+.rate .amount strong { font-size: 20px; }
 .form .button, .form .danger { justify-self: start; }
 .empty { text-align: center; padding: 46px 24px; }
 .empty p { max-width: 56ch; margin: 12px auto 22px; }
