@@ -36,28 +36,28 @@ export function getAutoDescriptions({
 
   if (isPerfume) {
     return {
-      shortDescription: `${displayName} es una opcion ideal para quienes buscan un aroma con presencia, pensado para uso diario, salida o regalo.`,
+      shortDescription: `${displayName} es una opción ideal para quienes buscan un aroma con presencia, pensado para uso diario, salida o regalo.`,
       description: `${displayName} combina estilo, presencia y una sensación de calidad desde el primer uso. Es una alternativa ideal si buscás un perfume para regalar bien, probar algo distinto o sumar a tu rutina un aroma que acompañe tu estilo. En SFSTORE te ayudamos a elegir según tus gustos, ocasión y presupuesto.`,
     };
   }
 
   if (isMate) {
     return {
-      shortDescription: `${displayName} es una opcion ideal para quienes buscan un mate vistoso, comodo y con identidad argentina.`,
-      description: `${displayName} esta pensado para quienes disfrutan el ritual del mate y quieren una pieza que se vea bien, se sienta comoda y tambien funcione como regalo. En SFSTORE podes combinarlo con termo, yerba, bombilla o accesorios para armar una compra mas completa.`,
+      shortDescription: `${displayName} es una opción ideal para quienes buscan un mate vistoso, cómodo y con identidad argentina.`,
+      description: `${displayName} está pensado para quienes disfrutan el ritual del mate y quieren una pieza que se vea bien, se sienta cómoda y también funcione como regalo. En SFSTORE podés combinarlo con termo, yerba, bombilla o accesorios para armar una compra más completa.`,
     };
   }
 
   if (isTermo) {
     return {
-      shortDescription: `${displayName} es una opcion practica para acompanar tu mate, tu dia y tus salidas.`,
-      description: `${displayName} es una alternativa practica y funcional para mantener tu rutina siempre lista. Ideal para combinar con mate, bombilla, yerba o accesorios y armar un regalo util, vistoso y con identidad.`,
+      shortDescription: `${displayName} es una opción práctica para acompañar tu mate, tu día y tus salidas.`,
+      description: `${displayName} es una alternativa práctica y funcional para mantener tu rutina siempre lista. Ideal para combinar con mate, bombilla, yerba o accesorios y armar un regalo útil, vistoso y con identidad.`,
     };
   }
 
   return {
-    shortDescription: `${displayName} es una opcion practica para resolver una compra util o un regalo.`,
-    description: `${displayName} es una alternativa practica para sumar a tu dia a dia o resolver un regalo simple y util. En SFSTORE buscamos opciones funcionales, faciles de elegir y con buena presentacion.`,
+    shortDescription: `${displayName} es una opción práctica para resolver una compra útil o un regalo.`,
+    description: `${displayName} es una alternativa práctica para sumar a tu día a día o resolver un regalo simple y útil. En SFSTORE buscamos opciones funcionales, fáciles de elegir y con buena presentación.`,
   };
 }
 
