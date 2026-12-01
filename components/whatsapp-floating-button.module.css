@@ -12,6 +12,16 @@
   box-shadow: var(--boutique-buy-shadow, none), 0 10px 22px #2b201433;
 }
 .floating:hover, .cart:hover { background: var(--boutique-buy-hover, #003b73); }
+/* Audit M11 (owner request 01/12): on phones and tablets both buttons step aside while a field is being filled, so they
+   never cover what the buyer is typing; they come back as soon as the field is left. */
+.floating, .cart { transition: opacity 150ms ease, visibility 150ms; }
+@media (width < 1024px) {
+  :global(body:has(:is(input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"]), textarea, select):focus)) :is(.floating, .cart) {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+@media (prefers-reduced-motion: reduce) { .floating, .cart { transition: none; } }
 .cart:focus-visible { outline: 2px solid var(--boutique-focus, #0072ce); outline-offset: 2px; }
 
 /* Product pages use their in-page WhatsApp action under the md breakpoint. */
