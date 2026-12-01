@@ -5,7 +5,7 @@ import Image from "next/image";
 import { canOptimizeImage } from "@/lib/images/remote-images";
 import { publicationAvailable } from "@/lib/products/public-families";
 import { getSavingsPercent } from "@/lib/pricing";
-import { cardCashPrice, formatWebPrice, hasValidWebPrice } from "@/lib/web-transfer-pricing";
+import { cardCashPrice, displayedWebPrice, formatWebPrice, hasValidWebPrice } from "@/lib/web-transfer-pricing";
 import { getProductWhatsAppLink } from "@/lib/whatsapp";
 import type { PublicProduct } from "@/services/products";
 import { AddToCartButton } from "@/components/add-to-cart-button";
@@ -13,6 +13,7 @@ import { AnalyticsView } from "@/components/analytics-view";
 import { analyticsItem } from "@/lib/analytics/client";
 import { cardPhotoFraming } from "@/lib/catalog/card-photo-framing";
 import { nameWithoutBrand } from "@/lib/catalog/product-presentation";
+import { PerfumeNoteChips, type PerfumeNoteChip } from "@/components/perfume-note-chips";
 import styles from "./product-card.module.css";
 
 // Card widths: 2 columns on phones, 3 on tablets, up to ~300 px in the desktop grids; cart/checkout thumbnails are 64-80 px.
@@ -68,7 +69,7 @@ export function ProductImage({ product, compact = false, loading = "lazy", isola
   </div>;
 }
 
-export function ProductCard({ product, label, featured = false, directPurchase = !featured, preview = false, recommendation, featuredPricing, compact = false, from = false, presentation, hideLabel = false, imageLoading, onImageError, homeLayout, isolatedPhoto, pricePanel }: {
+export function ProductCard({ product, label, featured = false, directPurchase = !featured, preview = false, recommendation, featuredPricing, compact = false, from = false, presentation, hideLabel = false, imageLoading, onImageError, homeLayout, isolatedPhoto, pricePanel, notes = [], installments = null }: {
   product: PublicProduct;
   label: string;
   featured?: boolean;
@@ -83,6 +84,9 @@ export function ProductCard({ product, label, featured = false, directPurchase =
   homeLayout?: "featured" | "ritual";
   isolatedPhoto?: string;
   pricePanel?: ReactNode;
+  /** «Los más elegidos» only: perfume note chips and the installments the store can take (null while disabled). */
+  notes?: readonly PerfumeNoteChip[];
+  installments?: number | null;
   imageLoading?: ProductImageProps["loading"];
   onImageError?: () => void;
 }) {
@@ -107,6 +111,16 @@ export function ProductCard({ product, label, featured = false, directPurchase =
   const showCategory = !catalogCard && !hideLabel;
   const chooseVariant = product.kind === "family";
   const canPurchase = !related && directPurchase && available && validPrice && Boolean(product.primaryImageUrl?.trim()) && !chooseVariant;
+  // Owner decision 01/12 («Los más elegidos», final design): title, note chips, the cash price with a short «Agregar» beside
+  // it and one quiet «Lista … · Ahorrás …» line, which names the installments only while the store can take them.
+  const featuredHome = homeLayout === "featured";
+  const actions = <div className={styles.actions}>
+    {related || validPrice && (chooseVariant || !canPurchase && (!directPurchase || available)) ? <a href={href} className={styles.button}>{chooseVariant && !related ? (featuredHome ? "Elegir" : "Elegir opción") : "Ver producto"}</a> : null}
+    {canPurchase ? <AddToCartButton product={product} compact primary={catalogCard || featured} label={featuredHome ? "Agregar" : undefined} buttonClassName={homeLayout || catalogCard ? styles.homeBuy : undefined} /> : null}
+    {!related && directPurchase && (!available || !validPrice) ? <a href={getProductWhatsAppLink(product)} target="_blank" rel="noopener noreferrer" className={styles.secondary}>
+      {validPrice ? "Sin stock: consultar" : "Consultar precio"}
+    </a> : null}
+  </div>;
 
   return (
     <article className={styles.card} data-featured={featured || undefined} data-presentation={presentation} data-home-layout={homeLayout} data-product-slug={product.slug}>
@@ -123,8 +137,18 @@ export function ProductCard({ product, label, featured = false, directPurchase =
         </div> : null}
         <Heading className={styles.name}>{catalogCard ? <a href={href} className={styles.nameLink}>{title}</a> : title}</Heading>
         {/* Owner request 20/11: Ritual Matero cards show the title only, without description. */}
-        {description && !related && homeLayout !== "ritual" ? <p className={styles.description}>{description}</p> : null}
+        {description && !related && !homeLayout ? <p className={styles.description}>{description}</p> : null}
+        {featuredHome ? <div className={styles.homeNotes}>{notes.length ? <PerfumeNoteChips notes={notes} /> : null}</div> : null}
         <div className={styles.bottom}>
+          {featuredHome && pricing ? <>
+            <div className={styles.homePriceRow}>
+              <p className={styles.homeCash}><span className="sr-only">Precio de contado: </span>{fromLabel ? <small>Desde </small> : null}{formatWebPrice(pricing.special)}</p>
+              {actions}
+            </div>
+            <p className={styles.homeSub}>{pricing.reduced
+              ? <>Lista <s>{formatWebPrice(pricing.list)}</s>{installments ? ` o hasta ${installments} cuotas` : ""}{` · Ahorrás ${formatWebPrice(displayedWebPrice(pricing.list) - displayedWebPrice(pricing.special))}`}</>
+              : installments ? `Hasta ${installments} cuotas` : null}</p>
+          </> : <>
           {pricePanel ?? (pricing ? (
             <>
               {pricing.reduced || !featured ? <p className={styles.list}>
@@ -139,13 +163,8 @@ export function ProductCard({ product, label, featured = false, directPurchase =
               </div>
             </>
           ) : <p className={styles.list}>Precio a confirmar</p>)}
-          <div className={styles.actions}>
-            {related || validPrice && (chooseVariant || !canPurchase && (!directPurchase || available)) ? <a href={href} className={styles.button}>{chooseVariant && !related ? "Elegir opción" : "Ver producto"}</a> : null}
-            {canPurchase ? <AddToCartButton product={product} compact primary={catalogCard || featured} buttonClassName={homeLayout || catalogCard ? styles.homeBuy : undefined} /> : null}
-            {!related && directPurchase && (!available || !validPrice) ? <a href={getProductWhatsAppLink(product)} target="_blank" rel="noopener noreferrer" className={styles.secondary}>
-              {validPrice ? "Sin stock: consultar" : "Consultar precio"}
-            </a> : null}
-          </div>
+          {actions}
+          </>}
         </div>
       </div>
     </article>

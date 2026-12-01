@@ -3,7 +3,8 @@ import { publicationAvailable } from "../products/public-families";
 import { hasValidWebPrice } from "../web-transfer-pricing";
 import { isDecantProduct } from "./perfume-recommendation";
 
-export type HomeFeaturedProduct = PublicProduct & { homePriceFrom?: boolean };
+/** `homeNotes`: perfume note chips for the «Los más elegidos» card, computed on the server (owner decision 01/12). */
+export type HomeFeaturedProduct = PublicProduct & { homePriceFrom?: boolean; homeNotes?: readonly { label: string; asset: string }[] };
 
 function isDecant(product: PublicProduct) {
   return isDecantProduct({ id: product.id, name: product.name, slug: product.slug, attributes: product.attributes });

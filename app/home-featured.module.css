@@ -70,8 +70,8 @@
   .carousel { --arrow-offset:-48px; }
 }
 @media(min-width:1024px) {
-  /* Four vertical cards per slide, same anatomy as the catalog card (owner decision 20/11, option A). */
-  .track { --columns:4; --gap:20px; }
+  /* Owner decision 01/12: three vertical cards per slide (was four, decision 20/11). */
+  .track { --columns:3; --gap:20px; }
 }
 @media (width >= 1200px) and (height <= 700px) {
   .section { padding-block: 12px; }

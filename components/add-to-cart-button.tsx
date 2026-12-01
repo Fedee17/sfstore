@@ -52,12 +52,14 @@ export function useCartAddConfirmation(product: Product, key: string, messagePre
   return { addToCart, confirmed, feedback, announcement: confirmed ? `${product.name}: ${confirmationText}` : feedback };
 }
 
-export function AddToCartButton({ product, compact = false, primary = false, buttonClassName, icon }: {
+export function AddToCartButton({ product, compact = false, primary = false, buttonClassName, icon, label = "Agregar al carrito" }: {
   product: Product;
   compact?: boolean;
   primary?: boolean;
   buttonClassName?: string;
   icon?: ReactNode;
+  /** Visible text; the product name follows for screen readers (owner decision 01/12: «Agregar» on home cards). */
+  label?: string;
 }) {
   const key = product.combo ? `${product.combo.presentationId}:${product.combo.connector}` : product.id;
   const item = useCartStore((state) => state.items.find((entry) => cartItemKey(entry) === key));
@@ -84,7 +86,7 @@ export function AddToCartButton({ product, compact = false, primary = false, but
         aria-disabled={confirmed || undefined}
                 className={confirmed ? `${baseClass} ${cartConfirmationClass}` : baseClass}>
         {/* Review 21/11 (WCAG 2.5.3): the accessible name starts with the visible text; the product name follows for screen readers. */}
-        {confirmed ? <CartConfirmationLabel /> : <>{icon}{atLimit ? <>Stock máximo en carrito<span className="sr-only"> de {product.name}</span></> : <>Agregar al carrito<span className="sr-only"> {product.name}</span></>}</>}
+        {confirmed ? <CartConfirmationLabel /> : <>{icon}{atLimit ? <>Stock máximo en carrito<span className="sr-only"> de {product.name}</span></> : <>{label}<span className="sr-only"> {product.name}</span></>}</>}
       </button>
       <p role="status" aria-atomic="true" className={feedback ? "mt-2 break-words text-sm font-semibold text-[var(--boutique-olive,#003B73)]" : "sr-only"}>{announcement}</p>
     </div>

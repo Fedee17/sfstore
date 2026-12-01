@@ -88,7 +88,8 @@ test('featured family requires choosing an option; photographed single SKU has o
  const family=product('family',{kind:'family',variants:[product('sku')],stock:0});
  const html=await renderHome([family,product('single')]);
  const section=html.match(/<section id="productos"[\s\S]*?<\/section>/)[0];
- assert.match(section,/Elegir opción/);
+ // Owner decision 01/12: the short «Elegir» sits beside the price on «Los más elegidos» cards.
+ assert.match(section,/href="\/producto\/family">Elegir<\/a>/);
  assert.equal((section.match(/>Agregar al carrito<\/button>/g)||[]).length,1);
  assert.doesNotMatch(section,/class="discount"|25% de ahorro|Efectivo o transferencia/);
 });
@@ -141,6 +142,9 @@ async function renderHome(products = [], featuredSelection = selection, hero, is
     '@/lib/web-transfer-pricing': prices, '@/lib/products/public-families': availability,
     '@/lib/catalog/home-selection': {...selection,...featuredSelection},
     '@/lib/catalog/home-card-presentation': cardPresentation,
+    // Owner decision 01/12: featured perfume cards show note chips, worked out on the server from the commercial information.
+    '@/lib/products/commercial-information': { getProductCommercialInformation: product => ({ slug: product.slug }) },
+    '@/components/product-information': { getPerfumeHighlights: () => ({ notes: [{ label: 'Vainilla', asset: 'chip-vainilla' }] }) },
     '@/lib/whatsapp': { buildWhatsAppUrl: message => 'https://wa.me/000?text=' + encodeURIComponent(message) },
     '@/services/products': { getCatalogPublications: async () => products },
     // The seeded banners equal the built-in ones, so the home renders the same slides either way.
@@ -152,7 +156,7 @@ async function renderHome(products = [], featuredSelection = selection, hero, is
     '@/components/add-to-cart-button': { AddToCartButton: () => React.createElement('button', null, 'Agregar al carrito') },
     '@/lib/whatsapp': { getProductWhatsAppLink: () => 'https://wa.me/000' },
   });
-  const cards = load('app/home-product-card.tsx', { ...modules,
+  const cards = load('app/home-product-card.tsx', { ...modules, '@/lib/payments/installments': { getPublicInstallments: () => null },
     '@/components/product-grid': grid,
     '@/components/product-price-panel': load('components/product-price-panel.tsx', { ...modules, '@/lib/pricing': savings, '@/lib/products/payment-prices': load('lib/products/payment-prices.ts', modules) }),
     '@/lib/catalog/home-isolated-photos.json': { default: isolatedPhotos }, '@/lib/catalog/public-product-visibility': visibility });
@@ -424,12 +428,16 @@ test('featured render preserves exhausted state and links and only strikes a gen
   const input=product('sold',{stock:0,price:100,transferPrice:90});
   const html=await renderHome([input],{getHomeFeaturedProducts:()=>[input]});
   const section=html.match(/<section id="productos"[\s\S]*?<\/section>/)[0];
-  assert.match(section,/data-available="false">Agotado/); assert.match(section,/10% OFF/);
-  assert.match(section,/data-testid="variant-list-price"[^>]*>[^<]*100/); assert.match(section,/Ahorrás<strong[^>]*>[^<]*10/); assert.match(section,/Transferencia/);
+  // Owner decision 01/12: cash price, then one quiet «Lista … · Ahorrás …» line (no installments while they are disabled).
+  assert.match(section,/data-available="false">Agotado/);
+  assert.match(section,/Precio de contado: <\/span>\$\s90</);
+  assert.match(section,/Lista <s>\$\s100<\/s> · Ahorrás \$\s10</);
+  assert.doesNotMatch(section,/cuotas|% OFF/);
+  assert.match(section,/Sin stock: consultar/);
   assert.doesNotMatch(section,/Agregar al carrito/);
   assert.equal((section.match(/href="\/producto\/sold"/g)||[]).length,1);
   const equal=await renderHome([product('equal',{transferPrice:100})]);
-  assert.doesNotMatch(equal.match(/<section id="productos"[\s\S]*?<\/section>/)[0],/data-testid="variant-list-price"|% OFF|Ahorrás/);
+  assert.doesNotMatch(equal.match(/<section id="productos"[\s\S]*?<\/section>/)[0],/Lista <s>|% OFF|Ahorrás/);
 });
 
 test('home featured carousel displays the selected products by descending displayed price', async () => {

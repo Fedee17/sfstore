@@ -19,7 +19,8 @@ function getColumns(layout: "featured" | "ritual" | "banner") {
   if (layout === "banner") return 1;
   // Owner request 20/11: Ritual Matero shows two horizontal cards from tablets on.
   if (layout === "ritual") return window.matchMedia(tabletQuery).matches ? 2 : 1;
-  return window.matchMedia(desktopQuery).matches ? 4 : 2;
+  // Owner decision 01/12: three «Los más elegidos» cards per desktop view.
+  return window.matchMedia(desktopQuery).matches ? 3 : 2;
 }
 
 function nextSlide(index: number, direction: number, last: number, loop: boolean) {

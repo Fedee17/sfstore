@@ -4,6 +4,7 @@ import { getHomeCardPricing, getHomeCardRecommendation } from "@/lib/catalog/hom
 import type { HomeFeaturedProduct } from "@/lib/catalog/home-selection";
 import { publicCategoryLabels, publicCategoryPaths } from "@/lib/catalog/public-product-visibility";
 import { ProductPricePanel } from "@/components/product-price-panel";
+import { getPublicInstallments } from "@/lib/payments/installments";
 import isolatedPhotos from "@/lib/catalog/home-isolated-photos.json";
 import { HomeFeaturedCarousel } from "./home-featured-carousel";
 
@@ -52,7 +53,10 @@ function HomeProductCard({ product, label, directPurchase, hideLabel, preview, l
       featuredPricing={pricing}
       homeLayout={layout}
       isolatedPhoto={isolatedPhotosBySource.get(product.primaryImageUrl ?? "")}
-      pricePanel={pricing ? <ProductPricePanel prices={{ list: pricing.list, cash: pricing.special }} from={product.homePriceFrom} /> : undefined}
+      // Owner decision 01/12: «Los más elegidos» cards show note chips and one list/savings line; Ritual Matero keeps its panel.
+      pricePanel={layout === "ritual" && pricing ? <ProductPricePanel prices={{ list: pricing.list, cash: pricing.special }} from={product.homePriceFrom} /> : undefined}
+      notes={product.homeNotes}
+      installments={getPublicInstallments()}
       recommendation={getHomeCardRecommendation(product)}
       from={product.homePriceFrom}
     />

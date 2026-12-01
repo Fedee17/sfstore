@@ -3,10 +3,16 @@ import { analyticsItem } from '../../lib/analytics/client.ts';
 import * as brandConfig from '../../lib/brand.ts';
 import * as cardPhotoFraming from '../../lib/catalog/card-photo-framing.ts';
 import * as productPresentation from '../../lib/catalog/product-presentation.ts';
+import React from 'react';
+
+// Shared perfume note chips (perfume page and «Los más elegidos» cards): same list markup, without the CSS module.
+const noteChips = { PerfumeNoteChips: ({ notes }) => React.createElement('ul', { 'aria-label': 'Notas olfativas destacadas' }, notes.map(note => React.createElement('li', { key: note.label }, note.label))) };
 export const analyticsRenderStubs = {
   '@/lib/brand': brandConfig,
   '@/lib/catalog/card-photo-framing': cardPhotoFraming,
   '@/lib/catalog/product-presentation': productPresentation,
+  '@/components/perfume-note-chips': noteChips,
+  './perfume-note-chips': noteChips,
   './product-card.module.css': { default: {} },
   './cart.module.css': { default: {} },
   '@/components/analytics-view': { AnalyticsView: () => null },

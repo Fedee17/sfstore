@@ -11,6 +11,8 @@ import { SiteHeader } from "@/components/site-header";
 import { getHomeCardPricing } from "@/lib/catalog/home-card-presentation";
 import { getHomeFeaturedProducts, getHomeEligibleProducts, sortFeaturedForDisplay } from "@/lib/catalog/home-selection";
 import { getHomeFeaturedOrder } from "@/services/home-featured-order";
+import { getProductCommercialInformation } from "@/lib/products/commercial-information";
+import { getPerfumeHighlights } from "@/components/product-information";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
 import { getCatalogPublications } from "@/services/products";
 import { RitualMatero } from "./ritual-matero";
@@ -155,7 +157,8 @@ async function FeaturedProducts() {
   return (
     <>
       <h2 id="home-featured-title" className={featuredStyles.sectionTitle}>Los más elegidos</h2>
-      <HomeProductCarousel products={featuredProducts} hideLabel />
+      {/* Owner decision 01/12: perfume note chips on the cards, worked out here so the client card ships no research data. */}
+      <HomeProductCarousel products={featuredProducts.map(product => ({ ...product, homeNotes: product.category === "perfumes" ? getPerfumeHighlights(getProductCommercialInformation(product)).notes : [] }))} hideLabel />
     </>
   );
 }
