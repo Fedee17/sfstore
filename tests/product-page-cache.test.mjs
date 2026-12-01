@@ -37,7 +37,15 @@ test('product and catalog reads share the public catalog tag and the 60 s fallba
  for(const {options} of caches)assert.deepEqual(options,{tags:['public-catalog'],revalidate:60});
  assert.deepEqual(caches.map(({fn})=>fn),[getCatalogPublicationsOrThrow,getProductBySlug]);
  assert.equal(new Set(caches.map(({keys})=>keys.join())).size,2,'distinct cache keys');
- assert.equal(deduped.length,2,'product and related reads are deduplicated per request');
+ assert.equal(deduped.length,3,'product, related and Mates menu reads are deduplicated per request');
+});
+
+test('the Mates menu lists the subcategories with products from the cached catalog; a failed read keeps the full menu',async()=>{
+ const catalog=[{category:'mates',categorySlug:'termos'},{category:'mates',categorySlug:'mates'},{category:'perfumes',categorySlug:'yerbas'}];
+ const ok=cachedModule({getProductBySlug:async()=>null,getCatalogPublicationsOrThrow:async()=>catalog}).mod;
+ assert.deepEqual((await ok.getMateMenuCategories()).map(entry=>entry.hrefValue),['mates','termos']);
+ const failing=cachedModule({getProductBySlug:async()=>null,getCatalogPublicationsOrThrow:async()=>{throw new Error('PUBLIC_CATALOG_READ_FAILED');}}).mod;
+ assert.equal((await failing.getMateMenuCategories()).length,12);
 });
 
 test('related products come from the cached catalog; a failed catalog read only hides the section',async()=>{

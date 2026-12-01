@@ -40,6 +40,12 @@ export const MATE_FILTERS_BY_CATEGORY: Record<string, CatalogFilterGroup[]> = {
   ],
 };
 
+/** Owner decision 01/12: menu entries with at least one published product (same match as the /mates page filter). */
+export function mateCategoriesWithProducts(products: readonly { category?: string | null; categorySlug?: string | null }[]) {
+  const present = new Set(products.map((product) => product.categorySlug ?? product.category));
+  return MATE_CATALOG_CATEGORIES.filter((category) => present.has(category.matchValue));
+}
+
 export function normalizeMateCategory(value: string) {
   const normalized = normalizeTaxonomyValue(value);
   const category = MATE_CATALOG_CATEGORIES.find(
