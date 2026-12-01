@@ -363,6 +363,12 @@
       "stagingFile": "staging/supabase/migrations/202612010001_matero_accessory_subcategory.sql",
       "sourceSha256": "e3bd93fcfc8923201ff86a1dea8dd40659465fab7d79cf51a4fbc37544a4c7ce",
       "stagingSha256": "e3bd93fcfc8923201ff86a1dea8dd40659465fab7d79cf51a4fbc37544a4c7ce"
+    },
+    {
+      "source": "supabase/migrations/202612010002_mercadopago_refund_reservation.sql",
+      "stagingFile": "staging/supabase/migrations/202612010002_mercadopago_refund_reservation.sql",
+      "sourceSha256": "3e4322416843f23f9dba078b2f691713157aa0c97ff6067b891d0510d1a74c73",
+      "stagingSha256": "3e4322416843f23f9dba078b2f691713157aa0c97ff6067b891d0510d1a74c73"
     }
   ]
 }

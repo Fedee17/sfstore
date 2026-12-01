@@ -1,9 +1,11 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { confirmManualCheckoutPayment, releaseExpiredCheckoutReservations, rejectReportedCheckoutPayment, authorizeBuyerException, approveShippingQuotation, resolveMercadoPagoReview } from "@/services/checkout-manual-admin";
+import { confirmManualCheckoutPayment, releaseExpiredCheckoutReservations, rejectReportedCheckoutPayment, authorizeBuyerException, approveShippingQuotation } from "@/services/checkout-manual-admin";
 import { saveCheckoutShippingRateChange, ShippingRatesError } from "@/services/checkout-shipping-rates-admin";
+import { resolveMercadoPagoReview } from "@/services/mercadopago-server";
 import { isShippingCarrier, parseShippingRateInput, type ShippingRateChange } from "@/lib/checkout/shipping-rates-admin";
 import { parseMoneyInputCents } from "@/lib/money-input";
+import { revalidateAfterWrite } from "@/lib/catalog/public-catalog-revalidation";
 export type CheckoutAdminActionState = { message: string; ok: boolean };
 // Admin amounts use the shared Argentine reading (15.000 / 15.000,50) of lib/money-input.
 function formAmount(form: FormData, key: string) {
@@ -43,8 +45,20 @@ export async function approveShipping(_previous:CheckoutAdminActionState,form:Fo
 }
 
 export async function resolveMercadoPagoCharge(_previous:CheckoutAdminActionState,form:FormData):Promise<CheckoutAdminActionState> {
- try{await resolveMercadoPagoReview(String(form.get("paymentId")??""),String(form.get("resolution")??""));revalidatePath("/admin/checkout");return{ok:true,message:"Resolución registrada. No se movió dinero, stock ni pedidos desde la tienda."};}
- catch{return{ok:false,message:"No se registró la resolución. Revisá autorización y el detalle (3 a 300 caracteres)."};}
+  try {
+    const result = await resolveMercadoPagoReview(String(form.get("paymentId") ?? ""), String(form.get("resolution") ?? ""));
+    if (result.status === "unverified") {
+      return { ok: false, message: "No se pudo verificar el reembolso total. Revisá su estado en Mercado Pago y volvé a intentar." };
+    }
+    const released = result.status === "refunded" && result.reservationReleased;
+    revalidateAfterWrite("resolveMercadoPagoCharge", released ? ["/admin/checkout", "/admin/productos"] : ["/admin/checkout"], { publicCatalog: released });
+    if (result.status === "refunded") {
+      return { ok: true, message: result.reservationReleased ? "Reembolso verificado y reserva liberada." : "Reembolso verificado y registrado." };
+    }
+    return { ok: true, message: "Resolución registrada." };
+  } catch {
+    return { ok: false, message: "No se registró la resolución. Revisá el detalle y el estado del pedido antes de reintentar." };
+  }
 }
 
 export type ShippingRatesActionState = CheckoutAdminActionState & { carrier?: string };

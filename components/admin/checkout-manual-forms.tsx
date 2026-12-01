@@ -97,8 +97,8 @@ export function MercadoPagoReviewResolutionForm({ paymentId, refund }: { payment
     <input type="hidden" name="paymentId" value={paymentId} />
     <ActionField label={refund ? "Detalle de la devolución hecha en Mercado Pago" : "Decisión tomada"} name="resolution" minLength={3} maxLength={300} required disabled={pending || state.ok}
       placeholder={refund ? "Ej.: devuelto completo desde Mercado Pago el 26/11" : "Ej.: devuelto y se pidió un nuevo pedido"} />
-    <ConsentField disabled={pending || state.ok}>{refund ? "Confirmo que la devolución ya se hizo en Mercado Pago. Registrarla acá no devuelve dinero." : "Confirmo que revisé este pago en Mercado Pago. Registrarlo acá no mueve dinero, stock ni pedidos."}</ConsentField>
-    <button className={styles.button} disabled={pending || state.ok}>{pending ? "Guardando..." : state.ok ? "Resolución registrada" : "Marcar como resuelto"}</button>
+    <ConsentField disabled={pending || state.ok}>{refund ? "Confirmo que hice el reembolso total en Mercado Pago." : "Confirmo que revisé este pago en Mercado Pago."}</ConsentField>
+    <button className={styles.button} disabled={pending || state.ok}>{pending ? "Procesando..." : state.ok ? "Resolución registrada" : refund ? "Verificar reembolso" : "Marcar como resuelto"}</button>
     <ActionStatus state={state} />
   </form>;
 }
