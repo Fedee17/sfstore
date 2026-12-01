@@ -1,14 +1,8 @@
-import { formatWebPrice } from "@/lib/web-transfer-pricing";
+import { formatExactPesos, formatWebPrice } from "@/lib/web-transfer-pricing";
 import { getSavingsPercent } from "@/lib/pricing";
 import { isValidPaymentPrices, type PaymentPrices } from "@/lib/products/payment-prices";
 import styles from "./product-price-panel.module.css";
 
-const exactPesoFormatter = new Intl.NumberFormat("es-AR", {
-  style: "currency",
-  currency: "ARS",
-  minimumFractionDigits: 0,
-  maximumFractionDigits: 2,
-});
 
 export function PriceTagIcon({ className }: { className: string }) {
   return (
@@ -27,9 +21,9 @@ export function getProductPriceDisplay({ list, cash }: PaymentPrices) {
   const displayExactPrices = discounted && listDisplay === cashDisplay;
   return {
     discounted,
-    list: displayExactPrices ? exactPesoFormatter.format(list) : listDisplay,
-    cash: displayExactPrices ? exactPesoFormatter.format(cash) : cashDisplay,
-    savings: exactPesoFormatter.format(savings),
+    list: displayExactPrices ? formatExactPesos(list) : listDisplay,
+    cash: displayExactPrices ? formatExactPesos(cash) : cashDisplay,
+    savings: formatExactPesos(savings),
   };
 }
 

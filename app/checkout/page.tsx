@@ -4,7 +4,7 @@ import { brand } from "@/lib/brand";
 
 import { Suspense, useState, useRef, useEffect, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { formatWebPrice, getWebRoundingDiscount, getWebTransferSubtotal } from "@/lib/web-transfer-pricing";
+import { formatExactPesos, formatWebPrice, getWebRoundingDiscount, getWebTransferSubtotal } from "@/lib/web-transfer-pricing";
 import { CartItemIdentity } from "@/components/cart-item-identity";
 
 import { ensureGuestCheckoutSession } from "@/lib/checkout/guest-client";
@@ -31,11 +31,6 @@ type CheckoutForm = {
   carrier: Carrier;
 };
 
-const currencyFormatter = new Intl.NumberFormat("es-AR", {
-  style: "currency",
-  currency: "ARS",
-  maximumFractionDigits: 2,
-});
 
 
 
@@ -348,7 +343,7 @@ function CheckoutContent() {
                       {shippingQuote?.status === "available" ? <label className={styles.field}><span>Tarifa disponible</span>
                         <select aria-label="Tarifa disponible" value={selectedQuoteKey} onChange={event => setSelectedQuoteKey(event.target.value)}>
                           <option value="">Elegí una tarifa</option>
-                          {shippingQuote.rates.filter(rate => rate.carrier === form.carrier).map(rate => <option key={rate.quoteKey} value={rate.quoteKey}>{rate.carrier} · {currencyFormatter.format(rate.fee)}</option>)}
+                          {shippingQuote.rates.filter(rate => rate.carrier === form.carrier).map(rate => <option key={rate.quoteKey} value={rate.quoteKey}>{rate.carrier} · {formatExactPesos(rate.fee)}</option>)}
                         </select>
                       </label> : null}
                       {shippingQuote?.status === "quotation_required" ? <div className="grid gap-3"><p className={styles.info}>No hay tarifa aprobada para este destino y transporte. Solicitá una cotización: no se confirma un pedido ni se reserva stock hasta aceptar el total definitivo. No transfieras antes de conocerlo.</p>
@@ -400,10 +395,10 @@ function CheckoutContent() {
                   <div><span>Productos</span><span>{totalItems}</span></div>
                   <div><span>Subtotal de lista</span><span>{formatWebPrice(subtotal)}</span></div>
                   {payment === "mp-cuotas" ? null : <div><span>Productos a precio de contado</span><span>{formatWebPrice(getWebTransferSubtotal(items))}</span></div>}
-                  {payment !== "mp-cuotas" && getWebRoundingDiscount(items) > 0 ? <div><span>Descuento por redondeo</span><span>−{currencyFormatter.format(getWebRoundingDiscount(items))}</span></div> : null}
+                  {payment !== "mp-cuotas" && getWebRoundingDiscount(items) > 0 ? <div><span>Descuento por redondeo</span><span>−{formatExactPesos(getWebRoundingDiscount(items))}</span></div> : null}
                   <div className={styles.totalRow}>
                     <span>{shippingRequired ? "Total con envío" : "Total con retiro en el local"}</span>
-                    <span data-pending={(shippingRequired && !selectedQuoteKey) || undefined}>{shippingRequired && !selectedQuoteKey ? "Pendiente de cotización; no transfieras" : approvedTotal !== null ? currencyFormatter.format(approvedTotal) : currencyFormatter.format(Math.round((productsTotal + shippingFee)*100)/100)}</span>
+                    <span data-pending={(shippingRequired && !selectedQuoteKey) || undefined}>{shippingRequired && !selectedQuoteKey ? "Pendiente de cotización; no transfieras" : approvedTotal !== null ? formatExactPesos(approvedTotal) : formatExactPesos(Math.round((productsTotal + shippingFee)*100)/100)}</span>
                   </div>
                   <div><span>Pago</span><span>{paymentLabel}</span></div>
                 </div>

@@ -32,7 +32,7 @@ test('cart labels list, discount and transfer subtotal without applying the disc
 test('checkout line totals and pickup summary use the same unit-rounded transfer contract',()=>{
  const Page=load('app/checkout/page.tsx',{...mercadoPagoUiStubs,...modules,'next/navigation':{useRouter:()=>({}),useSearchParams:()=>new URLSearchParams()},'@/lib/checkout/guest-client':{},'@/lib/checkout/argentina':{ARGENTINA_PROVINCES:[]},'@/components/transfer-alias':{TransferAlias:()=>null},'@/components/checkout-captcha':{CheckoutCaptcha:()=>null},'@/services/orders':{}}).default;
  const html=renderToStaticMarkup(React.createElement(Page));
- assert.match(html,/Total con retiro en el local/);assert.match(html,/46\.000,00/);
+ assert.match(html,/Total con retiro en el local/);assert.match(html,/Total con retiro en el local<\/span><span>\$\s46\.000<\/span>/);
  assert.match(html,/Productos a precio de contado/);assert.doesNotMatch(html,/unidad\(es\)|25% OFF/);
  assert.equal((html.match(/23\.000<\/p>/g)||[]).length,2);
  assert.doesNotMatch(html,/Se confirma al crear el pedido/);
