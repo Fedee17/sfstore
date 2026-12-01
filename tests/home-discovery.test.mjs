@@ -93,6 +93,13 @@ test('featured family requires choosing an option; photographed single SKU has o
  assert.doesNotMatch(section,/class="discount"|25% de ahorro|Efectivo o transferencia/);
 });
 
+// Owner rule 01/12: «Los más elegidos» holds perfumes only, also in the admin order; featured mates go to Ritual Matero.
+test('home featured selection keeps perfumes only', () => {
+  const catalog = [product('perfume'), product('mate', { category: 'mates' }), product('termo', { category: 'mates' })];
+  assert.deepEqual(selection.getHomeFeaturedProducts(catalog).map(p => p.id), ['perfume']);
+  assert.deepEqual(selection.getHomeFeaturedSequence(catalog, [], () => 0).map(p => p.id), ['perfume']);
+});
+
 test('home excludes decants using the existing type and legacy-name identification', () => {
   const input = [product('typed', {attributes:[{name:'Tipo',value:'Decant'}]}), product('named', {name:'Decant Hawas'}), product('legacy', {name:'Decant Elixir',attributes:[{name:'Tipo',value:'Accesorios'}]}), product('bottle')];
   assert.deepEqual(selection.getHomeFeaturedProducts(input).map(p=>p.id), ['bottle']);
@@ -141,6 +148,9 @@ async function renderHome(products = [], featuredSelection = selection, hero, is
     '@/lib/web-transfer-pricing': prices, '@/lib/products/public-families': availability,
     '@/lib/catalog/home-selection': {...selection,...featuredSelection},
     '@/lib/catalog/home-card-presentation': cardPresentation,
+    // Owner decision 01/12: featured perfume cards show note chips, worked out on the server from the commercial information.
+    '@/lib/products/commercial-information': { getProductCommercialInformation: product => ({ slug: product.slug }) },
+    '@/components/product-information': { getPerfumeHighlights: () => ({ notes: [{ label: 'Vainilla', asset: 'chip-vainilla' }] }) },
     '@/lib/whatsapp': { buildWhatsAppUrl: message => 'https://wa.me/000?text=' + encodeURIComponent(message) },
     '@/services/products': { getCatalogPublications: async () => products },
     // The seeded banners equal the built-in ones, so the home renders the same slides either way.
@@ -152,7 +162,7 @@ async function renderHome(products = [], featuredSelection = selection, hero, is
     '@/components/add-to-cart-button': { AddToCartButton: () => React.createElement('button', null, 'Agregar al carrito') },
     '@/lib/whatsapp': { getProductWhatsAppLink: () => 'https://wa.me/000' },
   });
-  const cards = load('app/home-product-card.tsx', { ...modules,
+  const cards = load('app/home-product-card.tsx', { ...modules, '@/lib/payments/installments': { getPublicInstallments: () => null },
     '@/components/product-grid': grid,
     '@/components/product-price-panel': load('components/product-price-panel.tsx', { ...modules, '@/lib/pricing': savings, '@/lib/products/payment-prices': load('lib/products/payment-prices.ts', modules) }),
     '@/lib/catalog/home-isolated-photos.json': { default: isolatedPhotos }, '@/lib/catalog/public-product-visibility': visibility });
@@ -424,12 +434,20 @@ test('featured render preserves exhausted state and links and only strikes a gen
   const input=product('sold',{stock:0,price:100,transferPrice:90});
   const html=await renderHome([input],{getHomeFeaturedProducts:()=>[input]});
   const section=html.match(/<section id="productos"[\s\S]*?<\/section>/)[0];
-  assert.match(section,/data-available="false">Agotado/); assert.match(section,/10% OFF/);
-  assert.match(section,/data-testid="variant-list-price"[^>]*>[^<]*100/); assert.match(section,/Ahorrás<strong[^>]*>[^<]*10/); assert.match(section,/Transferencia/);
+  // Owner decision 01/12: list price («Precio de lista.» while installments are disabled), then the cash option box.
+  assert.match(section,/data-available="false">Agotado/);
+  // A discounted list price is wrapped for the struck-line reveal (owner request 01/12).
+  assert.match(section,/data-testid="variant-list-price"[^>]*><span class="optionsStrike">\$\s100</);
+  assert.match(section,/Precio de lista\./);
+  assert.doesNotMatch(section,/Otra opción de compra/);
+  assert.match(section,/data-testid="variant-transfer-price"[^>]*>\$\s90</);
+  assert.match(section,/Precio de contado\.<strong>Ahorrás \$\s10\.<\/strong>/);
+  assert.doesNotMatch(section,/cuotas|% OFF/);
+  assert.match(section,/Sin stock: consultar/);
   assert.doesNotMatch(section,/Agregar al carrito/);
   assert.equal((section.match(/href="\/producto\/sold"/g)||[]).length,1);
   const equal=await renderHome([product('equal',{transferPrice:100})]);
-  assert.doesNotMatch(equal.match(/<section id="productos"[\s\S]*?<\/section>/)[0],/data-testid="variant-list-price"|% OFF|Ahorrás/);
+  assert.doesNotMatch(equal.match(/<section id="productos"[\s\S]*?<\/section>/)[0],/Precio de contado.|% OFF|Ahorrás/);
 });
 
 test('home featured carousel displays the selected products by descending displayed price', async () => {
@@ -438,8 +456,7 @@ test('home featured carousel displays the selected products by descending displa
     product('b', { price: 150, transferPrice: 120 }),
     product('c', { price: 100, transferPrice: 100 }),
   ]);
-  // Audit M6 (owner request 01/12): sentence case like the other Home titles, without the split «SF STORE».
-  assert.ok(html.includes(">Los más elegidos</h2>"));
-  assert.doesNotMatch(html, /LOS MÁS ELEGIDOS|SF STORE/);
+  // Owner decision 01/12: the title stays in capitals.
+  assert.ok(html.includes(">LOS MÁS ELEGIDOS DE SF STORE</h2>"));
   assert.deepEqual([...html.matchAll(/data-product-slug="([^"]+)"/g)].map(match => match[1]), ['b', 'c', 'a']);
 });

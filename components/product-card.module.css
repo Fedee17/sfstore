@@ -197,9 +197,29 @@
   .card[data-home-layout="ritual"] { grid-template-columns: minmax(0, 42%) minmax(0, 1fr); }
   .card[data-home-layout="ritual"] .photo { min-block-size: 12rem; }
 }
+
+/* Tablets keep the featured card short (13rem photo); owner report 01/12: the product shot is shown whole, fitted inside. */
 @media (640px <= width < 1024px) {
   .card[data-home-layout="featured"] .photo { max-block-size: 13rem; }
+  .card[data-home-layout="featured"] .photo img { object-fit: contain; }
+}
+/* Owner report 01/12: on desktop screens under 900px tall the whole section must fit below the header, so the photo
+   gives up height (never under 12rem) and the product shot is fitted whole. */
+@media (width >= 1024px) and (height < 900px) {
+  .card[data-home-layout="featured"] .photo { max-block-size: max(12rem, calc(100dvh - 32rem)); }
+  .card[data-home-layout="featured"] .photo img { object-fit: contain; }
 }
 
 /* Review 21/11: related cards in the 3-column product grid (768–1199px) are too narrow for the one-line badge. */
 .card[data-presentation="related"] .payment { white-space: normal; }
+
+/* «Los más elegidos» (owner decision 01/12): brand, a title of up to two lines sized to the card, and one line of note
+   chips (reserved even when the product has none); the price box stays anchored to the card bottom. */
+.card[data-home-layout="featured"] .brand { color: var(--boutique-muted); font-size: .75rem; letter-spacing: .06em; text-transform: uppercase; }
+.card[data-home-layout="featured"] .name {
+  display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+  font-size: clamp(1.25rem, 6.2cqi, 1.75rem); line-height: 1.2;
+}
+.homeNotes { min-block-size: 2rem; }
+/* Title size follows the card width, like the price (container units), not the window. */
+.card[data-home-layout="featured"] .body { container-type: inline-size; }

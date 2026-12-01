@@ -5,6 +5,7 @@ import type { Product } from "@/types/product";
 import { publicationAvailable } from "@/lib/products/public-families";
 import { getPerfumeHighlights } from "./product-information";
 import { nameWithoutBrand } from "@/lib/catalog/product-presentation";
+import { PerfumeNoteChips } from "./perfume-note-chips";
 import styles from "./product-detail.module.css";
 
 export const productDetailBuyClass = `${styles.buy} flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[var(--boutique-action,#003B73)] px-4 py-3 text-center font-semibold text-white transition hover:bg-[var(--boutique-heading,#102747)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--boutique-olive,#003B73)] disabled:cursor-not-allowed disabled:bg-[var(--boutique-disabled,#526479)]`;
@@ -29,13 +30,7 @@ export function ProductDetailSummary({ product, selected }: { product: Product; 
     </div> : null}
     {presentation ? <p className="text-sm font-medium text-[var(--boutique-muted,#45576A)]">{presentation}</p> : null}
     {information?.shortDescription ? <p className="text-base leading-relaxed whitespace-pre-line text-[var(--boutique-ink,#102033)] [overflow-wrap:anywhere] lg:text-lg">{information.shortDescription}</p> : null}
-    {highlights?.notes.length ? <ul aria-label="Notas olfativas destacadas" className="flex h-8 min-w-0 flex-wrap content-start gap-x-1 gap-y-2 overflow-clip">
-      {highlights.notes.map(({ label, asset }) => <li key={label} className={`${styles.note} inline-flex h-7 shrink-0 items-center gap-0.5 whitespace-nowrap rounded-full border border-[var(--boutique-border,#e2d6c6)] px-1 text-[0.6875rem] font-medium text-[var(--boutique-olive,#444f25)]`}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={`/perfume-notes/${asset}.webp`} alt="" width={24} height={24} decoding="async" className="size-3.5 shrink-0 rounded-md object-contain mix-blend-multiply" />
-        <span className="[overflow-wrap:anywhere]">{label}</span>
-      </li>)}
-    </ul> : null}
+    {highlights?.notes.length ? <PerfumeNoteChips notes={highlights.notes} /> : null}
   </div>;
 }
 

@@ -70,8 +70,17 @@
   .carousel { --arrow-offset:-48px; }
 }
 @media(min-width:1024px) {
-  /* Four vertical cards per slide, same anatomy as the catalog card (owner decision 20/11, option A). */
-  .track { --columns:4; --gap:20px; }
+  /* Owner decision 01/12: three vertical cards per slide (was four, decision 20/11). */
+  .track { --columns:3; --gap:20px; }
+}
+/* Owner request 01/12: tablets also show three narrower featured cards; the arrows go below them, as on small desktops. */
+@media (768px <= width < 1024px) {
+  .carousel[data-layout="featured"] .track { --columns:3; }
+  .carousel[data-layout="featured"][data-rotating-layout] { display:grid; grid-template-columns:1fr 44px 12px 44px 1fr; }
+  .carousel[data-layout="featured"][data-rotating-layout] .window { grid-column:1 / -1; grid-row:1; min-width:0; }
+  .carousel[data-layout="featured"] :is(.previous, .next) { position:static; grid-row:2; transform:none; margin-block-start:4px; }
+  .carousel[data-layout="featured"] .previous { grid-column:2; }
+  .carousel[data-layout="featured"] .next { grid-column:4; }
 }
 @media (width >= 1200px) and (height <= 700px) {
   .section { padding-block: 12px; }

@@ -9,3 +9,42 @@
 .savings { display: flex; align-items: center; gap: .25rem; padding-inline-start: .45rem; border-inline-start: 1px solid color-mix(in srgb, currentColor 45%, transparent); font-size: .6875rem; line-height: 1.15; }
 .savingsAmount { display: block; font-weight: 750; }
 .tagIcon { width: .875rem; height: .875rem; flex-shrink: 0; }
+
+/* «Los más elegidos» (owner decision 01/12): list price and its installments line, then the cash option in a soft box. */
+.options { display: grid; container-type: inline-size; min-width: 0; gap: .5rem; }
+.optionsList { color: var(--boutique-heading); font-size: clamp(1.5rem, 15cqi, 2rem); font-weight: 800; letter-spacing: -.04em; line-height: 1; overflow-wrap: anywhere; }
+.optionsNote { margin-block-start: -.25rem; color: var(--boutique-muted); font-size: .8125rem; line-height: 1.3; }
+.optionsNote strong { color: var(--boutique-heading); font-weight: 750; }
+.optionsCash { display: grid; gap: .3rem; padding: .55rem .7rem .65rem; border-radius: .875rem; background: var(--boutique-soft); }
+.optionsRow { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .6rem; }
+.optionsValue { color: var(--boutique-price); font-size: clamp(1.25rem, 12cqi, 1.625rem); font-weight: 800; letter-spacing: -.04em; line-height: 1; }
+.optionsSavings { display: grid; padding-inline-start: .6rem; border-inline-start: 1px solid color-mix(in srgb, var(--boutique-olive) 45%, transparent); color: var(--boutique-muted); font-size: .75rem; line-height: 1.25; }
+.optionsSavings strong { color: var(--boutique-olive); font-weight: 750; }
+/* Owner request 01/12: when «Los más elegidos» enters the view, a line strikes the list price and then the cash box lights up.
+   The carousel sets data-price-reveal ("waiting" until seen, then "go"); without it (no JS, reduced motion) the final state shows still (without JS the list price stays unstruck). */
+.optionsStrike { position: relative; display: inline-block; }
+.optionsStrike::after { content: ""; position: absolute; inset-inline: -.04em; top: 50%; height: .07em; border-radius: 1px; background: currentColor; transform-origin: left center; }
+.options:has(.optionsStrike) .optionsList { color: var(--boutique-muted); }
+.optionsCash { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--boutique-olive) 45%, transparent); }
+@media (prefers-reduced-motion: no-preference) {
+  :global([data-price-reveal="waiting"]) .optionsStrike::after { transform: scaleX(0); }
+  :global([data-price-reveal="waiting"]) .options:has(.optionsStrike) .optionsList { color: var(--boutique-heading); }
+  :global([data-price-reveal="waiting"]) .optionsCash { box-shadow: inset 0 0 0 1.5px transparent; }
+  :global([data-price-reveal="go"]) .optionsStrike::after { animation: optionsStrike .45s cubic-bezier(.65, 0, .35, 1) .3s both; }
+  :global([data-price-reveal="go"]) .options:has(.optionsStrike) .optionsList { animation: optionsListFade .45s ease .3s both; }
+  :global([data-price-reveal="go"]) .optionsCash { animation: optionsCashGlow .9s ease .75s both; }
+  :global([data-price-reveal="go"]) .optionsValue { animation: optionsCashPop .5s cubic-bezier(.34, 1.56, .64, 1) .75s both; }
+  /* Owner request 01/12: a light sheen crosses the cash box once, right after it lights up. */
+  :global([data-price-reveal="go"]) .optionsCash::after { animation: optionsCashShine .9s ease-in-out 1.05s both; }
+}
+@keyframes optionsStrike { from { transform: scaleX(0); } }
+@keyframes optionsListFade { from { color: var(--boutique-heading); } }
+@keyframes optionsCashGlow {
+  0% { box-shadow: inset 0 0 0 1.5px transparent, 0 0 0 0 transparent; }
+  45% { box-shadow: inset 0 0 0 1.5px var(--boutique-olive), 0 0 0 5px color-mix(in srgb, var(--boutique-olive) 22%, transparent); }
+}
+@keyframes optionsCashPop { 50% { transform: scale(1.06); } }
+.optionsValue { transform-origin: left center; }
+.optionsCash { position: relative; overflow: hidden; }
+.optionsCash::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / .75) 50%, transparent 65%); transform: translateX(-110%); }
+@keyframes optionsCashShine { to { transform: translateX(110%); } }

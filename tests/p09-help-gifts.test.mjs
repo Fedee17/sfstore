@@ -36,6 +36,8 @@ const modules = {
   '@/services/home-featured-order': { getHomeFeaturedOrder: async () => [] },
   '@/lib/catalog/home-selection': { getHomeFeaturedProducts: () => [], getHomeEligibleProducts: () => [], sortFeaturedForDisplay: products => products },
   '@/lib/catalog/home-card-presentation': { getHomeCardPricing: () => null, getHomeCardRecommendation: () => null },
+  '@/lib/products/commercial-information': { getProductCommercialInformation: () => ({}) },
+  '@/components/product-information': { getPerfumeHighlights: () => ({ notes: [] }) },
   '@/lib/products/public-families': { publicationAvailable: () => false },
 };
 function load(file) {

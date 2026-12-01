@@ -13,6 +13,7 @@ import { AnalyticsView } from "@/components/analytics-view";
 import { analyticsItem } from "@/lib/analytics/client";
 import { cardPhotoFraming } from "@/lib/catalog/card-photo-framing";
 import { nameWithoutBrand } from "@/lib/catalog/product-presentation";
+import { PerfumeNoteChips, type PerfumeNoteChip } from "@/components/perfume-note-chips";
 import styles from "./product-card.module.css";
 
 // Card widths: 2 columns on phones, 3 on tablets, up to ~300 px in the desktop grids; cart/checkout thumbnails are 64-80 px.
@@ -68,7 +69,7 @@ export function ProductImage({ product, compact = false, loading = "lazy", isola
   </div>;
 }
 
-export function ProductCard({ product, label, featured = false, directPurchase = !featured, preview = false, recommendation, featuredPricing, compact = false, from = false, presentation, hideLabel = false, imageLoading, onImageError, homeLayout, isolatedPhoto, pricePanel }: {
+export function ProductCard({ product, label, featured = false, directPurchase = !featured, preview = false, recommendation, featuredPricing, compact = false, from = false, presentation, hideLabel = false, imageLoading, onImageError, homeLayout, isolatedPhoto, pricePanel, notes = [] }: {
   product: PublicProduct;
   label: string;
   featured?: boolean;
@@ -83,6 +84,8 @@ export function ProductCard({ product, label, featured = false, directPurchase =
   homeLayout?: "featured" | "ritual";
   isolatedPhoto?: string;
   pricePanel?: ReactNode;
+  /** «Los más elegidos» only: perfume note chips that fit on one line. */
+  notes?: readonly PerfumeNoteChip[];
   imageLoading?: ProductImageProps["loading"];
   onImageError?: () => void;
 }) {
@@ -107,6 +110,8 @@ export function ProductCard({ product, label, featured = false, directPurchase =
   const showCategory = !catalogCard && !hideLabel;
   const chooseVariant = product.kind === "family";
   const canPurchase = !related && directPurchase && available && validPrice && Boolean(product.primaryImageUrl?.trim()) && !chooseVariant;
+  // Owner decision 01/12 («Los más elegidos»): note chips between the title and the price; the price box comes as pricePanel.
+  const featuredHome = homeLayout === "featured";
 
   return (
     <article className={styles.card} data-featured={featured || undefined} data-presentation={presentation} data-home-layout={homeLayout} data-product-slug={product.slug}>
@@ -123,7 +128,8 @@ export function ProductCard({ product, label, featured = false, directPurchase =
         </div> : null}
         <Heading className={styles.name}>{catalogCard ? <a href={href} className={styles.nameLink}>{title}</a> : title}</Heading>
         {/* Owner request 20/11: Ritual Matero cards show the title only, without description. */}
-        {description && !related && homeLayout !== "ritual" ? <p className={styles.description}>{description}</p> : null}
+        {description && !related && !homeLayout ? <p className={styles.description}>{description}</p> : null}
+        {featuredHome ? <div className={styles.homeNotes}>{notes.length ? <PerfumeNoteChips notes={notes} /> : null}</div> : null}
         <div className={styles.bottom}>
           {pricePanel ?? (pricing ? (
             <>

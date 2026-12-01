@@ -4,6 +4,7 @@ import { getHomeCardPricing, getHomeCardRecommendation } from "@/lib/catalog/hom
 import type { HomeFeaturedProduct } from "@/lib/catalog/home-selection";
 import { publicCategoryLabels, publicCategoryPaths } from "@/lib/catalog/public-product-visibility";
 import { ProductPricePanel } from "@/components/product-price-panel";
+import { getPublicInstallments } from "@/lib/payments/installments";
 import isolatedPhotos from "@/lib/catalog/home-isolated-photos.json";
 import { HomeFeaturedCarousel } from "./home-featured-carousel";
 
@@ -52,7 +53,11 @@ function HomeProductCard({ product, label, directPurchase, hideLabel, preview, l
       featuredPricing={pricing}
       homeLayout={layout}
       isolatedPhoto={isolatedPhotosBySource.get(product.primaryImageUrl ?? "")}
-      pricePanel={pricing ? <ProductPricePanel prices={{ list: pricing.list, cash: pricing.special }} from={product.homePriceFrom} /> : undefined}
+      // Owner decision 01/12: «Los más elegidos» shows the list price with its installments line and the cash option box;
+      // Ritual Matero keeps the compact panel.
+      pricePanel={pricing ? <ProductPricePanel prices={{ list: pricing.list, cash: pricing.special }} from={product.homePriceFrom}
+        variant={layout === "featured" ? "options" : "compact"} installments={layout === "featured" ? getPublicInstallments() : null} /> : undefined}
+      notes={product.homeNotes}
       recommendation={getHomeCardRecommendation(product)}
       from={product.homePriceFrom}
     />

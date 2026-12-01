@@ -3,7 +3,8 @@ import { publicationAvailable } from "../products/public-families";
 import { hasValidWebPrice } from "../web-transfer-pricing";
 import { isDecantProduct } from "./perfume-recommendation";
 
-export type HomeFeaturedProduct = PublicProduct & { homePriceFrom?: boolean };
+/** `homeNotes`: perfume note chips for the «Los más elegidos» card, computed on the server (owner decision 01/12). */
+export type HomeFeaturedProduct = PublicProduct & { homePriceFrom?: boolean; homeNotes?: readonly { label: string; asset: string }[] };
 
 function isDecant(product: PublicProduct) {
   return isDecantProduct({ id: product.id, name: product.name, slug: product.slug, attributes: product.attributes });
@@ -44,10 +45,11 @@ function rankIn(order: readonly string[]) {
   return (product: { id: string }) => rank.get(product.id) ?? order.length;
 }
 
-/** Every featured product that can be shown, in the saved order and then alphabetically. */
+/** Every featured product that can be shown, in the saved order and then alphabetically.
+ *  Owner rule (01/12): «Los más elegidos» shows perfumes only; featured mates and termos lead Ritual Matero instead. */
 export function getAllHomeFeaturedProducts(products: PublicProduct[], order: readonly string[] = []): HomeFeaturedProduct[] {
   const rank = rankIn(order);
-  return getHomeEligibleProducts(products.filter(product=>product.featured))
+  return getHomeEligibleProducts(products.filter(product=>product.featured && product.category === "perfumes"))
     .sort((a,b)=>rank(a)-rank(b)||a.name.localeCompare(b.name,"es")||a.id.localeCompare(b.id));
 }
 
