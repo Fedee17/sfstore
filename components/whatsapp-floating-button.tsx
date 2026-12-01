@@ -15,8 +15,11 @@ export function WhatsAppFloatingButton() {
     "Hola SFSTORE, quiero hacer una consulta desde la web.",
   );
 
+  // The button renders outside the header and the boutique canvas; the chrome scope gives it the same olive tokens
+  // as the floating cart (otherwise the CSS fallbacks paint it navy).
   return (
     <a
+      data-storefront-chrome=""
       href={href}
       target="_blank"
       rel="noopener noreferrer"
