@@ -357,6 +357,12 @@
       "stagingFile": "staging/supabase/migrations/202611300001_checkout_shipping_rates_admin.sql",
       "sourceSha256": "89606977448072e6cf6c446fa8ef958cecba2ef0005bb1b92987447af984d471",
       "stagingSha256": "89606977448072e6cf6c446fa8ef958cecba2ef0005bb1b92987447af984d471"
+    },
+    {
+      "source": "supabase/migrations/202612010001_matero_accessory_subcategory.sql",
+      "stagingFile": "staging/supabase/migrations/202612010001_matero_accessory_subcategory.sql",
+      "sourceSha256": "e3bd93fcfc8923201ff86a1dea8dd40659465fab7d79cf51a4fbc37544a4c7ce",
+      "stagingSha256": "e3bd93fcfc8923201ff86a1dea8dd40659465fab7d79cf51a4fbc37544a4c7ce"
     }
   ]
 }

@@ -30,6 +30,8 @@ export const CATALOG_ATTRIBUTE_KEYS = {
   useCase: "use_case",
   // Perfume volume. Stored as "contenido", a name the public attribute boundary already exposes.
   volume: "contenido",
+  // «Subcategoría» of Accesorios Materos (owner decision 01/12). Public after 202612010001_matero_accessory_subcategory.
+  materoAccessoryType: "matero_accessory_type",
 } as const;
 
 export type CatalogAttributeKey =
@@ -197,9 +199,34 @@ export const MATE_ATTRIBUTE_FIELDS: readonly CatalogAttributeField[] = [
   },
 ];
 
+// Owner decision 01/12: subcategories inside Accesorios Materos, in the order of the public «Subcategoría» filter.
+// Values are stable: they are stored on products and allowed by the atomic save (202612010001).
+export const MATERO_ACCESSORY_TYPE_OPTIONS = [
+  { value: "bombillones", label: "Bombillones" },
+  { value: "materas", label: "Materas" },
+  { value: "yerbas", label: "Yerbas" },
+  { value: "latas-de-yerba", label: "Latas de yerba" },
+  { value: "dispenser-de-yerba", label: "Dispenser de yerba" },
+  { value: "despolvilladores", label: "Despolvilladores" },
+  { value: "porta-mate", label: "Porta mate" },
+  { value: "combos-materos", label: "Combos materos" },
+] as const;
+export type MateroAccessoryType = (typeof MATERO_ACCESSORY_TYPE_OPTIONS)[number]["value"];
+
+export const MATERO_ACCESSORY_ATTRIBUTE_FIELDS: readonly CatalogAttributeField[] = [
+  {
+    key: CATALOG_ATTRIBUTE_KEYS.materoAccessoryType,
+    label: "Subcategoría",
+    multiple: false,
+    input: "select",
+    options: MATERO_ACCESSORY_TYPE_OPTIONS,
+  },
+];
+
 export const MANAGED_CATALOG_ATTRIBUTE_KEYS = [
   ...PERFUME_ATTRIBUTE_FIELDS.map((field) => field.key),
   ...MATE_ATTRIBUTE_FIELDS.map((field) => field.key),
+  ...MATERO_ACCESSORY_ATTRIBUTE_FIELDS.map((field) => field.key),
 ] as const;
 
 export const LEGACY_COMMERCIAL_CATEGORY_NAME = "Categoría comercial";
@@ -250,6 +277,9 @@ const ATTRIBUTE_NAME_ALIASES: Record<CatalogAttributeKey, readonly string[]> = {
     "Contenido",
     "Volumen",
     "Capacidad",
+  ],
+  [CATALOG_ATTRIBUTE_KEYS.materoAccessoryType]: [
+    CATALOG_ATTRIBUTE_KEYS.materoAccessoryType,
   ],
 };
 
@@ -313,7 +343,7 @@ export function getCatalogAttributeValues(
 }
 
 export function getCatalogAttributeField(key: CatalogAttributeKey) {
-  return [...PERFUME_ATTRIBUTE_FIELDS, ...MATE_ATTRIBUTE_FIELDS].find(
+  return [...PERFUME_ATTRIBUTE_FIELDS, ...MATE_ATTRIBUTE_FIELDS, ...MATERO_ACCESSORY_ATTRIBUTE_FIELDS].find(
     (field) => field.key === key,
   );
 }
@@ -347,6 +377,10 @@ export function getAttributeFieldsForCategory(categorySlug: string) {
 
   if (categorySlug === "mates") {
     return MATE_ATTRIBUTE_FIELDS;
+  }
+
+  if (categorySlug === "accesorios-materos") {
+    return MATERO_ACCESSORY_ATTRIBUTE_FIELDS;
   }
 
   return [];
