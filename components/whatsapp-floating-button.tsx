@@ -24,7 +24,7 @@ export function WhatsAppFloatingButton() {
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Consultar por WhatsApp"
-      className={`fixed bottom-5 right-4 z-50 ${productDetail ? "hidden md:inline-flex" : "inline-flex"} h-14 min-w-14 items-center justify-center gap-2 rounded-full px-4 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--boutique-focus,#637134)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--boutique-canvas,#fcf7ef)] sm:right-6 sm:px-5 [@media(max-height:700px)]:px-0 ${styles.floating}`}
+      className={`fixed bottom-5 right-4 z-50 ${productDetail ? "hidden md:inline-flex" : "inline-flex"} h-14 min-w-14 items-center justify-center gap-2 rounded-full px-4 text-sm font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--boutique-focus,#637134)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--boutique-canvas,#fcf7ef)] sm:right-6 sm:px-5 [@media(max-height:700px)]:px-0 ${styles.floating}`}
     >
       <svg
         aria-hidden="true"
