@@ -53,10 +53,11 @@ function HomeProductCard({ product, label, directPurchase, hideLabel, preview, l
       featuredPricing={pricing}
       homeLayout={layout}
       isolatedPhoto={isolatedPhotosBySource.get(product.primaryImageUrl ?? "")}
-      // Owner decision 01/12: «Los más elegidos» cards show note chips and one list/savings line; Ritual Matero keeps its panel.
-      pricePanel={layout === "ritual" && pricing ? <ProductPricePanel prices={{ list: pricing.list, cash: pricing.special }} from={product.homePriceFrom} /> : undefined}
+      // Owner decision 01/12: «Los más elegidos» shows the list price with its installments line and the cash option box;
+      // Ritual Matero keeps the compact panel.
+      pricePanel={pricing ? <ProductPricePanel prices={{ list: pricing.list, cash: pricing.special }} from={product.homePriceFrom}
+        variant={layout === "featured" ? "options" : "compact"} installments={layout === "featured" ? getPublicInstallments() : null} /> : undefined}
       notes={product.homeNotes}
-      installments={getPublicInstallments()}
       recommendation={getHomeCardRecommendation(product)}
       from={product.homePriceFrom}
     />

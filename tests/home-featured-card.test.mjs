@@ -3,36 +3,38 @@ import {test} from 'node:test';
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 
-// Owner decision 01/12 («Los más elegidos», final design): image, brand and title, the perfume note chips that fit on one
-// line (same component as the perfume page), the cash price with a short «Agregar» beside it, and one quiet line
-// «Lista … · Ahorrás …» that names the installments only while the store can take them. Three cards per desktop view.
+// Owner decisions 01/12 for «LOS MÁS ELEGIDOS DE SF STORE»: perfumes only (a standing rule), three cards per desktop view,
+// note chips under the title (same component as the perfume page), the price box of the approved capture (list price
+// with its installments line, then «Otra opción de compra» with the cash price and the saving) and «Agregar al carrito»
+// below as always. Featured mates and termos lead Ritual Matero instead.
 const root=resolve(import.meta.dirname,'..');
 const source=file=>readFileSync(resolve(root,file),'utf8');
-
-test('the perfume page and the home card share one note-chip component',()=>{
- const chips=source('components/perfume-note-chips.tsx');
- assert.match(chips,/export function PerfumeNoteChips/);
- assert.match(chips,/aria-label="Notas olfativas destacadas"/);
- assert.match(source('components/product-detail-layout.tsx'),/<PerfumeNoteChips notes=\{highlights\.notes\} \/>/);
- assert.doesNotMatch(source('components/product-detail-layout.tsx'),/aria-label="Notas olfativas destacadas"/);
- assert.match(source('components/product-grid.tsx'),/<PerfumeNoteChips notes=\{notes\} \/>/);
+test('featured mates and termos are no longer excluded from Ritual Matero',()=>{
+ const page=source('app/page.tsx');
+ assert.match(page,/getHomeEligibleProducts\(catalog\.filter\(\(product\) => product\.category === "mates"\)\)/);
+ assert.doesNotMatch(page,/featuredIds/);
+ assert.match(page,/>LOS MÁS ELEGIDOS DE SF STORE<\/h2>/);
 });
 
-test('notes are worked out on the server, so the client card never loads the perfume research data',()=>{
- const page=source('app/page.tsx');
- assert.match(page,/homeNotes: product\.category === "perfumes" \? getPerfumeHighlights\(getProductCommercialInformation\(product\)\)\.notes : \[\]/);
+test('the perfume page and the home card share one note-chip component, computed on the server',()=>{
+ assert.match(source('components/perfume-note-chips.tsx'),/export function PerfumeNoteChips/);
+ assert.match(source('components/product-detail-layout.tsx'),/<PerfumeNoteChips notes=\{highlights\.notes\} \/>/);
+ assert.match(source('components/product-grid.tsx'),/<PerfumeNoteChips notes=\{notes\} \/>/);
+ assert.match(source('app/page.tsx'),/homeNotes: product\.category === "perfumes" \? getPerfumeHighlights\(getProductCommercialInformation\(product\)\)\.notes : \[\]/);
  assert.doesNotMatch(source('app/home-product-card.tsx'),/product-information|commercial-information/);
 });
 
-test('featured cards: cash price with «Agregar», one list/savings line, installments only when enabled',()=>{
- const card=source('components/product-grid.tsx');
- assert.match(card,/const featuredHome = homeLayout === "featured";/);
- assert.match(card,/Lista <s>\{formatWebPrice\(pricing\.list\)\}<\/s>\{installments \? ` o hasta \$\{installments\} cuotas` : ""\}/);
- assert.match(card,/· Ahorrás \$\{formatWebPrice\(displayedWebPrice\(pricing\.list\) - displayedWebPrice\(pricing\.special\)\)\}/);
- assert.match(card,/label=\{featuredHome \? "Agregar" : undefined\}/);
+test('the featured price box follows the capture; installments are named only while the store can take them',()=>{
+ const panel=source('components/product-price-panel.tsx');
+ assert.match(panel,/Mismo precio en \{installments\} cuotas de <strong>/);
+ assert.match(panel,/: "Precio de lista\."\}/);
+ assert.match(panel,/Otra opción de compra/);
+ assert.match(panel,/Precio de contado\.<strong>Ahorrás \{display\.savings\}\.<\/strong>/);
  const home=source('app/home-product-card.tsx');
- assert.match(home,/installments=\{getPublicInstallments\(\)\}/);
- assert.match(home,/pricePanel=\{layout === "ritual" && pricing \?/);
+ assert.match(home,/variant=\{layout === "featured" \? "options" : "compact"\} installments=\{layout === "featured" \? getPublicInstallments\(\) : null\}/);
+ // «Agregar al carrito» stays below the price, full width, as always.
+ assert.doesNotMatch(source('components/add-to-cart-button.tsx'),/label = /);
+ assert.doesNotMatch(source('components/product-card.module.css'),/homePriceRow|homeCash|homeSub/);
 });
 
 test('three featured cards per desktop view',()=>{

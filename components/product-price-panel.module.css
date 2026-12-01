@@ -9,3 +9,15 @@
 .savings { display: flex; align-items: center; gap: .25rem; padding-inline-start: .45rem; border-inline-start: 1px solid color-mix(in srgb, currentColor 45%, transparent); font-size: .6875rem; line-height: 1.15; }
 .savingsAmount { display: block; font-weight: 750; }
 .tagIcon { width: .875rem; height: .875rem; flex-shrink: 0; }
+
+/* «Los más elegidos» (owner decision 01/12): list price and its installments line, then the cash option in a soft box. */
+.options { display: grid; container-type: inline-size; min-width: 0; gap: .5rem; }
+.optionsList { color: var(--boutique-heading); font-size: clamp(1.5rem, 15cqi, 2rem); font-weight: 800; letter-spacing: -.04em; line-height: 1; overflow-wrap: anywhere; }
+.optionsNote { margin-block-start: -.25rem; color: var(--boutique-muted); font-size: .8125rem; line-height: 1.3; }
+.optionsNote strong { color: var(--boutique-heading); font-weight: 750; }
+.optionsCash { display: grid; gap: .3rem; padding: .55rem .7rem .65rem; border-radius: .875rem; background: var(--boutique-soft); }
+.optionsTitle { color: var(--boutique-muted); font-size: .75rem; font-weight: 650; }
+.optionsRow { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .6rem; }
+.optionsValue { color: var(--boutique-price); font-size: clamp(1.25rem, 12cqi, 1.625rem); font-weight: 800; letter-spacing: -.04em; line-height: 1; }
+.optionsSavings { display: grid; padding-inline-start: .6rem; border-inline-start: 1px solid color-mix(in srgb, var(--boutique-olive) 45%, transparent); color: var(--boutique-muted); font-size: .75rem; line-height: 1.25; }
+.optionsSavings strong { color: var(--boutique-olive); font-weight: 750; }

@@ -204,28 +204,11 @@
 /* Review 21/11: related cards in the 3-column product grid (768–1199px) are too narrow for the one-line badge. */
 .card[data-presentation="related"] .payment { white-space: normal; }
 
-/* «Los más elegidos» (owner decision 01/12, final design): brand, a two-line title, one line of note chips (reserved even
-   when the product has none, so every price lines up), the cash price with a short «Agregar» beside it and one quiet
-   «Lista … · Ahorrás …» line. */
+/* «Los más elegidos» (owner decision 01/12): brand, a two-line title and one line of note chips (reserved even when the
+   product has none, so every price box lines up). */
 .card[data-home-layout="featured"] .brand { color: var(--boutique-muted); letter-spacing: .06em; text-transform: uppercase; }
 .card[data-home-layout="featured"] .name {
   display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
   min-block-size: 2.4em; font-size: clamp(1rem, 1.4vw, 1.1875rem);
 }
 .homeNotes { min-block-size: 2rem; }
-.homePriceRow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
-/* A sold-out card («Sin stock: consultar») does not fit beside the price: its actions take their own line. */
-.homePriceRow .actions:has(.secondary) { flex: 1 1 100%; }
-.homePriceRow .actions:has(.secondary) > * { flex: 1 1 auto; }
-.homeCash { min-width: 0; color: var(--boutique-heading); font-size: clamp(1.25rem, 2vw, 1.625rem); font-weight: 800; letter-spacing: -.02em; line-height: 1.1; white-space: nowrap; }
-.homeCash small { font-size: .6em; font-weight: 650; }
-.homePriceRow .actions { flex: none; }
-.homePriceRow .actions > * { flex: none; }
-.homePriceRow :is(.homeBuy, .button, .secondary) { inline-size: auto; min-block-size: 44px; padding-inline: 16px; font-size: .875rem; white-space: nowrap; }
-.homeSub { color: var(--boutique-muted); font-size: .75rem; line-height: 1.35; overflow-wrap: anywhere; }
-.homeSub:empty { display: none; }
-/* Phones: two cards per row leave no room beside the price, so the action takes the full card width below it. */
-@media (width < 640px) {
-  .homePriceRow .actions, .homePriceRow .actions > * { flex: 1 1 100%; }
-  .homePriceRow :is(.homeBuy, .button, .secondary) { inline-size: 100%; }
-}

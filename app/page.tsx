@@ -143,20 +143,15 @@ const readHomeCatalog = cache(async () => {
   return getCatalogPublications();
 });
 
-// One selection for the whole render, so "Ritual Matero" never repeats a featured card.
-const readHomeFeatured = cache(async () => {
-  const [catalog, order] = await Promise.all([readHomeCatalog(), getHomeFeaturedOrder()]);
-  return { products: getHomeFeaturedProducts(catalog, order), order };
-});
-
 async function FeaturedProducts() {
-  const { products, order } = await readHomeFeatured();
+  const [catalog, order] = await Promise.all([readHomeCatalog(), getHomeFeaturedOrder()]);
+  const products = getHomeFeaturedProducts(catalog, order);
   const featuredProducts = sortFeaturedForDisplay(products, order, (product) => getHomeCardPricing(product)?.special ?? 0);
   if (!featuredProducts.length) return null;
 
   return (
     <>
-      <h2 id="home-featured-title" className={featuredStyles.sectionTitle}>Los más elegidos</h2>
+      <h2 id="home-featured-title" className={featuredStyles.sectionTitle}>LOS MÁS ELEGIDOS DE SF STORE</h2>
       {/* Owner decision 01/12: perfume note chips on the cards, worked out here so the client card ships no research data. */}
       <HomeProductCarousel products={featuredProducts.map(product => ({ ...product, homeNotes: product.category === "perfumes" ? getPerfumeHighlights(getProductCommercialInformation(product)).notes : [] }))} hideLabel />
     </>
@@ -165,9 +160,9 @@ async function FeaturedProducts() {
 
 async function HomeRitualMatero() {
   const catalog = await readHomeCatalog();
-  // Featured cards already appear in "Los más elegidos"; do not repeat them here.
-  const featuredIds = new Set((await readHomeFeatured()).products.map((product) => product.id));
-  const products = getHomeEligibleProducts(catalog.filter((product) => product.category === "mates" && !featuredIds.has(product.id)));
+  // «Los más elegidos» holds perfumes only (owner rule 01/12), so featured mates and termos are never repeated: they
+  // show here, first in their tab (availableFirst puts featured publications ahead).
+  const products = getHomeEligibleProducts(catalog.filter((product) => product.category === "mates"));
   // Owner decision 20/11: only three tabs; the other matero categories stay in the catalog.
   const groups = [
     { label: "Mates", slugs: ["mates"] },

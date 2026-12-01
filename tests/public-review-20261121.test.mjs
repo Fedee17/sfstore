@@ -64,9 +64,7 @@ test('floating WhatsApp and cart buttons share the olive finish',()=>{
 
 test('accessible names start with the visible text and carts never flash empty before loading',()=>{
  const add=read('components/add-to-cart-button.tsx');assert.doesNotMatch(add,/aria-label=\{confirmed \? undefined : `Agregar/);
- // The visible label defaults to «Agregar al carrito» («Agregar» on home cards, owner decision 01/12); the name follows.
- assert.match(add,/label = "Agregar al carrito"/);
- assert.match(add,/\{label\}<span className="sr-only"> \{product\.name\}<\/span>/);
+ assert.match(add,/Agregar al carrito<span className="sr-only"> \{product\.name\}<\/span>/);
  assert.match(read('components/site-header.tsx'),/const cartLabel = `Mi carrito: /);
  assert.match(read('components/site-header.tsx'),/href="#contenido"[^>]*>Saltar al contenido<\/a>/);
  for(const file of ['components/cart-content.tsx','app/checkout/page.tsx','app/checkout/entrega/page.tsx'])assert.match(read(file),/useCartHydrated\(\)/,file);

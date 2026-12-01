@@ -45,10 +45,11 @@ function rankIn(order: readonly string[]) {
   return (product: { id: string }) => rank.get(product.id) ?? order.length;
 }
 
-/** Every featured product that can be shown, in the saved order and then alphabetically. */
+/** Every featured product that can be shown, in the saved order and then alphabetically.
+ *  Owner rule (01/12): «Los más elegidos» shows perfumes only; featured mates and termos lead Ritual Matero instead. */
 export function getAllHomeFeaturedProducts(products: PublicProduct[], order: readonly string[] = []): HomeFeaturedProduct[] {
   const rank = rankIn(order);
-  return getHomeEligibleProducts(products.filter(product=>product.featured))
+  return getHomeEligibleProducts(products.filter(product=>product.featured && product.category === "perfumes"))
     .sort((a,b)=>rank(a)-rank(b)||a.name.localeCompare(b.name,"es")||a.id.localeCompare(b.id));
 }
 

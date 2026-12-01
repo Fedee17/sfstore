@@ -88,10 +88,16 @@ test('featured family requires choosing an option; photographed single SKU has o
  const family=product('family',{kind:'family',variants:[product('sku')],stock:0});
  const html=await renderHome([family,product('single')]);
  const section=html.match(/<section id="productos"[\s\S]*?<\/section>/)[0];
- // Owner decision 01/12: the short «Elegir» sits beside the price on «Los más elegidos» cards.
- assert.match(section,/href="\/producto\/family">Elegir<\/a>/);
+ assert.match(section,/Elegir opción/);
  assert.equal((section.match(/>Agregar al carrito<\/button>/g)||[]).length,1);
  assert.doesNotMatch(section,/class="discount"|25% de ahorro|Efectivo o transferencia/);
+});
+
+// Owner rule 01/12: «Los más elegidos» holds perfumes only, also in the admin order; featured mates go to Ritual Matero.
+test('home featured selection keeps perfumes only', () => {
+  const catalog = [product('perfume'), product('mate', { category: 'mates' }), product('termo', { category: 'mates' })];
+  assert.deepEqual(selection.getHomeFeaturedProducts(catalog).map(p => p.id), ['perfume']);
+  assert.deepEqual(selection.getHomeFeaturedSequence(catalog, [], () => 0).map(p => p.id), ['perfume']);
 });
 
 test('home excludes decants using the existing type and legacy-name identification', () => {
@@ -428,16 +434,19 @@ test('featured render preserves exhausted state and links and only strikes a gen
   const input=product('sold',{stock:0,price:100,transferPrice:90});
   const html=await renderHome([input],{getHomeFeaturedProducts:()=>[input]});
   const section=html.match(/<section id="productos"[\s\S]*?<\/section>/)[0];
-  // Owner decision 01/12: cash price, then one quiet «Lista … · Ahorrás …» line (no installments while they are disabled).
+  // Owner decision 01/12: list price («Precio de lista.» while installments are disabled), then the cash option box.
   assert.match(section,/data-available="false">Agotado/);
-  assert.match(section,/Precio de contado: <\/span>\$\s90</);
-  assert.match(section,/Lista <s>\$\s100<\/s> · Ahorrás \$\s10</);
+  assert.match(section,/data-testid="variant-list-price"[^>]*>\$\s100</);
+  assert.match(section,/Precio de lista\./);
+  assert.match(section,/Otra opción de compra/);
+  assert.match(section,/data-testid="variant-transfer-price"[^>]*>\$\s90</);
+  assert.match(section,/Precio de contado\.<strong>Ahorrás \$\s10\.<\/strong>/);
   assert.doesNotMatch(section,/cuotas|% OFF/);
   assert.match(section,/Sin stock: consultar/);
   assert.doesNotMatch(section,/Agregar al carrito/);
   assert.equal((section.match(/href="\/producto\/sold"/g)||[]).length,1);
   const equal=await renderHome([product('equal',{transferPrice:100})]);
-  assert.doesNotMatch(equal.match(/<section id="productos"[\s\S]*?<\/section>/)[0],/Lista <s>|% OFF|Ahorrás/);
+  assert.doesNotMatch(equal.match(/<section id="productos"[\s\S]*?<\/section>/)[0],/Otra opción de compra|% OFF|Ahorrás/);
 });
 
 test('home featured carousel displays the selected products by descending displayed price', async () => {
@@ -446,8 +455,7 @@ test('home featured carousel displays the selected products by descending displa
     product('b', { price: 150, transferPrice: 120 }),
     product('c', { price: 100, transferPrice: 100 }),
   ]);
-  // Audit M6 (owner request 01/12): sentence case like the other Home titles, without the split «SF STORE».
-  assert.ok(html.includes(">Los más elegidos</h2>"));
-  assert.doesNotMatch(html, /LOS MÁS ELEGIDOS|SF STORE/);
+  // Owner decision 01/12: the title stays in capitals.
+  assert.ok(html.includes(">LOS MÁS ELEGIDOS DE SF STORE</h2>"));
   assert.deepEqual([...html.matchAll(/data-product-slug="([^"]+)"/g)].map(match => match[1]), ['b', 'c', 'a']);
 });
