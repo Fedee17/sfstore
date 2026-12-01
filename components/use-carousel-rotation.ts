@@ -17,9 +17,10 @@ function usePrefersReducedMotion() {
 
 /**
  * Shared automatic rotation for the Home carousels: advances every `interval` ms while `active`,
- * never with reduced motion, and waits while the tab is hidden.
+ * never with reduced motion, and waits while the tab is hidden. The first move after it starts (or resumes)
+ * waits `firstDelay` instead (owner report 01/12: the featured carousel took too long to start).
  */
-export function useCarouselRotation(active: boolean, advance: () => void, interval = 4000) {
+export function useCarouselRotation(active: boolean, advance: () => void, interval = 4000, firstDelay = interval) {
   const reducedMotion = usePrefersReducedMotion();
   const latestAdvance = useRef(advance);
 
@@ -36,19 +37,21 @@ export function useCarouselRotation(active: boolean, advance: () => void, interv
       window.clearTimeout(timer);
       if (document.hidden) return;
       timer = window.setTimeout(() => {
+        first = false;
         latestAdvance.current();
         schedule();
-      }, interval);
+      }, first ? firstDelay : interval);
     }
 
     let timer: number;
+    let first = true;
     schedule();
     document.addEventListener("visibilitychange", schedule);
     return () => {
       window.clearTimeout(timer);
       document.removeEventListener("visibilitychange", schedule);
     };
-  }, [running, interval]);
+  }, [running, interval, firstDelay]);
 
   return running;
 }

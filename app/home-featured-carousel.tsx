@@ -80,7 +80,8 @@ export function HomeFeaturedCarousel({ cards, previews, layout = "featured" }: {
     return () => observer.disconnect();
   }, [enabled]);
 
-  useCarouselRotation(enabled && visible && !hovering && !stopped, () => setSlide(previous => nextSlide(previous.index, 1, last, loop)));
+  // Owner report 01/12: first move 1.5 s after entering the view, then every 4 s.
+  useCarouselRotation(enabled && visible && !hovering && !stopped, () => setSlide(previous => nextSlide(previous.index, 1, last, loop)), 4000, 1500);
 
   useEffect(() => {
     if (!swipe || !viewport.current || !track.current) return;
