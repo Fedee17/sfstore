@@ -206,9 +206,9 @@
 
 /* «Los más elegidos» (owner decision 01/12): brand, a two-line title and one line of note chips (reserved even when the
    product has none, so every price box lines up). */
-.card[data-home-layout="featured"] .brand { color: var(--boutique-muted); letter-spacing: .06em; text-transform: uppercase; }
+.card[data-home-layout="featured"] .brand { color: var(--boutique-muted); font-size: .75rem; letter-spacing: .06em; text-transform: uppercase; }
 .card[data-home-layout="featured"] .name {
   display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
-  min-block-size: 2.4em; font-size: clamp(1rem, 1.4vw, 1.1875rem);
+  min-block-size: 2.4em; font-size: clamp(1.1875rem, 1.9vw, 1.5rem); line-height: 1.2;
 }
 .homeNotes { min-block-size: 2rem; }
