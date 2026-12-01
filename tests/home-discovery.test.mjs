@@ -10,6 +10,7 @@ import { rotationStub } from './fixtures/carousel-rotation-stub.mjs';
 import { renderToStaticMarkup, renderToPipeableStream } from 'react-dom/server';
 import { PassThrough } from 'node:stream';
 import { analyticsRenderStubs } from './fixtures/analytics-render-stubs.mjs';
+import { imageRenderStubs, pageMetadataStubs } from './fixtures/page-render-stubs.mjs';
 import { DEFAULT_HOME_SLIDES } from '../lib/catalog/home-banners.ts';
 import * as visibility from '../lib/catalog/public-product-visibility.ts';
 import * as ordering from '../lib/catalog/availability-order.ts';
@@ -147,7 +148,7 @@ async function renderHome(products = [], featuredSelection = selection, hero, is
     '@/services/home-featured-order': { getHomeFeaturedOrder: async () => [] },
   };
   const grid = load('components/product-grid.tsx', {
-    ...analyticsRenderStubs, ...modules, '@/lib/pricing': savings,
+    ...analyticsRenderStubs, ...imageRenderStubs, ...modules, '@/lib/pricing': savings,
     '@/components/add-to-cart-button': { AddToCartButton: () => React.createElement('button', null, 'Agregar al carrito') },
     '@/lib/whatsapp': { getProductWhatsAppLink: () => 'https://wa.me/000' },
   });
@@ -159,7 +160,7 @@ async function renderHome(products = [], featuredSelection = selection, hero, is
   modules['./ritual-matero'] = load('app/ritual-matero.tsx', modules);
   modules['@/lib/catalog/availability-order'] = ordering;
   modules['@/lib/seo/local-business'] = { buildLocalBusinessJsonLd: () => ({}), serializeJsonLd: JSON.stringify };
-  modules['@/lib/seo/share-image'] = { shareImage: { url: '/logo-sfstore.png', alt: 'SFSTORE Importados' }, brandLogoPath: '/logo-sfstore.png' };
+  Object.assign(modules, pageMetadataStubs);
   if (hero) modules['@/components/home-hero-slider'] = { HomeHeroSlider: hero };
   return new Promise((resolve, reject) => {
     const output = new PassThrough();

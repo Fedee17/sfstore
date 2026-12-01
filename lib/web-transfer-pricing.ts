@@ -44,9 +44,14 @@ const wholePesoFormatter = new Intl.NumberFormat("es-AR", {
   maximumFractionDigits: 0,
 });
 
-// Round the displayed cent amount up without changing the amount used for payment.
+// Whole-peso amount shown to the buyer: the cent amount rounded up, without changing the amount used for payment.
+// The product JSON-LD advertises this same amount.
+export function displayedWebPrice(price: number): number {
+  return Math.ceil(Math.round(price * 100) / 100);
+}
+
 export function formatWebPrice(price: number): string {
-  return wholePesoFormatter.format(Math.ceil(Math.round(price * 100) / 100));
+  return wholePesoFormatter.format(displayedWebPrice(price));
 }
 
 // Owner decision 20/11: the buyer pays the exact amount, a few cents below the rounded-up one shown in the cart;

@@ -1,7 +1,8 @@
 import { brand, brandLinks } from "@/lib/brand";
 import { brandLogoPath } from "@/lib/seo/share-image";
+import { getSiteUrl } from "@/lib/seo/site-url";
 
-export function buildLocalBusinessJsonLd(siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000") {
+export function buildLocalBusinessJsonLd(siteUrl = getSiteUrl()) {
   const url = new URL("/", siteUrl).href;
   return {
     "@context": "https://schema.org",

@@ -1,7 +1,7 @@
 import { connection } from "next/server";
 import Link from "next/link";
 import type { Metadata } from "next";
-import { shareImage } from "@/lib/seo/share-image";
+import { pageMetadata } from "@/lib/seo/metadata";
 import { cache, Suspense, type CSSProperties } from "react";
 import { HomeProductCarousel } from "./home-product-card";
 import { HomeHeroSlider } from "@/components/home-hero-slider";
@@ -20,25 +20,13 @@ import categoryStyles from "./home-category.module.css";
 import featuredStyles from "./home-featured.module.css";
 import sections from "./home-sections.module.css";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
+  path: "/",
   // The root page does not get the layout's title template: the brand goes in explicitly.
   title: { absolute: "SFSTORE Importados · Perfumes árabes, mates y regalos" },
-  description:
-    "Elegí perfumes árabes, mates, termos y regalos con ayuda personalizada. Comprá online o consultá por WhatsApp.",
-  openGraph: {
-    title: "Perfumes árabes, mates y regalos",
-    description:
-      "Elegí perfumes árabes, mates, termos y regalos con ayuda personalizada. Comprá online o consultá por WhatsApp.",
-    url: "/",
-    images: [shareImage],
-  },
-  twitter: {
-    title: "Perfumes árabes, mates y regalos",
-    description:
-      "Elegí perfumes árabes, mates, termos y regalos con ayuda personalizada. Comprá online o consultá por WhatsApp.",
-    images: [shareImage.url],
-  },
-};
+  socialTitle: "Perfumes árabes, mates y regalos",
+  description: "Elegí perfumes árabes, mates, termos y regalos con ayuda personalizada. Comprá online o consultá por WhatsApp.",
+});
 
 const benefits = [
   {

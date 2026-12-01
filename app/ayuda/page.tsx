@@ -2,8 +2,13 @@ import Link from "next/link";
 import { CatalogFrame, catalogStyles } from "@/components/catalog/catalog-frame";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
 import { brand, brandLinks } from "@/lib/brand";
+import { pageMetadata } from "@/lib/seo/metadata";
 
-export const metadata = { title: "Preguntas frecuentes" };
+export const metadata = pageMetadata({
+  path: "/ayuda",
+  title: "Preguntas frecuentes",
+  description: "Cómo pagar por transferencia, informar el pago con el comprobante, retirar tu compra en San Francisco (Córdoba) o recibirla con envío a todo el país.",
+});
 
 export default function HelpPage() {
   return (

@@ -149,7 +149,7 @@ test('each virtual detail resolves exact connector with batched physical reads; 
  assert.equal((await service.getProductBySlug('head')).kind,'simple');
 });
 test('offer failure leaves physical catalog functional and never invents a combo',async()=>{
- globalThis.__publicationDb=db(true);assert.equal((await service.getCatalogPublications()).length,3);assert.equal(await service.getProductBySlug(pubs()[0].slug),null);
+ globalThis.__publicationDb=db(true);assert.equal((await service.getCatalogPublications()).length,3);await assert.rejects(service.getProductBySlug(pubs()[0].slug),/PUBLIC_COMBO_READ_FAILED/);
  globalThis.__publicationDb=db(false,raw.filter(p=>p.slug!=='cc'));assert.equal((await service.getCatalogPublications()).filter(p=>p.kind==='combo').length,1);
 });
 

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { shareImage } from "@/lib/seo/share-image";
+import { pageMetadata } from "@/lib/seo/metadata";
 import { redirect } from "next/navigation";
 import { MobileCatalogFilters } from "@/components/catalog/mobile-catalog-filters";
 import { CatalogSidebar } from "@/components/catalog/catalog-sidebar";
@@ -20,24 +20,12 @@ import { getProductsByCategorySlug } from "@/services/products";
 import { orderCatalog, parseCatalogOrder } from "@/lib/catalog/availability-order";
 import { CatalogSortControl } from "@/components/catalog/catalog-sort-control";
 
-export const metadata: Metadata = {
+// The canonical drops filter and order parameters: every combination is the same catalog.
+export const metadata: Metadata = pageMetadata({
+  path: "/perfumes",
   title: "Perfumes importados y árabes",
-  description:
-    "Perfumes dulces, frescos, intensos y elegantes. Te ayudamos a elegir el aroma ideal para vos o para regalar.",
-  openGraph: {
-    title: "Perfumes importados y árabes",
-    description:
-      "Perfumes dulces, frescos, intensos y elegantes. Te ayudamos a elegir el aroma ideal para vos o para regalar.",
-    url: "/perfumes",
-    images: [shareImage],
-  },
-  twitter: {
-    title: "Perfumes importados y árabes",
-    description:
-      "Perfumes dulces, frescos, intensos y elegantes. Te ayudamos a elegir el aroma ideal para vos o para regalar.",
-    images: [shareImage.url],
-  },
-};
+  description: "Perfumes dulces, frescos, intensos y elegantes. Te ayudamos a elegir el aroma ideal para vos o para regalar.",
+});
 
 type PerfumesSearchParams = {
   categoria?: string;

@@ -9,8 +9,15 @@ import { searchProductsWithRecovery } from "@/lib/catalog/search";
 import { getCatalogPublications } from "@/services/products";
 import { AnalyticsView } from "@/components/analytics-view";
 import { availableFirst, availableWithPhoto } from "@/lib/catalog/availability-order";
+import { pageMetadata } from "@/lib/seo/metadata";
 
-export const metadata = { title: "Buscar productos" };
+// Result pages depend on the typed term: out of the index, links still followed.
+export const metadata = pageMetadata({
+  path: "/buscar",
+  title: "Buscar productos",
+  description: "Buscá perfumes, mates, termos y accesorios de SFSTORE Importados por nombre o marca.",
+  indexable: false,
+});
 
 const alternativesLimit = 4;
 

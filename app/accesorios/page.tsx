@@ -3,8 +3,13 @@ import { ProductGrid } from "@/components/product-grid";
 import { getProductsByCategorySlug } from "@/services/products";
 import { connection } from "next/server";
 import { availableFirst } from "@/lib/catalog/availability-order";
+import { pageMetadata } from "@/lib/seo/metadata";
 
-export const metadata = { title: "Accesorios", description: "Cabezales, cables y cargadores completos. Elegí el conector de tu equipo." };
+export const metadata = pageMetadata({
+  path: "/accesorios",
+  title: "Accesorios",
+  description: "Cabezales, cables y cargadores completos. Elegí el conector de tu equipo.",
+});
 
 export default async function AccessoriesPage() {
   await connection(); // Read current stock/catalog at request time, never freeze a build snapshot.

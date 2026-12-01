@@ -5,6 +5,8 @@ import { AnalyticsConsent } from "@/components/analytics-consent";
 import { SiteFooter } from "@/components/site-footer";
 import { Suspense } from "react";
 import { shareImage } from "@/lib/seo/share-image";
+import { openGraphBase } from "@/lib/seo/metadata";
+import { getSiteUrl } from "@/lib/seo/site-url";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -17,12 +19,11 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 const siteDescription =
   "Perfumes importados y árabes, mates, termos, accesorios y regalos. Te ayudamos a elegir según tus gustos, ocasión y presupuesto.";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
+  metadataBase: new URL(getSiteUrl()),
   title: {
     default: "SFSTORE Importados",
     template: "%s | SFSTORE Importados",
@@ -38,14 +39,13 @@ export const metadata: Metadata = {
   ],
   authors: [{ name: "SFSTORE Importados" }],
   creator: "SFSTORE Importados",
+  // No og:url or canonical here: pages without metadata of their own (cart, checkout, receipts) would inherit them
+  // and claim to be the home page. Public pages set both through pageMetadata().
   openGraph: {
+    ...openGraphBase,
     title: "SFSTORE Importados",
     description: siteDescription,
-    url: "/",
-    siteName: "SFSTORE Importados",
     images: [shareImage],
-    locale: "es_AR",
-    type: "website",
   },
   twitter: {
     card: "summary",

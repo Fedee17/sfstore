@@ -19,6 +19,7 @@ import * as related from '../lib/catalog/related-products.ts';
 import { analyticsRenderStubs } from './fixtures/analytics-render-stubs.mjs';
 import { recordedSearchDemand, searchDemandStubs } from './fixtures/search-demand-stubs.mjs';
 import { catalogFrameStubs } from './fixtures/catalog-frame-stubs.mjs';
+import { pageMetadataStubs } from './fixtures/page-render-stubs.mjs';
 import { publicRows, publicOffers, invalidRows, filterFixtureRows, fixtureCashPrice } from './fixtures/search-public-catalog.mjs';
 
 const require = createRequire(import.meta.url);
@@ -58,6 +59,7 @@ function harness({ rows = publicRows, offers = publicOffers, fail = false } = {}
     ...analyticsRenderStubs,
     ...searchDemandStubs,
     ...catalogFrameStubs,
+    ...pageMetadataStubs,
     'react/jsx-runtime': jsx, 'next/link': { default: ({ children, ...props }) => React.createElement('a', props, children) },
     '@/components/site-header': { SiteHeader: () => null }, '@/lib/catalog/search': search, '@/services/products': service,
     '@/lib/catalog/availability-order': availability,

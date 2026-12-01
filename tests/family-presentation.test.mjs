@@ -1,4 +1,5 @@
 import { analyticsRenderStubs } from './fixtures/analytics-render-stubs.mjs';
+import { imageRenderStubs } from './fixtures/page-render-stubs.mjs';
 import { loadProductDetailUi } from './fixtures/product-detail-render.mjs';
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
@@ -97,7 +98,7 @@ test('all dimensions remain required; an incomplete combination never resolves a
 function renderGallery(props){
  const require=createRequire(import.meta.url),exports={};
  const source=readFileSync(new URL('../components/product-image-gallery.tsx',import.meta.url),'utf8');
- new Function('require','exports',ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,target:ts.ScriptTarget.ES2022}}).outputText)(require,exports);
+ new Function('require','exports',ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,target:ts.ScriptTarget.ES2022}}).outputText)(n=>imageRenderStubs[n]??require(n),exports);
  return renderToStaticMarkup(React.createElement(exports.ProductImageGallery,{images:[image],productName:'Prueba',placeholder:'PR',...props}));
 }
 test('gallery fits the full original image within the visible frame',()=>{

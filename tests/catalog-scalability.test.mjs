@@ -31,7 +31,8 @@ const query=table=>{const filters=[];let limit=Infinity;const builder={
   const data=structuredClone(rows).sort((a,b)=>a.id<b.id?-1:1).filter(row=>filters.every(filter=>filter(row))).slice(0,limit);
   return Promise.resolve({data,error:null}).then(resolveQuery,reject);
  }};return builder;};
-const service=load('services/products.ts',{'@/lib/supabase/client':{getSupabaseClient:()=>({from:query})},'@/data/products':{products:[]}});
+const serviceStubs={'@/lib/supabase/client':{getSupabaseClient:()=>({from:query})},'@/data/products':{products:[]},'next/cache':{unstable_cache:fn=>fn,revalidatePath(){},revalidateTag(){}},'react':{cache:fn=>fn}};
+const modules=new Map(),service=load('services/products.ts',serviceStubs,modules),{getRelatedProducts}=load('services/cached-public-catalog.ts',serviceStubs,modules);
 const {searchProducts,searchProductsWithRecovery}=load('lib/catalog/search.ts',{});
 const {availableWithPhoto}=load('lib/catalog/availability-order.ts',{});
 const {MATE_CATALOG_CATEGORIES}=load('lib/catalog/mate-filters.ts',{'@/components/catalog/catalog-sidebar':{}});
@@ -58,9 +59,9 @@ test('new products in existing categories join recommendations with no code chan
  ]);
  const mate=await bySlug('mate-sintetico-nogal');
  assert.equal(mate.category,'mates');
- assert.deepEqual(slugs(await service.getRelatedProducts(mate)),['bombilla-sintetica-alpaca','matera-sintetica-lona','yerba-sintetica-organica']);
- assert.deepEqual(slugs(await service.getRelatedProducts(await bySlug('perfume-sintetico-aurora'))),['perfume-sintetico-nebula']);
- assert.deepEqual(slugs(await service.getRelatedProducts(await bySlug('perfume-sintetico-glaciar'))),[],'no compatible perfume, never the opposite gender');
+ assert.deepEqual(slugs(await getRelatedProducts(mate)),['bombilla-sintetica-alpaca','matera-sintetica-lona','yerba-sintetica-organica']);
+ assert.deepEqual(slugs(await getRelatedProducts(await bySlug('perfume-sintetico-aurora'))),['perfume-sintetico-nebula']);
+ assert.deepEqual(slugs(await getRelatedProducts(await bySlug('perfume-sintetico-glaciar'))),[],'no compatible perfume, never the opposite gender');
 });
 
 test('new products appear in exact and approximate searches',async()=>{
@@ -77,7 +78,7 @@ test('availability changes are read on the next request: sold-out falls behind a
  const mateRow=row('mate-sintetico-calabaza','mates');
  const first=row('bombilla-sintetica-a','bombillas'),second=row('bombilla-sintetica-b','bombillas');
  reset([mateRow,first,second]);
- const related=async()=>slugs(await service.getRelatedProducts(await bySlug('mate-sintetico-calabaza')));
+ const related=async()=>slugs(await getRelatedProducts(await bySlug('mate-sintetico-calabaza')));
  assert.deepEqual(await related(),['bombilla-sintetica-a','bombilla-sintetica-b']);
  first.stock=0;
  assert.deepEqual(await related(),['bombilla-sintetica-b','bombilla-sintetica-a']);
@@ -97,7 +98,7 @@ test('primary image: is_primary wins, else lowest sort_order; no image rows mean
  assert.equal((await bySlug('termo-sintetico-flag')).primaryImageUrl,'https://img.test/flagged.webp');
  assert.equal((await bySlug('vaso-sintetico-order')).primaryImageUrl,'https://img.test/first.webp');
  assert.equal((await bySlug('bombilla-sintetica-sin-foto')).primaryImageUrl,null);
- assert.deepEqual(slugs(await service.getRelatedProducts(await bySlug('mate-sintetico-base'))),['termo-sintetico-flag','vaso-sintetico-order']);
+ assert.deepEqual(slugs(await getRelatedProducts(await bySlug('mate-sintetico-base'))),['termo-sintetico-flag','vaso-sintetico-order']);
 });
 
 test('every matero subcategory offered by the storefront resolves to Mates and is cross-sold ahead of more mates',async()=>{
@@ -108,7 +109,7 @@ test('every matero subcategory offered by the storefront resolves to Mates and i
   reset([row('mate-sintetico-hub','mates'),row('mate-sintetico-destacado-1','mates',{featured:true}),row('mate-sintetico-destacado-2','mates',{featured:true}),row(`sintetico-${slug}`,slug)]);
   const complement=await bySlug(`sintetico-${slug}`);
   assert.equal(complement.category,'mates',`${slug} must resolve to the Mates section`);
-  if(slugs(await service.getRelatedProducts(await bySlug('mate-sintetico-hub')))[0]!==`sintetico-${slug}`)notCrossSold.push(slug);
+  if(slugs(await getRelatedProducts(await bySlug('mate-sintetico-hub')))[0]!==`sintetico-${slug}`)notCrossSold.push(slug);
  }
  assert.deepEqual(notCrossSold,[]);
 });
