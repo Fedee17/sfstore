@@ -197,8 +197,17 @@
   .card[data-home-layout="ritual"] { grid-template-columns: minmax(0, 42%) minmax(0, 1fr); }
   .card[data-home-layout="ritual"] .photo { min-block-size: 12rem; }
 }
+
+/* Tablets keep the featured card short (13rem photo); owner report 01/12: the product shot is shown whole, fitted inside. */
 @media (640px <= width < 1024px) {
   .card[data-home-layout="featured"] .photo { max-block-size: 13rem; }
+  .card[data-home-layout="featured"] .photo img { object-fit: contain; }
+}
+/* Owner report 01/12: on desktop screens under 900px tall the whole section must fit below the header, so the photo
+   gives up height (never under 12rem) and the product shot is fitted whole. */
+@media (width >= 1024px) and (height < 900px) {
+  .card[data-home-layout="featured"] .photo { max-block-size: max(12rem, calc(100dvh - 32rem)); }
+  .card[data-home-layout="featured"] .photo img { object-fit: contain; }
 }
 
 /* Review 21/11: related cards in the 3-column product grid (768–1199px) are too narrow for the one-line badge. */

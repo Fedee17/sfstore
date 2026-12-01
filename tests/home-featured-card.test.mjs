@@ -38,6 +38,47 @@ test('the featured price box follows the capture; installments are named only wh
 });
 
 test('three featured cards per desktop view',()=>{
- assert.match(source('app/home-featured-carousel.tsx'),/return window\.matchMedia\(desktopQuery\)\.matches \? 3 : 2;/);
+ // Owner request 01/12: tablets too, so the cards are not wide and half empty.
+ assert.match(source('app/home-featured-carousel.tsx'),/return window\.matchMedia\(tabletQuery\)\.matches \? 3 : 2;/);
+ assert.match(source('app/home-featured.module.css'),/@media \(768px <= width < 1024px\) \{\n  \.carousel\[data-layout="featured"\] \.track \{ --columns:3; \}/);
  assert.match(source('app/home-featured.module.css'),/\.track \{ --columns:3; --gap:20px; \}/);
+});
+
+// Owner request 01/12: the list price gets struck and the cash box lights up once, when the featured cards are seen.
+test('featured price reveal strikes the list price and highlights the cash box, still under reduced motion',()=>{
+ const panel=source('components/product-price-panel.tsx');
+ assert.match(panel,/display\.discounted \? <span className=\{styles\.optionsStrike\}>\{display\.list\}<\/span> : display\.list/);
+ const carousel=source('app/home-featured-carousel.tsx');
+ assert.match(carousel,/useState<"waiting" \| "go" \| null>\(layout === "featured" \? "waiting" : null\)/);
+ assert.match(carousel,/setPriceReveal\("go"\);\s*observer\.disconnect\(\);\s*cancelAnimationFrame\(frame\);/);
+ // Already on screen at load: a one-time measure reveals it even without the observer's first report.
+ assert.match(carousel,/if \(box\.height > 0 && shown \/ box\.height >= 0\.4\) reveal\(\);/);
+ assert.match(carousel,/data-price-reveal=\{priceReveal \?\? undefined\}/);
+ const css=source('components/product-price-panel.module.css');
+ const motion=css.slice(css.indexOf('@media (prefers-reduced-motion: no-preference)'));
+ assert.match(motion,/\[data-price-reveal="waiting"\]\) \.optionsStrike::after \{ transform: scaleX\(0\); \}/);
+ assert.match(motion,/\[data-price-reveal="go"\]\) \.optionsStrike::after \{ animation: optionsStrike/);
+ assert.match(motion,/\[data-price-reveal="go"\]\) \.optionsCash \{ animation: optionsCashGlow/);
+ // Outside the motion query the struck line and the highlighted box are the resting state.
+ assert.match(css,/\.optionsStrike::after \{ content: ""; position: absolute;/);
+});
+
+// Owner report 01/12: tablets keep the short featured card, but the product shot is fitted whole instead of cropped.
+test("featured card photos on tablets keep their height and show the whole product",()=>{
+ const css=source("components/product-card.module.css");
+ assert.ok(css.includes('@media (640px <= width < 1024px) {\n  .card[data-home-layout="featured"] .photo { max-block-size: 13rem; }\n  .card[data-home-layout="featured"] .photo img { object-fit: contain; }'));
+});
+
+// Owner request 01/12: a sheen crosses the cash box once, only as part of the motion reveal.
+test('the cash box sheen plays once, inside the reduced-motion guard',()=>{
+ const css=source('components/product-price-panel.module.css');
+ const motion=css.slice(css.indexOf('@media (prefers-reduced-motion: no-preference)'),css.indexOf('@keyframes optionsStrike'));
+ assert.match(motion,/\[data-price-reveal="go"\]\) \.optionsCash::after \{ animation: optionsCashShine [^;]* both; \}/);
+ assert.match(css,/\.optionsCash::after \{[^}]*pointer-events: none;[^}]*transform: translateX\(-110%\); \}/);
+});
+
+// Owner report 01/12: on desktop screens under 900px tall the section overflowed; the photo gives up height to fit.
+test('featured section fits short desktop screens by shortening the photo',()=>{
+ const css=source('components/product-card.module.css');
+ assert.ok(css.includes('@media (width >= 1024px) and (height < 900px) {\n  .card[data-home-layout="featured"] .photo { max-block-size: max(12rem, calc(100dvh - 32rem)); }\n  .card[data-home-layout="featured"] .photo img { object-fit: contain; }'));
 });

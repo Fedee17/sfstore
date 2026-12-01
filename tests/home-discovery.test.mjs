@@ -436,7 +436,8 @@ test('featured render preserves exhausted state and links and only strikes a gen
   const section=html.match(/<section id="productos"[\s\S]*?<\/section>/)[0];
   // Owner decision 01/12: list price («Precio de lista.» while installments are disabled), then the cash option box.
   assert.match(section,/data-available="false">Agotado/);
-  assert.match(section,/data-testid="variant-list-price"[^>]*>\$\s100</);
+  // A discounted list price is wrapped for the struck-line reveal (owner request 01/12).
+  assert.match(section,/data-testid="variant-list-price"[^>]*><span class="optionsStrike">\$\s100</);
   assert.match(section,/Precio de lista\./);
   assert.doesNotMatch(section,/Otra opción de compra/);
   assert.match(section,/data-testid="variant-transfer-price"[^>]*>\$\s90</);

@@ -4,11 +4,10 @@ import { useEffect, useId, useRef, useState, useSyncExternalStore, type CSSPrope
 import styles from "./home-featured.module.css";
 import { reducedMotionQuery, useCarouselRotation } from "@/components/use-carousel-rotation";
 
-const desktopQuery = "(min-width: 1024px)";
 const tabletQuery = "(min-width: 768px)";
 
 function subscribeToLayout(update: () => void) {
-  const queries = [desktopQuery, tabletQuery, reducedMotionQuery].map(query => window.matchMedia(query));
+  const queries = [tabletQuery, reducedMotionQuery].map(query => window.matchMedia(query));
   queries.forEach(query => query.addEventListener("change", update));
   return () => queries.forEach(query => query.removeEventListener("change", update));
 }
@@ -19,8 +18,8 @@ function getColumns(layout: "featured" | "ritual" | "banner") {
   if (layout === "banner") return 1;
   // Owner request 20/11: Ritual Matero shows two horizontal cards from tablets on.
   if (layout === "ritual") return window.matchMedia(tabletQuery).matches ? 2 : 1;
-  // Owner decision 01/12: three «Los más elegidos» cards per desktop view.
-  return window.matchMedia(desktopQuery).matches ? 3 : 2;
+  // Owner decisions 01/12: three «Los más elegidos» cards per view on desktops and, to avoid wide empty cards, tablets.
+  return window.matchMedia(tabletQuery).matches ? 3 : 2;
 }
 
 function nextSlide(index: number, direction: number, last: number, loop: boolean) {
@@ -95,6 +94,28 @@ export function HomeFeaturedCarousel({ cards, previews, layout = "featured" }: {
     return () => observer.disconnect();
   }, [enabled]);
 
+  // Owner request 01/12: the price reveal (product-price-panel.module.css) plays once, when the featured cards are first seen.
+  const [priceReveal, setPriceReveal] = useState<"waiting" | "go" | null>(layout === "featured" ? "waiting" : null);
+  useEffect(() => {
+    const element = carousel.current;
+    if (layout !== "featured" || !element) return;
+    let frame = 0;
+    const observer = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) reveal(); }, { threshold: 0.4 });
+    function reveal() {
+      setPriceReveal("go");
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    }
+    observer.observe(element);
+    // A carousel already on screen at load did not always get the observer's first report (seen 01/12): check once too.
+    frame = requestAnimationFrame(() => {
+      const box = element.getBoundingClientRect();
+      const shown = Math.min(box.bottom, window.innerHeight) - Math.max(box.top, 0);
+      if (box.height > 0 && shown / box.height >= 0.4) reveal();
+    });
+    return () => { observer.disconnect(); cancelAnimationFrame(frame); };
+  }, [layout]);
+
   // Owner report 01/12: first move 1.5 s after entering the view, then every 4 s.
   useCarouselRotation(enabled && visible && !hovering && !stopped, () => setSlide(previous => nextSlide(previous.index, 1, last, loop)), 4000, 1500);
 
@@ -112,6 +133,7 @@ export function HomeFeaturedCarousel({ cards, previews, layout = "featured" }: {
       data-rotating-layout={enabled || undefined}
       data-swipe={swipe || undefined}
       data-layout={layout}
+      data-price-reveal={priceReveal ?? undefined}
       onMouseEnter={() => setHovering(true)}
       onMouseLeave={() => setHovering(false)}
       onFocusCapture={() => setStopped(true)}
