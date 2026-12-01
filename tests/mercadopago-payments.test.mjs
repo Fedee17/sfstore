@@ -3,6 +3,24 @@ import { test } from 'node:test';
 import { createHmac } from 'node:crypto';
 import * as mp from '../lib/payments/mercadopago.ts';
 
+test('refund verification accepts only the matching fully refunded payment or order', async () => {
+  const verify = (id, overrides = {}) => mp.verifyMercadoPagoRefund(id, {
+    getPayment: async () => ({ id: 123, status: 'refunded', external_reference: 'SF-test', ...overrides }),
+    getOrder: async () => ({ id: 'ORDTEST0123', status: 'refunded', status_detail: 'refunded', external_reference: 'SF-test', ...overrides }),
+  });
+  assert.deepEqual(await verify('123'), { reference: 'SF-test' });
+  assert.deepEqual(await verify('ORDTEST0123'), { reference: 'SF-test' });
+  assert.equal(await verify('123', { status: 'approved', status_detail: 'partially_refunded' }), null);
+  assert.equal(await verify('123', { status: 'charged_back' }), null);
+  assert.equal(await verify('123', { id: 124 }), null);
+  assert.equal(await verify('ORDTEST0123', { status: 'processed', status_detail: 'partially_refunded' }), null);
+  assert.equal(await verify('ORDTEST0123', { id: 'ORDTEST0124' }), null);
+  await assert.rejects(mp.verifyMercadoPagoRefund('123', {
+    getPayment: async () => { throw new Error('provider timeout'); },
+    getOrder: async () => assert.fail('unexpected order lookup'),
+  }), /provider timeout/);
+});
+
 // Simulated Mercado Pago (no network, no credentials): the amount charged and confirmed is always the stored order's.
 const B = BigInt;
 const contado = { reference: 'SF-000123', mode: 'contado', totalCents: B(1530000), expiresAt: '2026-11-26T12:00:00.000-03:00', description: 'Pedido SF-000123' };

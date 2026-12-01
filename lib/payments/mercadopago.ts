@@ -169,6 +169,24 @@ export async function settleMercadoPagoPayment(paymentId: string, deps: Settleme
 }
 
 const REJECTED_ORDER = new Set(["failed", "canceled", "expired", "refunded"]);
+
+export async function verifyMercadoPagoRefund(id: string, deps: {
+  getPayment: (id: string) => Promise<MercadoPagoPaymentRecord>;
+  getOrder: (id: string) => Promise<MercadoPagoOrderRecord>;
+}): Promise<{ reference: string | null } | null> {
+  if (!isMercadoPagoChargeId(id)) return null;
+  if (/^[0-9]+$/.test(id)) {
+    const payment = await deps.getPayment(id);
+    return String(payment?.id) === id && payment.status === "refunded"
+      ? { reference: payment.external_reference ?? null }
+      : null;
+  }
+  const order = await deps.getOrder(id);
+  return order?.id === id && order.status === "refunded" && order.status_detail === "refunded"
+    ? { reference: order.external_reference ?? null }
+    : null;
+}
+
 /** Checkout API order (GET /v1/orders/{id}). Approved means processed/accredited; failed, canceled or expired means not charged. */
 export async function settleMercadoPagoOrder(orderId: string, deps: SettlementDeps & { fetchOrder: (id: string) => Promise<MercadoPagoOrderRecord> }) {
   if (!/^ORD[A-Z0-9]{8,60}$/.test(orderId)) throw new Error("Orden inválida.");

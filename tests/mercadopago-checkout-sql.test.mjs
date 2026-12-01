@@ -5,10 +5,11 @@ import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
 import { after, before, describe, test } from 'node:test';
 
-// Migration 202611270001 (Mercado Pago checkout) on an isolated PostgreSQL (WASM). Synthetic data only, no network.
+// Mercado Pago checkout on an isolated PostgreSQL (WASM). Synthetic data only, no network.
 const root = resolve(import.meta.dirname, '..');
 const runtimePath = process.env.SFSTORE_TEST_PGLITE_MODULE;
 const read = file => readFileSync(join(root, file), 'utf8');
+const historicalDataOnly = new Set(['202611290005', '202611290006', '202611290007']);
 
 describe('Mercado Pago checkout / isolated PostgreSQL WASM', { skip: !runtimePath, concurrency: false }, () => {
   let db;
@@ -23,6 +24,8 @@ describe('Mercado Pago checkout / isolated PostgreSQL WASM', { skip: !runtimePat
     await db.exec('create role anon; create role authenticated; create role service_role bypassrls;');
     await db.exec(read('tests/fixtures/storage-permissions.sql'));
     for (const entry of JSON.parse(read('staging/migration-manifest.json')).applicationOrder) {
+      // These production backfills require specific historical sales that the synthetic database never contains.
+      if (historicalDataOnly.has(entry.source.split('/').at(-1).split('_')[0])) continue;
       try { await db.exec(read(entry.stagingFile)); } catch (error) { throw new Error(entry.source + ': ' + error.message); }
     }
     await db.exec(read('staging/supabase/seed.sql'));
@@ -138,6 +141,34 @@ describe('Mercado Pago checkout / isolated PostgreSQL WASM', { skip: !runtimePat
     await assert.rejects(confirm('9600', other.orderNumber, 15300, 1, 'account_money'), /CHECKOUT_PAYMENT_METHOD_DISABLED/);
   });
 
+  test('only verified full refunds release an expired reservation, once, after the last protected charge', async () => {
+    await enable(true);
+    const admin = randomUUID();
+    const item = await product({ stock: 2 });
+    const order = await checkout(item, { paymentMethod: 'mercadopago' });
+    await q("update checkout_operations set expires_at=clock_timestamp()-interval '1 second' where order_id=$1", [order.id]);
+    for (const id of ['9801', '9802']) {
+      assert.equal((await confirm(id, order.orderNumber, 15300, 1, 'credit_card')).kind, 'refund');
+    }
+    const stock = async () => (await one('select stock from products where id=$1', [item])).stock;
+    const resolveRefund = (id, reference = order.orderNumber) =>
+      one('select resolve_checkout_mercadopago_refund($1,$2,$3,$4) r', [id, admin, 'Reembolso total', reference]).then(row => row.r);
+    await q("select resolve_checkout_mercadopago_review('9801',$1,'Texto sin verificación')", [admin]);
+    await assert.rejects(q("select transition_checkout_atomic($1,'expired')", [order.id]), /CHECKOUT_PAID_RESERVATION_PROTECTED/);
+    assert.equal(await stock(), 1);
+    assert.equal(await resolveRefund('9801').then(r => r.reservationReleased), false);
+    await assert.rejects(resolveRefund('9802', 'SF-otro'), /MERCADOPAGO_REFUND_REFERENCE_MISMATCH/);
+    assert.equal(await stock(), 1);
+    assert.equal(await resolveRefund('9802').then(r => r.reservationReleased), true);
+    assert.equal(await resolveRefund('9802').then(r => r.reservationReleased), false);
+    assert.equal(await stock(), 2);
+    assert.deepEqual(await q('select movement_type from inventory_movements where order_id=$1 order by movement_type', [order.id]),
+      [{ movement_type: 'release' }, { movement_type: 'reservation' }]);
+    assert.deepEqual(await one('select status,payment_status from orders where id=$1', [order.id]),
+      { status: 'cancelled', payment_status: 'pending' });
+    assert.equal(await one("select has_function_privilege('authenticated','resolve_checkout_mercadopago_refund(text,uuid,text,text)','execute') allowed").then(r => r.allowed), false);
+  });
+
   test('a paid order refuses new attempts, closes its links and keeps duplicates until an administrator records them', async () => {
     await enable(true);
     const item = await product({ stock: 3 });
@@ -160,6 +191,9 @@ describe('Mercado Pago checkout / isolated PostgreSQL WASM', { skip: !runtimePat
     assert.equal((await one("select resolve_checkout_mercadopago_review('9701',$1,'Devuelto en Mercado Pago') r", [admin])).r.status, 'resolved');
     await assert.rejects(q("select resolve_checkout_mercadopago_review('9701',$1,'otra vez')", [admin]), /MERCADOPAGO_REVIEW_NOT_FOUND/);
     await assert.rejects(q("select resolve_checkout_mercadopago_review('9700',$1,'aprobado')", [admin]), /MERCADOPAGO_REVIEW_NOT_FOUND/); // approvals are not reviews
+    const duplicateRefund = await one("select resolve_checkout_mercadopago_refund('9701',$1,'Reembolso total',$2) r", [admin, order.orderNumber]);
+    assert.equal(duplicateRefund.r.reservationReleased, false);
+    assert.equal((await one("select count(*)::int n from inventory_movements where order_id=$1 and movement_type='release'", [order.id])).n, 0);
     assert.deepEqual(await one('select status,payment_status from orders where id=$1', [order.id]), { status: 'confirmed', payment_status: 'paid' });
     // Installments switched off after an order was created: no new financed attempt is accepted.
     const financed = await checkout(item, { paymentMethod: 'mercadopago', priceMode: 'financiado' });

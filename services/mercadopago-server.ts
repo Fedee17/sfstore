@@ -1,8 +1,9 @@
 import "server-only";
+import { requireAdminActionSession } from "@/lib/admin-session";
 import { getSupabaseAdminClient } from "@/lib/supabase/server";
 import { authorizeCheckoutBuyer } from "@/services/checkout-server";
 import type { MercadoPagoDeps } from "@/lib/payments/mercadopago-handlers";
-import type { MercadoPagoOrderRecord, MercadoPagoPaymentRecord } from "@/lib/payments/mercadopago";
+import { isMercadoPagoChargeId, verifyMercadoPagoRefund, type MercadoPagoOrderRecord, type MercadoPagoPaymentRecord } from "@/lib/payments/mercadopago";
 
 // Production adapters for lib/payments/mercadopago-handlers.ts: Mercado Pago REST API with the server access token
 // (never sent to the browser) and Supabase service-role RPCs. Requests time out instead of hanging the checkout.
@@ -49,4 +50,27 @@ export function mercadoPagoDeps(): MercadoPagoDeps {
     getOrder: id => mp<MercadoPagoOrderRecord>(`/v1/orders/${encodeURIComponent(id)}`),
     getPayment: id => mp<MercadoPagoPaymentRecord>(`/v1/payments/${encodeURIComponent(id)}`),
   };
+}
+
+export async function resolveMercadoPagoReview(paymentId: string, resolution: string) {
+  const admin = await requireAdminActionSession();
+  const note = resolution.trim();
+  if (!isMercadoPagoChargeId(paymentId) || note.length < 3 || note.length > 300) throw new Error("Resolución inválida.");
+  const db = getSupabaseAdminClient();
+  const { data: review, error: reviewError } = await db.from("checkout_mercadopago_payments")
+    .select("review_kind").eq("provider_payment_id", paymentId).eq("status", "review").single();
+  if (reviewError || !review) throw new Error("No se pudo leer la revisión.");
+
+  const args = { p_provider_payment_id: paymentId, p_admin_id: admin.id, p_resolution: note };
+  if (review.review_kind === "refund") {
+    const refund = await verifyMercadoPagoRefund(paymentId, mercadoPagoDeps()).catch(() => null);
+    if (!refund) return { status: "unverified" } as const;
+    const { data, error } = await db.rpc("resolve_checkout_mercadopago_refund", { ...args, p_external_reference: refund.reference });
+    if (error || typeof data?.reservationReleased !== "boolean") throw new Error("No se pudo registrar el reembolso.");
+    return { status: "refunded", reservationReleased: data.reservationReleased } as const;
+  }
+
+  const { error } = await db.rpc("resolve_checkout_mercadopago_review", args);
+  if (error) throw new Error("No se pudo registrar la resolución.");
+  return { status: "resolved" } as const;
 }
