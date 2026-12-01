@@ -13,6 +13,8 @@ import React from 'react';
 import * as jsx from 'react/jsx-runtime';
 import {renderToStaticMarkup} from 'react-dom/server';
 const root=resolve(import.meta.dirname,'..'),migration='supabase/migrations/202610300001_public_attribute_boundary.sql';
+// 202612010001 extends the same list with the «Subcategoría» of Accesorios Materos and patches the atomic save for it.
+const subcategoryMigration='supabase/migrations/202612010001_matero_accessory_subcategory.sql';
 const read=f=>readFileSync(join(root,f),'utf8');
 const require=createRequire(import.meta.url);
 function load(file,stubs={},cache=new Map()){
@@ -29,10 +31,12 @@ function load(file,stubs={},cache=new Map()){
 }
 const config=load('lib/catalog/attribute-config.ts');
 const sql=read(migration);
-const lists=[...sql.matchAll(/any\(array\[([\s\S]*?)\]::text\[\]\)/g)].map(m=>[...m[1].matchAll(/'([^']+)'/g)].map(x=>x[1]));
-const publicNames=lists[0];
+const listsOf=text=>[...text.matchAll(/any\(array\[([\s\S]*?)\]::text\[\]\)/g)].map(m=>[...m[1].matchAll(/'([^']+)'/g)].map(x=>x[1]));
+const lists=listsOf(sql),extended=listsOf(read(subcategoryMigration));
+const publicNames=extended[0];
 test('view and restrictive RLS use the same explicit commercial list, including every managed/legacy alias',()=>{
  assert.equal(lists.length,2);assert.deepEqual(lists[0],lists[1]);assert.equal(new Set(publicNames).size,publicNames.length);
+ assert.equal(extended.length,2);assert.deepEqual(extended[0],extended[1]);assert.deepEqual(publicNames,[...lists[0],'matero_accessory_type']);
  for(const key of Object.values(config.CATALOG_ATTRIBUTE_KEYS))for(const name of config.getCatalogAttributeNameAliases(key))assert.ok(publicNames.includes(name.trim().toLowerCase()),name);
  for(const name of ['Marca','Tipo','Color','Boca','Diseño','Material','Acrílico','Uso','Contenido','Volumen','Capacidad'])assert.ok(publicNames.includes(name.toLowerCase()));
  for(const name of ['Proveedor','Costo','supplier_id','internal_notes','future_admin_field'])assert.ok(!publicNames.includes(name.toLowerCase()));
@@ -55,7 +59,7 @@ describe('public attribute boundary on isolated loopback PostgreSQL / synthetic 
   connection={host:'127.0.0.1',port,user:'postgres',database:'postgres'};db=new Client(connection);await db.connect();assert.equal((await q('show listen_addresses'))[0].listen_addresses,'127.0.0.1');
   await q('create role anon;create role authenticated;create role service_role bypassrls;alter default privileges revoke execute on functions from public;');
   await q(read('tests/fixtures/storage-permissions.sql'));
-  for(const e of JSON.parse(read('staging/migration-manifest.json')).applicationOrder)if(e.source!==migration){try{await q(read(e.stagingFile));}catch(error){throw new Error('LOCAL_REBUILD_FAILED '+e.source+': '+error.message);}}
+  for(const e of JSON.parse(read('staging/migration-manifest.json')).applicationOrder)if(e.source!==migration&&e.source!==subcategoryMigration){try{await q(read(e.stagingFile));}catch(error){throw new Error('LOCAL_REBUILD_FAILED '+e.source+': '+error.message);}}
   await q(read('staging/supabase/seed.sql'));
   const category=(await q("select id from categories where slug='perfumes'"))[0].id;
   product=randomUUID();draft=randomUUID();
@@ -69,11 +73,15 @@ describe('public attribute boundary on isolated loopback PostgreSQL / synthetic 
   for(const [i,value]of values.entries()){const id=randomUUID();await q('select configure_product_variant($1,$2,null,$3,$4,true,false,$5)',[id,family,JSON.stringify({[option]:value.id}),i?120:null,JSON.stringify({name:'SYNTHETIC VARIANT',slug:'synthetic-'+id,sku:'TEST-'+i})]);await q("update products set stock=2,status='active' where id=$1",[id]);await q("insert into product_attributes(product_id,name,value) values($1,'Marca','SYNTHETIC BRAND'),($1,'Proveedor','SYNTHETIC_PRIVATE_CANARY')",[id]);variants.push(id);}
   assert.ok((await asRole('anon',"select name from product_attributes where product_id=$1 and name='Proveedor'",[product])).length>0,'fixture reproduces original exposure');
   baseline=await snapshot();definitions=await q("select oid::regprocedure::text signature,pg_get_functiondef(oid) body from pg_proc where pronamespace='public'::regnamespace order by oid");
-  await q(sql);
+  await q(sql);await q(read(subcategoryMigration));
  });
  after(async()=>{await db?.end();if(started)run('pg_ctl',['-D',join(cluster,'data'),'-m','immediate','-w','stop']);if(cluster){assert.equal(dirname(resolve(cluster)),resolve(tmpdir()));assert.ok(basename(cluster).startsWith('sfstore-public-attrs-'));rmSync(cluster,{recursive:true,force:true});}});
  test('migration preserves every stored row and all existing RPCs, with invoker/barrier unchanged',async()=>{
-  assert.deepEqual(await snapshot(),baseline);assert.deepEqual(await q("select oid::regprocedure::text signature,pg_get_functiondef(oid) body from pg_proc where pronamespace='public'::regnamespace order by oid"),definitions);
+  assert.deepEqual(await snapshot(),baseline);
+  // Only the atomic save changes, and only to accept the «Subcategoría» of Accesorios Materos.
+  const patched='save_product_atomic_internal(uuid,text,uuid,text,jsonb)',current=await q("select oid::regprocedure::text signature,pg_get_functiondef(oid) body from pg_proc where pronamespace='public'::regnamespace order by oid");
+  assert.deepEqual(current.filter(f=>f.signature!==patched),definitions.filter(f=>f.signature!==patched));
+  assert.match(current.find(f=>f.signature===patched).body,/'accesorios-materos' then '\{"matero_accessory_type"/);
   const opts=(await q("select reloptions from pg_class where oid='public_catalog_skus'::regclass"))[0].reloptions;assert.ok(opts.includes('security_invoker=true')&&opts.includes('security_barrier=true'));
  });
  for(const role of ['anon','authenticated']){

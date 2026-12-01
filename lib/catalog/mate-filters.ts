@@ -3,13 +3,16 @@ import type {
   CatalogFilterGroup,
 } from "@/components/catalog/catalog-sidebar";
 import {
+  CATALOG_ATTRIBUTE_KEYS,
+  getCatalogAttributeField,
+  getCatalogAttributeValues,
   MATE_COLOR_OPTIONS,
   MATE_MATERIAL_OPTIONS,
   MATE_TYPE_OPTIONS,
   MATE_USE_CASE_OPTIONS,
 } from "@/lib/catalog/attribute-config";
 import { normalizeTaxonomyValue } from "@/lib/product-taxonomy";
-import { MATERO_SUBCATEGORIES } from "@/lib/catalog/matero-taxonomy";
+import { MATERO_ACCESSORIES_CATEGORY, MATERO_SUBCATEGORIES } from "@/lib/catalog/matero-taxonomy";
 
 // Menu entries come from the shared matero taxonomy, in its order.
 export const MATE_CATALOG_CATEGORIES: CatalogCategoryOption[] = MATERO_SUBCATEGORIES.flatMap(({ slug, menu }) =>
@@ -39,6 +42,28 @@ export const MATE_FILTERS_BY_CATEGORY: Record<string, CatalogFilterGroup[]> = {
     },
   ],
 };
+
+type FilterablePublication = {
+  category?: string | null;
+  categorySlug?: string | null;
+  attributes?: { name: string; value: string }[] | null;
+  variants?: FilterablePublication[];
+};
+
+/**
+ * Owner decision 01/12: Accesorios materos get a «Subcategoría» filter listing only the subcategories loaded among
+ * its products (a family counts through any of its variants), in the approved order; none loaded, no filter.
+ */
+export function mateFiltersByCategory(products: readonly FilterablePublication[]): Record<string, CatalogFilterGroup[]> {
+  const key = CATALOG_ATTRIBUTE_KEYS.materoAccessoryType;
+  const loaded = new Set(products.filter((product) => (product.categorySlug ?? product.category) === MATERO_ACCESSORIES_CATEGORY)
+    .flatMap((product) => [product, ...(product.variants ?? [])])
+    .flatMap((sku) => getCatalogAttributeValues(sku.attributes, key)));
+  const options = (getCatalogAttributeField(key)?.options ?? []).filter((option) => loaded.has(option.value));
+  return options.length
+    ? { ...MATE_FILTERS_BY_CATEGORY, [MATERO_ACCESSORIES_CATEGORY]: [{ label: "Subcategoría", param: "subcategoria", options: [...options] }] }
+    : MATE_FILTERS_BY_CATEGORY;
+}
 
 /** Owner decision 01/12: menu entries with at least one published product (same match as the /mates page filter). */
 export function mateCategoriesWithProducts(products: readonly { category?: string | null; categorySlug?: string | null }[]) {

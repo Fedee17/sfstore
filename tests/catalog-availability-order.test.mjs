@@ -91,6 +91,7 @@ function loadPage(file, products) {
     ...pageMetadataStubs,
     '@/lib/catalog/attribute-config': attributes,
     '@/lib/catalog/perfume-filters': perfumes, '@/lib/catalog/mate-filters': mates,
+    '@/lib/catalog/matero-taxonomy': materoTaxonomy,
     '@/lib/catalog/search': search,
     '@/services/products': { getProductsByCategorySlug: async () => products, getCatalogPublications: async () => products },
     '@/components/product-grid': { ProductGrid: ({ products }) => {

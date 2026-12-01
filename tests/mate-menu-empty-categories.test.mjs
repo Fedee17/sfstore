@@ -19,8 +19,8 @@ const source=file=>readFileSync(resolve(root,file),'utf8');
 
 test('only subcategories with products stay in the menu, in the taxonomy order',()=>{
  const {mateCategoriesWithProducts}=load('lib/catalog/mate-filters.ts');
- const products=[{category:'mates',categorySlug:'termos'},{category:'mates',categorySlug:'mates'},{category:'mates',categorySlug:'porta-mate'},{category:'mates',categorySlug:'mates'}];
- assert.deepEqual(mateCategoriesWithProducts(products).map(entry=>entry.hrefValue),['mates','termos','porta-mate']);
+ const products=[{category:'mates',categorySlug:'termos'},{category:'mates',categorySlug:'mates'},{category:'mates',categorySlug:'accesorios-materos'},{category:'mates',categorySlug:'mates'}];
+ assert.deepEqual(mateCategoriesWithProducts(products).map(entry=>entry.hrefValue),['mates','termos','accesorios-materos']);
  assert.deepEqual(mateCategoriesWithProducts([]),[]);
 });
 
@@ -38,7 +38,7 @@ test('the header menu comes from the shared taxonomy filtered on the server, nev
 test('without a provider (or if the catalog cannot be read) the full menu is shown',()=>{
  const {MATE_CATALOG_CATEGORIES}=load('lib/catalog/mate-filters.ts');
  assert.match(source('components/mate-menu-context.tsx'),/createContext<readonly CatalogCategoryOption\[\]>\(MATE_CATALOG_CATEGORIES\)/);
- assert.equal(MATE_CATALOG_CATEGORIES.length,12);
+ assert.equal(MATE_CATALOG_CATEGORIES.length,4);
 });
 
 test('the Mates sidebar and mobile filters list only subcategories with products',()=>{

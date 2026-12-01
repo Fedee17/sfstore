@@ -6,15 +6,16 @@ import { ProductGrid } from "@/components/product-grid";
 import { CatalogBackLink, CatalogEmptyState, CatalogFrame, catalogStyles } from "@/components/catalog/catalog-frame";
 import {
   MATE_CATALOG_CATEGORIES,
-  MATE_FILTERS_BY_CATEGORY,
   mateCategoriesWithProducts,
+  mateFiltersByCategory,
   normalizeMateCategory,
 } from "@/lib/catalog/mate-filters";
 import {
   CATALOG_ATTRIBUTE_KEYS,
-  productHasCatalogAttribute,
   type CatalogAttributeKey,
 } from "@/lib/catalog/attribute-config";
+import { publicationHasCatalogAttribute } from "@/lib/catalog/perfume-filters";
+import { MATERO_ACCESSORIES_CATEGORY } from "@/lib/catalog/matero-taxonomy";
 import { getProductsByCategorySlug } from "@/services/products";
 import { orderCatalog, parseCatalogOrder } from "@/lib/catalog/availability-order";
 import { CatalogSortControl } from "@/components/catalog/catalog-sort-control";
@@ -41,6 +42,7 @@ type MatesSearchParams = {
   peso?: string;
   tamano?: string;
   personalizacion?: string;
+  subcategoria?: string;
   orden?: string;
   [key: string]: string | undefined;
 };
@@ -55,9 +57,10 @@ export default async function MatesPage({ searchParams }: MatesPageProps) {
   const selectedCategoryItem = MATE_CATALOG_CATEGORIES.find(
     (category) => category.matchValue === selectedCategory,
   );
-  const showSidebar = !selectedCategoryItem || Boolean(MATE_FILTERS_BY_CATEGORY[selectedCategoryItem.matchValue]?.length);
   const products = await getProductsByCategorySlug("mates");
   const categories = mateCategoriesWithProducts(products);
+  const filtersByCategory = mateFiltersByCategory(products);
+  const showSidebar = !selectedCategoryItem || Boolean(filtersByCategory[selectedCategoryItem.matchValue]?.length);
   const order = parseCatalogOrder(params.orden);
   const candidateAttributeFilters: [CatalogAttributeKey, string | undefined][] =
     selectedCategory === "mates"
@@ -67,7 +70,9 @@ export default async function MatesPage({ searchParams }: MatesPageProps) {
           [CATALOG_ATTRIBUTE_KEYS.color, params.color],
           [CATALOG_ATTRIBUTE_KEYS.useCase, params.uso],
         ]
-      : [];
+      : selectedCategory === MATERO_ACCESSORIES_CATEGORY
+        ? [[CATALOG_ATTRIBUTE_KEYS.materoAccessoryType, params.subcategoria]]
+        : [];
   const activeAttributeFilters = candidateAttributeFilters.filter(
     (entry): entry is [CatalogAttributeKey, string] => Boolean(entry[1]),
   );
@@ -76,8 +81,9 @@ export default async function MatesPage({ searchParams }: MatesPageProps) {
       ? (product.categorySlug ?? product.category) === selectedCategory
       : true;
 
+    // A family matches when any of its variants does.
     return matchesCategory && activeAttributeFilters.every(([key, value]) =>
-      productHasCatalogAttribute(product.attributes, key, value),
+      publicationHasCatalogAttribute(product, key, value),
     );
   });
 
@@ -87,9 +93,7 @@ export default async function MatesPage({ searchParams }: MatesPageProps) {
         <header className={`${catalogStyles.divider} min-w-0 pb-4 lg:pb-5`}>
           <h1 className={`${catalogStyles.title} catalog-title break-words`}>{selectedCategoryItem?.label ?? "Mates y accesorios"}</h1>
           <p className={`${catalogStyles.lead} mt-2 max-w-xl text-sm leading-6 sm:text-base`}>
-            {selectedCategory === "bombillones"
-              ? "Bombillones trabajados: mejor terminación, materiales superiores y más presencia para mates premium."
-              : "Mates, termos, bombillas, yerbas y accesorios para todos los días o para regalar."}
+            Mates, termos, bombillas, yerbas y accesorios para todos los días o para regalar.
           </p>
         </header>
 
@@ -97,7 +101,7 @@ export default async function MatesPage({ searchParams }: MatesPageProps) {
           <CatalogBackLink href="/mates" />
         ) : null}
 
-        <MobileCatalogFilters basePath="/mates" categories={categories} filtersByCategory={MATE_FILTERS_BY_CATEGORY} selectedCategory={selectedCategory} />
+        <MobileCatalogFilters basePath="/mates" categories={categories} filtersByCategory={filtersByCategory} selectedCategory={selectedCategory} />
 
         <div className={`mt-4 grid min-w-0 gap-5 lg:mt-5 lg:items-start ${showSidebar ? "lg:grid-cols-[210px_minmax(0,1fr)]" : ""}`}>
           {showSidebar ? <aside className={`${catalogStyles.panel} hidden min-w-0 rounded-2xl p-3 lg:block`}>
@@ -105,7 +109,7 @@ export default async function MatesPage({ searchParams }: MatesPageProps) {
               ariaLabel="Categorías de mates"
               basePath="/mates"
               categories={categories}
-              filtersByCategory={MATE_FILTERS_BY_CATEGORY}
+              filtersByCategory={filtersByCategory}
               selectedCategory={selectedCategory}
               compactFilters
             />

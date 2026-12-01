@@ -19,6 +19,8 @@ const matero = (slug, categorySlug, { stock = 1, photo = true, featured = false 
   price: 100, transferPrice: 75, stock, featured, shortDescription: "", imagePlaceholder: "",
   primaryImageUrl: photo ? `https://example.test/${slug}.jpg` : null, attributes: [],
 });
+// Owner decision 01/12: materas, yerbas and bombillones live in Accesorios materos with a «Subcategoría».
+const subcategorized = (slug, type) => ({ ...matero(slug, "accesorios-materos"), attributes: [{ name: "matero_accessory_type", value: type }] });
 const slugs = products => products.map(product => product.slug);
 
 test("perfumes: olfactory family, intensity and compatible gender decide the order", () => {
@@ -86,7 +88,7 @@ test("mates: cross-sell bombillas, termos and accessories before more mates", ()
     current,
     matero("mate-camionero", "mates"), matero("mate-torpedo", "mates"), matero("mate-criollo", "mates"),
     matero("bombilla-pico", "bombillas"), matero("bombilla-sold-out", "bombillas", { stock: 0 }),
-    matero("termo-stanley", "termos"), matero("matera-cuero", "materas"), matero("yerba-lata", "latas-de-yerba"),
+    matero("termo-stanley", "termos"), subcategorized("matera-cuero", "materas"), subcategorized("yerba-lata", "latas-de-yerba"),
   ];
   const related = selectRelatedProducts(current, catalog);
   assert.deepEqual(slugs(related), ["bombilla-pico", "termo-stanley", "matera-cuero", "yerba-lata"]);
@@ -141,6 +143,6 @@ test("accessories outside the matero taxonomy keep their own section only", () =
 
 test("mates: bombillas and bombillones count as one kind, so the four suggestions stay varied", () => {
   const current = matero("mate-a", "mates");
-  const catalog = [current, matero("bombilla", "bombillas"), matero("bombillon", "bombillones"), matero("termo", "termos"), matero("vaso", "vasos-termicos"), matero("matera", "materas"), matero("lata", "latas-de-yerba")];
+  const catalog = [current, matero("bombilla", "bombillas"), subcategorized("bombillon", "bombillones"), matero("termo", "termos"), matero("vaso", "vasos-termicos"), subcategorized("matera", "materas"), subcategorized("lata", "latas-de-yerba")];
   assert.deepEqual(slugs(selectRelatedProducts(current, catalog)), ["bombilla", "termo", "matera", "lata"]);
 });
