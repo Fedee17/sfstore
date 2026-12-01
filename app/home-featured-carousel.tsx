@@ -13,8 +13,10 @@ function subscribeToLayout(update: () => void) {
   return () => queries.forEach(query => query.removeEventListener("change", update));
 }
 
-function getColumns(layout: "featured" | "ritual") {
+function getColumns(layout: "featured" | "ritual" | "banner") {
   if (window.matchMedia(reducedMotionQuery).matches) return 0;
+  // Owner decision 01/12: the gift banners show one category at a time.
+  if (layout === "banner") return 1;
   // Owner request 20/11: Ritual Matero shows two horizontal cards from tablets on.
   if (layout === "ritual") return window.matchMedia(tabletQuery).matches ? 2 : 1;
   return window.matchMedia(desktopQuery).matches ? 4 : 2;
@@ -31,7 +33,7 @@ function nextSlide(index: number, direction: number, last: number, loop: boolean
   return { index: next, animate: true };
 }
 
-export function HomeFeaturedCarousel({ cards, previews, layout = "featured" }: { cards: ReactNode[]; previews?: ReactNode[]; layout?: "featured" | "ritual" }) {
+export function HomeFeaturedCarousel({ cards, previews, layout = "featured" }: { cards: ReactNode[]; previews?: ReactNode[]; layout?: "featured" | "ritual" | "banner" }) {
   const trackId = useId();
   const columns = useSyncExternalStore(subscribeToLayout, () => getColumns(layout), () => 0);
   const carousel = useRef<HTMLDivElement>(null);
@@ -64,13 +66,25 @@ export function HomeFeaturedCarousel({ cards, previews, layout = "featured" }: {
     entries.push(...after);
   }
 
-  function move(direction: number) {
+  const dots = enabled && layout === "banner";
+
+  /** In swipe mode the visible slide is wherever the finger left the scroll, not the last programmatic index. */
+  function swipedIndex() {
     const current = viewport.current;
     const first = track.current?.children[0] as HTMLElement | undefined;
     const second = track.current?.children[1] as HTMLElement | undefined;
     const stride = first && second ? second.offsetLeft - first.offsetLeft : 0;
-    const visibleIndex = swipe && current && stride > 0 ? Math.round(current.scrollLeft / stride) : null;
+    return swipe && current && stride > 0 ? Math.round(current.scrollLeft / stride) : null;
+  }
+
+  function move(direction: number) {
+    const visibleIndex = swipedIndex();
     setSlide(previous => nextSlide(visibleIndex ?? previous.index, direction, last, loop));
+  }
+
+  function syncSwipedSlide() {
+    const visibleIndex = swipedIndex();
+    if (visibleIndex !== null) setSlide(previous => previous.index === visibleIndex ? previous : { index: visibleIndex, animate: false });
   }
 
   useEffect(() => {
@@ -80,7 +94,8 @@ export function HomeFeaturedCarousel({ cards, previews, layout = "featured" }: {
     return () => observer.disconnect();
   }, [enabled]);
 
-  useCarouselRotation(enabled && visible && !hovering && !stopped, () => setSlide(previous => nextSlide(previous.index, 1, last, loop)));
+  // Owner report 01/12: first move 1.5 s after entering the view, then every 4 s.
+  useCarouselRotation(enabled && visible && !hovering && !stopped, () => setSlide(previous => nextSlide(previous.index, 1, last, loop)), 4000, 1500);
 
   useEffect(() => {
     if (!swipe || !viewport.current || !track.current) return;
@@ -107,7 +122,7 @@ export function HomeFeaturedCarousel({ cards, previews, layout = "featured" }: {
         </button>
       )}
       <div className={styles.window}>
-       <div ref={viewport} className={styles.viewport}>
+       <div ref={viewport} className={styles.viewport} onScrollEnd={swipe ? syncSwipedSlide : undefined}>
         <div
           ref={track}
           id={trackId}
@@ -135,6 +150,15 @@ export function HomeFeaturedCarousel({ cards, previews, layout = "featured" }: {
         <button type="button" className={styles.next} aria-label="Producto siguiente" aria-controls={trackId} onClick={() => move(1)}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
         </button>
+      )}
+      {dots && (
+        <div className={styles.dots}>
+          {cards.map((_, position) => (
+            <button key={position} type="button" aria-controls={trackId} aria-label={`Ver ${position + 1} de ${cards.length}`}
+              aria-current={position === index || undefined}
+              onClick={() => { setStopped(true); setSlide({ index: position, animate: true }); }} />
+          ))}
+        </div>
       )}
     </div>
   );

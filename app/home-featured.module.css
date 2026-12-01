@@ -119,3 +119,20 @@
   .carousel[data-layout="ritual"][data-swipe] .previous { grid-column: 2; }
   .carousel[data-layout="ritual"][data-swipe] .next { grid-column: 4; }
 }
+
+/* Owner decision 01/12: gift banners, one category per slide at every width, dots below instead of arrows. */
+.carousel[data-layout="banner"] .track { --columns: 1; }
+.carousel[data-layout="banner"][data-rotating-layout] { display: block; }
+.dots { display: flex; justify-content: center; gap: 4px; margin-block-start: 6px; }
+.dots button {
+  display: grid; place-items: center; inline-size: 28px; block-size: 28px;
+  padding: 0; border: 0; background: none; cursor: pointer;
+}
+.dots button::before {
+  content: ""; inline-size: 9px; block-size: 9px; border-radius: 999px;
+  background: var(--boutique-contact-border);
+  transition: inline-size 300ms ease, background-color 300ms ease;
+}
+.dots button[aria-current]::before { inline-size: 22px; background: var(--boutique-olive); }
+.dots button:focus-visible { outline: 2px solid var(--boutique-focus); outline-offset: 1px; border-radius: 999px; }
+@media (prefers-reduced-motion: reduce) { .dots button::before { transition: none; } }

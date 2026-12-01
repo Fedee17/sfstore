@@ -203,7 +203,8 @@ export function SiteHeader({ searchQuery = "" }: { searchQuery?: string }) {
     </header>
     <span id="contenido" tabIndex={-1} className="block outline-none" />
     <nav data-storefront-chrome="" className={`${styles.navigation} relative z-20 border-t`} aria-label="Navegación principal">
-        <div className={`${styles.mobileNav} flex min-h-11 items-center gap-2 overflow-x-auto overscroll-x-contain whitespace-nowrap px-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:hidden`} aria-label="Secciones del catálogo">
+        {/* Owner request 01/12: centered on phones; «safe» keeps the row scrollable if it ever overflows. */}
+        <div className={`${styles.mobileNav} flex min-h-11 items-center [justify-content:safe_center] gap-2 overflow-x-auto overscroll-x-contain whitespace-nowrap px-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:hidden`} aria-label="Secciones del catálogo">
           <Link href="/perfumes" prefetch={false} aria-current={pathname.startsWith("/perfumes") ? "page" : undefined} className="inline-flex min-h-11 shrink-0 items-center rounded-full px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-white">Perfumes</Link>
           <Link href="/mates" prefetch={false} aria-current={pathname.startsWith("/mates") ? "page" : undefined} className="inline-flex min-h-11 shrink-0 items-center rounded-full px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-white">Mates</Link>
           <Link href="/accesorios" prefetch={false} aria-current={pathname.startsWith("/accesorios") ? "page" : undefined} className="inline-flex min-h-11 shrink-0 items-center rounded-full px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-white">Accesorios</Link>

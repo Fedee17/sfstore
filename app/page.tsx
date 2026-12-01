@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/seo/metadata";
 import { cache, Suspense, type CSSProperties } from "react";
 import { HomeProductCarousel } from "./home-product-card";
+import { HomeFeaturedCarousel } from "./home-featured-carousel";
 import { HomeHeroSlider } from "@/components/home-hero-slider";
 import { getHomeSlides } from "@/services/home-banners";
 import { SiteHeader } from "@/components/site-header";
@@ -92,19 +93,29 @@ function BenefitCard({ benefit }: { benefit: (typeof benefits)[number] }) {
   );
 }
 
-// Real SFSTORE product cutouts already published for the Home cards (public/home/recortes), no generated imagery.
-const giftPhotos = {
-  perfumes: ["e3c4db80802b1a4e727d980d04ead04b", "acf33c73d25c67355bfe1bce166464cb", "2f58e023b68a98850b389759c84d1d53"],
-  mates: ["1781480545296-img-0438-optimizada", "602a7f25e48a8cc49d5e6e65be1f2f93", "f52744c352e1e666a3bd244e94e2ab3e"],
-  complementos: ["1780979127511-img-5811-optimizada", "03f8114a95056b8ec5ef82664e089857", "1781480153667-img-0541-optimizada"],
-  consulta: ["04a6587e1d96a6f9495f7c19a666b587", "1781480512488-img-0436-optimizada", "a7f64d75c6cb89bfca951d6b366a2168"],
-};
+// «Elegí un regalo a tu manera» (owner decision 01/12): one sliding banner per category. Photos are real SFSTORE
+// product cutouts already published for the Home (public/home/recortes), no generated imagery.
+const giftBanners = [
+  { href: "/perfumes", title: "Perfumes para regalar", lead: "Árabes e inspirados, para cada estilo.",
+    photos: ["e3c4db80802b1a4e727d980d04ead04b", "acf33c73d25c67355bfe1bce166464cb", "2f58e023b68a98850b389759c84d1d53"] },
+  { href: "/mates", title: "Mates para regalar", lead: "Imperiales, camioneros y más, para usar todos los días.",
+    photos: ["1781480545296-img-0438-optimizada", "602a7f25e48a8cc49d5e6e65be1f2f93", "f52744c352e1e666a3bd244e94e2ab3e"] },
+  { href: "/mates?categoria=bombillas", title: "Complementos materos", lead: "Bombillas y accesorios para acompañar el mate.",
+    photos: ["1780979127511-img-5811-optimizada", "03f8114a95056b8ec5ef82664e089857", "1781480153667-img-0541-optimizada"] },
+];
 
-function GiftPhotos({ photos }: { photos: string[] }) {
+function GiftBanner({ href, title, lead, photos }: (typeof giftBanners)[number]) {
   return (
-    <span aria-hidden="true" className={sections.giftPhotos}>
-      {photos.map((photo) => <img key={photo} src={`/home/recortes/${photo}.webp`} alt="" loading="lazy" decoding="async" />)}
-    </span>
+    <Link href={href} className={sections.giftBanner}>
+      <span className={sections.giftText}>
+        <span className={sections.giftTitle}>{title}</span>
+        <span className={sections.giftLead}>{lead}</span>
+        <span className={sections.giftMore}>Ver opciones <span aria-hidden="true">→</span></span>
+      </span>
+      <span aria-hidden="true" className={sections.giftPhotos}>
+        {photos.map((photo) => <img key={photo} src={`/home/recortes/${photo}.webp`} alt="" loading="lazy" decoding="async" />)}
+      </span>
+    </Link>
   );
 }
 
@@ -168,9 +179,6 @@ async function HomeRitualMatero() {
 
 export default async function Home() {
 
-  const giftWhatsAppLink = buildWhatsAppUrl(
-    "Hola SFSTORE, quiero armar un regalo y necesito ayuda para elegir.",
-  );
   const generalWhatsAppLink = buildWhatsAppUrl(
     "Hola SFSTORE, quiero hacer una consulta desde la web.",
   );
@@ -218,16 +226,11 @@ export default async function Home() {
       </div>
 
       <section id="regalos" data-leaf="both" data-leaf-small="" className={`${sections.leaves} mx-auto max-w-6xl px-5 py-6 sm:px-8 lg:py-10`} aria-labelledby="gifts-title">
-        <div className={`${sections.panel} rounded-[2rem] p-5 sm:p-7`}>
-          <h2 id="gifts-title" className={`${sections.heading} text-2xl font-semibold sm:text-3xl`}>Elegí un regalo a tu manera</h2>
-          <p className={`${sections.text} mt-3 text-sm leading-6`}>Explorá opciones o pedinos ayuda para elegir según sus gustos y tu presupuesto.</p>
-          {/* Owner request 20/11: four equal cards, a small strip of real SFSTORE product cutouts above each option. */}
-          <ul className={`${sections.giftGrid} mt-5`}>
-            <li><Link href="/perfumes" className={sections.giftCard}><GiftPhotos photos={giftPhotos.perfumes} /><span className={sections.giftLabel}>Ver perfumes para regalar</span></Link></li>
-            <li><Link href="/mates" className={sections.giftCard}><GiftPhotos photos={giftPhotos.mates} /><span className={sections.giftLabel}>Ver mates para regalar</span></Link></li>
-            <li><Link href="/mates?categoria=bombillas" className={sections.giftCard}><GiftPhotos photos={giftPhotos.complementos} /><span className={sections.giftLabel}>Ver complementos materos</span></Link></li>
-            <li><a href={giftWhatsAppLink} target="_blank" rel="noopener noreferrer" className={sections.giftCard} data-contact=""><GiftPhotos photos={giftPhotos.consulta} /><span className={sections.giftLabel}>Consultar regalos<span className="sr-only"> por WhatsApp, abre una pestaña nueva</span></span></a></li>
-          </ul>
+        <h2 id="gifts-title" className={`${sections.heading} text-2xl font-semibold sm:text-3xl`}>Elegí un regalo a tu manera</h2>
+        <p className={`${sections.text} mt-2 text-sm leading-6`}>Explorá opciones según sus gustos y tu presupuesto.</p>
+        {/* WhatsApp help is the «¿No sabés qué elegir?» block right below, not repeated here. */}
+        <div className="mt-4">
+          <HomeFeaturedCarousel layout="banner" cards={giftBanners.map((banner) => <GiftBanner key={banner.href} {...banner} />)} />
         </div>
       </section>
 
