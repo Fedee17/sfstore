@@ -31,10 +31,13 @@
 .reject:hover, .close:hover { background: #ede0c9; }
 .link { min-block-size: 44px; padding: 8px 4px; color: #454e1d; font-size: .8125rem; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .preferences { grid-column: 1 / -1; justify-self: center; margin-block: -8px -6px; }
-.notice button:focus-visible, .footer button:focus-visible { outline: 3px solid #656d32; outline-offset: 3px; }
+.notice button:focus-visible { outline: 3px solid #656d32; outline-offset: 3px; }
 .details { grid-column: 1 / -1; border-top: 1px solid #dacbb2; padding-top: 12px; font-size: .8125rem; line-height: 1.5; }
 .details p + p { margin-top: 8px; }
-.footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 16px; margin-top: auto; padding: 12px 20px; color: #454e1d; font-size: .8125rem; }
+/* Compact line: the last row of the site footer (owner decision 01/12), so it takes the footer's colors. */
+.footer { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; color: inherit; font-size: .8125rem; }
+.footer .link { color: inherit; font-weight: 500; }
+.footer button:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
 .spacer { flex-shrink: 0; block-size: calc(var(--sfstore-consent-height, 0px) + 24px + env(safe-area-inset-bottom)); }
 
 :global(html):has(.notice) { scroll-padding-bottom: calc(var(--sfstore-consent-height, 0px) + 40px); }

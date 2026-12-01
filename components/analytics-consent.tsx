@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { usePathname, useSearchParams } from "next/navigation";
 import { analyticsItem, CONSENT_KEY, getAnalytics, publicRoute, track } from "@/lib/analytics/client";
 import { cartItemKey, useCartStore } from "@/store/cart-store";
 import { countFunnelStep } from "@/lib/catalog/purchase-funnel-client";
+import { CONSENT_SLOT_ID } from "./site-footer";
 import styles from "./analytics-consent.module.css";
 
 export function AnalyticsConsent() {
@@ -18,6 +20,7 @@ export function AnalyticsConsent() {
   const notice = useRef<HTMLElement>(null);
   const manage = useRef<HTMLButtonElement>(null);
   const restoreFocus = useRef(false);
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
   const eligible = revision > 0 && analytics.enabled() && publicRoute(pathname) !== null;
   const show = eligible && (preferences || analytics.consent() === "unknown" && !dismissed);
 
@@ -38,6 +41,9 @@ export function AnalyticsConsent() {
       restoreFocus.current = false;
     }
   }, [show]);
+
+  // The footer's last row hosts the compact line; it is found again after each navigation.
+  useEffect(() => { setSlot(document.getElementById(CONSENT_SLOT_ID)); }, [pathname]);
 
   useEffect(() => { analytics.initialize(); }, [analytics]);
   useEffect(() => {
@@ -79,12 +85,13 @@ export function AnalyticsConsent() {
   if (!eligible) return null;
   const close = () => { restoreFocus.current = true; setDismissed(true); setPreferences(false); setDetails(false); };
   const choose = (choice: "accepted" | "rejected") => { analytics.choose(choice); close(); };
-  return <section aria-label="Preferencias de medición">
-    {!show ? <div className={styles.footer}>
-      <span>Medición {analytics.consent() === "accepted" ? "activada" : "desactivada"}</span>
-      <button ref={manage} type="button" className={styles.link} aria-expanded={show} aria-controls="sfstore-consent-notice"
-        onClick={() => { setDetails(true); setPreferences(true); }}>Gestionar preferencias</button>
-    </div> : null}
+  const compact = <section aria-label="Preferencias de medición" className={styles.footer}>
+    <span>Medición {analytics.consent() === "accepted" ? "activada" : "desactivada"}</span>
+    <button ref={manage} type="button" className={styles.link} aria-expanded={show} aria-controls="sfstore-consent-notice"
+      onClick={() => { setDetails(true); setPreferences(true); }}>Gestionar preferencias</button>
+  </section>;
+  return <>
+    {!show ? (slot ? createPortal(compact, slot) : compact) : null}
     {show ? <>
       <div aria-hidden="true" className={styles.spacer} />
       <section ref={notice} id="sfstore-consent-notice" data-analytics-notice aria-labelledby="sfstore-consent-title"
@@ -112,5 +119,5 @@ export function AnalyticsConsent() {
         </div> : null}
       </section>
     </> : null}
-  </section>;
+  </>;
 }

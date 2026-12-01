@@ -1,0 +1,38 @@
+/* Public footer (owner decision 01/12): option B layout with the original dark olive and ivory, from the storefront tokens. */
+.footer {
+  margin-block-start: auto;
+  background: var(--boutique-action-hover);
+  color: var(--boutique-surface);
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+}
+.columns {
+  display: grid;
+  gap: 2rem;
+  max-inline-size: 72rem;
+  margin-inline: auto;
+  padding: 2.5rem 1.25rem 2rem;
+  font-size: .875rem;
+}
+@media (width >= 640px) { .columns { grid-template-columns: 1.2fr 1fr 1.2fr; padding-inline: 2rem; } }
+.heading { margin-block-end: .5rem; font-size: .75rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.muted { color: color-mix(in srgb, var(--boutique-surface) 85%, transparent); line-height: 1.5rem; }
+.link {
+  display: inline-flex; align-items: center; min-block-size: 2.75rem;
+  text-underline-offset: 4px;
+}
+.link:hover { text-decoration: underline; }
+.link:focus-visible, .withdrawal:focus-visible { outline: 2px solid var(--boutique-surface); outline-offset: 2px; }
+.withdrawal {
+  display: inline-flex; align-items: center; min-block-size: 3rem; padding-inline: 1.25rem;
+  border-radius: 999px; background: var(--boutique-surface); color: var(--boutique-action-hover);
+  font-size: 1rem; font-weight: 600;
+}
+.withdrawal:hover { background: var(--boutique-soft); }
+/* Last row: © and the measurement preferences; the bottom padding keeps it clear of the floating WhatsApp button. */
+.legal { border-block-start: 1px solid var(--boutique-nav-line); }
+.legalRow {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem 1.5rem;
+  max-inline-size: 72rem; margin-inline: auto; padding: .75rem 1.25rem 6rem;
+  color: color-mix(in srgb, var(--boutique-surface) 85%, transparent); font-size: .8125rem;
+}
+@media (width >= 640px) { .legalRow { padding-inline: 2rem; } }
