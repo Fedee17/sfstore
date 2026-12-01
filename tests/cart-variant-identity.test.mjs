@@ -15,6 +15,8 @@ import * as prices from '../lib/web-transfer-pricing.ts';
 const argentina={ARGENTINA_PROVINCES:['Provincia sintética']};
 const require=createRequire(import.meta.url);
 function load(file,modules={},globals={},append=''){
+ // Shared summary lines of the checkout steps (01/12): loaded for real with the page's own stubs.
+ if((file==='app/checkout/page.tsx'||file==='app/checkout/entrega/page.tsx')&&!modules['./checkout-summary-lines']){const lines=load('app/checkout/checkout-summary-lines.tsx',modules);modules={'./checkout-summary-lines':lines,'../checkout-summary-lines':lines,...modules};}
  modules={...analyticsRenderStubs,'@/lib/web-transfer-pricing':prices,...modules};
  const exports={}; const source=readFileSync(new URL('../'+file,import.meta.url),'utf8')+append;
  const code=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,target:ts.ScriptTarget.ES2022}}).outputText;

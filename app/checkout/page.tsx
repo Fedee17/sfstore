@@ -1,17 +1,16 @@
 "use client";
-import { publicCategoryLabels as categoryLabels } from "@/lib/catalog/public-product-visibility";
 import { brand } from "@/lib/brand";
 
 import { Suspense, useState, useRef, useEffect, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { formatExactPesos, formatWebPrice, getWebRoundingDiscount, getWebTransferSubtotal } from "@/lib/web-transfer-pricing";
-import { CartItemIdentity } from "@/components/cart-item-identity";
+import { formatExactPesos, getWebTransferSubtotal } from "@/lib/web-transfer-pricing";
+import { CheckoutSummaryLines } from "./checkout-summary-lines";
 
 import { ensureGuestCheckoutSession } from "@/lib/checkout/guest-client";
 import { ARGENTINA_PROVINCES, type ShippingQuote } from "@/lib/checkout/argentina";
 import { CheckoutCaptcha } from "@/components/checkout-captcha";
 import { clearCheckoutOperations, createOrderFromCheckout, getCheckoutOperationKey, quotationOperationStorageKey } from "@/services/orders";
-import { useCartStore, useCartHydrated, cartItemKey } from "@/store/cart-store";
+import { useCartStore, useCartHydrated } from "@/store/cart-store";
 import { AnalyticsView } from "@/components/analytics-view";
 import { analyticsItem, trackCreatedOrder } from "@/lib/analytics/client";
 import { CatalogFrame } from "@/components/catalog/catalog-frame";
@@ -248,9 +247,10 @@ function CheckoutContent() {
           <a href="/carrito" className={styles.back}><span aria-hidden="true">←&nbsp;</span>Volver al carrito</a>
 
           <div className={styles.header}>
-            <p className={styles.eyebrow}>Finalizar compra</p>
+            {/* Owner request 01/12: once the delivery was chosen in its own step, this one only asks for the buyer's data. */}
+            <p className={styles.eyebrow}>{chosenDelivery ? "Paso 2 de 2 · Tus datos" : "Finalizar compra"}</p>
             <h1 id="checkout-title">Prepará tu pedido</h1>
-            <p className={styles.lead}>Completá tus datos y elegí cómo recibir tu compra.</p>
+            <p className={styles.lead}>{chosenDelivery ? "Completá tus datos para preparar el pedido." : "Completá tus datos y elegí cómo recibir tu compra."}</p>
           </div>
 
           {!cartHydrated ? <div className={styles.loading} aria-busy="true"><span className="sr-only">Cargando tu carrito…</span></div> : items.length === 0 ? (
@@ -285,7 +285,7 @@ function CheckoutContent() {
                 </section>
 
                 <section className={styles.panel}>
-                  <h2>Tipo de entrega</h2>
+                  <h2>{chosenDelivery ? "Entrega elegida" : "Tipo de entrega"}</h2>
                   {chosenDelivery ? (
                     <div className={styles.chosen}>
                       <p>
@@ -379,29 +379,13 @@ function CheckoutContent() {
                   <h2>Resumen</h2>
                   <p className={`${styles.muted} mt-1`}>{payment === "mp-cuotas" ? "Mercado Pago en cuotas: precio de lista de los productos." : payment === "mp-contado" ? "Mercado Pago en un pago: precio de contado de los productos." : "Transferencia bancaria completa: precio de contado de los productos."}</p>
                 </div>
-                <div className="grid gap-3.5">
-                  {items.map((item) => (
-                    <div key={cartItemKey(item)} className={styles.lineItem}>
-                      <div className="min-w-0">
-                        <CartItemIdentity item={item} />
-                        <p className={`${styles.lineMeta} mt-1`}>{categoryLabels[item.category]} · {item.quantity} {item.quantity === 1 ? "unidad" : "unidades"}</p>
-                      </div>
-                      <p className={styles.linePrice}>{formatWebPrice(payment === "mp-cuotas" ? item.price * item.quantity : getWebTransferSubtotal([item]))}</p>
-                    </div>
-                  ))}
-                </div>
-
-                <div className={styles.rows}>
-                  <div><span>Productos</span><span>{totalItems}</span></div>
-                  <div><span>Subtotal de lista</span><span>{formatWebPrice(subtotal)}</span></div>
-                  {payment === "mp-cuotas" ? null : <div><span>Productos a precio de contado</span><span>{formatWebPrice(getWebTransferSubtotal(items))}</span></div>}
-                  {payment !== "mp-cuotas" && getWebRoundingDiscount(items) > 0 ? <div><span>Descuento por redondeo</span><span>−{formatExactPesos(getWebRoundingDiscount(items))}</span></div> : null}
+                <CheckoutSummaryLines items={items} totalItems={totalItems} subtotal={subtotal} listPrices={payment === "mp-cuotas"}>
                   <div className={styles.totalRow}>
                     <span>{shippingRequired ? "Total con envío" : "Total con retiro en el local"}</span>
                     <span data-pending={(shippingRequired && !selectedQuoteKey) || undefined}>{shippingRequired && !selectedQuoteKey ? "Pendiente de cotización; no transfieras" : approvedTotal !== null ? formatExactPesos(approvedTotal) : formatExactPesos(Math.round((productsTotal + shippingFee)*100)/100)}</span>
                   </div>
                   <div><span>Pago</span><span>{paymentLabel}</span></div>
-                </div>
+                </CheckoutSummaryLines>
 
                 {paymentMethod === "transfer" ? (
                   <p className={styles.info}>No transfieras todavía: los datos de pago aparecen al crear el pedido. Desde que se crea el pedido tenés 24 horas para transferir el 100% del importe e informar el pago. No se admiten señas ni pagos parciales.</p>

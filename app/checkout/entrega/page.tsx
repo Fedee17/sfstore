@@ -7,6 +7,8 @@ import { brand } from "@/lib/brand";
 import { ARGENTINA_PROVINCES } from "@/lib/checkout/argentina";
 import { carriers, deliveryChoiceHref, emptyShippingAddress, saveShippingDraft, useShippingDraft, validateShippingAddress, type Carrier, type ShippingAddress, type ShippingAddressErrors } from "@/lib/checkout/delivery-choice";
 import { useCartStore, useCartHydrated } from "@/store/cart-store";
+import { formatExactPesos, getWebTransferSubtotal } from "@/lib/web-transfer-pricing";
+import { CheckoutSummaryLines } from "../checkout-summary-lines";
 import styles from "../checkout.module.css";
 
 const arrow = <svg aria-hidden="true" className={styles.arrow} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m9 6 6 6-6 6" /></svg>;
@@ -14,8 +16,9 @@ const arrow = <svg aria-hidden="true" className={styles.arrow} viewBox="0 0 24 2
 /** Owner request 20/11: choose how to receive the order before the checkout form; shipping opens its address form right here. */
 export default function DeliveryStepPage() {
   const router = useRouter();
-  const { items } = useCartStore();
+  const { items, totalItems, subtotal } = useCartStore();
   const cartHydrated = useCartHydrated();
+  const hasItems = cartHydrated && items.length > 0;
   // Coming back through «Cambiar»: the form opens with what the buyer already typed in this tab.
   const draft = useShippingDraft();
   const [openChoice, setOpenChoice] = useState<boolean | undefined>(undefined);
@@ -50,7 +53,7 @@ export default function DeliveryStepPage() {
 
   return (
     <CatalogFrame>
-      <div className="mx-auto max-w-6xl px-5 py-6 sm:px-8">
+      <div className={`mx-auto max-w-6xl px-5 py-6 sm:px-8 ${hasItems ? styles.layout : ""}`}>
         <section className={styles.step} aria-labelledby="delivery-title">
           <a className={styles.back} href="/carrito"><span aria-hidden="true">←&nbsp;</span>Volver al carrito</a>
           {!cartHydrated ? <div className={styles.loading} aria-busy="true"><h1 id="delivery-title" className="sr-only">Cargando tu carrito…</h1></div> : items.length === 0 ? (
@@ -64,6 +67,7 @@ export default function DeliveryStepPage() {
           ) : (
             <>
               <div>
+                <p className={styles.eyebrow}>Paso 1 de 2 · Entrega</p>
                 <h1 id="delivery-title">¿Cómo querés recibir tu compra?</h1>
                 <p className={styles.lead}>Elegí una opción para seguir.</p>
               </div>
@@ -115,6 +119,19 @@ export default function DeliveryStepPage() {
             </>
           )}
         </section>
+        {/* Owner request 01/12: the first step already shows what is being bought and how much it costs. */}
+        {hasItems ? (
+          <aside className={styles.panel} aria-label="Resumen del pedido">
+            <div>
+              <h2>Resumen</h2>
+              <p className={`${styles.muted} mt-1`}>Precio de contado de los productos (transferencia bancaria completa).</p>
+            </div>
+            <CheckoutSummaryLines items={items} totalItems={totalItems} subtotal={subtotal}>
+              <div className={styles.totalRow}><span>Total con retiro en el local</span><span>{formatExactPesos(getWebTransferSubtotal(items))}</span></div>
+            </CheckoutSummaryLines>
+            <p className={styles.muted}>Con envío a domicilio, el costo del envío se calcula en el paso siguiente.</p>
+          </aside>
+        ) : null}
       </div>
     </CatalogFrame>
   );

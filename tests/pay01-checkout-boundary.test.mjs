@@ -10,6 +10,8 @@ import * as jsxRuntime from 'react/jsx-runtime';
 import { analyticsRenderStubs } from './fixtures/analytics-render-stubs.mjs';
 import { renderToStaticMarkup } from 'react-dom/server';
 function load(file,modules={},globals={}){
+ // Shared summary lines of the checkout steps (01/12): loaded for real with the page's own stubs.
+ if((file==='app/checkout/page.tsx'||file==='app/checkout/entrega/page.tsx')&&!modules['./checkout-summary-lines']){const lines=load('app/checkout/checkout-summary-lines.tsx',modules);modules={'./checkout-summary-lines':lines,'../checkout-summary-lines':lines,...modules};}
  if(file==='services/orders.ts')modules={...modules,'@/lib/checkout/feedback':load('lib/checkout/feedback.ts')};
  if(file==='app/checkout/page.tsx'||file==='app/checkout/exito/page.tsx')modules={...mercadoPagoUiStubs,...modules};
  const exports={};const source=ts.transpileModule(readFileSync(new URL('../'+file,import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText;

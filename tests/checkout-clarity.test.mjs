@@ -13,6 +13,8 @@ import * as prices from '../lib/web-transfer-pricing.ts';
 const require=createRequire(import.meta.url);
 const read=f=>readFileSync(new URL('../'+f,import.meta.url),'utf8');
 function load(file,modules,append=''){
+ // Shared summary lines of the checkout steps (01/12): loaded for real with the page's own stubs.
+ if((file==='app/checkout/page.tsx'||file==='app/checkout/entrega/page.tsx')&&!modules['./checkout-summary-lines']){const lines=load('app/checkout/checkout-summary-lines.tsx',modules);modules={'./checkout-summary-lines':lines,'../checkout-summary-lines':lines,...modules};}
  modules={...analyticsRenderStubs,...modules};
  const exports={};new Function('require','exports',ts.transpileModule(read(file)+append,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText)(n=>Object.hasOwn(modules,n)?modules[n]:require(n),exports);return exports;
 }

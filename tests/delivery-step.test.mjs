@@ -15,7 +15,7 @@ import { analyticsRenderStubs } from './fixtures/analytics-render-stubs.mjs';
 import { mercadoPagoUiStubs } from './fixtures/mercadopago-ui-stubs.mjs';
 const require=createRequire(import.meta.url);
 const read=f=>readFileSync(new URL('../'+f,import.meta.url),'utf8');
-function load(f,modules){const out={};new Function('require','exports',ts.transpileModule(read(f),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText)(n=>Object.hasOwn(modules,n)?modules[n]:(n.endsWith('.module.css')?{default:new Proxy({}, {get:(_,key)=>key})}:require(n)),out);return out;}
+function load(f,modules){if((f==='app/checkout/page.tsx'||f==='app/checkout/entrega/page.tsx')&&!modules['./checkout-summary-lines']){const lines=load('app/checkout/checkout-summary-lines.tsx',modules);modules={'./checkout-summary-lines':lines,'../checkout-summary-lines':lines,...modules};}const out={};new Function('require','exports',ts.transpileModule(read(f),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText)(n=>Object.hasOwn(modules,n)?modules[n]:(n.endsWith('.module.css')?{default:new Proxy({}, {get:(_,key)=>key})}:require(n)),out);return out;}
 const items=[{productId:'synthetic',name:'Mate prueba',slug:'mate',category:'mates',price:1000,transferPrice:750,quantity:1,stock:2}];
 const hooks={...React,useState:v=>[typeof v==='function'?v():v,()=>{}],useRef:()=>({current:null}),useEffect:()=>{}};
 const base={...analyticsRenderStubs,'react':hooks,'react/jsx-runtime':jsx,'@/lib/web-transfer-pricing':prices,'@/lib/checkout/delivery-choice':delivery,'@/lib/brand':{brand},'@/lib/catalog/public-product-visibility':categories,'@/components/catalog/catalog-frame':{CatalogFrame:({children})=>React.createElement('main',null,children)},'@/components/cart-item-identity':{CartItemIdentity:({item})=>React.createElement('span',null,item.name)},'@/lib/whatsapp':{buildWhatsAppUrl:()=>'/synthetic'},'next/navigation':{useRouter:()=>({push(){}})},'@/lib/checkout/argentina':{ARGENTINA_PROVINCES:['Córdoba','Santa Fe']}};
@@ -95,4 +95,23 @@ test('checkout, receipt and payment controls use boutique tokens only, inside th
  const css=read('app/checkout/checkout.module.css');for(const rule of ['.error','.alert'])assert.match(css,new RegExp('\\'+rule+' \\{[^}]*--boutique-danger'),rule);
  assert.match(read('components/site-header.tsx'),/!pathname\.startsWith\("\/checkout"\)/);
  assert.doesNotMatch(read('components/cart-item-identity.tsx'),/-\[#/);
+});
+
+// Owner request 01/12: the delivery step shows what is being bought and its total; the next step does not ask again.
+test('the delivery step shows the order summary and the data step only asks for the buyer data',()=>{
+ const Step=load('app/checkout/entrega/page.tsx',withCart(items)).default;
+ const html=renderToStaticMarkup(React.createElement(Step));
+ assert.match(html,/Paso 1 de 2 · Entrega/);
+ assert.match(html,/<aside[^>]*aria-label="Resumen del pedido"/);
+ for(const item of items)assert.match(html,new RegExp(item.name));
+ assert.match(html,/Total con retiro en el local/);
+ assert.match(html,/el costo del envío se calcula en el paso siguiente/);
+ // Empty cart: no summary.
+ assert.doesNotMatch(renderToStaticMarkup(React.createElement(load('app/checkout/entrega/page.tsx',withCart([])).default)),/Resumen del pedido/);
+ const checkout=read('app/checkout/page.tsx');
+ assert.match(checkout,/chosenDelivery \? "Paso 2 de 2 · Tus datos" : "Finalizar compra"/);
+ assert.match(checkout,/chosenDelivery \? "Completá tus datos para preparar el pedido\." : "Completá tus datos y elegí cómo recibir tu compra\."/);
+ assert.match(checkout,/chosenDelivery \? "Entrega elegida" : "Tipo de entrega"/);
+ // One summary markup for both steps.
+ assert.match(checkout,/<CheckoutSummaryLines items=\{items\} totalItems=\{totalItems\} subtotal=\{subtotal\} listPrices=\{payment === "mp-cuotas"\}>/);
 });
