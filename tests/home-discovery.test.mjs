@@ -438,7 +438,7 @@ test('featured render preserves exhausted state and links and only strikes a gen
   assert.match(section,/data-available="false">Agotado/);
   assert.match(section,/data-testid="variant-list-price"[^>]*>\$\s100</);
   assert.match(section,/Precio de lista\./);
-  assert.match(section,/Otra opción de compra/);
+  assert.doesNotMatch(section,/Otra opción de compra/);
   assert.match(section,/data-testid="variant-transfer-price"[^>]*>\$\s90</);
   assert.match(section,/Precio de contado\.<strong>Ahorrás \$\s10\.<\/strong>/);
   assert.doesNotMatch(section,/cuotas|% OFF/);
@@ -446,7 +446,7 @@ test('featured render preserves exhausted state and links and only strikes a gen
   assert.doesNotMatch(section,/Agregar al carrito/);
   assert.equal((section.match(/href="\/producto\/sold"/g)||[]).length,1);
   const equal=await renderHome([product('equal',{transferPrice:100})]);
-  assert.doesNotMatch(equal.match(/<section id="productos"[\s\S]*?<\/section>/)[0],/Otra opción de compra|% OFF|Ahorrás/);
+  assert.doesNotMatch(equal.match(/<section id="productos"[\s\S]*?<\/section>/)[0],/Precio de contado.|% OFF|Ahorrás/);
 });
 
 test('home featured carousel displays the selected products by descending displayed price', async () => {

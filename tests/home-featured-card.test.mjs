@@ -5,7 +5,7 @@ import {resolve} from 'node:path';
 
 // Owner decisions 01/12 for «LOS MÁS ELEGIDOS DE SF STORE»: perfumes only (a standing rule), three cards per desktop view,
 // note chips under the title (same component as the perfume page), the price box of the approved capture (list price
-// with its installments line, then «Otra opción de compra» with the cash price and the saving) and «Agregar al carrito»
+// with its installments line, then a box with the cash price and the saving) and «Agregar al carrito»
 // below as always. Featured mates and termos lead Ritual Matero instead.
 const root=resolve(import.meta.dirname,'..');
 const source=file=>readFileSync(resolve(root,file),'utf8');
@@ -28,7 +28,7 @@ test('the featured price box follows the capture; installments are named only wh
  const panel=source('components/product-price-panel.tsx');
  assert.match(panel,/Mismo precio en \{installments\} cuotas de <strong>/);
  assert.match(panel,/: "Precio de lista\."\}/);
- assert.match(panel,/Otra opción de compra/);
+ assert.doesNotMatch(panel,/Otra opción de compra/);
  assert.match(panel,/Precio de contado\.<strong>Ahorrás \{display\.savings\}\.<\/strong>/);
  const home=source('app/home-product-card.tsx');
  assert.match(home,/variant=\{layout === "featured" \? "options" : "compact"\} installments=\{layout === "featured" \? getPublicInstallments\(\) : null\}/);

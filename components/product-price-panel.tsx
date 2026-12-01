@@ -34,7 +34,7 @@ export function ProductPriceUnavailable() {
 /**
  * Compact price of home and catalog cards. Product pages use ProductPriceOptions.
  * `options` (owner decision 01/12, «Los más elegidos»): the list price with its installments line, then a soft box
- * «Otra opción de compra» with the cash price and the saving. The installments line names them only while the store
+ * with the cash price and the saving. The installments line names them only while the store
  * can take them (`installments` from getPublicInstallments); until then it reads «Precio de lista.».
  */
 export function ProductPricePanel({ prices, from = false, variant = "compact", installments = null }: {
@@ -53,7 +53,6 @@ export function ProductPricePanel({ prices, from = false, variant = "compact", i
         ? <>Mismo precio en {installments} cuotas de <strong>{formatExactPesos(Math.round(listCents / installments) / 100)}</strong>{listCents % installments !== 0 ? " aprox." : ""}.</>
         : "Precio de lista."}</p>
       {display.discounted ? <div className={styles.optionsCash}>
-        <p className={styles.optionsTitle}>Otra opción de compra</p>
         <div className={styles.optionsRow}>
           <p data-testid="variant-transfer-price" className={styles.optionsValue}>{from ? <span className={styles.from}>Desde </span> : null}{display.cash}</p>
           <p className={styles.optionsSavings}>Precio de contado.<strong>Ahorrás {display.savings}.</strong></p>
