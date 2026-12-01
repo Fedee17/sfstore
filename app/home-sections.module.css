@@ -84,6 +84,9 @@
 }
 @media (width >= 640px) { .giftPhotos { order: 0; } }
 .giftPhotos img { min-width: 0; max-inline-size: 30%; max-block-size: 100%; inline-size: auto; object-fit: contain; mix-blend-mode: multiply; }
+/* A single prepared 1600×800 banner photo fills the whole frame. */
+.giftPhotos:has(> img:only-child) { padding: 0; }
+.giftPhotos > img:only-child { max-inline-size: none; inline-size: 100%; block-size: 100%; object-fit: cover; mix-blend-mode: normal; }
 
 /* Same olive panel and ivory text as the «¿Qué estás buscando?» cards. */
 .advice {

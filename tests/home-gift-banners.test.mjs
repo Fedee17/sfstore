@@ -30,4 +30,6 @@ test('one banner per slide, all banners stacked with reduced motion; the photo s
  const sections=source('app/home-sections.module.css');
  assert.match(sections,/\.giftPhotos \{[^}]*aspect-ratio: 2 \/ 1;/);
  assert.doesNotMatch(sections,/\.giftGrid|\.giftCard|\.giftLabel/);
+ // A single prepared banner photo fills the frame edge to edge.
+ assert.match(sections,/\.giftPhotos > img:only-child \{[^}]*inline-size: 100%;[^}]*object-fit: cover;/);
 });
