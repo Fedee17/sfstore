@@ -90,3 +90,8 @@ test('a pending migration exposes the new attribute publicly and lets the atomic
  assert.ok(entry,'staging manifest entry');
  assert.equal(entry.sourceSha256,createHash('sha256').update(sql.replace(/\r\n/g,'\n')).digest('hex'));
 });
+
+test('Accesorios materos has its own lead; the rest of /mates keeps the general one',()=>{
+ const page=source('app/mates/page.tsx');
+ assert.match(page,/selectedCategory === MATERO_ACCESSORIES_CATEGORY\s*\?\s*"Bombillones, latas, porta mates y todo lo que acompaña tu mate, para usar o para regalar\."\s*:\s*"Mates, termos, bombillas, yerbas y accesorios para todos los días o para regalar\."/);
+});

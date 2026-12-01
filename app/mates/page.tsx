@@ -93,7 +93,9 @@ export default async function MatesPage({ searchParams }: MatesPageProps) {
         <header className={`${catalogStyles.divider} min-w-0 pb-4 lg:pb-5`}>
           <h1 className={`${catalogStyles.title} catalog-title break-words`}>{selectedCategoryItem?.label ?? "Mates y accesorios"}</h1>
           <p className={`${catalogStyles.lead} mt-2 max-w-xl text-sm leading-6 sm:text-base`}>
-            Mates, termos, bombillas, yerbas y accesorios para todos los días o para regalar.
+            {selectedCategory === MATERO_ACCESSORIES_CATEGORY
+              ? "Bombillones, latas, porta mates y todo lo que acompaña tu mate, para usar o para regalar."
+              : "Mates, termos, bombillas, yerbas y accesorios para todos los días o para regalar."}
           </p>
         </header>
 
