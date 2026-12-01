@@ -3,7 +3,7 @@ import { pageMetadata } from "@/lib/seo/metadata";
 import { MobileCatalogFilters } from "@/components/catalog/mobile-catalog-filters";
 import { CatalogSidebar } from "@/components/catalog/catalog-sidebar";
 import { ProductGrid } from "@/components/product-grid";
-import { CatalogBackLink, CatalogEmptyState, CatalogFrame, catalogStyles } from "@/components/catalog/catalog-frame";
+import { CatalogBackLink, CatalogEmptyState, CatalogFilterChips, CatalogFrame, catalogStyles } from "@/components/catalog/catalog-frame";
 import {
   MATE_CATALOG_CATEGORIES,
   mateCategoriesWithProducts,
@@ -60,7 +60,15 @@ export default async function MatesPage({ searchParams }: MatesPageProps) {
   const products = await getProductsByCategorySlug("mates");
   const categories = mateCategoriesWithProducts(products);
   const filtersByCategory = mateFiltersByCategory(products);
-  const showSidebar = !selectedCategoryItem || Boolean(filtersByCategory[selectedCategoryItem.matchValue]?.length);
+  // Owner decision 01/12: Accesorios materos shows its subcategories as chips instead of the sidebar/mobile sheet.
+  const subcategoryGroup = selectedCategory === MATERO_ACCESSORIES_CATEGORY ? filtersByCategory[MATERO_ACCESSORIES_CATEGORY]?.[0] : undefined;
+  const showSidebar = !subcategoryGroup && (!selectedCategoryItem || Boolean(filtersByCategory[selectedCategoryItem.matchValue]?.length));
+  const subcategoryHref = (value: string) => {
+    const query = new URLSearchParams({ categoria: selectedCategoryItem?.hrefValue ?? MATERO_ACCESSORIES_CATEGORY });
+    if (value) query.set("subcategoria", value);
+    if (params.orden) query.set("orden", params.orden);
+    return `/mates?${query}`;
+  };
   const order = parseCatalogOrder(params.orden);
   const candidateAttributeFilters: [CatalogAttributeKey, string | undefined][] =
     selectedCategory === "mates"
@@ -100,10 +108,13 @@ export default async function MatesPage({ searchParams }: MatesPageProps) {
         </header>
 
         {selectedCategoryItem ? (
-          <CatalogBackLink href="/mates" />
+          <CatalogBackLink href="/mates" label="Todo matero" />
         ) : null}
 
-        <MobileCatalogFilters basePath="/mates" categories={categories} filtersByCategory={filtersByCategory} selectedCategory={selectedCategory} />
+        {subcategoryGroup ? <CatalogFilterChips label="Subcategorías" items={[
+          { label: "Todos", href: subcategoryHref(""), active: !params.subcategoria },
+          ...subcategoryGroup.options.map((option) => ({ label: option.label, href: subcategoryHref(option.value), active: params.subcategoria === option.value })),
+        ]} /> : <MobileCatalogFilters basePath="/mates" categories={categories} filtersByCategory={filtersByCategory} selectedCategory={selectedCategory} />}
 
         <div className={`mt-4 grid min-w-0 gap-5 lg:mt-5 lg:items-start ${showSidebar ? "lg:grid-cols-[210px_minmax(0,1fr)]" : ""}`}>
           {showSidebar ? <aside className={`${catalogStyles.panel} hidden min-w-0 rounded-2xl p-3 lg:block`}>

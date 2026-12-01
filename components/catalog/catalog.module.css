@@ -29,6 +29,29 @@
 }
 .contact:hover { background: var(--boutique-contact-hover); }
 
+/* Owner decision 01/12: back link without a box. The arrow nudges twice on arrival and slides on hover/press. */
+.backLink { color: var(--boutique-olive); text-decoration: none; }
+.backArrow { display: inline-block; transition: transform .25s cubic-bezier(.2, .8, .2, 1); animation: backNudge .6s ease-in-out .4s 2; }
+.backText {
+  padding-block-end: 2px;
+  background: linear-gradient(currentColor, currentColor) 0 100% / 0 1.5px no-repeat;
+  transition: background-size .3s cubic-bezier(.2, .8, .2, 1);
+}
+.backLink:hover .backArrow, .backLink:focus-visible .backArrow { transform: translateX(-5px); }
+.backLink:active .backArrow { transform: translateX(-8px); }
+.backLink:hover .backText, .backLink:focus-visible .backText { background-size: 100% 1.5px; }
+@keyframes backNudge { 50% { transform: translateX(-4px); } }
+
+/* Owner decision 01/12: subcategory chips. Selected = the buy button finish. */
+.chips { scrollbar-width: none; }
+.chip { border-color: var(--boutique-border); background: var(--boutique-surface); color: var(--boutique-olive); }
+.chip:hover { background: var(--boutique-soft); }
+.chip[aria-current="page"] { border-color: transparent; background: var(--boutique-buy-background); color: var(--boutique-surface); }
+
+@media (prefers-reduced-motion: reduce) {
+  .backArrow, .backText, .chip { animation: none; transition: none; }
+}
+
 /* Primary action: same finish as the product page buy button. */
 .primary {
   background: var(--boutique-buy-background);
@@ -38,6 +61,8 @@
 .primary:hover { background: var(--boutique-buy-hover); }
 
 .contact:focus-visible,
+.backLink:focus-visible,
+.chip:focus-visible,
 .primary:focus-visible,
 .question:focus-visible,
 .item:focus-visible,

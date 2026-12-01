@@ -95,3 +95,13 @@ test('Accesorios materos has its own lead; the rest of /mates keeps the general 
  const page=source('app/mates/page.tsx');
  assert.match(page,/selectedCategory === MATERO_ACCESSORIES_CATEGORY\s*\?\s*"Bombillones, latas, porta mates y todo lo que acompaña tu mate, para usar o para regalar\."\s*:\s*"Mates, termos, bombillas, yerbas y accesorios para todos los días o para regalar\."/);
 });
+
+test('Accesorios materos shows the subcategories as chips instead of the sidebar and the mobile filter sheet',()=>{
+ const page=source('app/mates/page.tsx');
+ assert.match(page,/const subcategoryGroup = selectedCategory === MATERO_ACCESSORIES_CATEGORY \? filtersByCategory\[MATERO_ACCESSORIES_CATEGORY\]\?\.\[0\] : undefined;/);
+ assert.match(page,/const showSidebar = !subcategoryGroup && /);
+ assert.match(page,/subcategoryGroup \? <CatalogFilterChips /);
+ assert.match(page,/label: "Todos", href: subcategoryHref\(""\), active: !params\.subcategoria/);
+ assert.match(page,/<CatalogBackLink href="\/mates" label="Todo matero" \/>/);
+ assert.match(source('app/perfumes/page.tsx'),/<CatalogBackLink href="\/perfumes" label="Todos los perfumes" \/>/);
+});

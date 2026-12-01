@@ -17,11 +17,28 @@ export function CatalogFrame({ children, searchQuery }: { children: ReactNode; s
   );
 }
 
-export function CatalogBackLink({ href }: { href: string }) {
+/** Owner decision 01/12: plain text link named after the section it returns to, with an animated arrow. */
+export function CatalogBackLink({ href, label }: { href: string; label: string }) {
   return (
-    <Link href={href} className={`${styles.contact} mt-4 inline-flex min-h-11 w-fit items-center gap-2 rounded-xl px-4 text-sm font-semibold`}>
-      <span aria-hidden="true">←</span> Volver a categorías
+    <Link href={href} className={`${styles.backLink} mt-4 inline-flex min-h-11 w-fit items-center gap-2 text-sm font-semibold`}>
+      <span aria-hidden="true" className={styles.backArrow}>←</span><span className={styles.backText}>{label}</span>
     </Link>
+  );
+}
+
+export type CatalogFilterChip = { label: string; href: string; active: boolean };
+
+/** Owner decision 01/12: one always visible row of filter links; it scrolls sideways when it does not fit. */
+export function CatalogFilterChips({ label, items }: { label: string; items: CatalogFilterChip[] }) {
+  return (
+    <nav aria-label={label} className={`${styles.chips} mt-4 flex min-w-0 gap-2 overflow-x-auto pb-1 lg:flex-wrap`}>
+      {items.map((item) => (
+        <Link key={item.href} href={item.href} scroll={false} aria-current={item.active ? "page" : undefined}
+          className={`${styles.chip} inline-flex min-h-11 shrink-0 items-center rounded-full border px-4 text-sm font-semibold whitespace-nowrap transition`}>
+          {item.label}
+        </Link>
+      ))}
+    </nav>
   );
 }
 
