@@ -3,12 +3,15 @@
   inset-block-end: 76px;
   inline-size: 52px;
   block-size: 52px;
-  /* Owner request 20/11: same olive finish as the buy buttons (header chrome tokens). */
+}
+/* Owner request 20/11: same olive finish as the buy buttons (header chrome tokens); owner decision 01/12: the floating
+   WhatsApp button wears it too. */
+.floating, .cart {
   background: var(--boutique-buy-background, #102747);
   color: var(--boutique-surface, #fff);
   box-shadow: var(--boutique-buy-shadow, none), 0 10px 22px #2b201433;
 }
-.cart:hover { background: var(--boutique-buy-hover, #003b73); }
+.floating:hover, .cart:hover { background: var(--boutique-buy-hover, #003b73); }
 .cart:focus-visible { outline: 2px solid var(--boutique-focus, #0072ce); outline-offset: 2px; }
 
 /* Product pages use their in-page WhatsApp action under the md breakpoint. */
