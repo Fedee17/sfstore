@@ -7,11 +7,11 @@ import { checkoutMoney } from "@/lib/admin/checkout-presentation";
 import styles from "./checkout/checkout-admin.module.css";
 
 const initial = { message: "", ok: false };
-function ActionStatus({ state }: { state: CheckoutAdminActionState }) {
+export function ActionStatus({ state }: { state: CheckoutAdminActionState }) {
   return state.message ? <p className={styles.status} role={state.ok ? "status" : "alert"}>{state.message}</p> : null;
 }
 
-function ActionField({ label, defaultValue, ...props }: Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "onChange"> & { label: string }) {
+export function ActionField({ label, defaultValue, ...props }: Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "onChange"> & { label: string }) {
   const [value, setValue] = useState(String(defaultValue ?? ""));
   return <label>{label}<input {...props} value={value} onChange={event => setValue(event.target.value)} /></label>;
 }

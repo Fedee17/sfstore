@@ -1,13 +1,20 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { confirmManualCheckoutPayment, releaseExpiredCheckoutReservations, rejectReportedCheckoutPayment, authorizeBuyerException, approveShippingQuotation, resolveMercadoPagoReview } from "@/services/checkout-manual-admin";
+import { saveCheckoutShippingRateChange, ShippingRatesError } from "@/services/checkout-shipping-rates-admin";
+import { isShippingCarrier, parseShippingRateInput, type ShippingRateChange } from "@/lib/checkout/shipping-rates-admin";
+import { parseMoneyInputCents } from "@/lib/money-input";
 export type CheckoutAdminActionState = { message: string; ok: boolean };
+// Admin amounts use the shared Argentine reading (15.000 / 15.000,50) of lib/money-input.
+function formAmount(form: FormData, key: string) {
+  const cents = parseMoneyInputCents(String(form.get(key) ?? ""));
+  if (cents === null) throw new Error("Importe inválido.");
+  return Number(cents) / 100;
+}
 export async function confirmPayment(_previous: CheckoutAdminActionState, form: FormData): Promise<CheckoutAdminActionState> {
   try {
-    const raw = String(form.get("amount") ?? "").trim().replace(",", ".");
-    if (!/^\d+(\.\d{1,2})?$/.test(raw)) throw new Error("Importe inválido.");
     await confirmManualCheckoutPayment({ orderId: String(form.get("orderId") ?? ""), operationKey: String(form.get("operationKey") ?? ""),
-      amount: Number(raw), reference: String(form.get("reference") ?? ""), received: form.get("received") === "on" });
+      amount: formAmount(form, "amount"), reference: String(form.get("reference") ?? ""), received: form.get("received") === "on" });
     revalidatePath("/admin/checkout");
     return { ok: true, message: "Pago acreditado manualmente y reserva confirmada." };
   } catch { return { ok: false, message: "No se acreditó el pago. Revisá autorización, importe, referencia y estado antes de reintentar." }; }
@@ -30,8 +37,7 @@ export async function setBuyerException(_previous:CheckoutAdminActionState,form:
 
 export async function approveShipping(_previous:CheckoutAdminActionState,form:FormData):Promise<CheckoutAdminActionState> {
  try {
-  const raw=String(form.get("shippingFee")??"").trim().replace(",",".");if(!/^\d+(\.\d{1,2})?$/.test(raw))throw new Error("Importe inválido.");
-  const result=await approveShippingQuotation(String(form.get("quoteId")??""),Number(raw));revalidatePath("/admin/checkout");
+  const result=await approveShippingQuotation(String(form.get("quoteId")??""),formAmount(form,"shippingFee"));revalidatePath("/admin/checkout");
   return{ok:true,message:"Cotización registrada. Envío: $"+result.shippingFee.toFixed(2)+". Total con descuento: $"+result.total.toFixed(2)+". El comprador debe consultar y aceptar el total; todavía no hay pedido ni reserva."};
  }catch{return{ok:false,message:"No se registró la cotización. Revisá autorización, importe y solicitud."};}
 }
@@ -39,4 +45,30 @@ export async function approveShipping(_previous:CheckoutAdminActionState,form:Fo
 export async function resolveMercadoPagoCharge(_previous:CheckoutAdminActionState,form:FormData):Promise<CheckoutAdminActionState> {
  try{await resolveMercadoPagoReview(String(form.get("paymentId")??""),String(form.get("resolution")??""));revalidatePath("/admin/checkout");return{ok:true,message:"Resolución registrada. No se movió dinero, stock ni pedidos desde la tienda."};}
  catch{return{ok:false,message:"No se registró la resolución. Revisá autorización y el detalle (3 a 300 caracteres)."};}
+}
+
+export type ShippingRatesActionState = CheckoutAdminActionState & { carrier?: string };
+// One owner action on the shipping costs (carrier on/off, rate added or edited, rate on/off), saved over the version shown.
+export async function updateShippingRates(_previous: ShippingRatesActionState, form: FormData): Promise<ShippingRatesActionState> {
+  const carrier = String(form.get("carrier") ?? "");
+  try {
+    if (!isShippingCarrier(carrier)) throw new ShippingRatesError("Elegí un transporte de la lista.");
+    const kind = String(form.get("kind") ?? ""), rawIndex = String(form.get("index") ?? "");
+    const index = /^\d{1,4}$/.test(rawIndex) ? Number(rawIndex) : null;
+    if (rawIndex !== "" && index === null) throw new ShippingRatesError("Esa tarifa ya no existe. Recargá la página.");
+    let change: ShippingRateChange;
+    if (kind === "carrier") change = { kind, carrier, enabled: form.get("enabled") === "true" };
+    else if (kind === "rateEnabled" && index !== null) change = { kind, carrier, index, enabled: form.get("enabled") === "true" };
+    else if (kind === "rate") {
+      const parsed = parseShippingRateInput({ province: String(form.get("province") ?? ""), city: String(form.get("city") ?? ""), postalCode: String(form.get("postalCode") ?? ""),
+        fee: String(form.get("fee") ?? ""), enabled: form.get("enabled") === "on", validUntil: String(form.get("validUntil") ?? "") });
+      if ("error" in parsed) throw new ShippingRatesError(`${parsed.error} No se guardó nada.`);
+      change = { kind, carrier, index, rate: parsed.rate };
+    } else throw new ShippingRatesError("No reconocimos el cambio. Recargá la página.");
+    await saveCheckoutShippingRateChange(String(form.get("version") ?? ""), change);
+    revalidatePath("/admin/checkout");
+    return { ok: true, carrier, message: "Listo, guardado. Los compradores ya ven los costos nuevos; quien había calculado el envío antes va a tener que volver a calcularlo." };
+  } catch (error) {
+    return { ok: false, carrier, message: error instanceof ShippingRatesError ? error.message : "No se guardó nada. Revisá la sesión y reintentá." };
+  }
 }
