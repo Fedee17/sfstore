@@ -51,6 +51,10 @@ test('phone fixes: no iOS zoom on search, landscape drawer/filters/floating butt
 test('floating WhatsApp and cart buttons share the olive finish',()=>{
  const button=read('components/whatsapp-floating-button.tsx');
  assert.doesNotMatch(button,/#25D366|#1DA851|#0b2a17|shadow-xl/);
+ // The button renders outside the header and the boutique canvas: without the chrome scope the olive tokens are
+ // undefined and the CSS fallbacks paint it navy (production, 01/12). The cart gets them from the header chrome.
+ assert.match(button,/<a\s+data-storefront-chrome=""\s+href=\{href\}/);
+ assert.match(read('app/storefront-theme.css'),/\[data-storefront-theme="boutique"\],\n\[data-storefront-chrome\] \{[^}]*--boutique-buy-background:/);
  const css=read('components/whatsapp-floating-button.module.css');
  const rule=name=>new RegExp(`(?:^|\\n)${name} \\{([^}]*)\\}`).exec(css)?.[1]??'';
  const finish=body=>['background','color','box-shadow'].map(property=>new RegExp(`${property}: ([^;]+);`).exec(body)?.[1]);
