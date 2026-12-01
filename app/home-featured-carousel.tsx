@@ -33,7 +33,7 @@ function nextSlide(index: number, direction: number, last: number, loop: boolean
   return { index: next, animate: true };
 }
 
-export function HomeFeaturedCarousel({ cards, previews, layout = "featured" }: { cards: ReactNode[]; previews?: ReactNode[]; layout?: "featured" | "ritual" | "banner" }) {
+export function HomeFeaturedCarousel({ cards, previews, layout = "featured", onRotationEnd }: { cards: ReactNode[]; previews?: ReactNode[]; layout?: "featured" | "ritual" | "banner"; onRotationEnd?: () => void }) {
   const trackId = useId();
   const columns = useSyncExternalStore(subscribeToLayout, () => getColumns(layout), () => 0);
   const carousel = useRef<HTMLDivElement>(null);
@@ -87,18 +87,23 @@ export function HomeFeaturedCarousel({ cards, previews, layout = "featured" }: {
     if (visibleIndex !== null) setSlide(previous => previous.index === visibleIndex ? previous : { index: visibleIndex, animate: false });
   }
 
+  // A carousel that hands over at its end (Ritual Matero tabs) also waits on screen when its cards fit without rotating.
+  const handsOver = Boolean(onRotationEnd) && columns > 0;
+  const rotates = enabled || handsOver;
   useEffect(() => {
-    if (!enabled || !carousel.current) return;
+    if (!rotates || !carousel.current) return;
     const observer = new IntersectionObserver(([entry]) => setVisible(entry.intersectionRatio >= 0.55), { threshold: 0.55 });
     observer.observe(carousel.current);
     return () => observer.disconnect();
-  }, [enabled]);
+  }, [rotates]);
 
-  // Owner request 01/12: the price reveal (product-price-panel.module.css) plays once, when the featured cards are first seen.
-  const [priceReveal, setPriceReveal] = useState<"waiting" | "go" | null>(layout === "featured" ? "waiting" : null);
+  // Owner requests 01/12: the price reveal (product-price-panel.module.css) plays once, when the product cards are first
+  // seen («Los más elegidos» and each Ritual Matero tab).
+  const reveals = layout !== "banner";
+  const [priceReveal, setPriceReveal] = useState<"waiting" | "go" | null>(reveals ? "waiting" : null);
   useEffect(() => {
     const element = carousel.current;
-    if (layout !== "featured" || !element) return;
+    if (!reveals || !element) return;
     let frame = 0;
     const observer = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) reveal(); }, { threshold: 0.4 });
     function reveal() {
@@ -114,10 +119,14 @@ export function HomeFeaturedCarousel({ cards, previews, layout = "featured" }: {
       if (box.height > 0 && shown / box.height >= 0.4) reveal();
     });
     return () => { observer.disconnect(); cancelAnimationFrame(frame); };
-  }, [layout]);
+  }, [reveals]);
 
-  // Owner report 01/12: first move 1.5 s after entering the view, then every 4 s.
-  useCarouselRotation(enabled && visible && !hovering && !stopped, () => setSlide(previous => nextSlide(previous.index, 1, last, loop)), 4000, 1500);
+  // Owner report 01/12: first move 1.5 s after entering the view, then every 4 s. Owner request 01/12: at the last slide a
+  // carousel with onRotationEnd hands over (the next Ritual Matero tab) instead of going back to the first one.
+  useCarouselRotation(rotates && visible && !hovering && !stopped, () => {
+    if (onRotationEnd && (!enabled || (!loop && index >= last))) return onRotationEnd();
+    setSlide(previous => nextSlide(previous.index, 1, last, loop));
+  }, 4000, 1500);
 
   useEffect(() => {
     if (!swipe || !viewport.current || !track.current) return;

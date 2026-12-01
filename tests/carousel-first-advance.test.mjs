@@ -17,6 +17,6 @@ test('the shared rotation hook waits firstDelay for the first move and interval 
 });
 
 test('the featured carousel makes its first move after 1.5 s; the hero banner keeps its interval',()=>{
- assert.match(source('app/home-featured-carousel.tsx'),/useCarouselRotation\(enabled && visible && !hovering && !stopped, \(\) => setSlide\(previous => nextSlide\(previous\.index, 1, last, loop\)\), 4000, 1500\);/);
+ assert.match(source('app/home-featured-carousel.tsx'),/useCarouselRotation\(rotates && visible && !hovering && !stopped, \(\) => \{[\s\S]*?setSlide\(previous => nextSlide\(previous\.index, 1, last, loop\)\);\s*\}, 4000, 1500\);/);
  assert.match(source('components/home-hero-slider.tsx'),/useCarouselRotation\(slides\.length > 1 && !hovering && !stopped, \(\) => setActiveIndex\(\(index\) => \(index \+ 1\) % slides\.length\), bannerRotationInterval\);/);
 });

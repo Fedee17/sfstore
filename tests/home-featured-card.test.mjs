@@ -31,7 +31,8 @@ test('the featured price box follows the capture; installments are named only wh
  assert.doesNotMatch(panel,/Otra opción de compra/);
  assert.match(panel,/Precio de contado\.<strong>Ahorrás \{display\.savings\}\.<\/strong>/);
  const home=source('app/home-product-card.tsx');
- assert.match(home,/variant=\{layout === "featured" \? "options" : "compact"\} installments=\{layout === "featured" \? getPublicInstallments\(\) : null\}/);
+ // Owner request 01/12: Ritual Matero uses the same price box.
+ assert.match(home,/variant="options" installments=\{getPublicInstallments\(\)\}/);
  // «Agregar al carrito» stays below the price, full width, as always.
  assert.doesNotMatch(source('components/add-to-cart-button.tsx'),/label = /);
  assert.doesNotMatch(source('components/product-card.module.css'),/homePriceRow|homeCash|homeSub/);
@@ -49,7 +50,8 @@ test('featured price reveal strikes the list price and highlights the cash box, 
  const panel=source('components/product-price-panel.tsx');
  assert.match(panel,/display\.discounted \? <span className=\{styles\.optionsStrike\}>\{display\.list\}<\/span> : display\.list/);
  const carousel=source('app/home-featured-carousel.tsx');
- assert.match(carousel,/useState<"waiting" \| "go" \| null>\(layout === "featured" \? "waiting" : null\)/);
+ assert.match(carousel,/const reveals = layout !== "banner";/);
+ assert.match(carousel,/useState<"waiting" \| "go" \| null>\(reveals \? "waiting" : null\)/);
  assert.match(carousel,/setPriceReveal\("go"\);\s*observer\.disconnect\(\);\s*cancelAnimationFrame\(frame\);/);
  // Already on screen at load: a one-time measure reveals it even without the observer's first report.
  assert.match(carousel,/if \(box\.height > 0 && shown \/ box\.height >= 0\.4\) reveal\(\);/);
@@ -81,4 +83,17 @@ test('the cash box sheen plays once, inside the reduced-motion guard',()=>{
 test('featured section fits short desktop screens by shortening the photo',()=>{
  const css=source('components/product-card.module.css');
  assert.ok(css.includes('@media (width >= 1024px) and (height < 900px) {\n  .card[data-home-layout="featured"] .photo { max-block-size: max(12rem, calc(100dvh - 32rem)); }\n  .card[data-home-layout="featured"] .photo:not([data-background="scene"]) img { object-fit: contain; }'));
+});
+
+// Owner request 01/12: Ritual Matero goes through its tabs: after the last mate, the termos; after them, the mates again.
+test('Ritual Matero rotation hands over to the next tab until the visitor picks one',()=>{
+ const carousel=source('app/home-featured-carousel.tsx');
+ assert.match(carousel,/if \(onRotationEnd && \(!enabled \|\| \(!loop && index >= last\)\)\) return onRotationEnd\(\);/);
+ // Cards that fit without rotating still wait on screen and then hand over.
+ assert.match(carousel,/const handsOver = Boolean\(onRotationEnd\) && columns > 0;\s*const rotates = enabled \|\| handsOver;/);
+ const ritual=source('app/ritual-matero.tsx');
+ assert.match(ritual,/const nextTab = \(\) => setActive\(current => \(current \+ 1\) % groups\.length\);/);
+ assert.match(ritual,/onRotationEnd=\{chosen \? undefined : nextTab\}/);
+ assert.match(ritual,/onClick=\{\(\) => \{ setChosen\(true\); setActive\(index\); \}\}/);
+ assert.match(ritual,/event\.preventDefault\(\);\s*setChosen\(true\);/);
 });

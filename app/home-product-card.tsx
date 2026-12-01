@@ -10,13 +10,15 @@ import { HomeFeaturedCarousel } from "./home-featured-carousel";
 
 const isolatedPhotosBySource = new Map(isolatedPhotos.map(({ source, asset }) => [source, asset]));
 
-export function HomeProductCarousel({ products, label, layout = "featured", directPurchase = true, hideLabel = false, eagerImageCount = 0 }: {
+export function HomeProductCarousel({ products, label, layout = "featured", directPurchase = true, hideLabel = false, eagerImageCount = 0, onRotationEnd }: {
   products: HomeFeaturedProduct[];
   label?: string;
   layout?: "featured" | "ritual";
   directPurchase?: boolean;
   hideLabel?: boolean;
   eagerImageCount?: number;
+  /** Ritual Matero: the automatic rotation reached the last slide (owner request 01/12: go on to the next tab). */
+  onRotationEnd?: () => void;
 }) {
   const visible = products.filter(product => product.primaryImageUrl?.trim());
   function renderCard(product: HomeFeaturedProduct, index: number, preview = false) {
@@ -28,7 +30,7 @@ export function HomeProductCarousel({ products, label, layout = "featured", dire
 
   if(!visible.length) return <p role="status">Estamos preparando las fotos de esta selección. <a href={publicCategoryPaths[products[0]?.category??'perfumes']}>Explorá el catálogo</a>.</p>;
   return <HomeFeaturedCarousel key={visible.map(product=>product.id).join(':')} layout={layout} cards={visible.map((product, index) => renderCard(product, index))}
-    previews={visible.map((product, index) => renderCard(product, index, true))} />;
+    previews={visible.map((product, index) => renderCard(product, index, true))} onRotationEnd={onRotationEnd} />;
 }
 
 function HomeProductCard({ product, label, directPurchase, hideLabel, preview, layout, imageLoading }: {
@@ -53,10 +55,10 @@ function HomeProductCard({ product, label, directPurchase, hideLabel, preview, l
       featuredPricing={pricing}
       homeLayout={layout}
       isolatedPhoto={isolatedPhotosBySource.get(product.primaryImageUrl ?? "")}
-      // Owner decision 01/12: «Los más elegidos» shows the list price with its installments line and the cash option box;
-      // Ritual Matero keeps the compact panel.
+      // Owner decisions 01/12: «Los más elegidos» and Ritual Matero show the list price with its installments line and the
+      // cash option box.
       pricePanel={pricing ? <ProductPricePanel prices={{ list: pricing.list, cash: pricing.special }} from={product.homePriceFrom}
-        variant={layout === "featured" ? "options" : "compact"} installments={layout === "featured" ? getPublicInstallments() : null} /> : undefined}
+        variant="options" installments={getPublicInstallments()} /> : undefined}
       notes={product.homeNotes}
       recommendation={getHomeCardRecommendation(product)}
       from={product.homePriceFrom}
