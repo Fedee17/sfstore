@@ -39,9 +39,12 @@ test("I3: the order control keeps active filters, drops the previous order and w
   assert.match(html, /<input type="hidden" name="familia" value="dulce"\/>/);
   assert.doesNotMatch(html, /type="hidden" name="orden"/);
   assert.doesNotMatch(html, /name="vacio"|name="ausente"/);
-  assert.match(html, /<label for="([^"]+)"[^>]*>Ordenar por<\/label><select id="\1" name="orden"/);
+  // Owner decision 01/12: a pill «⇅ Ordenar» button; the native select sits invisible over it (keyboard, screen readers
+  // and phones keep the native list) and its label stays for screen readers.
+  assert.match(html, /<label for="([^"]+)" class="sr-only">Ordenar por<\/label>[\s\S]*<select id="\1" name="orden"/);
+  assert.match(html, /<div class="sortButton [^"]*"><svg aria-hidden="true"[^>]*>[\s\S]*<\/svg><span aria-hidden="true">Mayor precio<\/span>/);
+  assert.match(html, /<select id="[^"]+" name="orden" class="absolute inset-0 [^"]*opacity-0/);
   assert.match(html, /<option value="">Recomendados<\/option>/);
-  assert.match(html, /<select id="[^"]+" name="orden" class="field /);
   assert.match(html, /<option value="menor-precio">Menor precio<\/option>/);
   assert.match(html, /<option value="mayor-precio" selected="">Mayor precio<\/option>/);
   assert.match(html, /<noscript>/);
@@ -52,4 +55,5 @@ test("I3: without an order the control shows Recomendados selected", () => {
   const html = renderToStaticMarkup(React.createElement(CatalogSortControl, { basePath: "/mates", params: {}, order: null }));
   assert.match(html, /<option value="" selected="">Recomendados<\/option>/);
   assert.match(html, /action="\/mates"/);
+  assert.match(html, /<span aria-hidden="true">Ordenar<\/span>/);
 });
