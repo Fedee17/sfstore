@@ -108,7 +108,7 @@ export default async function PerfumesPage({ searchParams }: PerfumesPageProps) 
         </header>
 
         {selectedCategoryItem ? (
-          <CatalogBackLink href="/perfumes" label="Todos los perfumes" />
+          <CatalogBackLink href="/perfumes" label="Todos los perfumes" mobileOnly />
         ) : null}
 
         <MobileCatalogFilters basePath="/perfumes" categories={PERFUME_CATALOG_CATEGORIES} filtersByCategory={filtersByCategory} selectedCategory={selectedCategory} />

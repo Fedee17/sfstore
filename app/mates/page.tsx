@@ -108,7 +108,7 @@ export default async function MatesPage({ searchParams }: MatesPageProps) {
         </header>
 
         {selectedCategoryItem ? (
-          <CatalogBackLink href="/mates" label="Todo matero" />
+          <CatalogBackLink href="/mates" label="Todo matero" mobileOnly={showSidebar} />
         ) : null}
 
         {subcategoryGroup ? <CatalogFilterChips label="Subcategorías" items={[

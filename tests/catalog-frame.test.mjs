@@ -68,3 +68,13 @@ test('filter chips are links, the selected one marked as the current page', () =
   assert.match(css, /@keyframes chipIn \{ from \{ opacity: 0; transform: translateX\(-16px\); \} \}/);
   assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{[^}]*\.chip \{ animation: none/);
 });
+
+// Owner report 01/12: after choosing a category the way back must sit in the sidebar, where the categories were.
+test('with a sidebar, the way back lives inside it on desktop and the page link stays for phones', () => {
+  const back = renderToStaticMarkup(React.createElement(frame.CatalogBackLink, { href: '/perfumes', label: 'Todos los perfumes', mobileOnly: true }));
+  assert.match(back, /class="css-backLink [^"]*lg:hidden/);
+  assert.doesNotMatch(renderToStaticMarkup(React.createElement(frame.CatalogBackLink, { href: '/mates', label: 'Todo matero' })), /lg:hidden/);
+  const sidebar = readFileSync(new URL('../components/catalog/catalog-sidebar.tsx', import.meta.url), 'utf8');
+  assert.doesNotMatch(sidebar, /\{!compactFilters \? <button[^>]*>\s*← Volver a categorías/);
+  assert.match(sidebar, /<button\s+type="button"\s+onClick=\{\(\) => router\.push\(basePath, \{ scroll: false \}\)\}\s+className=\{`\$\{styles\.backLink\}[^`]*`\}\s*>\s*<span aria-hidden="true" className=\{styles\.backArrow\}>←<\/span><span className=\{styles\.backText\}>Volver a categorías<\/span>/);
+});
