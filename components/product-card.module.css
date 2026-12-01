@@ -204,11 +204,13 @@
 /* Review 21/11: related cards in the 3-column product grid (768–1199px) are too narrow for the one-line badge. */
 .card[data-presentation="related"] .payment { white-space: normal; }
 
-/* «Los más elegidos» (owner decision 01/12): brand, a two-line title and one line of note chips (reserved even when the
-   product has none, so every price box lines up). */
+/* «Los más elegidos» (owner decision 01/12): brand, a title of up to two lines sized to the card, and one line of note
+   chips (reserved even when the product has none); the price box stays anchored to the card bottom. */
 .card[data-home-layout="featured"] .brand { color: var(--boutique-muted); font-size: .75rem; letter-spacing: .06em; text-transform: uppercase; }
 .card[data-home-layout="featured"] .name {
   display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
-  min-block-size: 2.4em; font-size: clamp(1.1875rem, 1.9vw, 1.5rem); line-height: 1.2;
+  font-size: clamp(1.25rem, 6.2cqi, 1.75rem); line-height: 1.2;
 }
 .homeNotes { min-block-size: 2rem; }
+/* Title size follows the card width, like the price (container units), not the window. */
+.card[data-home-layout="featured"] .body { container-type: inline-size; }
