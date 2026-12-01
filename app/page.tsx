@@ -154,7 +154,7 @@ async function FeaturedProducts() {
 
   return (
     <>
-      <h2 id="home-featured-title" className={featuredStyles.sectionTitle}>LOS MÁS ELEGIDOS DE SF STORE</h2>
+      <h2 id="home-featured-title" className={featuredStyles.sectionTitle}>Los más elegidos</h2>
       <HomeProductCarousel products={featuredProducts} hideLabel />
     </>
   );

@@ -438,6 +438,8 @@ test('home featured carousel displays the selected products by descending displa
     product('b', { price: 150, transferPrice: 120 }),
     product('c', { price: 100, transferPrice: 100 }),
   ]);
-  assert.ok(html.includes(">LOS MÁS ELEGIDOS DE SF STORE</h2>"));
+  // Audit M6 (owner request 01/12): sentence case like the other Home titles, without the split «SF STORE».
+  assert.ok(html.includes(">Los más elegidos</h2>"));
+  assert.doesNotMatch(html, /LOS MÁS ELEGIDOS|SF STORE/);
   assert.deepEqual([...html.matchAll(/data-product-slug="([^"]+)"/g)].map(match => match[1]), ['b', 'c', 'a']);
 });
