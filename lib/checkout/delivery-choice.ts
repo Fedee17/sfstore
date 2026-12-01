@@ -1,10 +1,11 @@
 import { useMemo, useSyncExternalStore } from "react";
+import { SHIPPING_CARRIERS } from "./carriers.ts";
 
 /** Owner request 20/11: the buyer picks the delivery type in its own step before the checkout form.
  *  The method travels in the URL; the shipping address (personal data) only in this tab's sessionStorage.
  *  The checkout validates and quotes exactly as before. */
 export type DeliveryMethod = "pickup" | "shipping";
-export const carriers = ["Correo Argentino", "Andreani", "Via Cargo"] as const;
+export const carriers = SHIPPING_CARRIERS;
 export type Carrier = (typeof carriers)[number] | "";
 export type ShippingAddress = { province: string; city: string; address: string; postalCode: string; carrier: Carrier };
 export type ShippingAddressErrors = Partial<Record<keyof ShippingAddress, string>>;

@@ -8,6 +8,7 @@ import { createRequire } from 'node:module';
 import ts from 'typescript';
 import * as moneyInput from '../lib/money-input.ts';
 import * as deliveryChoice from '../lib/checkout/delivery-choice.ts';
+import * as carriersModule from '../lib/checkout/carriers.ts';
 
 const require = createRequire(import.meta.url);
 function load(file, modules = {}) {
@@ -18,7 +19,7 @@ function load(file, modules = {}) {
 }
 const contract = load('lib/checkout/contract.ts');
 const argentina = load('lib/checkout/argentina.ts', { './contract': contract });
-const rates = load('lib/checkout/shipping-rates-admin.ts', { '../money-input.ts': moneyInput, './argentina.ts': argentina, './delivery-choice.ts': deliveryChoice });
+const rates = load('lib/checkout/shipping-rates-admin.ts', { '../money-input.ts': moneyInput, './argentina.ts': argentina, './carriers.ts': carriersModule });
 const feedback = load('lib/checkout/feedback.ts');
 
 const root = resolve(import.meta.dirname, '..');
@@ -112,7 +113,7 @@ test('the save is one locked, validated, audited database transaction that keeps
   assert.match(sql, /revoke all on function public\.checkout_delivery_version\(uuid,text,jsonb\),public\.get_checkout_shipping_rates_admin\(\),public\.update_checkout_shipping_rates\(uuid,text,jsonb,text\) from public,anon,authenticated/);
   assert.match(sql, /grant execute on function public\.checkout_delivery_version\(uuid,text,jsonb\),public\.get_checkout_shipping_rates_admin\(\),public\.update_checkout_shipping_rates\(uuid,text,jsonb,text\) to service_role/);
   for (const province of argentina.ARGENTINA_PROVINCES) assert.ok(sql.includes(`'${province}'`), province);
-  for (const carrier of deliveryChoice.carriers) assert.ok(sql.includes(`'${carrier}'`), carrier);
+  for (const carrier of carriersModule.SHIPPING_CARRIERS) assert.ok(sql.includes(`'${carrier}'`), carrier);
   assert.match(read('reports/checkout-shipping-rates-admin-rollback.sql'), /drop function if exists public\.update_checkout_shipping_rates/);
   const bytes = readFileSync(resolve(root, migration));
   assert.equal(bytes.includes(13), false);
@@ -155,7 +156,7 @@ test('the screen lists each carrier with its rates, a disabled carrier warning a
   const styles = new Proxy({}, { get: (_, key) => String(key) });
   const modules = { react: React, 'react/jsx-runtime': jsx, './checkout-admin.module.css': { default: styles }, '@/app/admin/checkout/actions': { updateShippingRates: () => {} },
     '@/components/admin/checkout-manual-forms': { ActionStatus: () => null, ActionField: ({ label, defaultValue, ...props }) => React.createElement('label', null, label, React.createElement('input', { ...props, defaultValue })) },
-    '@/lib/admin/checkout-presentation': load('lib/admin/checkout-presentation.ts'), '@/lib/checkout/argentina': argentina, '@/lib/checkout/delivery-choice': deliveryChoice, '@/lib/checkout/shipping-rates-admin': rates };
+    '@/lib/admin/checkout-presentation': load('lib/admin/checkout-presentation.ts'), '@/lib/checkout/argentina': argentina, '@/lib/checkout/carriers': carriersModule, '@/lib/checkout/shipping-rates-admin': rates };
   new Function('require', 'exports', js)(id => modules[id] ?? require(id), out);
   const version = 'a'.repeat(64);
   const html = renderToStaticMarkup(React.createElement(out.ShippingRatesEditor, { version, unsupported: null, checkedAt: future, history: [{ created_at: '2026-11-30T15:00:00Z', summary: 'Andreani: tarifa nueva para Córdoba' }],
@@ -164,4 +165,14 @@ test('the screen lists each carrier with its rates, a disabled carrier warning a
     assert.ok(html.includes(text), text);
   assert.ok(html.includes(`name="version" value="${version}"`));
   assert.equal((html.match(/<option value="Tucumán"/g) ?? []).length, 5, 'one province list per rate form (2 edit + 3 add)');
+});
+
+test('server code reaches the carrier list without client-only React hooks (Vercel build 01/12)', () => {
+  const rules = read('lib/checkout/shipping-rates-admin.ts');
+  assert.doesNotMatch(rules, /delivery-choice/, 'delivery-choice uses useSyncExternalStore and cannot enter a Server Component graph');
+  assert.match(rules, /SHIPPING_CARRIERS[^;]*from "\.\/carriers\.ts"/);
+  for (const file of ['lib/checkout/carriers.ts', 'lib/checkout/argentina.ts', 'lib/checkout/contract.ts', 'lib/money-input.ts']) assert.doesNotMatch(read(file), /from "react"/, file);
+  assert.doesNotMatch(read('services/checkout-shipping-rates-admin.ts'), /delivery-choice/);
+  assert.deepEqual([...carriersModule.SHIPPING_CARRIERS], ['Correo Argentino', 'Andreani', 'Via Cargo']);
+  assert.equal(deliveryChoice.carriers, carriersModule.SHIPPING_CARRIERS, 'one list only: the checkout steps reuse it');
 });

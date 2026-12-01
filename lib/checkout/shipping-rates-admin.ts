@@ -6,9 +6,8 @@
 // save, so a save can never drop data it does not understand. The database re-validates everything on save.
 import { parseMoneyInputCents } from "../money-input.ts";
 import { ARGENTINA_PROVINCES } from "./argentina.ts";
-import { carriers as SHIPPING_CARRIERS } from "./delivery-choice.ts";
+import { SHIPPING_CARRIERS, type ShippingCarrier } from "./carriers.ts";
 
-export type ShippingCarrier = (typeof SHIPPING_CARRIERS)[number];
 export type ShippingRateRow = { province: string; city?: string; postalCode?: string; fee: number; enabled: boolean; validUntil?: string };
 export type CarrierOption = { method: "shipping"; enabled: boolean; carrier: ShippingCarrier; country: "AR"; destinationRates: ShippingRateRow[] };
 export type ShippingRatesState = { carriers: CarrierOption[]; unsupported: string | null };

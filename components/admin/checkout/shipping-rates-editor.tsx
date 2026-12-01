@@ -5,8 +5,8 @@ import { updateShippingRates, type ShippingRatesActionState } from "@/app/admin/
 import { ActionField, ActionStatus } from "@/components/admin/checkout-manual-forms";
 import { checkoutDate, checkoutMoney } from "@/lib/admin/checkout-presentation";
 import { ARGENTINA_PROVINCES } from "@/lib/checkout/argentina";
-import { carriers as SHIPPING_CARRIERS } from "@/lib/checkout/delivery-choice";
-import { dateFromValidUntil, type ShippingCarrier, type ShippingRateRow } from "@/lib/checkout/shipping-rates-admin";
+import { SHIPPING_CARRIERS, type ShippingCarrier } from "@/lib/checkout/carriers";
+import { dateFromValidUntil, type ShippingRateRow } from "@/lib/checkout/shipping-rates-admin";
 import type { CheckoutShippingRatesAdmin } from "@/services/checkout-shipping-rates-admin";
 import styles from "./checkout-admin.module.css";
 
