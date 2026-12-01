@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { SiteHeader } from "@/components/site-header";
 import surface from "@/components/storefront-surface.module.css";
 import styles from "./catalog.module.css";
@@ -32,8 +32,9 @@ export type CatalogFilterChip = { label: string; href: string; active: boolean }
 export function CatalogFilterChips({ label, items }: { label: string; items: CatalogFilterChip[] }) {
   return (
     <nav aria-label={label} className={`${styles.chips} mt-4 flex min-w-0 gap-2 overflow-x-auto pb-1 lg:flex-wrap`}>
-      {items.map((item) => (
+      {items.map((item, index) => (
         <Link key={item.href} href={item.href} scroll={false} aria-current={item.active ? "page" : undefined}
+          style={{ "--chip-index": index } as CSSProperties}
           className={`${styles.chip} inline-flex min-h-11 shrink-0 items-center rounded-full border px-4 text-sm font-semibold whitespace-nowrap transition`}>
           {item.label}
         </Link>

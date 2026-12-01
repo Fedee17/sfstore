@@ -44,7 +44,15 @@
 
 /* Owner decision 01/12: subcategory chips. Selected = the buy button finish. */
 .chips { scrollbar-width: none; }
-.chip { border-color: var(--boutique-border); background: var(--boutique-surface); color: var(--boutique-olive); }
+.chip {
+  border-color: var(--boutique-border);
+  background: var(--boutique-surface);
+  color: var(--boutique-olive);
+  /* Owner decision 01/12: the chips slide in from the side one after the other. */
+  animation: chipIn .45s cubic-bezier(.2, .8, .2, 1) both;
+  animation-delay: calc(var(--chip-index, 0) * 60ms);
+}
+@keyframes chipIn { from { opacity: 0; transform: translateX(-16px); } }
 .chip:hover { background: var(--boutique-soft); }
 .chip[aria-current="page"] { border-color: transparent; background: var(--boutique-buy-background); color: var(--boutique-surface); }
 

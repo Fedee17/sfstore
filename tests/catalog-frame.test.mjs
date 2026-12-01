@@ -57,7 +57,14 @@ test('filter chips are links, the selected one marked as the current page', () =
     { label: 'Latas de yerba', href: '/mates?categoria=accesorios-materos&subcategoria=latas-de-yerba', active: true },
   ] }));
   assert.match(html, /^<nav aria-label="Subcategorías" class="css-chips [^"]*">/);
-  assert.match(html, /<a href="\/mates\?categoria=accesorios-materos" class="css-chip [^"]*">Todos<\/a>/);
-  assert.match(html, /<a href="\/mates\?categoria=accesorios-materos&amp;subcategoria=latas-de-yerba" aria-current="page" class="css-chip [^"]*">Latas de yerba<\/a>/);
+  assert.match(html, /<a href="\/mates\?categoria=accesorios-materos" style="[^"]*" class="css-chip [^"]*">Todos<\/a>/);
+  assert.match(html, /<a href="\/mates\?categoria=accesorios-materos&amp;subcategoria=latas-de-yerba" aria-current="page" style="[^"]*" class="css-chip [^"]*">Latas de yerba<\/a>/);
   assert.equal((html.match(/aria-current/g) ?? []).length, 1);
+  // They slide in from the side one after the other, and stay still with reduced motion.
+  assert.match(html, /style="--chip-index:0"[^>]*>Todos/);
+  assert.match(html, /style="--chip-index:1"[^>]*>Latas de yerba/);
+  const css = readFileSync(new URL('../components/catalog/catalog.module.css', import.meta.url), 'utf8');
+  assert.match(css, /animation-delay: calc\(var\(--chip-index, 0\) \* 60ms\)/);
+  assert.match(css, /@keyframes chipIn \{ from \{ opacity: 0; transform: translateX\(-16px\); \} \}/);
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{[^}]*\.chip \{ animation: none/);
 });
