@@ -887,7 +887,9 @@ export function ProductForm({
                 <h2 className="mt-1 break-words text-xl font-semibold text-[#1F1F1F]">
                   {selectedCategory?.slug === "perfumes"
                     ? "Características del perfume"
-                    : "Características del mate"}
+                    : selectedCategory?.slug === "accesorios-materos"
+                      ? "Características del accesorio"
+                      : "Características del mate"}
                 </h2>
                 <p className="mt-2 text-sm leading-6 text-[#1F1F1F]/60">
                   Estos datos alimentan los filtros públicos. Podés seleccionar más de una opción cuando corresponda.

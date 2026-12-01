@@ -1,9 +1,9 @@
 import type { Product } from "../../types/product.ts";
 import { publicationAvailable } from "../products/public-families.ts";
 import { availableFirst } from "./availability-order.ts";
-import { CATALOG_ATTRIBUTE_KEYS, getCatalogAttributeValues } from "./attribute-config.ts";
+import { CATALOG_ATTRIBUTE_KEYS, getCatalogAttributeValues, MATERO_ACCESSORY_TYPE_OPTIONS } from "./attribute-config.ts";
 import { isDecantProduct, recommendPerfumes } from "./perfume-recommendation.ts";
-import { MATERO_KIND_ORDER, materoKind, materoKindSubcategories, type MateroKind } from "./matero-taxonomy.ts";
+import { MATERO_ACCESSORIES_CATEGORY, MATERO_ACCESSORY_KINDS, MATERO_KIND_ORDER, MATERO_SUBCATEGORIES, type MateroKind } from "./matero-taxonomy.ts";
 
 type RelatedCandidate = Product & { categorySlug?: string };
 
@@ -13,8 +13,23 @@ const RELATED_LIMIT = 4;
 // generic «accesorios» subcategory; electronics and gift boxes there are not matero complements.
 const MATERO_ACCESSORY_SUBCATEGORY = "accesorios";
 const isMateroAccessory = (product: RelatedCandidate) => product.category === "accesorios" && product.categorySlug === MATERO_ACCESSORY_SUBCATEGORY;
-// Subcategories of each cross-sell kind, in preference order; the generic accessories close the «otros» kind.
-const kindSubcategories = (kind: MateroKind) => [...materoKindSubcategories(kind), ...(kind === "otros" ? [MATERO_ACCESSORY_SUBCATEGORY] : [])];
+
+/**
+ * Cross-sell kind of a product and its preference inside that kind: matero categories in taxonomy order, then the
+ * «Subcategoría» of Accesorios materos in filter order, then accessories without one, then the generic accessories.
+ */
+function materoPlacement(product: RelatedCandidate): { kind: MateroKind; rank: number } | undefined {
+  const base = MATERO_SUBCATEGORIES.length;
+  if (product.categorySlug === MATERO_ACCESSORIES_CATEGORY) {
+    const values = getCatalogAttributeValues(product.attributes, CATALOG_ATTRIBUTE_KEYS.materoAccessoryType);
+    const type = MATERO_ACCESSORY_TYPE_OPTIONS.findIndex(option => values.includes(option.value));
+    if (type >= 0) return { kind: MATERO_ACCESSORY_KINDS[MATERO_ACCESSORY_TYPE_OPTIONS[type].value], rank: base + type };
+    return { kind: "otros", rank: base + MATERO_ACCESSORY_TYPE_OPTIONS.length };
+  }
+  if (isMateroAccessory(product)) return { kind: "otros", rank: base + MATERO_ACCESSORY_TYPE_OPTIONS.length + 1 };
+  const index = MATERO_SUBCATEGORIES.findIndex(entry => entry.slug === product.categorySlug);
+  return index < 0 ? undefined : { kind: MATERO_SUBCATEGORIES[index].kind, rank: index };
+}
 
 const gender = (product: RelatedCandidate) => getCatalogAttributeValues(product.attributes, CATALOG_ATTRIBUTE_KEYS.gender)[0];
 const opposite: Record<string, string> = { masculino: "femenino", femenino: "masculino" };
@@ -38,9 +53,13 @@ function perfumeCandidates(current: RelatedCandidate, candidates: RelatedCandida
 
 /** Mates and termos: one product per complementary kind in turn, then more of the same kind. */
 function materoCandidates(current: RelatedCandidate, candidates: RelatedCandidate[]) {
-  const own = materoKind(current.categorySlug);
-  const groups = MATERO_KIND_ORDER.filter(kind => kind !== own)
-    .map(kind => kindSubcategories(kind).flatMap(slug => availableFirst(candidates.filter(product => product.categorySlug === slug))));
+  const own = materoPlacement(current)?.kind;
+  const placed = candidates.flatMap(product => { const placement = materoPlacement(product); return placement ? [{ product, ...placement }] : []; });
+  const groups = MATERO_KIND_ORDER.filter(kind => kind !== own).map(kind => {
+    const members = placed.filter(item => item.kind === kind);
+    return [...new Set(members.map(item => item.rank))].sort((a, b) => a - b)
+      .flatMap(rank => availableFirst(members.filter(item => item.rank === rank).map(item => item.product)));
+  });
   const ranked: RelatedCandidate[] = [];
   for (let round = 0; groups.some(group => group.length > round); round++)
     for (const group of groups) if (group[round]) ranked.push(group[round]);

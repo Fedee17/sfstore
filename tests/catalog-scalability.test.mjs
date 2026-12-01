@@ -52,7 +52,9 @@ const reset=rows=>{db.skus=rows;};
 test('new products in existing categories join recommendations with no code change',async()=>{
  reset([
   row('mate-sintetico-nogal','mates'),row('bombilla-sintetica-alpaca','bombillas'),
-  row('yerba-sintetica-organica','yerbas',{name:'Yerba Sintética Orgánica'}),row('matera-sintetica-lona','materas'),
+  // Owner decision 01/12: yerbas and materas are Accesorios materos with a «Subcategoría».
+  row('yerba-sintetica-organica','accesorios-materos',{name:'Yerba Sintética Orgánica',attributes:[{name:'matero_accessory_type',value:'yerbas',sort_order:100}]}),
+  row('matera-sintetica-lona','accesorios-materos',{attributes:[{name:'matero_accessory_type',value:'materas',sort_order:100}]}),
   row('perfume-sintetico-nebula','perfumes',{name:'Nébula Ámbar Sintético',attributes:perfumeAttributes('femenino',['dulce','floral'],'media')}),
   row('perfume-sintetico-aurora','perfumes',{attributes:perfumeAttributes('femenino',['dulce','floral'],'media')}),
   row('perfume-sintetico-glaciar','perfumes',{attributes:perfumeAttributes('masculino',['fresco','citrico'],'suave')}),
