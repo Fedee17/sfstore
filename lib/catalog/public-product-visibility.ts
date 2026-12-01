@@ -2,7 +2,7 @@ import { isMateroSubcategory } from "./matero-taxonomy.ts";
 
 export type PublicCatalogSection = "perfumes" | "mates" | "accesorios";
 
-export const publicCategoryLabels = { perfumes: "Perfumes", mates: "Mates y termos", accesorios: "Accesorios" } as const;
+export const publicCategoryLabels = { perfumes: "Perfumes", mates: "Mates, termos y accesorios", accesorios: "Accesorios" } as const;
 export const publicCategoryPaths = { perfumes: "/perfumes", mates: "/mates", accesorios: "/accesorios" } as const;
 
 

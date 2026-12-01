@@ -11,6 +11,7 @@ import { publicationAvailable } from '../lib/products/public-families.ts';
 import * as attributes from '../lib/catalog/attribute-config.ts';
 import * as search from '../lib/catalog/search.ts';
 import * as materoTaxonomy from '../lib/catalog/matero-taxonomy.ts';
+import * as publicVisibility from '../lib/catalog/public-product-visibility.ts';
 import { catalogFrameStubs } from './fixtures/catalog-frame-stubs.mjs';
 import { pageMetadataStubs } from './fixtures/page-render-stubs.mjs';
 import { searchDemandStubs } from './fixtures/search-demand-stubs.mjs';
@@ -92,6 +93,7 @@ function loadPage(file, products) {
     '@/lib/catalog/attribute-config': attributes,
     '@/lib/catalog/perfume-filters': perfumes, '@/lib/catalog/mate-filters': mates,
     '@/lib/catalog/matero-taxonomy': materoTaxonomy,
+    '@/lib/catalog/public-product-visibility': publicVisibility,
     '@/lib/catalog/search': search,
     '@/services/products': { getProductsByCategorySlug: async () => products, getCatalogPublications: async () => products },
     '@/components/product-grid': { ProductGrid: ({ products }) => {
