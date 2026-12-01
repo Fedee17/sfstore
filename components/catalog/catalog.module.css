@@ -60,6 +60,9 @@
   .backArrow, .backText, .chip { animation: none; transition: none; }
 }
 
+/* Owner decision 01/12: «⇅ Ordenar» pill; the invisible native select inside carries the keyboard focus. */
+.sortButton:has(select:focus-visible) { outline: 2px solid var(--boutique-focus); outline-offset: 2px; }
+
 /* Primary action: same finish as the product page buy button. */
 .primary {
   background: var(--boutique-buy-background);
