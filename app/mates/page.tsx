@@ -16,6 +16,7 @@ import {
 } from "@/lib/catalog/attribute-config";
 import { publicationHasCatalogAttribute } from "@/lib/catalog/perfume-filters";
 import { MATERO_ACCESSORIES_CATEGORY } from "@/lib/catalog/matero-taxonomy";
+import { publicCategoryLabels } from "@/lib/catalog/public-product-visibility";
 import { getProductsByCategorySlug } from "@/services/products";
 import { orderCatalog, parseCatalogOrder } from "@/lib/catalog/availability-order";
 import { CatalogSortControl } from "@/components/catalog/catalog-sort-control";
@@ -23,7 +24,7 @@ import { CatalogSortControl } from "@/components/catalog/catalog-sort-control";
 // The canonical drops filter and order parameters: every combination is the same catalog.
 export const metadata: Metadata = pageMetadata({
   path: "/mates",
-  title: "Mates, termos y accesorios",
+  title: publicCategoryLabels.mates,
   description: "Mates, termos, yerbas, bombillas y accesorios para armar tu ritual o resolver un regalo con identidad argentina.",
 });
 
@@ -99,7 +100,7 @@ export default async function MatesPage({ searchParams }: MatesPageProps) {
     <CatalogFrame>
       <section className="storefront-catalog mx-auto max-w-6xl px-5 py-6 sm:px-8 lg:py-8">
         <header className={`${catalogStyles.divider} min-w-0 pb-4 lg:pb-5`}>
-          <h1 className={`${catalogStyles.title} catalog-title break-words`}>{selectedCategoryItem?.label ?? "Mates y accesorios"}</h1>
+          <h1 className={`${catalogStyles.title} catalog-title break-words`}>{selectedCategoryItem?.label ?? publicCategoryLabels.mates}</h1>
           <p className={`${catalogStyles.lead} mt-2 max-w-xl text-sm leading-6 sm:text-base`}>
             {selectedCategory === MATERO_ACCESSORIES_CATEGORY
               ? "Bombillones, latas, porta mates y todo lo que acompaña tu mate, para usar o para regalar."
