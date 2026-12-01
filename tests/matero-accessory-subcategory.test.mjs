@@ -102,6 +102,15 @@ test('Accesorios materos shows the subcategories as chips instead of the sidebar
  assert.match(page,/const showSidebar = !subcategoryGroup && /);
  assert.match(page,/subcategoryGroup \? <CatalogFilterChips /);
  assert.match(page,/label: "Todos", href: subcategoryHref\(""\), active: !params\.subcategoria/);
- assert.match(page,/<CatalogBackLink href="\/mates" label="Todo matero" \/>/);
- assert.match(source('app/perfumes/page.tsx'),/<CatalogBackLink href="\/perfumes" label="Todos los perfumes" \/>/);
+ assert.match(page,/<CatalogBackLink href="\/mates" label="Todo matero" mobileOnly=\{showSidebar\} \/>/);
+ assert.match(source('app/perfumes/page.tsx'),/<CatalogBackLink href="\/perfumes" label="Todos los perfumes" mobileOnly \/>/);
+});
+
+// Owner decision 01/12: /perfumes without a category does not repeat «Todos los perfumes» under the page title.
+test('the perfumes catalog only shows a subtitle for a chosen category',()=>{
+ const page=source('app/perfumes/page.tsx');
+ assert.doesNotMatch(page,/"Todos los perfumes"\}/);
+ assert.match(page,/const showSubtitle = !isArabicCatalog && Boolean\(selectedCategoryItem\);/);
+ assert.match(page,/\{showSubtitle && selectedCategoryItem \? <div className=\{`\$\{catalogStyles\.divider\} min-w-0 pb-2`\}>/);
+ assert.match(page,/titleAs=\{showSubtitle \? "h3" : "h2"\}/);
 });

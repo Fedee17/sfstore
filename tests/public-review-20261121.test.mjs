@@ -44,7 +44,18 @@ test('phone fixes: no iOS zoom on search, landscape drawer/filters/floating butt
  assert.match(read('components/cart.module.css'),/@media \(height < 500px\) \{\s*\.cart\[data-compact\] \.layout \{ overflow-y: auto;/);
  assert.match(read('components/catalog/catalog.module.css'),/@media \(height < 500px\) \{ \.dialog \{ height: 100dvh;/);
  assert.match(read('components/whatsapp-floating-button.module.css'),/@media \(height < 500px\) \{\s*\.cart \{[^}]*44px/);
- const button=read('components/whatsapp-floating-button.tsx');assert.doesNotMatch(button,/text-white|#0072CE|#F7F9FC/);assert.match(button,/text-\[#0b2a17\]/);
+ const button=read('components/whatsapp-floating-button.tsx');assert.doesNotMatch(button,/text-white|#0072CE|#F7F9FC/);
+});
+
+// Owner decision 01/12: the floating WhatsApp button wears the same olive finish as the floating cart button.
+test('floating WhatsApp and cart buttons share the olive finish',()=>{
+ const button=read('components/whatsapp-floating-button.tsx');
+ assert.doesNotMatch(button,/#25D366|#1DA851|#0b2a17|shadow-xl/);
+ const css=read('components/whatsapp-floating-button.module.css');
+ const rule=name=>new RegExp(`(?:^|\\n)${name} \\{([^}]*)\\}`).exec(css)?.[1]??'';
+ const finish=body=>['background','color','box-shadow'].map(property=>new RegExp(`${property}: ([^;]+);`).exec(body)?.[1]);
+ assert.deepEqual(finish(rule('\\.floating, \\.cart')),['var(--boutique-buy-background, #102747)','var(--boutique-surface, #fff)','var(--boutique-buy-shadow, none), 0 10px 22px #2b201433']);
+ assert.match(css,/\.floating:hover, \.cart:hover \{ background: var\(--boutique-buy-hover, #003b73\); \}/);
 });
 
 test('accessible names start with the visible text and carts never flash empty before loading',()=>{

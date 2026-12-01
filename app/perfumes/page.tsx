@@ -94,6 +94,9 @@ export default async function PerfumesPage({ searchParams }: PerfumesPageProps) 
       )
     : products;
 
+  // Owner decision 01/12: without a category the page title is enough; no «Todos los perfumes» subtitle.
+  const showSubtitle = !isArabicCatalog && Boolean(selectedCategoryItem);
+
   return (
     <CatalogFrame>
       <section className="storefront-catalog mx-auto max-w-6xl px-5 py-6 sm:px-8 lg:py-8">
@@ -105,7 +108,7 @@ export default async function PerfumesPage({ searchParams }: PerfumesPageProps) 
         </header>
 
         {selectedCategoryItem ? (
-          <CatalogBackLink href="/perfumes" label="Todos los perfumes" />
+          <CatalogBackLink href="/perfumes" label="Todos los perfumes" mobileOnly />
         ) : null}
 
         <MobileCatalogFilters basePath="/perfumes" categories={PERFUME_CATALOG_CATEGORIES} filtersByCategory={filtersByCategory} selectedCategory={selectedCategory} />
@@ -123,18 +126,18 @@ export default async function PerfumesPage({ searchParams }: PerfumesPageProps) 
           </aside>
 
           <div className="min-w-0">
-            {!isArabicCatalog ? <div className={`${catalogStyles.divider} min-w-0 pb-2`}>
+            {showSubtitle && selectedCategoryItem ? <div className={`${catalogStyles.divider} min-w-0 pb-2`}>
               <h2 className={`${catalogStyles.subtitle} break-words text-2xl leading-tight lg:text-[1.75rem]`}>
-                {selectedCategoryItem ? selectedCategoryItem.label : "Todos los perfumes"}
+                {selectedCategoryItem.label}
               </h2>
             </div> : null}
 
-            {filteredProducts.length > 1 ? <div className="mt-3"><CatalogSortControl basePath="/perfumes" params={params} order={order} /></div> : null}
+            {filteredProducts.length > 1 ? <div className={showSubtitle ? "mt-3" : ""}><CatalogSortControl basePath="/perfumes" params={params} order={order} /></div> : null}
 
             {filteredProducts.length > 0 ? (
               <ProductGrid products={orderCatalog(filteredProducts, order)} label="Perfume" presentation="catalog" />
             ) : (
-              <CatalogEmptyState title="No encontramos productos con esa combinación." text="Probá sacando algún filtro o volvé a ver toda la categoría." href="/perfumes" action="Limpiar filtros" titleAs={isArabicCatalog ? "h2" : "h3"} />
+              <CatalogEmptyState title="No encontramos productos con esa combinación." text="Probá sacando algún filtro o volvé a ver toda la categoría." href="/perfumes" action="Limpiar filtros" titleAs={showSubtitle ? "h3" : "h2"} />
             )}
           </div>
         </div>

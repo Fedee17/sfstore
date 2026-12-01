@@ -131,13 +131,14 @@ export function CatalogSidebar({
         </div>
       ) : (
         <div className="min-w-0">
-          {!compactFilters ? <button
+          {/* Owner report 01/12: after choosing a category the way back stays here, where the categories were. */}
+          <button
             type="button"
             onClick={() => router.push(basePath, { scroll: false })}
-            className={`${styles.link} inline-flex min-h-10 cursor-pointer items-center text-sm font-semibold transition`}
+            className={`${styles.backLink} inline-flex min-h-10 cursor-pointer items-center gap-2 text-sm font-semibold ${compactFilters ? "px-2" : ""}`}
           >
-            ← Volver a categorías
-          </button> : null}
+            <span aria-hidden="true" className={styles.backArrow}>←</span><span className={styles.backText}>Volver a categorías</span>
+          </button>
 
           <div className={`${styles.divider} flex min-w-0 flex-wrap items-center justify-between gap-2 ${compactFilters ? "px-2 pb-2" : "mt-2 pb-4"}`}>
             <h2 className={`${styles.heading} min-w-0 break-words font-semibold ${compactFilters ? "text-sm" : "text-xl"}`}>

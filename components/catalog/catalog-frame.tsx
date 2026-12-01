@@ -17,10 +17,13 @@ export function CatalogFrame({ children, searchQuery }: { children: ReactNode; s
   );
 }
 
-/** Owner decision 01/12: plain text link named after the section it returns to, with an animated arrow. */
-export function CatalogBackLink({ href, label }: { href: string; label: string }) {
+/**
+ * Owner decision 01/12: plain text link named after the section it returns to, with an animated arrow.
+ * mobileOnly: the page has a desktop sidebar, which carries its own way back.
+ */
+export function CatalogBackLink({ href, label, mobileOnly = false }: { href: string; label: string; mobileOnly?: boolean }) {
   return (
-    <Link href={href} className={`${styles.backLink} mt-4 inline-flex min-h-11 w-fit items-center gap-2 text-sm font-semibold`}>
+    <Link href={href} className={`${styles.backLink} mt-4 inline-flex min-h-11 w-fit items-center gap-2 text-sm font-semibold${mobileOnly ? " lg:hidden" : ""}`}>
       <span aria-hidden="true" className={styles.backArrow}>←</span><span className={styles.backText}>{label}</span>
     </Link>
   );
