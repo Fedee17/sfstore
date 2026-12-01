@@ -1,6 +1,7 @@
 // Existing presentation regressions render without installing a tracking client.
 import { analyticsItem } from '../../lib/analytics/client.ts';
 import * as brandConfig from '../../lib/brand.ts';
+import * as photoBackground from '../../lib/images/photo-background.ts';
 import * as cardPhotoFraming from '../../lib/catalog/card-photo-framing.ts';
 import * as productPresentation from '../../lib/catalog/product-presentation.ts';
 import React from 'react';
@@ -10,6 +11,7 @@ const noteChips = { PerfumeNoteChips: ({ notes }) => React.createElement('ul', {
 export const analyticsRenderStubs = {
   '@/lib/brand': brandConfig,
   '@/lib/catalog/card-photo-framing': cardPhotoFraming,
+  '@/lib/images/photo-background': photoBackground,
   '@/lib/catalog/product-presentation': productPresentation,
   '@/components/perfume-note-chips': noteChips,
   './perfume-note-chips': noteChips,
