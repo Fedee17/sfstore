@@ -4,6 +4,7 @@ import { getProductCommercialInformation } from "@/lib/products/commercial-infor
 import type { Product } from "@/types/product";
 import { publicationAvailable } from "@/lib/products/public-families";
 import { getPerfumeHighlights } from "./product-information";
+import { nameWithoutBrand } from "@/lib/catalog/product-presentation";
 import styles from "./product-detail.module.css";
 
 export const productDetailBuyClass = `${styles.buy} flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[var(--boutique-action,#003B73)] px-4 py-3 text-center font-semibold text-white transition hover:bg-[var(--boutique-heading,#102747)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--boutique-olive,#003B73)] disabled:cursor-not-allowed disabled:bg-[var(--boutique-disabled,#526479)]`;
@@ -16,10 +17,7 @@ export function ProductDetailSummary({ product, selected }: { product: Product; 
   const category = highlights ? getPerfumeCommercialCategory(current.attributes) : "";
   const presentation = [highlights?.presentation, highlights?.content].filter(Boolean).join(" · ");
   const brand = highlights?.brand;
-  const brandPrefix = brand ? brand + " " : "";
-  const displayName = brandPrefix && product.name.toLocaleLowerCase("es-AR").startsWith(brandPrefix.toLocaleLowerCase("es-AR"))
-    ? product.name.slice(brandPrefix.length).trim() || product.name
-    : product.name;
+  const displayName = nameWithoutBrand(product.name, highlights?.brand);
   const available = publicationAvailable(product);
 
   return <div className={current.category === "perfumes" ? "space-y-3 lg:space-y-4" : "space-y-2"}>

@@ -13,3 +13,13 @@ const approvedTitlePattern = new RegExp(`(?<![\\p{L}\\p{N}_-])(${Object.keys(app
 export function publicProductName(name:string):string {
   return name.replace(approvedTitlePattern,word=>approvedTitleWords[word]);
 }
+
+/**
+ * Owner decision 01/12: names are «Marca + Perfume». Where the brand is shown on its own (product page, catalog card)
+ * the title drops that leading brand; a name that is only the brand, or without it as a whole word, stays as is.
+ */
+export function nameWithoutBrand(name:string, brand?:string|null):string {
+  const prefix = brand?.trim() ? brand.trim() + " " : "";
+  if (!prefix || !name.toLocaleLowerCase("es-AR").startsWith(prefix.toLocaleLowerCase("es-AR"))) return name;
+  return name.slice(prefix.length).trim() || name;
+}

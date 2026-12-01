@@ -12,6 +12,7 @@ import { AddToCartButton } from "@/components/add-to-cart-button";
 import { AnalyticsView } from "@/components/analytics-view";
 import { analyticsItem } from "@/lib/analytics/client";
 import { cardPhotoFraming } from "@/lib/catalog/card-photo-framing";
+import { nameWithoutBrand } from "@/lib/catalog/product-presentation";
 import styles from "./product-card.module.css";
 
 // Card widths: 2 columns on phones, 3 on tablets, up to ~300 px in the desktop grids; cart/checkout thumbnails are 64-80 px.
@@ -96,6 +97,8 @@ export function ProductCard({ product, label, featured = false, directPurchase =
   };
   const description = featured ? recommendation ?? product.shortDescription : product.shortDescription;
   const brand = product.attributes?.find(({ name }) => name === "Marca")?.value.trim();
+  // The brand label above already names it: the title shows the perfume only (the stored name stays complete).
+  const title = brand ? nameWithoutBrand(product.name, brand) : product.name;
   const href = `/producto/${encodeURIComponent(product.slug)}`;
   const related = presentation === "related";
   const fromLabel = featured ? from : (compact || related) && product.kind === "family";
@@ -118,7 +121,7 @@ export function ProductCard({ product, label, featured = false, directPurchase =
           {brand ? <span className={styles.brand}>{brand}</span> : null}
           {!available ? <span className={styles.availability} data-available={false}>Agotado</span> : null}
         </div> : null}
-        <Heading className={styles.name}>{catalogCard ? <a href={href} className={styles.nameLink}>{product.name}</a> : product.name}</Heading>
+        <Heading className={styles.name}>{catalogCard ? <a href={href} className={styles.nameLink}>{title}</a> : title}</Heading>
         {/* Owner request 20/11: Ritual Matero cards show the title only, without description. */}
         {description && !related && homeLayout !== "ritual" ? <p className={styles.description}>{description}</p> : null}
         <div className={styles.bottom}>
