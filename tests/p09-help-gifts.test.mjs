@@ -17,6 +17,7 @@ const modules = {
   '@/lib/brand': brandConfig,
   react: React,
   './home-product-card': { HomeProductCarousel: () => null },
+  './home-featured-carousel': { HomeFeaturedCarousel: ({ cards }) => React.createElement('div', null, cards) },
   './ritual-matero': { RitualMatero: () => null },
   '@/lib/catalog/availability-order': ordering,
   '@/lib/seo/local-business': { buildLocalBusinessJsonLd: () => ({}), serializeJsonLd: JSON.stringify },
@@ -83,21 +84,23 @@ test('gift help keeps browsing internal and explicitly identifies the external W
   assert.equal((html.match(/<summary /g) ?? []).length, 8);
 });
 
-test('home gifts keeps browsing and WhatsApp actions in the single consolidated section', async () => {
+// Owner decision 01/12: one sliding banner per category, without a white panel and without its own WhatsApp action
+// (the «¿No sabés qué elegir?» block right below is the single WhatsApp help).
+test('home gifts are three category banners; WhatsApp help lives only in the advice block below', async () => {
   const page = await load('app/page.tsx')();
   const html = renderToStaticMarkup(page);
   assert.equal((html.match(/<h1\b/g) ?? []).length, 1);
   assert.match(html, /<h1 class="sr-only">Perfumes árabes, mates y regalos<\/h1>/);
-  const gift = (html.match(/<section\b[\s\S]*?<\/section>/g) ?? []).find(section => section.includes('id="gifts-title"'));
+  const sections = html.match(/<section\b[\s\S]*?<\/section>/g) ?? [];
+  const gift = sections.find(section => section.includes('id="gifts-title"'));
   assert.ok(gift);
-  assert.equal((gift.match(/<a /g) ?? []).length, 4);
-  assert.match(gift, /href="\/perfumes"/);
-  assert.match(gift, /href="\/mates"/);
-  assert.match(gift, /href="https:\/\/wa\.me\//);
-  assert.match(gift, /<span class="sr-only"> por WhatsApp, abre una pestaña nueva<\/span>/);
-  assert.doesNotMatch(gift, /«Consultar regalos» abre WhatsApp/);
+  assert.doesNotMatch(gift, /class="panel/);
+  assert.equal((gift.match(/<a /g) ?? []).length, 3);
+  assert.doesNotMatch(gift, /wa\.me|WhatsApp/);
   assert.doesNotMatch(gift, /<a\b[^>]*>(?:(?!<\/a>)[\s\S])*<a\b/);
-  for (const path of ['/perfumes', '/mates', '/mates?categoria=bombillas']) assert.ok(html.includes(`href="${path}"`));
-  assert.match(html, /Ver perfumes para regalar/);
-  assert.match(html, /Ver mates para regalar/);
+  for (const [href, title] of [['/perfumes', 'Perfumes para regalar'], ['/mates', 'Mates para regalar'], ['/mates?categoria=bombillas', 'Complementos materos']])
+    assert.match(gift, new RegExp(`<a href="${href.replace(/[?]/g, '\\?')}" class="giftBanner">[\\s\\S]*?<span class="giftTitle">${title}</span>[\\s\\S]*?Ver opciones`));
+  assert.match(gift, /Explorá opciones según sus gustos y tu presupuesto\./);
+  const advice = sections.find(section => section.includes('id="advice-title"'));
+  assert.match(advice, /href="https:\/\/wa\.me\/[^"]+" target="_blank" rel="noopener noreferrer"/);
 });
