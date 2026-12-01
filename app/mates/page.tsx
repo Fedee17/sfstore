@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { shareImage } from "@/lib/seo/share-image";
+import { pageMetadata } from "@/lib/seo/metadata";
 import { MobileCatalogFilters } from "@/components/catalog/mobile-catalog-filters";
 import { CatalogSidebar } from "@/components/catalog/catalog-sidebar";
 import { ProductGrid } from "@/components/product-grid";
@@ -18,24 +18,12 @@ import { getProductsByCategorySlug } from "@/services/products";
 import { orderCatalog, parseCatalogOrder } from "@/lib/catalog/availability-order";
 import { CatalogSortControl } from "@/components/catalog/catalog-sort-control";
 
-export const metadata: Metadata = {
+// The canonical drops filter and order parameters: every combination is the same catalog.
+export const metadata: Metadata = pageMetadata({
+  path: "/mates",
   title: "Mates, termos y accesorios",
-  description:
-    "Mates, termos, yerbas, bombillas y accesorios para armar tu ritual o resolver un regalo con identidad argentina.",
-  openGraph: {
-    title: "Mates, termos y accesorios",
-    description:
-      "Mates, termos, yerbas, bombillas y accesorios para armar tu ritual o resolver un regalo con identidad argentina.",
-    url: "/mates",
-    images: [shareImage],
-  },
-  twitter: {
-    title: "Mates, termos y accesorios",
-    description:
-      "Mates, termos, yerbas, bombillas y accesorios para armar tu ritual o resolver un regalo con identidad argentina.",
-    images: [shareImage.url],
-  },
-};
+  description: "Mates, termos, yerbas, bombillas y accesorios para armar tu ritual o resolver un regalo con identidad argentina.",
+});
 
 type MatesSearchParams = {
   categoria?: string;

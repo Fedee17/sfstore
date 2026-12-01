@@ -1,7 +1,9 @@
 import { revalidatePath, revalidateTag } from "next/cache";
 
-/** Tag of the cached public catalog reads (header suggestions, cart price/stock check). */
+/** Tag of the cached public catalog reads (header suggestions, cart price/stock check, product pages). */
 export const PUBLIC_CATALOG_CACHE_TAG = "public-catalog";
+/** Cache options of those reads: expired by the tag on every admin write, 60 s fallback for anything else. */
+export const publicCatalogCacheOptions = { tags: [PUBLIC_CATALOG_CACHE_TAG], revalidate: 60 };
 
 const SECTION_PATHS = ["/perfumes", "/mates", "/accesorios"];
 

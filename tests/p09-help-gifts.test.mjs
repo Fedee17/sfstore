@@ -8,6 +8,7 @@ import * as jsx from 'react/jsx-runtime';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { rotationStub } from './fixtures/carousel-rotation-stub.mjs';
 import { catalogFrameStubs } from './fixtures/catalog-frame-stubs.mjs';
+import { pageMetadataStubs } from './fixtures/page-render-stubs.mjs';
 import * as ordering from '../lib/catalog/availability-order.ts';
 import * as brandConfig from '../lib/brand.ts';
 
@@ -19,7 +20,7 @@ const modules = {
   './ritual-matero': { RitualMatero: () => null },
   '@/lib/catalog/availability-order': ordering,
   '@/lib/seo/local-business': { buildLocalBusinessJsonLd: () => ({}), serializeJsonLd: JSON.stringify },
-  '@/lib/seo/share-image': { shareImage: { url: '/logo-sfstore.png', alt: 'SFSTORE Importados' }, brandLogoPath: '/logo-sfstore.png' },
+  ...pageMetadataStubs,
   'react/jsx-runtime': jsx,
   'next/link': { default: ({ children, ...props }) => React.createElement('a', props, children) },
   'next/server': { connection: async () => {} },

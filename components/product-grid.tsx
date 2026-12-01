@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import Image from "next/image";
+import { canOptimizeImage } from "@/lib/images/remote-images";
 import { publicationAvailable } from "@/lib/products/public-families";
 import { getSavingsPercent } from "@/lib/pricing";
 import { cardCashPrice, formatWebPrice, hasValidWebPrice } from "@/lib/web-transfer-pricing";
@@ -11,6 +13,10 @@ import { AnalyticsView } from "@/components/analytics-view";
 import { analyticsItem } from "@/lib/analytics/client";
 import { cardPhotoFraming } from "@/lib/catalog/card-photo-framing";
 import styles from "./product-card.module.css";
+
+// Card widths: 2 columns on phones, 3 on tablets, up to ~300 px in the desktop grids; cart/checkout thumbnails are 64-80 px.
+const CARD_PHOTO_SIZES = "(min-width: 1024px) 320px, (min-width: 768px) 34vw, 50vw";
+const CART_PHOTO_SIZES = "80px";
 
 type CardPricing = { list: number; special: number; savings: number | null; reduced: boolean };
 type ProductImageProps = {
@@ -43,10 +49,12 @@ export function ProductImage({ product, compact = false, loading = "lazy", isola
       objectPosition: `50% ${framing.focusY}%`,
       ...(zoomOut ? { left: `${(1 - zoomOut) * 50}%`, width: `${zoomOut * 100}%` } : {}),
     } : undefined;
+    // 01/12: the square box is filled from a resized copy near its width instead of the full original.
+    const image = { src: url, fill: true, sizes: compact ? CART_PHOTO_SIZES : CARD_PHOTO_SIZES, unoptimized: !canOptimizeImage(url), loading, fetchPriority } as const;
     return (
       <div className={imageClass} data-isolated={isolated ? true : undefined}>
-        {zoomOut ? <img src={url} alt="" aria-hidden="true" loading={loading} fetchPriority={fetchPriority} decoding="async" className={styles.backdrop} /> : null}
-        <img src={url} alt={product.primaryImageAlt ?? product.name} loading={loading} fetchPriority={fetchPriority} decoding="async" style={framedStyle}
+        {zoomOut ? <Image {...image} alt="" aria-hidden="true" className={styles.backdrop} /> : null}
+        <Image {...image} alt={product.primaryImageAlt ?? product.name} style={framedStyle}
           ref={inspectImage}
           onLoad={({ currentTarget }) => inspectImage(currentTarget)}
           onError={handleFailure} />

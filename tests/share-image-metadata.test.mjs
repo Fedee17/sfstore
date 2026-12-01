@@ -5,11 +5,12 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 const source = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
 test("P12: routes that override openGraph keep the shared share image", () => {
-  for (const page of ["app/layout.tsx", "app/page.tsx", "app/perfumes/page.tsx", "app/mates/page.tsx"]) {
-    const code = source(page);
-    assert.match(code, /openGraph: \{[\s\S]*?images: \[shareImage\]/, page);
-    assert.match(code, /twitter: \{[\s\S]*?images: \[shareImage\.url\]/, page);
-  }
+  const layout = source("app/layout.tsx");
+  assert.match(layout, /openGraph: \{[\s\S]*?images: \[shareImage\]/);
+  assert.match(layout, /twitter: \{[\s\S]*?images: \[shareImage\.url\]/);
+  // Public pages build their card with pageMetadata(), whose default image is the shared one (01/12).
+  assert.match(source("lib/seo/metadata.ts"), /images = \[shareImage\]/);
+  for (const page of ["app/page.tsx", "app/perfumes/page.tsx", "app/mates/page.tsx"]) assert.match(source(page), /= pageMetadata\(\{/, page);
   assert.match(source("lib/seo/local-business.ts"), /logo: new URL\(brandLogoPath, url\)/);
   assert.match(source("lib/seo/local-business.ts"), /image: new URL\(brandLogoPath, url\)/);
 });

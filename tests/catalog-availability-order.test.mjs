@@ -12,6 +12,7 @@ import * as attributes from '../lib/catalog/attribute-config.ts';
 import * as search from '../lib/catalog/search.ts';
 import * as materoTaxonomy from '../lib/catalog/matero-taxonomy.ts';
 import { catalogFrameStubs } from './fixtures/catalog-frame-stubs.mjs';
+import { pageMetadataStubs } from './fixtures/page-render-stubs.mjs';
 import { searchDemandStubs } from './fixtures/search-demand-stubs.mjs';
 
 const require = createRequire(import.meta.url);
@@ -87,7 +88,7 @@ function loadPage(file, products) {
     '@/components/catalog/catalog-sort-control': { CatalogSortControl: ({ basePath, order, params }) => React.createElement('form', { 'data-sort': order ?? '', 'data-base': basePath, 'data-params': JSON.stringify(params) }) },
     '@/components/analytics-view': { AnalyticsView: () => null },
     '@/lib/catalog/availability-order': ordering,
-    '@/lib/seo/share-image': { shareImage: { url: '/logo-sfstore.png', alt: 'SFSTORE Importados' }, brandLogoPath: '/logo-sfstore.png' },
+    ...pageMetadataStubs,
     '@/lib/catalog/attribute-config': attributes,
     '@/lib/catalog/perfume-filters': perfumes, '@/lib/catalog/mate-filters': mates,
     '@/lib/catalog/search': search,

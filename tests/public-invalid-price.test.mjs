@@ -10,12 +10,13 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import * as web from '../lib/web-transfer-pricing.ts';
 import * as combos from '../lib/products/component-combos.ts';
 import { analyticsRenderStubs } from './fixtures/analytics-render-stubs.mjs';
+import { imageRenderStubs } from './fixtures/page-render-stubs.mjs';
 import { loadProductDetailUi } from './fixtures/product-detail-render.mjs';
 
 const require = createRequire(import.meta.url);
 const source = file => readFileSync(new URL('../'+file,import.meta.url),'utf8');
 function load(file, overrides={}, globals={}, append='') {
-  const modules = {...analyticsRenderStubs, react:React, 'react/jsx-runtime':jsx,
+  const modules = {...analyticsRenderStubs, ...imageRenderStubs, react:React, 'react/jsx-runtime':jsx,
     '@/lib/web-transfer-pricing':web, '@/lib/products/component-combos':combos,
     '@/lib/brand':{brand:{whatsapp:'0000000000'}}, ...overrides};
   const exports={};

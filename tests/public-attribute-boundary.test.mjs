@@ -103,7 +103,7 @@ describe('public attribute boundary on isolated loopback PostgreSQL / synthetic 
   const code=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
   new Function('require','exports',code)(name=>Object.hasOwn(stubs,name)?stubs[name]:name.startsWith('@/')?load(name.slice(2)+'.ts',stubs):require(name),out);
   const productView=out.mapPublicRow(row);let clientPayload;
-  stubs['@/services/products']={getProductBySlug:async()=>productView,getRelatedProducts:async()=>[]};
+  stubs['@/services/cached-public-catalog']={getPublicProductBySlug:async()=>productView,getRelatedProducts:async()=>[]};
   stubs['./product-actions']={ProductActions:({product})=>{clientPayload=JSON.stringify(product);return React.createElement('button',null,'Comprar');}};
   const Page=load('app/producto/[slug]/page.tsx',stubs).default;const element=await Page({params:Promise.resolve({slug:row.slug})});const html=renderToStaticMarkup(element);
   assert.match(html,/SYNTHETIC PUBLIC TEST/);assert.match(html,/Comprar/);assert.ok(clientPayload);assert.doesNotMatch(html+clientPayload,/SYNTHETIC_PRIVATE_CANARY|Proveedor|future_admin_field/);

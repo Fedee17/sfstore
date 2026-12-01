@@ -62,7 +62,7 @@ test("unexpected live stock or missing identity aborts planning", () => {
 });
 test("Next redirect preserves old URL permanently toward A", async () => {
   const renamedUrl = moduleUrl(source("lib/products/renamed-slugs.ts"));
-  const config = await import(moduleUrl(source("next.config.ts").replace("./lib/products/yara-rosa-consolidation", identityUrl).replace("./lib/products/renamed-slugs", renamedUrl)));
+  const config = await import(moduleUrl(source("next.config.ts").replace("./lib/products/yara-rosa-consolidation", identityUrl).replace("./lib/products/renamed-slugs", renamedUrl).replace("./lib/images/remote-images", moduleUrl(source("lib/images/remote-images.ts")))));
   const { RENAMED_PRODUCT_SLUGS } = await import(renamedUrl);
   const [yara, ...renamed] = await config.default.redirects();
   assert.deepEqual(yara, { source: `/producto/${b.slug}`, destination: `/producto/${a.slug}`, permanent: true });
@@ -119,7 +119,7 @@ test("Supabase failure never revives phantom Yara fallback", async () => {
 });
 test("real sitemap filters B and keeps A", async () => {
   globalThis.__yaraReadOnlyClient = fakeClient([publicRow(a), publicRow(b)]);
-  const sitemap = await import(moduleUrl(source("app/sitemap.ts").replace("@/services/products",moduleUrl("export const getCatalogPublicationsOrThrow=()=>globalThis.__sfstoreCatalogService.getCatalogPublicationsOrThrow();")).replace("@/lib/products/yara-rosa-consolidation", identityUrl).replace("@/lib/supabase/client", mockUrl)));
+  const sitemap = await import(moduleUrl(source("app/sitemap.ts").replace("@/lib/seo/site-url",moduleUrl(source("lib/seo/site-url.ts"))).replace("@/services/products",moduleUrl("export const getCatalogPublicationsOrThrow=()=>globalThis.__sfstoreCatalogService.getCatalogPublicationsOrThrow();")).replace("@/lib/products/yara-rosa-consolidation", identityUrl).replace("@/lib/supabase/client", mockUrl)));
   const urls = (await sitemap.default()).map((entry) => entry.url);
   assert.ok(urls.some((url) => url.endsWith(`/producto/${a.slug}`)));
   assert.ok(!urls.some((url) => url.endsWith(`/producto/${b.slug}`)));
@@ -218,7 +218,7 @@ test("variant visibility excludes hidden and commercially blocked SKU from publi
   assert.deepEqual((await publicService.getProductsByCategorySlug("perfumes")).map(p=>p.id),[a.id]);
   assert.equal(await publicService.getProductBySlug(hidden.slug),null);
   assert.equal(await publicService.getProductBySlug(blocked.slug),null);
-  const sitemap=await import(moduleUrl(source("app/sitemap.ts").replace("@/services/products",moduleUrl("export const getCatalogPublicationsOrThrow=()=>globalThis.__sfstoreCatalogService.getCatalogPublicationsOrThrow();")).replace("@/lib/products/yara-rosa-consolidation",identityUrl).replace("@/lib/supabase/client",mockUrl)));
+  const sitemap=await import(moduleUrl(source("app/sitemap.ts").replace("@/lib/seo/site-url",moduleUrl(source("lib/seo/site-url.ts"))).replace("@/services/products",moduleUrl("export const getCatalogPublicationsOrThrow=()=>globalThis.__sfstoreCatalogService.getCatalogPublicationsOrThrow();")).replace("@/lib/products/yara-rosa-consolidation",identityUrl).replace("@/lib/supabase/client",mockUrl)));
   const urls=(await sitemap.default()).map(v=>v.url);
   assert.ok(!urls.some(u=>u.includes("hidden-variant")||u.includes("blocked-variant")));
 });

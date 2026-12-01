@@ -11,7 +11,6 @@ import { getSupabaseClient } from "@/lib/supabase/client";
 import { isSupersededYaraRosa } from "@/lib/products/yara-rosa-consolidation";
 import type { Product } from "@/types/product";
 import {publicProductName} from '@/lib/catalog/product-presentation';
-import { selectRelatedProducts } from "@/lib/catalog/related-products";
 
 type SupportedPublicCategory = PublicCatalogSection;
 
@@ -235,11 +234,13 @@ export async function getProductBySlug(slug:string):Promise<PublicProduct|null> 
   const rows=mapRows(await readPublicSkuRows(slug));
   if(rows[0]?.familySlug)return groupPublicProducts(mapRows(await readPublicSkuRows(undefined,rows[0].familySlug)))[0]??null;
   return rows[0]??null;
- }catch{return demoProducts().find(p=>p.slug===slug)??null;}
-}
-export async function getRelatedProducts(product:PublicProduct|null|undefined) {
- if(!product)return [];
- return selectRelatedProducts(product,await getCatalogPublications());
+ }catch(error){
+  // Development without a database keeps the demo catalog. In production a failed read is an error (5xx), never a
+  // missing product (404) that search engines would drop.
+  const demo=demoProducts();
+  if(!demo.length)throw error;
+  return demo.find(p=>p.slug===slug)??null;
+ }
 }
 /** For the sitemap: a failed catalog read must not be cached as an empty list. */
 export const getCatalogPublicationsOrThrow = readCatalogPublications;

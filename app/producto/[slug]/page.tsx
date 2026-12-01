@@ -10,7 +10,11 @@ import { ProductDetailLayout, ProductDetailSummary } from "@/components/product-
 import { ProductSupportSections } from "@/components/product-purchase-summary";
 import { getPublicInstallments } from "@/lib/payments/installments";
 import { APPROVED_MOCKUP_PRICES } from "@/lib/products/payment-prices";
-import { getProductBySlug, getRelatedProducts } from "@/services/products";
+import { getPublicProductBySlug, getRelatedProducts } from "@/services/cached-public-catalog";
+import { pageMetadata } from "@/lib/seo/metadata";
+import { buildProductJsonLd } from "@/lib/seo/product-json-ld";
+import { serializeJsonLd } from "@/lib/seo/local-business";
+import { getSiteUrl } from "@/lib/seo/site-url";
 import { ProductActions } from "./product-actions";
 import { Suspense } from "react";
 import { ComponentOffers } from "@/components/component-offers";
@@ -30,7 +34,7 @@ type ProductPageProps = {
 };
 
 function createMetadataDescription(
-  product: NonNullable<Awaited<ReturnType<typeof getProductBySlug>>>,
+  product: NonNullable<Awaited<ReturnType<typeof getPublicProductBySlug>>>,
 ) {
   const information = getProductCommercialInformation(product);
   const source = information.shortDescription || information.description || product.name;
@@ -42,7 +46,7 @@ export async function generateMetadata({
   params,
 }: ProductPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const product = await getProductBySlug(slug);
+  const product = await getPublicProductBySlug(slug);
 
   if (!product) {
     return {
@@ -52,37 +56,18 @@ export async function generateMetadata({
     };
   }
 
-  const description = createMetadataDescription(product);
-  const images = product.primaryImageUrl
-    ? [
-        {
-          url: product.primaryImageUrl,
-          alt: product.primaryImageAlt ?? product.name,
-        },
-      ]
-    : undefined;
-
-  return {
+  // A variant slug resolves to its family publication, so the canonical points to the family page.
+  return pageMetadata({
+    path: `/producto/${product.slug}`,
     title: product.name,
-    description,
-    openGraph: {
-      title: product.name,
-      description,
-      url: `/producto/${product.slug}`,
-      images,
-      type: "website",
-    },
-    twitter: {
-      title: product.name,
-      description,
-      images: product.primaryImageUrl ? [product.primaryImageUrl] : undefined,
-    },
-  };
+    description: createMetadataDescription(product),
+    images: product.primaryImageUrl ? [{ url: product.primaryImageUrl, alt: product.primaryImageAlt ?? product.name }] : undefined,
+  });
 }
 
 export default async function ProductPage({ params, searchParams }: ProductPageProps) {
   const { slug } = await params;
-  const product = await getProductBySlug(slug);
+  const product = await getPublicProductBySlug(slug);
   if (!product) notFound();
   // Installments stay hidden until that payment method is enabled; a local development server can preview them.
   const preview = process.env.NODE_ENV === "development" ? await searchParams : undefined;
@@ -95,12 +80,14 @@ export default async function ProductPage({ params, searchParams }: ProductPageP
   const relatedLabel = "Más en " + categoryLabel;
   // Section, compatibility, photo and the product on screen are decided once, by selectRelatedProducts.
   const relatedProducts = await getRelatedProducts(product);
+  const productJsonLd = buildProductJsonLd(product, { siteUrl: getSiteUrl(), description: createMetadataDescription(product) });
   const showShippingPreview = process.env.NODE_ENV === "development" && product.stock > 0
     && product.category === "perfumes" && product.kind !== "combo"
     && isDecantProduct({ id: product.id, name: product.name, slug: product.slug, attributes: product.attributes });
 
   return (
     <main data-storefront-theme="boutique" className="min-h-screen bg-[#F7F9FC] font-sans text-[#102033]">
+      {productJsonLd ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(productJsonLd) }} /> : null}
       <AnalyticsView event="view_item" identity={product.id} params={{ items: [analyticsItem(product)].filter(Boolean) }} />
       <SiteHeader />
       <div className={`${surface.canvas} ${surface.botanicalCorner}`}>

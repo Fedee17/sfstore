@@ -2,6 +2,7 @@
 
 import { YARA_ROSA } from "./lib/products/yara-rosa-consolidation";
 import { RENAMED_PRODUCT_SLUGS } from "./lib/products/renamed-slugs";
+import { supabaseStorageImagePattern } from "./lib/images/remote-images";
 
 const nextConfig: NextConfig = {
   // Review 21/11: do not advertise the framework.
@@ -15,8 +16,17 @@ const nextConfig: NextConfig = {
         { key: "X-Frame-Options", value: "DENY" },
         { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
         { key: "X-Content-Type-Options", value: "nosniff" },
+        // 01/12: no page uses camera, microphone or location (the Mercado Pago card Brick only collects card data).
+        { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
       ],
     }];
+  },
+  // 01/12: catalog photos are resized for where they are shown. Only the public Storage path of the configured
+  // Supabase project is accepted (no open proxy). Uploads use new file names (upsert: false), so a long cache is safe.
+  images: {
+    remotePatterns: [supabaseStorageImagePattern()].filter((pattern) => pattern !== null),
+    qualities: [75],
+    minimumCacheTTL: 2678400,
   },
   async redirects() {
     return [

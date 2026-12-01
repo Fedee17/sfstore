@@ -1,8 +1,13 @@
 import { CatalogFrame, catalogStyles } from "@/components/catalog/catalog-frame";
 import { WithdrawalForm } from "@/components/withdrawal-form";
 import { WITHDRAWAL_DAYS } from "@/lib/legal/consumer";
+import { pageMetadata } from "@/lib/seo/metadata";
 
-export const metadata = { title: "Botón de arrepentimiento" };
+export const metadata = pageMetadata({
+  path: "/arrepentimiento",
+  title: "Botón de arrepentimiento",
+  description: `Si compraste a distancia, podés revocar la compra dentro de los ${WITHDRAWAL_DAYS} días corridos desde que recibiste el producto, sin explicar el motivo. Completá el formulario y te contactamos para coordinar la devolución.`,
+});
 
 export default function WithdrawalPage() {
   return (

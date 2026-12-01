@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import ts from "typescript";
 import { analyticsRenderStubs } from "./fixtures/analytics-render-stubs.mjs";
+import { imageRenderStubs } from "./fixtures/page-render-stubs.mjs";
 import { getWebTransferPrice, getWebTransferSubtotal } from "../lib/web-transfer-pricing.ts";
 
 const source = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
@@ -61,8 +62,8 @@ test("production never replaces an empty or failed catalog with demo products", 
     for (const error of [null, { message: "Synthetic failure" }]) {
       globalThis.__commercialCatalogClient = client([], error);
       assert.deepEqual(await service.getProductsByCategorySlug("perfumes"), []);
-      assert.equal(await service.getProductBySlug("lattafa-asad"), null);
-      assert.deepEqual(await service.getRelatedProducts(undefined), []);
+      if (error) await assert.rejects(service.getProductBySlug("lattafa-asad"), /PUBLIC_CATALOG_READ_FAILED/);
+      else assert.equal(await service.getProductBySlug("lattafa-asad"), null);
     }
   } finally { if (old === undefined) delete process.env.NODE_ENV; else process.env.NODE_ENV = old; }
 });
@@ -88,7 +89,7 @@ test("actual catalog cards never use a legacy 80% transfer field", async () => {
   const pricing = await import("../lib/pricing.ts");
   const web = await import("../lib/web-transfer-pricing.ts");
   const load = (file, modules) => {
-    modules = { ...analyticsRenderStubs, ...modules };
+    modules = { ...analyticsRenderStubs, ...imageRenderStubs, ...modules };
     const exports = {};
     const code = ts.transpileModule(source(file), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText;
     new Function("require", "exports", code)((name) => { assert.ok(Object.hasOwn(modules, name), name); return modules[name]; }, exports);
