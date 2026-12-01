@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from "react";
 import Image from "next/image";
 import { canOptimizeImage } from "@/lib/images/remote-images";
+import { readPhotoBackground } from "@/lib/images/photo-background";
 import { publicationAvailable } from "@/lib/products/public-families";
 import { getSavingsPercent } from "@/lib/pricing";
 import { cardCashPrice, formatWebPrice, hasValidWebPrice } from "@/lib/web-transfer-pricing";
@@ -31,6 +32,7 @@ type ProductImageProps = {
 
 export function ProductImage({ product, compact = false, loading = "lazy", isolatedPhoto, onImageError }: ProductImageProps) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const [background, setBackground] = useState<{ url: string; kind: "scene" | "plain" } | null>(null);
   const isolated = Boolean(isolatedPhoto);
   const url = isolatedPhoto === undefined ? product.primaryImageUrl : isolatedPhoto;
   const imageClass = compact ? styles.cartPhoto : styles.photo;
@@ -40,8 +42,12 @@ export function ProductImage({ product, compact = false, loading = "lazy", isola
     onImageError?.();
   }
   const inspectImage = (image: HTMLImageElement | null) => {
-    if (!image?.complete || image.naturalWidth !== 0) return;
-    handleFailure();
+    if (!image?.complete) return;
+    if (image.naturalWidth === 0) return handleFailure();
+    // Owner request 01/12: photos with a scene behind the product fill short card frames (product-card.module.css).
+    if (compact || isolated || !url || background?.url === url) return;
+    const kind = readPhotoBackground(image);
+    if (kind) setBackground({ url, kind });
   };
 
   if (url && failedUrl !== url) {
@@ -54,7 +60,7 @@ export function ProductImage({ product, compact = false, loading = "lazy", isola
     // 01/12: the square box is filled from a resized copy near its width instead of the full original.
     const image = { src: url, fill: true, sizes: compact ? CART_PHOTO_SIZES : CARD_PHOTO_SIZES, unoptimized: !canOptimizeImage(url), loading, fetchPriority } as const;
     return (
-      <div className={imageClass} data-isolated={isolated ? true : undefined}>
+      <div className={imageClass} data-isolated={isolated ? true : undefined} data-background={background?.url === url ? background.kind : undefined}>
         {zoomOut ? <Image {...image} alt="" aria-hidden="true" className={styles.backdrop} /> : null}
         <Image {...image} alt={product.primaryImageAlt ?? product.name} style={framedStyle}
           ref={inspectImage}

@@ -66,7 +66,7 @@ test('featured price reveal strikes the list price and highlights the cash box, 
 // Owner report 01/12: tablets keep the short featured card, but the product shot is fitted whole instead of cropped.
 test("featured card photos on tablets keep their height and show the whole product",()=>{
  const css=source("components/product-card.module.css");
- assert.ok(css.includes('@media (640px <= width < 1024px) {\n  .card[data-home-layout="featured"] .photo { max-block-size: 13rem; }\n  .card[data-home-layout="featured"] .photo img { object-fit: contain; }'));
+ assert.ok(css.includes('@media (640px <= width < 1024px) {\n  .card[data-home-layout="featured"] .photo { max-block-size: 13rem; }\n  .card[data-home-layout="featured"] .photo:not([data-background="scene"]) img { object-fit: contain; }'));
 });
 
 // Owner request 01/12: a sheen crosses the cash box once, only as part of the motion reveal.
@@ -80,5 +80,5 @@ test('the cash box sheen plays once, inside the reduced-motion guard',()=>{
 // Owner report 01/12: on desktop screens under 900px tall the section overflowed; the photo gives up height to fit.
 test('featured section fits short desktop screens by shortening the photo',()=>{
  const css=source('components/product-card.module.css');
- assert.ok(css.includes('@media (width >= 1024px) and (height < 900px) {\n  .card[data-home-layout="featured"] .photo { max-block-size: max(12rem, calc(100dvh - 32rem)); }\n  .card[data-home-layout="featured"] .photo img { object-fit: contain; }'));
+ assert.ok(css.includes('@media (width >= 1024px) and (height < 900px) {\n  .card[data-home-layout="featured"] .photo { max-block-size: max(12rem, calc(100dvh - 32rem)); }\n  .card[data-home-layout="featured"] .photo:not([data-background="scene"]) img { object-fit: contain; }'));
 });
