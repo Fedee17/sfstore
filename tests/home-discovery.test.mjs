@@ -45,7 +45,9 @@ test('Ritual uses photo/stock/price eligibility without requiring the featured f
  const html=await renderHome(input);
  const ritual=html.match(/<section id="ritual-matero"[\s\S]*?<\/section>/)[0];
  assert.match(ritual,/mate-visible/);assert.doesNotMatch(ritual,/mate-no-photo|mate-empty|Imagen no disponible/);
- assert.match(ritual,/Agregar al carrito/);assert.match(ritual,/25% OFF · Efectivo \/ Transferencia/);
+ assert.match(ritual,/Agregar al carrito/);
+ // Owner request 01/12: Ritual Matero uses the «Los más elegidos» price box.
+ assert.match(ritual,/Precio de lista\./);assert.match(ritual,/Precio de contado\.<strong>Ahorrás/);assert.doesNotMatch(ritual,/25% OFF · Efectivo/);
  // Only Mates has publications: no tablist, no empty Termos/Bombillas/Yerbas panels.
  assert.doesNotMatch(ritual,/role="tablist"|role="tabpanel"|Termos|Yerbas/);
 });
