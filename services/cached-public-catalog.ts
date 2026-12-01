@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { unstable_cache } from "next/cache";
 import { publicCatalogCacheOptions } from "@/lib/catalog/public-catalog-revalidation";
+import { MATE_CATALOG_CATEGORIES, mateCategoriesWithProducts } from "@/lib/catalog/mate-filters";
 import { selectRelatedProducts } from "@/lib/catalog/related-products";
 import { getCatalogPublicationsOrThrow, getProductBySlug, type PublicProduct } from "@/services/products";
 
@@ -19,5 +20,14 @@ export const getRelatedProducts = cache(async (product: PublicProduct): Promise<
     return selectRelatedProducts(product, await readCachedCatalog());
   } catch {
     return [];
+  }
+});
+
+/** Mates menu entries that have products (owner decision 01/12). If the catalog cannot be read, the full menu. */
+export const getMateMenuCategories = cache(async () => {
+  try {
+    return mateCategoriesWithProducts((await readCachedCatalog()).filter((product) => product.category === "mates"));
+  } catch {
+    return MATE_CATALOG_CATEGORIES;
   }
 });

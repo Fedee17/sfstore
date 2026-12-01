@@ -3,6 +3,8 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { WhatsAppFloatingButton } from "@/components/whatsapp-floating-button";
 import { AnalyticsConsent } from "@/components/analytics-consent";
 import { SiteFooter } from "@/components/site-footer";
+import { MateMenuProvider } from "@/components/mate-menu-context";
+import { getMateMenuCategories } from "@/services/cached-public-catalog";
 import { Suspense } from "react";
 import { shareImage } from "@/lib/seo/share-image";
 import { openGraphBase } from "@/lib/seo/metadata";
@@ -55,7 +57,7 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
@@ -66,7 +68,7 @@ export default function RootLayout({
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        {children}
+        <MateMenuProvider categories={await getMateMenuCategories()}>{children}</MateMenuProvider>
         <SiteFooter />
         <WhatsAppFloatingButton />
         <Suspense fallback={null}><AnalyticsConsent /></Suspense>

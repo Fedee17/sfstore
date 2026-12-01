@@ -7,6 +7,7 @@ import { CatalogBackLink, CatalogEmptyState, CatalogFrame, catalogStyles } from 
 import {
   MATE_CATALOG_CATEGORIES,
   MATE_FILTERS_BY_CATEGORY,
+  mateCategoriesWithProducts,
   normalizeMateCategory,
 } from "@/lib/catalog/mate-filters";
 import {
@@ -56,6 +57,7 @@ export default async function MatesPage({ searchParams }: MatesPageProps) {
   );
   const showSidebar = !selectedCategoryItem || Boolean(MATE_FILTERS_BY_CATEGORY[selectedCategoryItem.matchValue]?.length);
   const products = await getProductsByCategorySlug("mates");
+  const categories = mateCategoriesWithProducts(products);
   const order = parseCatalogOrder(params.orden);
   const candidateAttributeFilters: [CatalogAttributeKey, string | undefined][] =
     selectedCategory === "mates"
@@ -95,14 +97,14 @@ export default async function MatesPage({ searchParams }: MatesPageProps) {
           <CatalogBackLink href="/mates" />
         ) : null}
 
-        <MobileCatalogFilters basePath="/mates" categories={MATE_CATALOG_CATEGORIES} filtersByCategory={MATE_FILTERS_BY_CATEGORY} selectedCategory={selectedCategory} />
+        <MobileCatalogFilters basePath="/mates" categories={categories} filtersByCategory={MATE_FILTERS_BY_CATEGORY} selectedCategory={selectedCategory} />
 
         <div className={`mt-4 grid min-w-0 gap-5 lg:mt-5 lg:items-start ${showSidebar ? "lg:grid-cols-[210px_minmax(0,1fr)]" : ""}`}>
           {showSidebar ? <aside className={`${catalogStyles.panel} hidden min-w-0 rounded-2xl p-3 lg:block`}>
             <CatalogSidebar
               ariaLabel="Categorías de mates"
               basePath="/mates"
-              categories={MATE_CATALOG_CATEGORIES}
+              categories={categories}
               filtersByCategory={MATE_FILTERS_BY_CATEGORY}
               selectedCategory={selectedCategory}
               compactFilters

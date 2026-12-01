@@ -10,6 +10,7 @@ import styles from "./site-header.module.css";
 import floatingStyles from "./whatsapp-floating-button.module.css";
 import { CatalogSearchBox } from "./catalog-search-box";
 import { CartDrawer } from "./cart-drawer";
+import { useMateMenuCategories } from "./mate-menu-context";
 
 const desktopLink = `${styles.desktopLink} shrink-0 whitespace-nowrap rounded-full transition hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-white`;
 
@@ -21,21 +22,6 @@ const perfumeMenuItems = [
   })),
 ];
 
-const mateMenuItems = [
-  { href: "/mates", label: "Todo matero" },
-  { href: "/mates?categoria=mates", label: "Mates" },
-  { href: "/mates?categoria=termos", label: "Termos" },
-  { href: "/mates?categoria=bombillas", label: "Bombillas" },
-  { href: "/mates?categoria=bombillones", label: "Bombillones" },
-  { href: "/mates?categoria=materas", label: "Materas" },
-  { href: "/mates?categoria=yerbas", label: "Yerbas" },
-  { href: "/mates?categoria=latas-yerba", label: "Latas de yerba" },
-  { href: "/mates?categoria=dispenser-yerba", label: "Dispenser de yerba" },
-  { href: "/mates?categoria=despolvilladores", label: "Despolvilladores" },
-  { href: "/mates?categoria=porta-mate", label: "Porta mate" },
-  { href: "/mates?categoria=combos-materos", label: "Combos materos" },
-  { href: "/mates?categoria=box-regalos-materos", label: "Box/regalos materos" },
-];
 
 type MenuKey = "perfumes" | "mates" | null;
 
@@ -142,6 +128,11 @@ export function SiteHeader({ searchQuery = "" }: { searchQuery?: string }) {
   const pathname = usePathname();
   const totalItems = useCartStore((state) => state.totalItems);
   const [openMenu, setOpenMenu] = useState<MenuKey>(null);
+  // Owner decision 01/12: only the Mates subcategories with products (shared taxonomy, read on the server).
+  const mateMenuItems = [
+    { href: "/mates", label: "Todo matero" },
+    ...useMateMenuCategories().map((category) => ({ href: `/mates?categoria=${category.hrefValue}`, label: category.label })),
+  ];
   const headerRef = useRef<HTMLElement>(null);
   const [headerVisible, setHeaderVisible] = useState(true);
   const isProductPage = pathname.startsWith("/producto/");
