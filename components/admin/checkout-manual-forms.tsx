@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState, type InputHTMLAttributes, type ReactNode } from "react";
-import { confirmPayment, releaseExpired, rejectPayment, setBuyerException, approveShipping, resolveMercadoPagoCharge, recheckMercadoPagoPaymentAction, type CheckoutAdminActionState } from "@/app/admin/checkout/actions";
+import { confirmPayment, releaseExpired, rejectPayment, setBuyerException, approveShipping, resolveMercadoPagoCharge, recheckMercadoPagoPaymentAction, recordShipment, type CheckoutAdminActionState } from "@/app/admin/checkout/actions";
 import type { AdminCheckoutRow } from "@/services/checkout-manual-admin";
 import { checkoutMoney } from "@/lib/admin/checkout-presentation";
 import styles from "./checkout/checkout-admin.module.css";
@@ -116,4 +116,19 @@ export function MercadoPagoRecheckForm() {
       <ActionStatus state={state} />
     </form>
   </section>;
+}
+
+// Owner request 02/12/2026: the buyer's «Seguí tu envío» reads these two steps.
+export function CheckoutShipmentForm({ order }: { order: AdminCheckoutRow }) {
+  const [state, action, pending] = useActionState(recordShipment, initial);
+  const pickup = order.shipping_method === "pickup";
+  const dispatched = Boolean(order.shipment?.dispatched_at);
+  const done = pending || state.ok;
+  return <form action={action} className={styles.form}>
+    <input type="hidden" name="orderId" value={order.order_id} />
+    <input type="hidden" name="event" value={dispatched ? "delivered" : "dispatched"} />
+    {!dispatched && !pickup ? <ActionField label={`Código de seguimiento${order.shipping_carrier ? ` de ${order.shipping_carrier}` : ""}`} name="trackingCode" required minLength={4} maxLength={40} pattern="[A-Za-z0-9-]{4,40}" autoComplete="off" disabled={done} /> : null}
+    <button disabled={done} className={styles.button}>{pending ? "Registrando..." : dispatched ? (pickup ? "Marcar retirado" : "Marcar entregado") : (pickup ? "Marcar listo para retirar" : "Marcar despachado")}</button>
+    <ActionStatus state={state} />
+  </form>;
 }

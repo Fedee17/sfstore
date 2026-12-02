@@ -5,7 +5,7 @@ export type CheckoutRequest = {
   paymentMethod: "transfer" | "mercadopago";
   // contado (default): one payment at the cash price. financiado: list price in 2-3 card installments (Mercado Pago only).
   priceMode?: "contado" | "financiado";
-  items: { productId: string; quantity: number; comboConnector?: "cc" | "lightning" }[];
+  items: { productId: string; quantity: number; comboConnector?: "cc" | "lightning"; offerId?: string }[];
 };
 export type CheckoutResult = {
   id: string; priceMode?: "contado" | "financiado"; orderNumber: string; subtotal: number; discount: number; shippingCost: number; total: number;
@@ -44,8 +44,9 @@ export function parseCheckoutRequest(value: unknown, options: { mercadopago?: bo
   if (!Array.isArray(value.items) || value.items.length < 1 || value.items.length > 100) return bad();
   const seen = new Set<string>();
   for (const item of value.items) {
-    if (!record(item)) return bad(); keys(item,["productId","quantity","comboConnector"]);
+    if (!record(item)) return bad(); keys(item,["productId","quantity","comboConnector","offerId"]);
     if (item.comboConnector !== undefined && item.comboConnector !== "cc" && item.comboConnector !== "lightning") return bad();
+    if (item.offerId !== undefined && (!isUuid(item.offerId) || item.quantity !== 1 || item.comboConnector !== undefined)) return bad();
     const key = `${String(item.productId).toLowerCase()}:${item.comboConnector ?? ""}`;
     if (!isUuid(item.productId) || !Number.isInteger(item.quantity) || (item.quantity as number) < 1 || (item.quantity as number) > 2147483647 || seen.has(key)) return bad();
     seen.add(key);

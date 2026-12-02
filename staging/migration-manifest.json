@@ -369,6 +369,12 @@
       "stagingFile": "staging/supabase/migrations/202612010002_mercadopago_refund_reservation.sql",
       "sourceSha256": "3e4322416843f23f9dba078b2f691713157aa0c97ff6067b891d0510d1a74c73",
       "stagingSha256": "3e4322416843f23f9dba078b2f691713157aa0c97ff6067b891d0510d1a74c73"
+    },
+    {
+      "source": "supabase/migrations/202612020001_checkout_followup_combo_offers.sql",
+      "stagingFile": "staging/supabase/migrations/202612020001_checkout_followup_combo_offers.sql",
+      "sourceSha256": "9d36dfcf9b37554fbc8d253757bf2c4db839a0d0e35b50c02c7a0fdeb612c90f",
+      "stagingSha256": "9d36dfcf9b37554fbc8d253757bf2c4db839a0d0e35b50c02c7a0fdeb612c90f"
     }
   ]
 }

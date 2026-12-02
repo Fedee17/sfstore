@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 function load(modules){const exports={};const code=ts.transpileModule(readFileSync(new URL('../services/checkout-manual-admin.ts',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;new Function('require','exports',code)(name=>{assert.ok(Object.hasOwn(modules,name));return modules[name];},exports);return exports;}
-const base={'server-only':{},'@/lib/checkout/contract':{isUuid:()=>true}};
+const base={'server-only':{},'@/lib/checkout/shipment':{normalizeTrackingCode:v=>v},'@/lib/checkout/contract':{isUuid:()=>true}};
 test('expiration monitoring verifies administrator before creating privileged client',async()=>{
  let privileged=0;const service=load({...base,'@/lib/admin-session':{requireAdminActionSession:async()=>{throw Error('Denied');}},'@/lib/supabase/server':{getSupabaseAdminClient:()=>{privileged++;throw Error('Forbidden');}}});
  await assert.rejects(service.getCheckoutExpirationHealth());assert.equal(privileged,0);

@@ -6,6 +6,8 @@ import { getBuyerCheckoutReceipt } from "@/services/checkout-buyer-receipt";
 import { CheckoutPaymentReportForm } from "@/components/checkout-payment-report-form";
 import { MercadoPagoPayment } from "@/components/mercadopago-payment";
 import { CheckoutPaidThanks } from "@/components/checkout-paid-thanks";
+import { CheckoutFollowUp } from "@/components/checkout-follow-up";
+import { CheckoutComboOffer } from "@/components/checkout-combo-offer";
 import { CatalogFrame } from "@/components/catalog/catalog-frame";
 import { brand } from "@/lib/brand";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
@@ -17,7 +19,11 @@ type Receipt = NonNullable<Awaited<ReturnType<typeof getBuyerCheckoutReceipt>>>;
 // Owner request 20/11: same boutique frame as the cart, delivery step and checkout.
 const frame=(children:ReactNode)=><CatalogFrame><div className="mx-auto max-w-6xl px-5 py-6 sm:px-8"><section className={styles.receipt}>{children}</section></div></CatalogFrame>;
 const receiptLines=(order:Receipt)=><ul className={styles.receiptLines} aria-label="Productos del pedido">{(order.lines??[]).map(line=><li key={line.id}><strong>{line.product_name}</strong><span> · {line.quantity} {line.quantity === 1 ? "unidad" : "unidades"} · </span><span className={styles.receiptPrice}>{formatExactPesos(Number(line.subtotal))}</span></li>)}</ul>;
+const comboNote=(order:Receipt)=>(order.lines??[]).some(line=>line.combo_group)?<p className={styles.muted}>Los conjuntos se muestran desglosados en sus componentes. Sus importes suman el precio especial del combo; no se agrega otro descuento sobre esas líneas.</p>:null;
 const pickupInfo=(order:Receipt)=>order.shipping_method==="pickup"?<div className={styles.muted}><p>Retiro en el local sin cargo. Esperá la confirmación del local antes de retirar.</p><p>{brand.address}. {brand.hours}.</p></div>:null;
+// Paid receipts only (approved «Pago confirmado» mockup, 02/12/2026): order follow-up and the 24 h «Combinalo con» offer.
+const followUp=(order:Receipt)=><CheckoutFollowUp pickup={order.shipping_method==="pickup"} carrier={order.shipping_carrier} paidAt={order.paid_at} shipment={order.shipment}/>;
+const comboOffer=(order:Receipt)=>order.offer?<CheckoutComboOffer offerId={order.offer.id} expiresAt={order.offer.expiresAt} product={order.offer.product}/>:null;
 export default async function CheckoutSuccessPage({searchParams}:{searchParams:Promise<{order?:string;number?:string;total?:string}>}) {
  const order=await getBuyerCheckoutReceipt((await searchParams).order??"");
  if(order?.payment_method==="mercadopago") return mercadoPagoReceipt(order);
@@ -28,8 +34,8 @@ export default async function CheckoutSuccessPage({searchParams}:{searchParams:P
  const title=reported?"Pago informado, pendiente de verificación":awaitingAccreditation?"Pedido pendiente de acreditación":closed?"Reserva finalizada":"Esperando transferencia";
  const panel=<div className={styles.panel}><div><h2>Número de pedido</h2><p className={styles.orderNumber}>{order.order_number}</p></div><p>Total exacto: {formatExactPesos(order.total)}. Incluye el precio de contado de los productos.</p>
  {receiptLines(order)}
- {(order.lines??[]).some(line=>line.combo_group)?<p className={styles.muted}>Los conjuntos se muestran desglosados en sus componentes. Sus importes suman el precio especial del combo; no se agrega otro descuento sobre esas líneas.</p>:null}</div>;
- if(paid) return frame(<CheckoutPaidThanks firstName={order.first_name} orderNumber={order.order_number} message="La tienda verificó la acreditación completa de tu transferencia y tu pedido quedó confirmado.">{panel}{pickupInfo(order)}</CheckoutPaidThanks>);
+ {comboNote(order)}</div>;
+ if(paid) return frame(<CheckoutPaidThanks firstName={order.first_name} orderNumber={order.order_number} message="La tienda verificó la acreditación completa de tu transferencia y tu pedido quedó confirmado." paidWith={<>Total pagado por transferencia: <span className={styles.receiptPrice}>{formatExactPesos(order.total)}</span>.</>} pickup={pickupInfo(order)} followUp={followUp(order)} offer={comboOffer(order)}>{receiptLines(order)}{comboNote(order)}</CheckoutPaidThanks>);
  return frame(<><h1>{title}</h1>
  {panel}
  {reported?<p className={styles.info}>El comprobante no constituye acreditación. Conservamos la reserva hasta la revisión administrativa; no vuelvas a transferir este importe.</p>:closed?<p className={styles.info}>No transfieras para este pedido. {order.report?.rejection_reason?`Motivo del rechazo: ${order.report.rejection_reason}`:"El plazo de la reserva finalizó."} Consultá al local antes de preparar otro pedido.</p>:<div className={`${styles.panel} ${styles.payment}`}>
@@ -47,7 +53,7 @@ function mercadoPagoReceipt(order: Receipt) {
  const panel=<div className={styles.panel}><div><h2>Número de pedido</h2><p className={styles.orderNumber}>{order.order_number}</p></div>
  <p>Total {installments?"en cuotas (precio de lista)":"en un pago (precio de contado)"}: {formatExactPesos(order.total)}.</p>
  {receiptLines(order)}</div>;
- if(paid) return frame(<CheckoutPaidThanks firstName={order.first_name} orderNumber={order.order_number} message="Mercado Pago acreditó tu pago y tu pedido quedó confirmado. Te avisamos cuando esté listo.">{panel}{pickupInfo(order)}</CheckoutPaidThanks>);
+ if(paid) return frame(<CheckoutPaidThanks firstName={order.first_name} orderNumber={order.order_number} message="Mercado Pago acreditó tu pago y tu pedido quedó confirmado. Ya lo estamos preparando." paidWith={<>Total pagado {installments?"en cuotas":"en un pago"} con Mercado Pago: <span className={styles.receiptPrice}>{formatExactPesos(order.total)}</span>.</>} pickup={pickupInfo(order)} followUp={followUp(order)} offer={comboOffer(order)}>{receiptLines(order)}</CheckoutPaidThanks>);
  return frame(<><h1>{closed?"Reserva finalizada":"Completá el pago"}</h1>
  {panel}
  {closed?<p className={styles.info}>La reserva venció sin un pago aprobado. Si pagaste igual, escribinos: revisamos cada pago antes de devolverlo o confirmarlo.</p>

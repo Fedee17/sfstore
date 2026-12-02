@@ -1,10 +1,17 @@
 import Link from "next/link";
-import { ManualCheckoutPaymentForm, RejectCheckoutPaymentForm, CheckoutBuyerExceptionForm } from "@/components/admin/checkout-manual-forms";
+import { ManualCheckoutPaymentForm, RejectCheckoutPaymentForm, CheckoutBuyerExceptionForm, CheckoutShipmentForm } from "@/components/admin/checkout-manual-forms";
 import { checkoutDate, checkoutMoney, checkoutOrderState } from "@/lib/admin/checkout-presentation";
 import type { AdminCheckoutRow } from "@/services/checkout-manual-admin";
 import styles from "./checkout-admin.module.css";
 
 const paymentMethodLabels: Record<string, string> = { transfer: "Transferencia", cash: "Efectivo", mercadopago: "Mercado Pago" };
+
+function shipmentLabel(order: AdminCheckoutRow) {
+  const pickup = order.shipping_method === "pickup";
+  if (order.shipment?.delivered_at) return `${pickup ? "retirado" : "entregado"} el ${checkoutDate(order.shipment.delivered_at)}`;
+  if (order.shipment?.dispatched_at) return `${pickup ? "listo para retirar" : "despachado"} el ${checkoutDate(order.shipment.dispatched_at)}`;
+  return pickup ? "preparar para retiro" : `preparar y despachar${order.shipping_carrier ? ` por ${order.shipping_carrier}` : ""}`;
+}
 
 export function CheckoutOrderCard({ order }: { order: AdminCheckoutRow }) {
   const state = checkoutOrderState(order);
@@ -27,6 +34,10 @@ export function CheckoutOrderCard({ order }: { order: AdminCheckoutRow }) {
     </div>
     {state.canCredit ? <details className={styles.disclosure}><summary>Revisar y acreditar pago</summary><ManualCheckoutPaymentForm order={order}/></details> : null}
     {state.canReject ? <details className={styles.disclosure}><summary>El pago no se acreditó: rechazar aviso</summary><RejectCheckoutPaymentForm orderId={order.order_id}/></details> : null}
+    {order.payment_status === "paid" && order.state === "confirmed" ? <details className={styles.disclosure} open={!order.shipment?.delivered_at}><summary>Envío: {shipmentLabel(order)}</summary>
+      {order.shipment?.tracking_code ? <p className={styles.muted}>Código de seguimiento: <strong>{order.shipment.tracking_code}</strong></p> : null}
+      {order.shipment?.delivered_at ? null : <CheckoutShipmentForm order={order}/>}
+    </details> : null}
     {order.report?.rejection_reason ? <p className={styles.notice}>Motivo del rechazo: {order.report.rejection_reason}</p> : null}
     <details className={styles.disclosure}><summary>Historial y herramientas</summary>
       <p className={styles.muted}>Reserva: {checkoutDate(order.expires_at)} · Fechas en horario argentino.</p>

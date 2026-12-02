@@ -1,0 +1,108 @@
+// Owner request 02/12/2026: «Seguí tu envío» and «Combinalo con» 5% OFF on the paid receipt (approved mockup).
+import { analyticsRenderStubs } from './fixtures/analytics-render-stubs.mjs';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import ts from 'typescript';
+import { renderToStaticMarkup } from 'react-dom/server';
+import * as jsx from 'react/jsx-runtime';
+import * as combos from '../lib/products/component-combos.ts';
+import * as prices from '../lib/web-transfer-pricing.ts';
+import * as shipment from '../lib/checkout/shipment.ts';
+
+const require = createRequire(import.meta.url);
+const read = file => readFileSync(new URL('../' + file, import.meta.url), 'utf8');
+function load(file, modules = {}, globals = {}) {
+  modules = { ...analyticsRenderStubs, '@/lib/web-transfer-pricing': prices, '@/lib/checkout/shipment': shipment, ...modules };
+  const exports = {};
+  const code = ts.transpileModule(read(file), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022 } }).outputText;
+  new Function('require', 'exports', ...Object.keys(globals), code)(name => modules[name] ?? require(name), exports, ...Object.values(globals));
+  return exports;
+}
+const memory = new Map(), storage = { getItem: k => memory.get(k) ?? null, setItem: (k, v) => memory.set(k, v), removeItem: k => memory.delete(k) };
+const { parseCheckoutRequest } = load('lib/checkout/contract.ts');
+const cartStore = load('store/cart-store.ts', { '@/lib/products/component-combos': combos }, { localStorage: storage });
+const { useCartStore } = cartStore;
+const product = (id, extra = {}) => ({ id, name: `Producto ${id}`, slug: id, category: 'mates', kind: 'simple', price: 20000, transferPrice: 15300, stock: 3, featured: false, shortDescription: '', imagePlaceholder: 'P', ...extra });
+const future = () => new Date(Date.now() + 3600_000).toISOString();
+const OFFER = '11111111-1111-4111-8111-111111111111';
+
+test('combo offer price matches the server rounding', () => {
+  assert.equal(cartStore.comboOfferPrice(15300), 14535);
+  assert.equal(cartStore.comboOfferPrice(999.99), 949.99);
+  assert.equal(cartStore.comboOfferActive({ expiresAt: new Date(Date.now() - 1).toISOString() }), false);
+  assert.equal(cartStore.comboOfferActive({ expiresAt: future() }), true);
+});
+
+test('cart adds one discounted unit, caps it at 1 and drops the discount when it expires', () => {
+  const cart = useCartStore.getState(); cart.clearCart();
+  assert.equal(cart.addOffer(product('a'), { id: OFFER, expiresAt: future() }), true);
+  let [line] = useCartStore.getState().items;
+  assert.equal(line.transferPrice, 14535); assert.equal(line.quantity, 1); assert.deepEqual(line.offer, { id: OFFER, expiresAt: line.offer.expiresAt, cashPrice: 15300 });
+  useCartStore.getState().increaseQuantity('a');
+  assert.equal(useCartStore.getState().items[0].quantity, 1);
+  assert.equal(useCartStore.getState().addOffer(product('b', { stock: 0 }), { id: OFFER, expiresAt: future() }), false);
+  assert.equal(useCartStore.getState().addOffer(product('c'), { id: OFFER, expiresAt: new Date(Date.now() - 1).toISOString() }), false);
+  useCartStore.setState(state => ({ items: state.items.map(item => ({ ...item, offer: { ...item.offer, expiresAt: new Date(Date.now() - 1).toISOString() } })) }));
+  useCartStore.getState().syncCatalog({ a: { price: 20000, cashPrice: 15300, stock: 3 } });
+  [line] = useCartStore.getState().items;
+  assert.equal(line.offer, undefined); assert.equal(line.transferPrice, 15300);
+  assert.match(useCartStore.getState().syncNotices.join(' '), /Venció el 5% OFF de Producto a/);
+});
+
+test('cart refuses the offer when the same product already has 2 units', () => {
+  const cart = useCartStore.getState(); cart.clearCart();
+  cart.addItem(product('a')); useCartStore.getState().increaseQuantity('a');
+  assert.equal(useCartStore.getState().addOffer(product('a'), { id: OFFER, expiresAt: future() }), false);
+  assert.equal(useCartStore.getState().items[0].offer, undefined);
+});
+
+test('checkout contract accepts offerId only on one plain unit', () => {
+  const base = { operationKey: '22222222-2222-4222-8222-222222222222', customer: { fullName: 'Ana', phone: '341' }, shipping: { method: 'pickup' }, paymentMethod: 'transfer' };
+  const item = { productId: '33333333-3333-4333-8333-333333333333', quantity: 1, offerId: OFFER };
+  assert.doesNotThrow(() => parseCheckoutRequest({ ...base, items: [item] }));
+  for (const bad of [{ ...item, quantity: 2 }, { ...item, offerId: 'x' }, { ...item, comboConnector: 'cc' }])
+    assert.throws(() => parseCheckoutRequest({ ...base, items: [bad] }), /CHECKOUT_INVALID_REQUEST/);
+  const orders = read('services/orders.ts');
+  assert.match(orders, /\.\.\.\(item\.offer \? \{ offerId: item\.offer\.id \} : \{\}\)/);
+});
+
+test('tracking code and carrier pages follow the database rule', () => {
+  assert.equal(shipment.normalizeTrackingCode(' ab-1234 '), 'AB-1234');
+  assert.equal(shipment.normalizeTrackingCode('ab'), null);
+  assert.equal(shipment.normalizeTrackingCode('AB 1234'), null);
+  assert.equal(shipment.carrierTrackingPage('Andreani'), 'https://www.andreani.com/');
+  assert.equal(shipment.carrierTrackingPage('toString'), null);
+});
+
+const styles = new Proxy({}, { get: (_, key) => String(key) });
+const { CheckoutFollowUp } = load('components/checkout-follow-up.tsx', { '@/app/checkout/checkout.module.css': { default: styles } });
+
+test('«Seguí tu envío» shows the mockup steps and keeps the carrier link inactive until dispatch', () => {
+  const html = renderToStaticMarkup(jsx.jsx(CheckoutFollowUp, { pickup: false, carrier: 'Andreani', paidAt: '2026-12-02T17:41:00.000Z', shipment: null }));
+  assert.match(html, /Seguí tu envío/); assert.match(html, /Andreani/);
+  assert.match(html, /data-state="done"[^]*Pago confirmado[^]*2\/12 · 14:41/);
+  assert.match(html, /data-state="current"[^]*Preparando tu pedido[^]*Lo despachamos dentro de 24 a 48 h hábiles\./);
+  assert.match(html, /data-state="pending"[^]*Despachado[^]*Acá vas a ver el código de seguimiento\./);
+  assert.match(html, /<span class="followLink" aria-disabled="true">Ver seguimiento en Andreani<\/span>/);
+  assert.match(html, /Se activa cuando cargamos el código de despacho\./);
+  const sent = renderToStaticMarkup(jsx.jsx(CheckoutFollowUp, { pickup: false, carrier: 'Andreani', paidAt: '2026-12-02T17:41:00.000Z', shipment: { tracking_code: 'AB1234', dispatched_at: '2026-12-03T13:00:00.000Z', delivered_at: null } }));
+  assert.match(sent, /<a class="followLink" href="https:\/\/www\.andreani\.com\/" target="_blank" rel="noopener noreferrer">/);
+  assert.match(sent, /Código de seguimiento: AB1234/); assert.match(sent, /Copiá el código AB1234/);
+  const pickup = renderToStaticMarkup(jsx.jsx(CheckoutFollowUp, { pickup: true, carrier: null, paidAt: null, shipment: null }));
+  assert.match(pickup, /Seguí tu pedido/); assert.match(pickup, /Listo para retirar/); assert.doesNotMatch(pickup, /followLink/);
+});
+
+test('«Combinalo con» follows the approved mockup', () => {
+  const component = read('components/checkout-combo-offer.tsx');
+  for (const text of ['Combinalo con', 'Termina en', '"horas", "min", "seg"', 'role="timer"', 'Agregar con ${COMBO_OFFER_PERCENT}% OFF', 'válido 24 h desde la confirmación de tu pago'])
+    assert.ok(component.includes(text), text);
+  const css = read('app/checkout/checkout.module.css');
+  assert.match(css, /\.offer \{[^}]*background: #2f3a17/);
+  assert.match(css, /\.offerButton \{[^}]*min-height: 52px[^}]*background: #e9c46a/);
+  assert.match(css, /width: 58px; height: 48px/);
+  assert.match(css, /:not\(\.followLink\):not\(\.offerProduct\)/);
+  const thanks = read('components/checkout-paid-thanks.tsx');
+  assert.ok(thanks.indexOf('{followUp}') > thanks.indexOf('Retiro en el local') && thanks.indexOf('{offer}') < thanks.indexOf('paidContact'));
+});

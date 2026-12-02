@@ -1,6 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { confirmManualCheckoutPayment, releaseExpiredCheckoutReservations, rejectReportedCheckoutPayment, authorizeBuyerException, approveShippingQuotation } from "@/services/checkout-manual-admin";
+import { confirmManualCheckoutPayment, releaseExpiredCheckoutReservations, rejectReportedCheckoutPayment, authorizeBuyerException, approveShippingQuotation, recordCheckoutShipment } from "@/services/checkout-manual-admin";
 import { saveCheckoutShippingRateChange, ShippingRatesError } from "@/services/checkout-shipping-rates-admin";
 import { recheckMercadoPagoPayment, resolveMercadoPagoReview } from "@/services/mercadopago-server";
 import { isShippingCarrier, parseShippingRateInput, type ShippingRateChange } from "@/lib/checkout/shipping-rates-admin";
@@ -104,5 +104,23 @@ export async function updateShippingRates(_previous: ShippingRatesActionState, f
     return { ok: true, carrier, message: "Listo, guardado. Los compradores ya ven los costos nuevos; quien había calculado el envío antes va a tener que volver a calcularlo." };
   } catch (error) {
     return { ok: false, carrier, message: error instanceof ShippingRatesError ? error.message : "No se guardó nada. Revisá la sesión y reintentá." };
+  }
+}
+
+const shipmentErrors: Record<string, string> = {
+  CHECKOUT_SHIPMENT_TRACKING_REQUIRED: "Cargá el código de seguimiento del transporte (4 a 40 letras, números o guiones).",
+  CHECKOUT_SHIPMENT_NOT_PAID: "El pedido todavía no tiene el pago acreditado.",
+  CHECKOUT_SHIPMENT_NOT_DISPATCHED: "Primero marcá el pedido como despachado o listo para retirar.",
+  CHECKOUT_SHIPMENT_ALREADY_DELIVERED: "El pedido ya figura como entregado.",
+};
+export async function recordShipment(_previous: CheckoutAdminActionState, form: FormData): Promise<CheckoutAdminActionState> {
+  const event = String(form.get("event") ?? "");
+  try {
+    await recordCheckoutShipment(String(form.get("orderId") ?? ""), event, String(form.get("trackingCode") ?? ""));
+    revalidatePath("/admin/checkout");
+    return { ok: true, message: event === "delivered" ? "Entrega registrada." : "Despacho registrado. El comprador ya lo ve en su pedido." };
+  } catch (error) {
+    const code = Object.keys(shipmentErrors).find(key => error instanceof Error && error.message.includes(key));
+    return { ok: false, message: code ? shipmentErrors[code] : "No se registró el envío. Revisá el código y el estado del pedido." };
   }
 }
