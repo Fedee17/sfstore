@@ -83,7 +83,7 @@
 .payment form > p:first-child { color: var(--boutique-muted, #526479); }
 .payment form label:has(input[type="checkbox"]) { display: flex; align-items: flex-start; gap: 10px; }
 .payment input[type="checkbox"] { flex: none; margin-top: 2px; width: 20px; height: 20px; accent-color: var(--boutique-olive, #003b73); }
-.receipt :is(a:not(.primary):not(.secondary)) { color: var(--boutique-olive, #003b73); font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
+.receipt :is(a:not(.primary):not(.secondary):not(.paidWhatsApp):not(.paidInstagram)) { color: var(--boutique-olive, #003b73); font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
 :is(.step, .checkout, .receipt) :is(a, button, input[type="file"], input[type="checkbox"]):focus-visible { outline: 2px solid var(--boutique-focus, #0072ce); outline-offset: 3px; }
 @media (width >= 768px) {
   .options { grid-template-columns: 1fr 1fr; }
@@ -102,3 +102,21 @@
 
 /* Payment choice (Mercado Pago, 26/11/2026): the total of each option, always visible. */
 .paymentTotal { display: block; margin-top: 6px; font-weight: 700; color: var(--boutique-ink, #102033); }
+/* Paid receipt (approved «Pago confirmado» mockup, 02/12): check mark, large thanks, cream cards and stacked contact buttons. */
+.paid { display: grid; gap: 16px; color: var(--boutique-heading, #2b1a10); }
+.paidHead { display: grid; justify-items: start; gap: 10px; }
+.paidMark { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--boutique-badge, #e3ead2); color: var(--boutique-olive, #3b4a1c); }
+.receipt .paidHead h1 { font-size: clamp(2rem, 7vw, 2.5rem); line-height: 1.05; letter-spacing: -.02em; }
+.paidHead p { color: var(--boutique-muted, #5a4636); font-size: .9375rem; line-height: 1.45; }
+.paidCard { display: grid; gap: 10px; padding: 18px; border: 1px solid var(--boutique-border, #eadfce); border-radius: 20px; background: var(--boutique-surface, #fffcf6); color: var(--boutique-muted, #5a4636); font-size: .875rem; line-height: 1.5; }
+.paidCard strong { color: var(--boutique-heading, #2b1a10); }
+.paidCard .receiptPrice { color: var(--boutique-price, #3b4a1c); font-weight: 800; }
+.paidEyebrow { color: var(--boutique-muted, #6b5847); font-size: .75rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; }
+.paidNumber { color: var(--boutique-heading, #2b1a10); font-size: 1rem; font-weight: 800; overflow-wrap: anywhere; }
+.paidContact { display: grid; gap: 10px; }
+.paidWhatsApp, .paidInstagram { display: flex; min-height: 52px; align-items: center; justify-content: center; gap: 10px; padding: 10px 12px; border-radius: 999px; font-size: .9375rem; font-weight: 600; text-align: center; text-decoration: none; }
+.paidWhatsApp { background: var(--boutique-buy-background, #2f3a17); color: #fff; box-shadow: var(--boutique-buy-shadow, none); }
+.paidWhatsApp:hover { background: var(--boutique-buy-hover, #2a3512); }
+.paidInstagram { border: 1.5px solid var(--boutique-heading, #2b1a10); color: var(--boutique-heading, #2b1a10); font-size: clamp(.8125rem, 3.5vw, .9375rem); }
+.paidInstagram:hover { background: var(--boutique-soft, #efe6d8); }
+.paidWhatsApp svg, .paidInstagram svg { flex: none; }
