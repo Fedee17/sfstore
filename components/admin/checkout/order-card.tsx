@@ -4,9 +4,11 @@ import { checkoutDate, checkoutMoney, checkoutOrderState } from "@/lib/admin/che
 import type { AdminCheckoutRow } from "@/services/checkout-manual-admin";
 import styles from "./checkout-admin.module.css";
 
+const paymentMethodLabels: Record<string, string> = { transfer: "Transferencia", cash: "Efectivo", mercadopago: "Mercado Pago" };
+
 export function CheckoutOrderCard({ order }: { order: AdminCheckoutRow }) {
   const state = checkoutOrderState(order);
-  const method = order.result.paymentMethod === "transfer" ? "Transferencia" : order.result.paymentMethod === "cash" ? "Efectivo" : "Medio no registrado";
+  const method = paymentMethodLabels[order.result.paymentMethod ?? ""] ?? "Medio no registrado";
   return <article className={styles.card}>
     <div className={styles.cardHead}>
       <div className={styles.identity}><span className={styles.badge} data-tone={state.tone}>{state.label}</span><h2>{order.result.orderNumber}</h2></div>

@@ -107,6 +107,14 @@ export function MercadoPagoPayment({ orderId, mode, total }: Props) {
     return () => { cancelled = true; brick.current?.unmount(); brick.current = null; };
   }, [mode, orderId, total, router, refuse]);
 
+  // Back from Checkout Pro with the browser button, the page may come back from the back-forward cache still saying
+  // «Abriendo Mercado Pago…»: re-enable the button so the buyer can pay (the open link is reused, never a second charge).
+  useEffect(() => {
+    const reopen = (event: PageTransitionEvent) => { if (event.persisted) setBusy(false); };
+    window.addEventListener("pageshow", reopen);
+    return () => window.removeEventListener("pageshow", reopen);
+  }, []);
+
   async function payContado() {
     setBusy(true); setError("");
     try { window.location.assign((await post("/api/mercadopago/create-preference", { orderId })).url); }
