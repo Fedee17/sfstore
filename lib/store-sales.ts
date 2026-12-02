@@ -7,7 +7,7 @@ export type StoreSalePaymentMethod = (typeof STORE_SALE_PAYMENT_METHODS)[number]
 // Round per unit, identically to the web: cashPrice is the product's charged cash price (commercial_cash_unit_price);
 // without it (combos) the 75% rule applies.
 export function calculateStoreSalePricing(
-  lines: { price: number; quantity: number; cashPrice?: number; saleUnitPrice?: number }[],
+  lines: { price: number; quantity: number; cashPrice?: number; saleUnitPrice?: number; isCombo?: boolean }[],
   methods: readonly string[],
 ) {
   const discounted = methods.length > 0 && methods.every((method) => method === "cash" || method === "transfer");
@@ -23,7 +23,7 @@ export function calculateStoreSalePricing(
     let unit = suggested;
     if (line.saleUnitPrice !== undefined) {
       unit = BigInt(Math.round(parseStoreSaleUnitPrice(String(line.saleUnitPrice)) * 100));
-      if (unit < suggested) throw new Error("El precio de venta no puede ser menor al precio sugerido para ese medio de pago.");
+      if (line.isCombo && unit < suggested) throw new Error("El precio del conjunto no puede ser menor al sugerido.");
     }
     subtotalCents += (unit > cents ? unit : cents) * BigInt(line.quantity);
     totalCents += unit * BigInt(line.quantity);

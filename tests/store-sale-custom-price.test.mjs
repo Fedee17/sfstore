@@ -23,14 +23,15 @@ test("initial physical unit price applies 25 percent from list, ignoring stored 
 
 test("catalog preview remains submitted separately from the editable agreed price", () => {
   assert.match(form, /name="unitPrice"/i);
-  assert.match(form, /value=\{suggestedPricing.items\[index\].unitPrice.toFixed\(2\)\}/i);
+  assert.match(form, /const suggested = suggestedPricing.items\[index\].unitPrice/);
+  assert.match(form, /name="unitPrice" value=\{suggested.toFixed\(2\)\}/);
   assert.match(form, /name="saleUnitPrice"/);
   assert.match(service, /sale_unit_price: item.saleUnitPrice/);
 });
 
 test("custom price and quantity calculate the visible subtotal", () => {
   assert.equal(model.calculateStoreSaleTotal([{ quantity: 2, unitPrice: 10500 }]), 21000);
-  assert.match(form, /unitPrice \* line\.quantity/i);
+  assert.match(form, /adminMoney\(priced\.subtotal\)/);
 });
 
 test("multiple custom-priced lines calculate one normalized total", () => {

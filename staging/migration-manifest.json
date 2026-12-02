@@ -375,6 +375,12 @@
       "stagingFile": "staging/supabase/migrations/202612020001_checkout_followup_combo_offers.sql",
       "sourceSha256": "9d36dfcf9b37554fbc8d253757bf2c4db839a0d0e35b50c02c7a0fdeb612c90f",
       "stagingSha256": "9d36dfcf9b37554fbc8d253757bf2c4db839a0d0e35b50c02c7a0fdeb612c90f"
+    },
+    {
+      "source": "supabase/migrations/202612020003_store_sale_actual_unit_price.sql",
+      "stagingFile": "staging/supabase/migrations/202612020003_store_sale_actual_unit_price.sql",
+      "sourceSha256": "dfee79d9fcd8ddd46d87d204ce9f7500ea9321a4a64834d5ef0c6ada487021cd",
+      "stagingSha256": "dfee79d9fcd8ddd46d87d204ce9f7500ea9321a4a64834d5ef0c6ada487021cd"
     }
   ]
 }

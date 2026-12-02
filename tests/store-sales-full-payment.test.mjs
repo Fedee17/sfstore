@@ -40,6 +40,11 @@ test('agreed final price is not discounted twice and never changes the catalog i
   assert.equal(p.total,180);assert.equal(p.subtotal,200);assert.equal(p.discount,20);
   assert.equal(line.price,100);
   assert.equal(calculateStoreSalePricing([{...line,saleUnitPrice:125}],['cash']).discount,0);
-  assert.throws(()=>calculateStoreSalePricing([{...line,saleUnitPrice:74}],['cash']),/menor/);
-  assert.throws(()=>calculateStoreSalePricing([{...line,saleUnitPrice:90}],['credit']),/menor/);
+});
+
+test('an individual sale records the positive amount actually charged below the suggestion',()=>{
+  const line={price:100,quantity:2};
+  assert.equal(calculateStoreSalePricing([{...line,saleUnitPrice:74}],['cash']).total,148);
+  assert.equal(calculateStoreSalePricing([{...line,saleUnitPrice:90}],['credit']).total,180);
+  assert.throws(()=>calculateStoreSalePricing([{...line,isCombo:true,saleUnitPrice:74}],['cash']),/menor/);
 });

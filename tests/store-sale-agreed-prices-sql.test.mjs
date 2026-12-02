@@ -32,6 +32,7 @@ describe('agreed store-sale prices / isolated PostgreSQL WASM', {skip:!runtimePa
     await db.exec('alter function public.create_store_sale_atomic(uuid,uuid,text,text,jsonb,jsonb) security invoker');
     await db.exec(migration);
     await db.exec(readFileSync(join(root,'supabase/migrations/202611080001_store_sale_commercial_date.sql'),'utf8'));
+    await db.exec(readFileSync(join(root,'supabase/migrations/202612020003_store_sale_actual_unit_price.sql'),'utf8'));
     category=randomUUID();
     await q('insert into categories(id,name,slug) values($1::uuid,\'SYNTHETIC\',$1::text)',[category]);
   });
@@ -87,13 +88,22 @@ describe('agreed store-sale prices / isolated PostgreSQL WASM', {skip:!runtimePa
   test('agreed price above list never creates a negative discount',async()=>{
     const r=await sale(await product(),{agreed:125});assert.equal(r.total,125);assert.equal(r.subtotal,125);assert.equal(r.discount,0);
   });
-  test('card sale uses the undiscounted suggested floor',async()=>{
-    const r=await sale(await product(),{preview:100,agreed:125,method:'credit'});assert.equal(r.total,125);
-    await assert.rejects(sale(await product(),{preview:100,agreed:90,method:'credit'}),/STORE_SALE_CUSTOM_PRICE_INVALID/);
+  test('an individual sale below the suggestion saves the exact price and stock movement once',async()=>{
+    const id=await product(),key=randomUUID();
+    const first=await sale(id,{key,agreed:64.50,quantity:2,amount:129});
+    const retry=await sale(id,{key,agreed:64.50,quantity:2,amount:129});
+    assert.equal(first.total,129);assert.equal(first.subtotal,200);assert.equal(first.discount,71);
+    assert.equal(first.payment_status,'paid');assert.equal(retry.order_id,first.order_id);
+    const row=(await q('select price,cost,stock from products where id=$1',[id]))[0];
+    assert.equal(Number(row.price),100);assert.equal(Number(row.cost),40);assert.equal(row.stock,3);
+    const ledger=(await q('select unit_price, subtotal from order_items where order_id=$1',[first.order_id]))[0];
+    assert.equal(Number(ledger.unit_price),64.50);assert.equal(Number(ledger.subtotal),129);
+    assert.equal(Number((await q('select count(*) n from inventory_movements where order_id=$1',[first.order_id]))[0].n),1);
+    assert.equal((await sale(await product(),{preview:100,agreed:90,method:'credit'})).total,90);
   });
   test('invalid agreed prices, stale previews and incomplete payments do not create orders or consume stock',async()=>{
     const id=await product(),before=Number((await q('select count(*) n from orders'))[0].n);
-    for(const agreed of [0,-1,74.99,75.001,10000000000,'90',null]) await assert.rejects(sale(id,{agreed,amount:90}),/STORE_SALE_CUSTOM_PRICE_INVALID/);
+    for(const agreed of [0,-1,75.001,10000000000,'90',null]) await assert.rejects(sale(id,{agreed,amount:90}),/STORE_SALE_CUSTOM_PRICE_INVALID/);
     await assert.rejects(sale(id,{preview:74,agreed:90}),/STORE_SALE_PRICE_CHANGED/);
     await assert.rejects(sale(id,{agreed:90,amount:80}),/STORE_SALE_PAYMENT_TOTAL_MISMATCH/);
     await assert.rejects(sale(id,{agreed:90,amount:100}),/STORE_SALE_PAYMENT_TOTAL_MISMATCH/);
@@ -109,10 +119,11 @@ describe('agreed store-sale prices / isolated PostgreSQL WASM', {skip:!runtimePa
     await assert.rejects(sale(id,{key,agreed:95}),/STORE_SALE_IDEMPOTENCY_CONFLICT/);
   });
   test('component allocation changes only the selling price, preserving component quantities and list snapshots',async()=>{
-    const components=[{originIndex:0,productId:'head',quantity:2,listPrice:80,unitPrice:60},{originIndex:0,productId:'cable',quantity:2,listPrice:20,unitPrice:15}];
+    const components=[{originIndex:0,productId:'head',quantity:2,listPrice:80,unitPrice:60,comboSnapshot:{role:'head'}},{originIndex:0,productId:'cable',quantity:2,listPrice:20,unitPrice:15,comboSnapshot:{role:'cable'}}];
     const adjusted=(await q('select apply_store_sale_agreed_prices($1::jsonb,$2::jsonb) result',[JSON.stringify(components),JSON.stringify([{sale_unit_price:110}])]))[0].result;
     assert.equal(adjusted.reduce((sum,c)=>sum+c.unitPrice,0),110);
     assert.deepEqual(adjusted.map(c=>[c.productId,c.quantity,c.listPrice]),components.map(c=>[c.productId,c.quantity,c.listPrice]));
+    await assert.rejects(q('select apply_store_sale_agreed_prices($1::jsonb,$2::jsonb)',[JSON.stringify(components),JSON.stringify([{sale_unit_price:74}])]),/STORE_SALE_CUSTOM_PRICE_INVALID/);
   });
   test('public roles cannot call either the transaction or the price helper',async()=>{
     for(const role of ['anon','authenticated']) {
