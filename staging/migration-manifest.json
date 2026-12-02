@@ -381,6 +381,12 @@
       "stagingFile": "staging/supabase/migrations/202612020003_store_sale_actual_unit_price.sql",
       "sourceSha256": "dfee79d9fcd8ddd46d87d204ce9f7500ea9321a4a64834d5ef0c6ada487021cd",
       "stagingSha256": "dfee79d9fcd8ddd46d87d204ce9f7500ea9321a4a64834d5ef0c6ada487021cd"
+    },
+    {
+      "source": "supabase/migrations/202612020004_mercadopago_refund_detection.sql",
+      "stagingFile": "staging/supabase/migrations/202612020004_mercadopago_refund_detection.sql",
+      "sourceSha256": "6043b08f11a9a6d423a17c35283642c24c3315669787fa5ac103d174d0b27849",
+      "stagingSha256": "6043b08f11a9a6d423a17c35283642c24c3315669787fa5ac103d174d0b27849"
     }
   ]
 }

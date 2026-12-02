@@ -120,6 +120,13 @@ function settlementDeps(deps: MercadoPagoDeps): SettlementDeps {
     },
     review: async input => { await deps.rpc("review_checkout_mercadopago_payment", { p_provider_payment_id: input.providerPaymentId, p_reference: input.reference, p_reason: input.reason,
       p_amount: input.amountCents === null ? null : Number(input.amountCents) / 100 }); },
+    refund: async input => {
+      const result = await deps.rpc("register_checkout_mercadopago_refund", { p_provider_payment_id: input.providerPaymentId, p_reference: input.reference,
+        p_refunded_amount: Number(input.refundedCents) / 100 }) as { status?: string } | null;
+      const status = result?.status;
+      if (status !== "refunded" && status !== "partial" && status !== "replayed" && status !== "ignored") throw new Error("MERCADOPAGO_REFUND_UNKNOWN");
+      return status;
+    },
   };
 }
 

@@ -68,11 +68,15 @@ const recheckText = {
   review: "El pago no coincide con un pedido que pueda confirmarse. Quedó en la bandeja Mercado Pago para devolución o revisión.",
   pending: "Mercado Pago todavía no aprobó este pago. Volvé a consultar más tarde.",
   rejected: "Mercado Pago informa este pago como rechazado, cancelado o devuelto. No se confirmó nada.",
+  refunded: "Mercado Pago informa un reembolso de este pago: quedó registrado en el pedido.",
 };
 export async function recheckMercadoPagoPaymentAction(_previous: CheckoutAdminActionState, form: FormData): Promise<CheckoutAdminActionState> {
   try {
     const outcome = await recheckMercadoPagoPayment(String(form.get("paymentId") ?? ""));
-    if (outcome === "approved" || outcome === "review") {
+    if (outcome === "refunded") {
+      // A full refund before dispatch returns the stock.
+      revalidateAfterWrite("recheckMercadoPagoPayment", ["/admin/checkout", "/admin/productos"], { publicCatalog: true });
+    } else if (outcome === "approved" || outcome === "review") {
       revalidatePath("/admin/checkout");
     }
     return { ok: outcome === "approved", message: recheckText[outcome] };

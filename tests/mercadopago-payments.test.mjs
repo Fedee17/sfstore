@@ -94,13 +94,14 @@ test('Order signature verification preserves the case of the signed identifier',
   assert.equal(mp.verifyWebhookSignature({ signature: sign(dataId.toLowerCase()), requestId, dataId, secret, nowMs }), false);
 });
 
-function harness(order, payment) {
-  const calls = { approve: [], review: [] };
+function harness(order, payment, refundResult = 'refunded') {
+  const calls = { approve: [], review: [], refund: [] };
   const deps = {
     fetchPayment: async id => ({ id: Number(id), ...payment }),
     loadOrder: async reference => (order && reference === order.reference ? order : null),
     approve: async input => { calls.approve.push(input); return 'approved'; },
     review: async input => { calls.review.push(input); },
+    refund: async input => { calls.refund.push(input); return refundResult; },
   };
   return { deps, calls };
 }
@@ -141,10 +142,10 @@ test('any difference between selected price, order and confirmed payment goes to
 });
 
 test('rejected or pending payments confirm nothing; malformed ids and mismatched responses fail closed', async () => {
-  for (const [status, outcome] of [['rejected', 'rejected'], ['pending', 'pending'], ['in_process', 'pending'], ['refunded', 'rejected'], ['cancelled', 'rejected']]) {
+  for (const [status, outcome] of [['rejected', 'rejected'], ['pending', 'pending'], ['in_process', 'pending'], ['charged_back', 'rejected'], ['cancelled', 'rejected']]) {
     const { deps, calls } = harness(contado, approvedPayment({ status }));
     assert.equal(await mp.settleMercadoPagoPayment('700', deps), outcome);
-    assert.equal(calls.approve.length + calls.review.length, 0);
+    assert.equal(calls.approve.length + calls.review.length + calls.refund.length, 0);
   }
   const { deps } = harness(contado, approvedPayment());
   await assert.rejects(mp.settleMercadoPagoPayment('12a', deps));
@@ -193,4 +194,40 @@ test('Orders API: pending and failed orders confirm nothing; mismatches and odd 
   const { deps } = orderHarness(financiado, mpOrder());
   await assert.rejects(mp.settleMercadoPagoOrder('ordtst01', deps), /inválida/);
   await assert.rejects(mp.settleMercadoPagoOrder('ORDTST01M8BZ0SJDRK3F6AH3085GVRGW', deps), /inconsistente/);
+});
+
+// Owner request 02/12/2026: a refund made in Mercado Pago is detected from the payment itself (webhook or admin recheck).
+test('a full refund read from Mercado Pago is registered for its order; the database decides what changes', async () => {
+  const { deps, calls } = harness(contado, approvedPayment({ status: 'refunded', status_detail: 'refunded', transaction_amount_refunded: 15300 }));
+  assert.equal(await mp.settleMercadoPagoPayment('800', deps), 'refunded');
+  assert.deepEqual(calls.refund, [{ providerPaymentId: '800', reference: 'SF-000123', refundedCents: 1530000n }]);
+  assert.equal(calls.approve.length + calls.review.length, 0);
+  // Full refund without the refunded amount: the whole charge came back.
+  const bare = harness(contado, approvedPayment({ status: 'refunded' }));
+  await mp.settleMercadoPagoPayment('801', bare.deps);
+  assert.equal(bare.calls.refund[0].refundedCents, 1530000n);
+});
+
+test('a partial refund keeps the approval path (idempotent) and then records the refunded amount', async () => {
+  const { deps, calls } = harness(contado, approvedPayment({ status_detail: 'partially_refunded', transaction_amount_refunded: 5000 }));
+  assert.equal(await mp.settleMercadoPagoPayment('810', deps), 'refunded');
+  assert.equal(calls.approve.length, 1);
+  assert.deepEqual(calls.refund, [{ providerPaymentId: '810', reference: 'SF-000123', refundedCents: 500000n }]);
+  // An approved payment without refunds never reaches the refund registry.
+  const plain = harness(contado, approvedPayment({ transaction_amount_refunded: 0 }));
+  assert.equal(await mp.settleMercadoPagoPayment('811', plain.deps), 'approved');
+  assert.equal(plain.calls.refund.length, 0);
+});
+
+test('refunds fail closed: unreadable amounts throw, refunds the store never confirmed change nothing', async () => {
+  const unreadable = harness(contado, approvedPayment({ status_detail: 'partially_refunded' }));
+  await assert.rejects(mp.settleMercadoPagoPayment('820', unreadable.deps), /reembolso/i);
+  assert.equal(unreadable.calls.refund.length, 0);
+  const over = harness(contado, approvedPayment({ status: 'refunded', transaction_amount_refunded: 15300.01 }));
+  await assert.rejects(mp.settleMercadoPagoPayment('821', over.deps), /reembolso/i);
+  const ignored = harness(contado, approvedPayment({ status: 'refunded' }), 'ignored');
+  assert.equal(await mp.settleMercadoPagoPayment('822', ignored.deps), 'rejected');
+  const noReference = harness(contado, approvedPayment({ status: 'refunded', external_reference: '' }));
+  assert.equal(await mp.settleMercadoPagoPayment('823', noReference.deps), 'rejected');
+  assert.equal(noReference.calls.refund.length, 0);
 });

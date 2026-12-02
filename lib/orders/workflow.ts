@@ -65,8 +65,17 @@ export function getCustomerOrderDisplayName(
   return `${firstName} + ${extra} ${extra === 1 ? "producto" : "productos"}`;
 }
 
+/** wa.me link. Phones are free text: Argentine local formats (0 trunk prefix, 15 mobile prefix, no 549) are completed. */
 export function getWhatsAppUrl(phone: string | null | undefined) {
-  const digits = String(phone ?? "").replace(/\D/g, "");
+  let digits = String(phone ?? "").replace(/\D/g, "");
+  if (digits.length === 12 && digits.startsWith("54") && !digits.startsWith("549")) digits = "549" + digits.slice(2);
+  if (!digits.startsWith("54")) {
+    digits = digits.replace(/^0/, "");
+    // Area code (2 to 4 digits) + 15 + number: drop the 15 to reach the 10-digit national number.
+    const areaLength = digits.length === 12 ? [2, 3, 4].find(length => digits.slice(length, length + 2) === "15") : undefined;
+    if (areaLength) digits = digits.slice(0, areaLength) + digits.slice(areaLength + 2);
+    if (digits.length === 10) digits = "549" + digits;
+  }
   return digits ? `https://wa.me/${digits}` : null;
 }
 

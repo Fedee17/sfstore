@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ManualCheckoutPaymentForm, RejectCheckoutPaymentForm, CheckoutBuyerExceptionForm, CheckoutShipmentForm } from "@/components/admin/checkout-manual-forms";
-import { checkoutDate, checkoutMoney, checkoutOrderState } from "@/lib/admin/checkout-presentation";
+import { checkoutDate, checkoutMoney, checkoutOrderState, checkoutRefundView } from "@/lib/admin/checkout-presentation";
 import type { AdminCheckoutRow } from "@/services/checkout-manual-admin";
 import styles from "./checkout-admin.module.css";
 
@@ -15,18 +15,23 @@ function shipmentLabel(order: AdminCheckoutRow) {
 
 export function CheckoutOrderCard({ order }: { order: AdminCheckoutRow }) {
   const state = checkoutOrderState(order);
+  const refund = checkoutRefundView(order);
   const method = paymentMethodLabels[order.result.paymentMethod ?? ""] ?? "Medio no registrado";
   return <article className={styles.card}>
     <div className={styles.cardHead}>
-      <div className={styles.identity}><span className={styles.badge} data-tone={state.tone}>{state.label}</span><h2>{order.result.orderNumber}</h2></div>
-      <div className={styles.amount}><span>Total del pedido</span><strong>{checkoutMoney(order.result.total)}</strong></div>
+      <div className={styles.identity}>{refund ? <div className={styles.badges}>{refund.badges.map(badge => <span key={badge.label} className={styles.badge} data-tone={badge.tone}>{badge.label}</span>)}</div> : <span className={styles.badge} data-tone={state.tone}>{state.label}</span>}<h2>{order.result.orderNumber}</h2></div>
+      <div className={styles.amount}><span>Total del pedido</span><strong>{checkoutMoney(order.result.total)}</strong>{order.refund?.full_refund ? <span>Reintegrado el {checkoutDate(order.refund.detected_at)}</span> : null}</div>
     </div>
     <dl className={styles.facts}>
       <div><dt>Comprador</dt><dd>{order.customer?.name || "Nombre no registrado"}{order.customer?.phone ? <span className="block mt-1 font-normal">{order.customer.phone}</span> : null}</dd></div>
       <div><dt>Medio de pago</dt><dd>{method}</dd></div>
-      <div><dt>{order.report?.status === "pending" ? "Pago informado" : "Reserva hasta"}</dt><dd>{checkoutDate(order.report?.status === "pending" ? order.report.reported_at : order.expires_at)}</dd></div>
+      {refund && order.refund ? <div><dt>Reembolso</dt><dd>{refund.fact}<span className="block mt-1 font-normal">Pago {order.refund.provider_payment_id}</span></dd></div> : <div><dt>{order.report?.status === "pending" ? "Pago informado" : "Reserva hasta"}</dt><dd>{checkoutDate(order.report?.status === "pending" ? order.report.reported_at : order.expires_at)}</dd></div>}
     </dl>
     {order.items?.length ? <ul className={styles.products}>{order.items.map((item, index) => <li key={index}>{item.quantity} × {item.product_name}</li>)}</ul> : <p className={styles.muted}>No se recuperó el detalle de productos.</p>}
+    {refund ? <>
+      <p className={styles.notice} data-tone={refund.tone}><strong className="block">{refund.title}</strong>{refund.body}</p>
+      {refund.whatsappUrl ? <div className={styles.actions}><Link href={refund.whatsappUrl} prefetch={false} target="_blank" rel="noopener noreferrer" className={styles.button}>Avisar al cliente por WhatsApp</Link><span className={styles.muted}>Mercado Pago también le avisa desde su cuenta.</span></div> : null}
+    </> : null}
     {order.report?.overdue && state.canCredit ? <p className={styles.notice} data-tone="warning">Este aviso superó el plazo de revisión. La reserva sigue protegida hasta que tomes una decisión.</p> : null}
     {state.canCredit ? <div className={styles.notice}>{order.report?.status === "pending" ? "Revisá el comprobante y verificá el ingreso en tu banco antes de acreditar." : "Todavía no hay un aviso de pago en revisión. Podés acreditar si verificaste el ingreso completo en el banco."}</div> : null}
     <div className={styles.actions}>

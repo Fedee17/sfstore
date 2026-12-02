@@ -1,4 +1,5 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+import { parseAdminMoneyCents } from "../products/admin-price-calculation.ts";
 import { MAX_INSTALLMENTS } from "../products/commercial-pricing.ts";
 import { assertPaymentMatchesOrder, fromMercadoPagoOrder, fromMercadoPagoPayment, type PayableOrder, type ReceivedPayment } from "./payment-eligibility.ts";
 
@@ -107,6 +108,9 @@ export type MercadoPagoPaymentRecord = {
   transaction_amount: number;
   currency_id: string;
   external_reference: string;
+  status_detail?: string;
+  /** Total refunded so far (full: status "refunded"; partial: approved + status_detail "partially_refunded"). */
+  transaction_amount_refunded?: number;
 };
 
 /** GET /v1/orders/{id} (Orders API). Amounts are decimal strings; paid_amount includes any interest Mercado Pago adds. */
@@ -121,13 +125,15 @@ export type MercadoPagoOrderRecord = {
     payment_method: { id: string; type: string; installments: number } }[] };
 };
 
-export type SettlementOutcome = "approved" | "review" | "pending" | "rejected";
+export type SettlementOutcome = "approved" | "review" | "pending" | "rejected" | "refunded";
 export type SettlementDeps = {
   loadOrder: (reference: string) => Promise<MercadoPagoOrder | null>;
   // The database decides: "approved", or "review" when the order can no longer take it (already paid, expired…).
   approve: (input: { reference: string; providerPaymentId: string; amountCents: bigint; installments: number; method: string }) => Promise<"approved" | "review">;
   // amountCents: what Mercado Pago charged, when readable, so the administrator knows what a refund would return.
   review: (input: { reference: string | null; providerPaymentId: string; reason: string; amountCents: bigint | null }) => Promise<void>;
+  // refundedCents: total Mercado Pago reports as refunded. The database registers it only for the charge that paid the order.
+  refund: (input: { providerPaymentId: string; reference: string; refundedCents: bigint }) => Promise<"refunded" | "partial" | "replayed" | "ignored">;
 };
 type Charge = { status: "approved" | "pending" | "rejected"; reference: string; received: () => ReceivedPayment };
 
@@ -158,14 +164,34 @@ async function settleCharge(providerId: string, charge: Charge, deps: Settlement
   return deps.approve({ reference: order.reference, providerPaymentId: providerId, amountCents: received.amountCents, installments: received.installments, method: received.method });
 }
 
-const REJECTED_PAYMENT = new Set(["rejected", "cancelled", "refunded", "charged_back"]);
-/** Checkout Pro payment (GET /v1/payments/{id}). */
-export async function settleMercadoPagoPayment(paymentId: string, deps: SettlementDeps & { fetchPayment: (id: string) => Promise<MercadoPagoPaymentRecord> }) {
+const REJECTED_PAYMENT = new Set(["rejected", "cancelled", "charged_back"]);
+
+/** Total refunded, in cents (0 when nothing was refunded). Fails closed when Mercado Pago reports an unreadable amount. */
+function refundedCents(payment: MercadoPagoPaymentRecord): bigint {
+  const full = payment.status === "refunded";
+  const partial = payment.status === "approved" && payment.status_detail === "partially_refunded";
+  const reported = payment.transaction_amount_refunded;
+  if (!full && !partial && !(typeof reported === "number" && reported > 0)) return BigInt(0);
+  // A full refund without the amount returned the whole charge; a partial one without it is unreadable.
+  const value = reported == null && full ? payment.transaction_amount : reported;
+  let cents: bigint;
+  try { cents = parseAdminMoneyCents(String(value)); } catch { throw new Error("Reembolso de Mercado Pago con importe ilegible."); }
+  if (cents <= BigInt(0) || cents > parseAdminMoneyCents(String(payment.transaction_amount))) throw new Error("Reembolso de Mercado Pago con importe inválido.");
+  return cents;
+}
+
+/** Checkout Pro payment (GET /v1/payments/{id}). A refund read here is registered for the order the payment confirmed. */
+export async function settleMercadoPagoPayment(paymentId: string, deps: SettlementDeps & { fetchPayment: (id: string) => Promise<MercadoPagoPaymentRecord> }): Promise<SettlementOutcome> {
   if (!/^\d{1,20}$/.test(paymentId)) throw new Error("Pago inválido.");
   const payment = await deps.fetchPayment(paymentId);
   if (String(payment.id) !== paymentId) throw new Error("Respuesta de Mercado Pago inconsistente.");
-  const status = payment.status === "approved" ? "approved" : REJECTED_PAYMENT.has(payment.status) ? "rejected" : "pending";
-  return settleCharge(paymentId, { status, reference: payment.external_reference, received: () => fromMercadoPagoPayment(payment) }, deps);
+  const refunded = refundedCents(payment);
+  const status = payment.status === "approved" ? "approved" : REJECTED_PAYMENT.has(payment.status) || payment.status === "refunded" ? "rejected" : "pending";
+  // A partially refunded payment is still approved: it settles first (idempotent), then the refund is recorded.
+  const settled = await settleCharge(paymentId, { status, reference: payment.external_reference, received: () => fromMercadoPagoPayment(payment) }, deps);
+  if (refunded === BigInt(0) || !payment.external_reference) return settled;
+  const result = await deps.refund({ providerPaymentId: paymentId, reference: payment.external_reference, refundedCents: refunded });
+  return result === "ignored" ? settled : "refunded";
 }
 
 const REJECTED_ORDER = new Set(["failed", "canceled", "expired", "refunded"]);
