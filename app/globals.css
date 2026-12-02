@@ -20,6 +20,13 @@
   }
 }
 
+/* Admin pages stay light whatever the device theme (owner request 02/12/2026). */
+:root:has([data-admin-theme="light"]) {
+  --background: #ffffff;
+  --foreground: #171717;
+  color-scheme: light;
+}
+
 body {
   background: var(--background);
   color: var(--foreground);
