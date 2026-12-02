@@ -26,6 +26,8 @@
 .badge { display: inline-flex; align-items: center; width: fit-content; border-radius: 8px; padding: 5px 9px; font-size: 12px; font-weight: 700; background: #edf0eb; color: #50594b; }
 .badge[data-tone="warning"] { color: #78521b; background: #fff2d6; }
 .badge[data-tone="success"] { color: #365222; background: #eaf3e1; }
+.badge[data-tone="refund"] { color: #5d3a72; background: #f4ecf8; }
+.badges { display: flex; flex-wrap: wrap; gap: 6px; }
 .amount { display: grid; gap: 4px; }
 .amount span { font-size: 12px; color: #626662; }
 .amount strong { font-size: 25px; line-height: 1.15; white-space: nowrap; }
@@ -35,6 +37,7 @@
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .notice, .status { margin-block: 16px; padding: 14px 16px; border-radius: 12px; background: #f3f5ed; color: #435231; font-size: 14px; line-height: 1.55; }
 .notice[data-tone="warning"], .status[role="alert"] { background: #fff5df; color: #78521b; }
+.notice[data-tone="refund"] { background: #f7f1fa; color: #4e3460; }
 .disclosure { margin-top: 14px; border-top: 1px solid #ecece4; padding-top: 8px; }
 .disclosure > summary { min-height: 44px; padding: 12px 0; cursor: pointer; font-size: 14px; font-weight: 700; color: #465826; }
 .disclosure[open] > summary { margin-bottom: 10px; }

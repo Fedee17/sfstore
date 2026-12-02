@@ -22,7 +22,9 @@ export async function releaseExpiredCheckoutReservations() {
   if (error || !data) throw new Error("No se pudieron liberar las reservas vencidas.");
   return data as { released: number; failures: { orderId: string; code: string }[] };
 }
-export type AdminCheckoutRow = { order_id: string; operation_key: string; state: string; expires_at: string; buyer_id:string; payment_status:string; customer?:{name:string|null;phone:string|null}; items?:{product_name:string;quantity:number}[]; report?:{status:string;reported_at:string;rejection_reason?:string;overdue:boolean}; history:{event:string;created_at:string;details:Record<string,unknown>}[]; shipping_method?:string|null; shipping_carrier?:string|null; shipment?:CheckoutShipment|null; result: { orderNumber: string; total: number; paymentMethod?: string } };
+// Refund Mercado Pago reported for the charge that paid the order (register_checkout_mercadopago_refund).
+export type CheckoutMercadoPagoRefund = { provider_payment_id:string; refunded_amount:number; full_refund:boolean; stock_returned:boolean; detected_at:string };
+export type AdminCheckoutRow = { order_id: string; operation_key: string; state: string; expires_at: string; buyer_id:string; payment_status:string; customer?:{name:string|null;phone:string|null}; items?:{product_name:string;quantity:number}[]; report?:{status:string;reported_at:string;rejection_reason?:string;overdue:boolean}; history:{event:string;created_at:string;details:Record<string,unknown>}[]; shipping_method?:string|null; shipping_carrier?:string|null; shipment?:CheckoutShipment|null; refund?:CheckoutMercadoPagoRefund|null; result: { orderNumber: string; total: number; paymentMethod?: string } };
 export async function listManualCheckoutOrders(page=0,pendingOnly=false) {
   await requireAdminActionSession();
   if(!Number.isSafeInteger(page)||page<0||page>10000)throw new Error("Página inválida.");
@@ -42,15 +44,16 @@ export async function listManualCheckoutOrders(page=0,pendingOnly=false) {
   if(pendingIds&&data?.length!==pendingIds.length)throw new Error("Los avisos cambiaron durante la consulta. Recargá la bandeja.");
   const ids=(data??[]).map(row=>row.order_id);
   if(!ids.length)return [];
-  const [reports,audit,policy,payments,shipments]=await Promise.all([client.from("checkout_payment_reports").select("order_id,status,reported_at,rejection_reason").in("order_id",ids),client.from("checkout_audit").select("order_id,event,created_at,details").in("order_id",ids).order("created_at",{ascending:false}).limit(1000),client.from("checkout_reservation_policy").select("review_hours").eq("id",true).single(),client.from("orders").select("id,payment_status,shipping_method,shipping_carrier,customers(full_name,phone),order_items(product_name,quantity)").in("id",ids),client.from("checkout_order_shipments").select("order_id,tracking_code,dispatched_at,delivered_at").in("order_id",ids)]);
-  if(reports.error||audit.error||policy.error||payments.error||shipments.error)throw new Error("No se pudo leer la auditoría del checkout.");
+  const [reports,audit,policy,payments,shipments,refunds]=await Promise.all([client.from("checkout_payment_reports").select("order_id,status,reported_at,rejection_reason").in("order_id",ids),client.from("checkout_audit").select("order_id,event,created_at,details").in("order_id",ids).order("created_at",{ascending:false}).limit(1000),client.from("checkout_reservation_policy").select("review_hours").eq("id",true).single(),client.from("orders").select("id,payment_status,shipping_method,shipping_carrier,customers(full_name,phone),order_items(product_name,quantity)").in("id",ids),client.from("checkout_order_shipments").select("order_id,tracking_code,dispatched_at,delivered_at").in("order_id",ids),client.from("checkout_mercadopago_refunds").select("order_id,provider_payment_id,refunded_amount,full_refund,stock_returned,detected_at").in("order_id",ids)]);
+  if(reports.error||audit.error||policy.error||payments.error||shipments.error||refunds.error)throw new Error("No se pudo leer la auditoría del checkout.");
   return (data??[]).map(row=>{
     const report=reports.data?.find(r=>r.order_id===row.order_id);
     const detail=payments.data?.find(p=>p.id===row.order_id);
     if(!detail)throw new Error("No se pudo completar el detalle del pedido.");
     const customer=Array.isArray(detail.customers)?detail.customers[0]:detail.customers;
     const shipment=shipments.data?.find(s=>s.order_id===row.order_id);
-    return {...row,payment_status:detail.payment_status,shipping_method:detail.shipping_method,shipping_carrier:detail.shipping_carrier,shipment:shipment?{tracking_code:shipment.tracking_code,dispatched_at:shipment.dispatched_at,delivered_at:shipment.delivered_at}:null,customer:{name:customer?.full_name??null,phone:customer?.phone??null},items:detail.order_items??[],operation_key:crypto.randomUUID(),report:report?{...report,overdue:report.status==="pending"&&Date.parse(report.reported_at)<Date.now()-policy.data.review_hours*3600000}:undefined,history:(audit.data??[]).filter(a=>a.order_id===row.order_id)};
+    const refund=refunds.data?.find(r=>r.order_id===row.order_id);
+    return {...row,payment_status:detail.payment_status,shipping_method:detail.shipping_method,shipping_carrier:detail.shipping_carrier,shipment:shipment?{tracking_code:shipment.tracking_code,dispatched_at:shipment.dispatched_at,delivered_at:shipment.delivered_at}:null,refund:refund?{provider_payment_id:refund.provider_payment_id,refunded_amount:Number(refund.refunded_amount),full_refund:refund.full_refund,stock_returned:refund.stock_returned,detected_at:refund.detected_at}:null,customer:{name:customer?.full_name??null,phone:customer?.phone??null},items:detail.order_items??[],operation_key:crypto.randomUUID(),report:report?{...report,overdue:report.status==="pending"&&Date.parse(report.reported_at)<Date.now()-policy.data.review_hours*3600000}:undefined,history:(audit.data??[]).filter(a=>a.order_id===row.order_id)};
   }) as AdminCheckoutRow[];
 }
 

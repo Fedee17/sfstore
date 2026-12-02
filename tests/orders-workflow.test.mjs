@@ -109,6 +109,12 @@ test("search covers customer phone order number and products", () => {
 test("WhatsApp links are normalized safely", () => {
   assert.equal(workflow.getWhatsAppUrl("+54 9 11-2345-6789"), "https://wa.me/5491123456789");
   assert.equal(workflow.getWhatsAppUrl(""), null);
+  // Checkout phones are free text: Argentine local formats get the 549 prefix WhatsApp needs (owner request 02/12/2026).
+  for (const phone of ["351 555-0000", "0351 15 555-0000", "351 15 555 0000", "+54 351 555-0000", "54 9 351 5550000", "(0351) 155550000"])
+    assert.equal(workflow.getWhatsAppUrl(phone), "https://wa.me/5493515550000", phone);
+  assert.equal(workflow.getWhatsAppUrl("11 15 2345-6789"), "https://wa.me/5491123456789");
+  assert.equal(workflow.getWhatsAppUrl("+1 415 555 0100"), "https://wa.me/14155550100");
+  assert.equal(workflow.getWhatsAppUrl("synthetic-only"), null);
   assert.match(detailPage, /Contactar/i);
 });
 

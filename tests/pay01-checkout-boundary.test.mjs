@@ -82,7 +82,7 @@ function mercadoPagoRoutes(env){
  const web=load('lib/web-transfer-pricing.ts'),admin=load('lib/products/admin-price-calculation.ts',{'../web-transfer-pricing.ts':web});
  const pricing=load('lib/products/commercial-pricing.ts',{'./admin-price-calculation.ts':admin});
  const eligibility=load('lib/payments/payment-eligibility.ts',{'../products/admin-price-calculation.ts':admin,'../products/commercial-pricing.ts':pricing});
- const mp=load('lib/payments/mercadopago.ts',{'node:crypto':crypto,'../products/commercial-pricing.ts':pricing,'./payment-eligibility.ts':eligibility});
+ const mp=load('lib/payments/mercadopago.ts',{'node:crypto':crypto,'../products/admin-price-calculation.ts':admin,'../products/commercial-pricing.ts':pricing,'./payment-eligibility.ts':eligibility});
  const handlers=load('lib/payments/mercadopago-handlers.ts',{'../checkout/contract.ts':contract,'../products/commercial-pricing.ts':pricing,'./mercadopago.ts':mp});
  const calls=[];const forbidden=name=>async()=>{calls.push(name);throw Error('Forbidden while disabled: '+name);};
  const deps={env,nowMs:()=>Date.now(),authorizeBuyer:forbidden('authorize'),rpc:forbidden('rpc'),createPreference:forbidden('preference'),createPayment:forbidden('payment'),getPayment:forbidden('getPayment')};
