@@ -16,6 +16,7 @@ import { analyticsItem, trackCreatedOrder } from "@/lib/analytics/client";
 import { CatalogFrame } from "@/components/catalog/catalog-frame";
 import styles from "./checkout.module.css";
 import { CheckoutPaymentChoice, checkoutRequestPayment, useMercadoPagoAvailable, type CheckoutPayment } from "@/components/checkout-payment-choice";
+import { mercadoPagoCheckoutUrl } from "@/lib/payments/mercadopago-browser";
 import { carriers, clearShippingDraft, deliveryStepHref, parseDeliveryChoice, useShippingDraft, validateShippingAddress, type Carrier, type DeliveryMethod } from "@/lib/checkout/delivery-choice";
 
 type CheckoutForm = {
@@ -68,6 +69,13 @@ function CheckoutContent() {
   const [submitError, setSubmitError] = useState("");
   // Set once the order exists: the cart empties right before opening the receipt, and the empty-cart view must not flash.
   const [openingReceipt, setOpeningReceipt] = useState(false);
+  // Before opening Mercado Pago the address becomes the receipt's: a page restored from the back-forward cache still
+  // shows this checkout, so it reloads into the receipt (pay button and order status).
+  useEffect(() => {
+    const reloadReceipt = (event: PageTransitionEvent) => { if (event.persisted && window.location.pathname === "/checkout/exito") window.location.reload(); };
+    window.addEventListener("pageshow", reloadReceipt);
+    return () => window.removeEventListener("pageshow", reloadReceipt);
+  }, []);
   // Shipping calculation and quotation errors are shown next to their buttons, not at the foot of the summary.
   const [shippingError, setShippingError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -173,9 +181,19 @@ function CheckoutContent() {
       clearCart();
       clearShippingDraft();
       clearCheckoutOperations();
-      router.push(
-        `/checkout/exito?order=${createdOrder.id}`,
-      );
+      const receipt = `/checkout/exito?order=${createdOrder.id}`;
+      // Owner request 02/12: «Continuar al pago con Mercado Pago» confirms the order and goes straight to Mercado Pago.
+      // If the link fails, the receipt shows the pay button and the reason; the order is never created twice.
+      if (payment === "mp-contado") {
+        try {
+          const url = await mercadoPagoCheckoutUrl(createdOrder.id);
+          // Back from Mercado Pago lands on the receipt, never on this checkout with its cart already emptied.
+          window.history.replaceState(null, "", receipt);
+          window.location.assign(url);
+          return;
+        } catch {}
+      }
+      router.push(receipt);
     } catch (error) {
       setSubmitError(
         error instanceof Error
@@ -256,7 +274,7 @@ function CheckoutContent() {
             <p className={styles.lead}>{chosenDelivery ? "Completá tus datos para preparar el pedido." : "Completá tus datos y elegí cómo recibir tu compra."}</p>
           </div>
 
-          {!cartHydrated || openingReceipt ? <div className={styles.loading} aria-busy="true"><span className="sr-only">{openingReceipt ? "Abriendo tu pedido…" : "Cargando tu carrito…"}</span></div> : items.length === 0 ? (
+          {!cartHydrated || openingReceipt ? <div className={styles.loading} aria-busy="true"><span className="sr-only">{openingReceipt ? payment === "mp-contado" ? "Abriendo Mercado Pago…" : "Abriendo tu pedido…" : "Cargando tu carrito…"}</span></div> : items.length === 0 ? (
             <div className={`${styles.panel} ${styles.empty}`}>
               <h2>No hay productos para finalizar</h2>
               <p>Sumá productos al carrito antes de preparar el pedido.</p>
@@ -365,7 +383,7 @@ function CheckoutContent() {
                 {paymentMethod === "mercadopago" ? (
                   <section className={styles.panel}>
                     <h2>Cómo sigue tu compra</h2>
-                    <ol className={styles.steps}><li>1. Preparás el pedido: verificamos precios y disponibilidad y reservamos el stock.</li><li>2. Pagás en Mercado Pago{payment === "mp-cuotas" ? " con tarjeta de crédito en 2 o 3 cuotas" : " en un pago"}.</li><li>3. El pedido se confirma cuando Mercado Pago acredita el pago.</li></ol>
+                    <ol className={styles.steps}><li>1. Al continuar verificamos precios y disponibilidad y reservamos el stock{payment === "mp-contado" ? "; enseguida te llevamos a Mercado Pago" : ""}.</li><li>2. Pagás en Mercado Pago{payment === "mp-cuotas" ? " con tarjeta de crédito en 2 o 3 cuotas" : " en un pago"}.</li><li>3. El pedido se confirma cuando Mercado Pago acredita el pago.</li></ol>
                   </section>
                 ) : null}
 

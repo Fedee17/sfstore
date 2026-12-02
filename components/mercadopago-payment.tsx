@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { MAX_INSTALLMENTS } from "@/lib/products/commercial-pricing";
+import { mercadoPagoCheckoutUrl, postMercadoPago } from "@/lib/payments/mercadopago-browser";
 import styles from "@/app/checkout/checkout.module.css";
 
 // Payment of a pending Mercado Pago order on its receipt. The order is confirmed only by the server after reading the
@@ -26,13 +27,6 @@ function loadSdk(): Promise<MercadoPagoSdk> {
     script.onerror = () => reject(new Error("sdk"));
     document.head.appendChild(script);
   });
-}
-
-async function post(path: string, body: unknown) {
-  const response = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-  const data = await response.json().catch(() => null);
-  if (!response.ok) throw new Error(data?.code ?? "PAYMENT_UNAVAILABLE");
-  return data;
 }
 
 // Server outcome of a card payment (lib/payments/mercadopago.ts SettlementOutcome) as the buyer reads it.
@@ -91,7 +85,7 @@ export function MercadoPagoPayment({ orderId, mode, total }: Props) {
             onSubmit: async (form: { token: string; installments: number; payment_method_id: string; payer: { email: string } }) => {
               setError(""); setStatus("Procesando el pago…");
               try {
-                const result = await post("/api/mercadopago/card-payment", { orderId, token: form.token, installments: Number(form.installments),
+                const result = await postMercadoPago("/api/mercadopago/card-payment", { orderId, token: form.token, installments: Number(form.installments),
                   paymentMethodId: form.payment_method_id, payerEmail: form.payer.email });
                 setStatus(outcomeText[result.status] ?? outcomeText.review);
                 router.refresh();
@@ -117,7 +111,7 @@ export function MercadoPagoPayment({ orderId, mode, total }: Props) {
 
   async function payContado() {
     setBusy(true); setError("");
-    try { window.location.assign((await post("/api/mercadopago/create-preference", { orderId })).url); }
+    try { window.location.assign(await mercadoPagoCheckoutUrl(orderId)); }
     catch (failure) {
       setBusy(false);
       refuse(failure);

@@ -18,7 +18,7 @@ function load(file,modules={},globals={}){
  new Function('require','exports',...Object.keys(globals),source)(name=>{assert.ok(Object.hasOwn(modules,name),`Unexpected dependency ${name}`);return modules[name];},exports,...Object.values(globals));return exports;
 }
 // Mercado Pago (26/11/2026): unavailable unless the server enables it. Checkout renders the transfer-only UI.
-const mercadoPagoUiStubs={'@/components/checkout-payment-choice':{useMercadoPagoAvailable:()=>({enabled:false,installments:false}),CheckoutPaymentChoice:()=>{throw Error('Mercado Pago choice rendered while disabled');},checkoutRequestPayment:p=>p==='transfer'?{paymentMethod:'transfer'}:{paymentMethod:'mercadopago',priceMode:p==='mp-cuotas'?'financiado':'contado'}},'@/components/mercadopago-payment':{MercadoPagoPayment:()=>null}};
+import { mercadoPagoUiStubs } from './fixtures/mercadopago-ui-stubs.mjs';
 const contract=load('lib/checkout/contract.ts');
 const {handleCheckout}=load('lib/checkout/http.ts',{'./contract':contract});
 const buyer=randomUUID(),product=randomUUID(),operationKey=randomUUID();
@@ -135,7 +135,7 @@ test('legacy cash receipt never offers new web payment instructions',async()=>{
 
 test('receipt transfer instructions preserve exact server total including cents and require online report',async()=>{
   const messages=[];
-  const modules={'@/lib/web-transfer-pricing':load('lib/web-transfer-pricing.ts'),'react/jsx-runtime':jsxRuntime,'@/components/catalog/catalog-frame':{CatalogFrame:({children})=>React.createElement('main',null,children)},'./checkout.module.css':{default:{}},'../checkout.module.css':{default:{}},'next/link':{default:props=>React.createElement('a',props)},'@/components/transfer-alias':{TransferAlias:()=>React.createElement('div',null,'Naranja X fedearmando.21')},'@/components/checkout-payment-report-form':{CheckoutPaymentReportForm:()=>null},'@/lib/brand':{brand:{}},'@/lib/payment':{transferPayment:{}},'@/lib/whatsapp':{buildWhatsAppUrl:()=>'/synthetic',getWhatsAppLink:message=>{messages.push(message);return '/synthetic';}},'@/services/checkout-buyer-receipt':{getBuyerCheckoutReceipt:async()=>({id:result.id,order_number:'FIXTURE',total:157.25,payment_method:'transfer',state:'pending',expired:false,payment_status:'pending'})},'@/services/checkout-order-read':{getCheckoutSuccessOrder:()=>{throw Error('Unexpected admin read');}}};
+  const modules={'@/lib/web-transfer-pricing':load('lib/web-transfer-pricing.ts'),'react/jsx-runtime':jsxRuntime,'@/components/catalog/catalog-frame':{CatalogFrame:({children})=>React.createElement('main',null,children)},'./checkout.module.css':{default:{}},'../checkout.module.css':{default:{}},'next/link':{default:props=>React.createElement('a',props)},'@/components/transfer-alias':{TransferAlias:()=>React.createElement('div',null,'Naranja X fedearmando.21')},'@/components/checkout-payment-report-form':{CheckoutPaymentReportForm:()=>null},'@/lib/brand':{brand:{}},'@/lib/payment':{transferPayment:{}},'@/lib/whatsapp':{buildWhatsAppUrl:()=>'/synthetic',getWhatsAppLink:message=>{messages.push(message);return '/synthetic';}},'@/services/checkout-buyer-receipt':{getBuyerCheckoutReceipt:async()=>({id:result.id,order_number:'FIXTURE',total:157.25,payment_method:'transfer',state:'pending',expired:false,payment_status:'pending',expiresAt:result.expiresAt})},'@/services/checkout-order-read':{getCheckoutSuccessOrder:()=>{throw Error('Unexpected admin read');}}};
   const page=load('app/checkout/exito/page.tsx',modules);
   const html=renderToStaticMarkup(await page.default({searchParams:Promise.resolve({order:result.id,total:'1'})}));
   assert.match(html,/157,25/);assert.match(html,/100%/);assert.match(html,/24 horas/);assert.match(html,/no reemplaza el aviso/);
@@ -156,9 +156,9 @@ test('a different verified buyer cannot read a receipt or even query its payment
 test('buyer receipt distinguishes verified payment status from confirmed reservation and ignores forged URL paid flag',async()=>{
   const modules={'@/lib/web-transfer-pricing':load('lib/web-transfer-pricing.ts'),'react/jsx-runtime':jsxRuntime,'@/components/catalog/catalog-frame':{CatalogFrame:({children})=>React.createElement('main',null,children)},'./checkout.module.css':{default:{}},'../checkout.module.css':{default:{}},'next/link':{default:props=>React.createElement('a',props)},'@/components/transfer-alias':{TransferAlias:()=>React.createElement('div',null,'Naranja X fedearmando.21')},'@/components/checkout-payment-report-form':{CheckoutPaymentReportForm:()=>null},'@/lib/brand':{brand:{}},'@/lib/payment':{transferPayment:{}},'@/lib/whatsapp':{getWhatsAppLink:()=>'/synthetic',buildWhatsAppUrl:()=>'/synthetic'},'@/services/checkout-buyer-receipt':{},'@/services/checkout-order-read':{getCheckoutSuccessOrder:()=>null}};
   for(const payment_status of ['pending','paid']){
-    modules['@/services/checkout-buyer-receipt'].getBuyerCheckoutReceipt=async()=>({id:result.id,order_number:'FIXTURE',total:100,payment_method:'transfer',state:'confirmed',expired:false,payment_status});
+    modules['@/services/checkout-buyer-receipt'].getBuyerCheckoutReceipt=async()=>({id:result.id,order_number:'FIXTURE',total:100,payment_method:'transfer',state:'confirmed',expired:false,payment_status,expiresAt:result.expiresAt});
     const page=load('app/checkout/exito/page.tsx',modules);const html=renderToStaticMarkup(await page.default({searchParams:Promise.resolve({order:result.id,paid:'true'})}));
-    if(payment_status==='paid')assert.match(html,/Pago confirmado/);else{assert.doesNotMatch(html,/Pago confirmado/);}assert.doesNotMatch(html,/Datos para transferencia|Mercado Pago/);
+    if(payment_status==='paid')assert.match(html,/Gracias por tu compra/);else{assert.doesNotMatch(html,/Gracias por tu compra|quedó confirmado/);}assert.doesNotMatch(html,/Datos para transferencia|Mercado Pago/);
   }
 });
 
