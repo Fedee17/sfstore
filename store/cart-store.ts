@@ -23,6 +23,8 @@ export type CartItem = {
   transferPrice?: number | null;
   quantity: number;
   stock: number;
+  /** «Combinalo con» 5% OFF: one unit; transferPrice already holds the discounted cash price. */
+  offer?: CartComboOffer;
 };
 
 type CartState = {
@@ -31,6 +33,8 @@ type CartState = {
   totalItems: number;
   subtotal: number;
   addItem: (product: Product) => void;
+  /** Adds one unit with the post-purchase offer. False when the product is unavailable or already in the cart with more units. */
+  addOffer: (product: Product, offer: { id: string; expiresAt: string }) => boolean;
   addComponents: (head: Product, cable: Product) => boolean;
   addCombo: (presentationId: string, name: string, connector: CableConnector, listPrice: number, version: string, head: Product, cable: Product, presentation?: Product) => boolean;
   removeItem: (productId: string) => void;
@@ -43,6 +47,17 @@ type CartState = {
   syncNotices: string[];
   clearSyncNotices: () => void;
 };
+
+// «Combinalo con» (owner request 02/12/2026): 5% over the stored cash price of one unit, applied again by
+// apply_checkout_combo_offers on the server. Same rounding as Postgres round(x * 0.95, 2) for positive amounts.
+export const COMBO_OFFER_PERCENT = 5;
+export function comboOfferPrice(cashPrice: number) {
+  return Math.round(cashPrice * (100 - COMBO_OFFER_PERCENT)) / 100;
+}
+export type CartComboOffer = { id: string; expiresAt: string; cashPrice: number };
+export function comboOfferActive(offer: Pick<CartComboOffer, "expiresAt"> | null | undefined, now = Date.now()) {
+  return Boolean(offer && Date.parse(offer.expiresAt) > now);
+}
 
 /** Fired after a product is added, so the cart drawer can open (owner request 20/11). */
 export const cartAddedEvent = "sfstore:cart-added";
@@ -150,7 +165,7 @@ export const useCartStore = create<CartState>()(
                     ...getCartPresentation(product),
                     name: product.name, slug: product.slug, price: product.price, transferPrice: product.transferPrice,
                     familyId: product.familyId, variantLabel: product.variantLabel, sku: product.sku,
-                    stock: product.stock, quantity: Math.min(item.quantity + 1, product.stock),
+                    stock: product.stock, quantity: Math.min(item.quantity + 1, product.stock), offer: undefined,
                   }
                 : item,
             );
@@ -175,6 +190,22 @@ export const useCartStore = create<CartState>()(
           ]);
         });
       },
+      addOffer: (product, offer) => {
+        let added = false;
+        set(state => {
+          const cash = product.transferPrice;
+          if (product.kind === "family" || product.kind === "combo" || product.stock <= 0 || !hasValidWebPrice(product.price)
+            || !hasValidWebPrice(cash) || !comboOfferActive(offer)) return state;
+          const existing = state.items.find(item => !item.comboConnector && item.productId === product.id);
+          if (existing && existing.quantity !== 1) return state;
+          const line: CartItem = { ...(existing ?? {}), ...getCartPresentation(product), familyId: product.familyId, variantLabel: product.variantLabel, sku: product.sku,
+            productId: product.id, name: product.name, slug: product.slug, category: product.category, price: product.price,
+            transferPrice: comboOfferPrice(cash), quantity: 1, stock: product.stock, offer: { id: offer.id, expiresAt: offer.expiresAt, cashPrice: cash } };
+          added = true;
+          return withTotals(existing ? state.items.map(item => item === existing ? line : item) : [...state.items, line]);
+        });
+        return added;
+      },
       removeItem: (productId) =>
         set((state) =>
           withTotals(
@@ -188,7 +219,7 @@ export const useCartStore = create<CartState>()(
               cartItemKey(item) === productId
                 ? {
                     ...item,
-                    quantity: Math.min(item.quantity + 1, item.stock),
+                    quantity: Math.min(item.quantity + 1, item.offer ? 1 : item.stock),
                   }
                 : item,
             ),
@@ -221,7 +252,10 @@ export const useCartStore = create<CartState>()(
             if (current.stock <= 0) { notices.push(`${name} se agotó y lo quitamos del carrito.`); return []; }
             const next = { ...item, stock: current.stock };
             const cash = hasValidWebPrice(current.cashPrice) ? current.cashPrice : null;
-            if (hasValidWebPrice(current.price) && (current.price !== item.price || cash !== item.transferPrice)) { next.price = current.price; next.transferPrice = cash; notices.push(`Cambió el precio de ${name}.`); }
+            const offer = item.offer && comboOfferActive(item.offer) && cash !== null ? { ...item.offer, cashPrice: cash } : undefined;
+            if (item.offer && !offer) { delete next.offer; next.transferPrice = cash; notices.push(`Venció el 5% OFF de ${name}: ahora tiene su precio de contado.`); }
+            else if (offer) { next.offer = offer; next.transferPrice = comboOfferPrice(cash as number); }
+            if (hasValidWebPrice(current.price) && (current.price !== item.price || cash !== (item.offer?.cashPrice ?? item.transferPrice))) { next.price = current.price; if (!offer) next.transferPrice = cash; notices.push(`Cambió el precio de ${name}.`); }
             if (item.quantity > current.stock) { next.quantity = current.stock; notices.push(current.stock === 1 ? `Queda 1 unidad de ${name}: ajustamos la cantidad.` : `Quedan ${current.stock} unidades de ${name}: ajustamos la cantidad.`); }
             return [next];
           });

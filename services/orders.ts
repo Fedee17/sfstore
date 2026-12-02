@@ -37,7 +37,8 @@ export async function createOrderFromCheckout(payload: CreateOrderFromCheckoutPa
     shipping: payload.shipping.method === "pickup" ? { method: "pickup" } : payload.shipping,
     paymentMethod: payload.paymentMethod,
     ...(payload.paymentMethod === "mercadopago" && payload.priceMode ? { priceMode: payload.priceMode } : {}),
-    items: payload.items.map(item => ({ productId: item.productId, quantity: item.quantity, ...(item.comboConnector ? { comboConnector: item.comboConnector } : {}) }))
+    // offerId: «Combinalo con» 5% OFF; the server checks it and prices the unit itself.
+    items: payload.items.map(item => ({ productId: item.productId, quantity: item.quantity, ...(item.comboConnector ? { comboConnector: item.comboConnector } : {}), ...(item.offer ? { offerId: item.offer.id } : {}) }))
       .sort((a,b) => a.productId.localeCompare(b.productId) || (a.comboConnector ?? "").localeCompare(b.comboConnector ?? "")),
   };
   const operationKey = await getCheckoutOperationKey(request);
