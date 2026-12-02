@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { confirmManualCheckoutPayment, releaseExpiredCheckoutReservations, rejectReportedCheckoutPayment, authorizeBuyerException, approveShippingQuotation } from "@/services/checkout-manual-admin";
 import { saveCheckoutShippingRateChange, ShippingRatesError } from "@/services/checkout-shipping-rates-admin";
-import { resolveMercadoPagoReview } from "@/services/mercadopago-server";
+import { recheckMercadoPagoPayment, resolveMercadoPagoReview } from "@/services/mercadopago-server";
 import { isShippingCarrier, parseShippingRateInput, type ShippingRateChange } from "@/lib/checkout/shipping-rates-admin";
 import { parseMoneyInputCents } from "@/lib/money-input";
 import { revalidateAfterWrite } from "@/lib/catalog/public-catalog-revalidation";
@@ -58,6 +58,26 @@ export async function resolveMercadoPagoCharge(_previous:CheckoutAdminActionStat
     return { ok: true, message: "Resolución registrada." };
   } catch {
     return { ok: false, message: "No se registró la resolución. Revisá el detalle y el estado del pedido antes de reintentar." };
+  }
+}
+
+
+// Owner request 02/12/2026: confirms a Mercado Pago payment whose notification never arrived, by its ID.
+const recheckText = {
+  approved: "Pago aprobado y verificado: el pedido quedó confirmado (o ya lo estaba).",
+  review: "El pago no coincide con un pedido que pueda confirmarse. Quedó en la bandeja Mercado Pago para devolución o revisión.",
+  pending: "Mercado Pago todavía no aprobó este pago. Volvé a consultar más tarde.",
+  rejected: "Mercado Pago informa este pago como rechazado, cancelado o devuelto. No se confirmó nada.",
+};
+export async function recheckMercadoPagoPaymentAction(_previous: CheckoutAdminActionState, form: FormData): Promise<CheckoutAdminActionState> {
+  try {
+    const outcome = await recheckMercadoPagoPayment(String(form.get("paymentId") ?? ""));
+    if (outcome === "approved" || outcome === "review") {
+      revalidatePath("/admin/checkout");
+    }
+    return { ok: outcome === "approved", message: recheckText[outcome] };
+  } catch {
+    return { ok: false, message: "No se pudo consultar el pago. Revisá el número (el ID de la operación en Mercado Pago) y volvé a intentar." };
   }
 }
 

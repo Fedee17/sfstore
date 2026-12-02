@@ -2,7 +2,7 @@ import "server-only";
 import { requireAdminActionSession } from "@/lib/admin-session";
 import { getSupabaseAdminClient } from "@/lib/supabase/server";
 import { authorizeCheckoutBuyer } from "@/services/checkout-server";
-import type { MercadoPagoDeps } from "@/lib/payments/mercadopago-handlers";
+import { recheckMercadoPagoCharge, type MercadoPagoDeps } from "@/lib/payments/mercadopago-handlers";
 import { isMercadoPagoChargeId, verifyMercadoPagoRefund, type MercadoPagoOrderRecord, type MercadoPagoPaymentRecord } from "@/lib/payments/mercadopago";
 
 // Production adapters for lib/payments/mercadopago-handlers.ts: Mercado Pago REST API with the server access token
@@ -73,4 +73,10 @@ export async function resolveMercadoPagoReview(paymentId: string, resolution: st
   const { error } = await db.rpc("resolve_checkout_mercadopago_review", args);
   if (error) throw new Error("No se pudo registrar la resolución.");
   return { status: "resolved" } as const;
+}
+
+// Admin recheck of a payment whose webhook was lost: read it from Mercado Pago and settle it like the webhook would.
+export async function recheckMercadoPagoPayment(paymentId: string) {
+  await requireAdminActionSession();
+  return recheckMercadoPagoCharge(paymentId.trim(), mercadoPagoDeps());
 }

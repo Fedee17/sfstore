@@ -1,7 +1,7 @@
 import { CheckoutError, isUuid } from "../checkout/contract.ts";
 import { MAX_INSTALLMENTS } from "../products/commercial-pricing.ts";
 import { contadoPreference, expiredPreference, financedOrder, isMercadoPagoEnabled, settleMercadoPagoOrder, settleMercadoPagoPayment,
-  verifyWebhookSignature, type MercadoPagoOrder, type MercadoPagoOrderRecord, type MercadoPagoPaymentRecord, type SettlementDeps } from "./mercadopago.ts";
+  isMercadoPagoChargeId, verifyWebhookSignature, type MercadoPagoOrder, type MercadoPagoOrderRecord, type MercadoPagoPaymentRecord, type SettlementDeps, type SettlementOutcome } from "./mercadopago.ts";
 
 // Request handlers mounted in app/api/mercadopago/*. They answer 410 until both switches are on: server environment
 // (MERCADOPAGO_PAYMENTS_ENABLED=1 with credentials) and checkout_payment_settings.mercadopago_enabled in the database.
@@ -158,4 +158,15 @@ export async function handleWebhook(request: Request, deps: MercadoPagoDeps): Pr
     // Non-2xx makes Mercado Pago retry; settlement is idempotent per payment/order id.
     return Response.json({ code: "WEBHOOK_RETRY" }, { status: 503, headers: noStore });
   }
+}
+
+/**
+ * Admin recheck (02/12/2026): settles a charge whose webhook never arrived, by its Mercado Pago ID (payment number or
+ * ORD… order), through the same settlement as the webhook. The caller must have authorized the administrator.
+ */
+export async function recheckMercadoPagoCharge(id: string, deps: MercadoPagoDeps): Promise<SettlementOutcome> {
+  if (!isMercadoPagoChargeId(id)) throw new Error("MERCADOPAGO_CHARGE_ID_INVALID");
+  if (!isMercadoPagoEnabled(deps.env)) throw new Error("AUTOMATIC_PAYMENTS_DISABLED");
+  if (/^\d+$/.test(id)) return settleMercadoPagoPayment(id, { ...settlementDeps(deps), fetchPayment: payment => deps.getPayment(payment) });
+  return settleMercadoPagoOrder(id.toUpperCase(), { ...settlementDeps(deps), fetchOrder: order => deps.getOrder(order) });
 }

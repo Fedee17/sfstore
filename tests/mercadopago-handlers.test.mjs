@@ -233,3 +233,36 @@ test('checkout contract: Mercado Pago and installments only when enabled, instal
     assert.throws(() => parseCheckoutRequest(input, { mercadopago: true }));
   }
 });
+
+// Owner request 02/12/2026: a payment whose webhook was lost (wrong secret while switching applications) is confirmed
+// from the admin by its Mercado Pago ID, through exactly the same settlement as the webhook.
+test('admin recheck settles a lost payment or order by its ID through the webhook settlement', async () => {
+  const pref = '3458578784-ecaacd13-b6ea-48da-a272-71280f1a69f5';
+  const paid = deps('contado', { open: [pref] });
+  assert.equal(await handlers.recheckMercadoPagoCharge('191822898557', paid), 'approved');
+  assert.ok(rpcNames(paid).includes('confirm_checkout_mercadopago_payment'));
+  assert.equal(paid.calls.expired.length, 1, 'the paid order closes its open links');
+  const card = deps('financiado');
+  assert.equal(await handlers.recheckMercadoPagoCharge(mpOrderId.toLowerCase(), card), 'approved');
+  const wrongAmount = deps('contado', { payment: { transaction_amount: 100 } });
+  assert.equal(await handlers.recheckMercadoPagoCharge('777', wrongAmount), 'review');
+  assert.ok(!rpcNames(wrongAmount).includes('confirm_checkout_mercadopago_payment'));
+  assert.equal(await handlers.recheckMercadoPagoCharge('777', deps('contado', { payment: { status: 'in_process' } })), 'pending');
+});
+
+test('admin recheck refuses invalid IDs and disabled payments before reading anything', async () => {
+  for (const id of ['', 'abc', '12 34', '1'.repeat(21)]) {
+    const d = deps('contado');
+    await assert.rejects(handlers.recheckMercadoPagoCharge(id, d), /MERCADOPAGO_CHARGE_ID_INVALID/);
+    assert.deepEqual(d.calls.rpc, []);
+  }
+  const off = deps('contado', {}, { env: { ...env, MERCADOPAGO_PAYMENTS_ENABLED: '0' }, getPayment: async () => { throw Error('read while disabled'); } });
+  await assert.rejects(handlers.recheckMercadoPagoCharge('777', off), /AUTOMATIC_PAYMENTS_DISABLED/);
+  const service = readFileSync(resolve(root, 'services/mercadopago-server.ts'), 'utf8');
+  assert.match(service, /export async function recheckMercadoPagoPayment\(paymentId: string\) \{\s*await requireAdminActionSession\(\);\s*return recheckMercadoPagoCharge\(paymentId\.trim\(\), mercadoPagoDeps\(\)\);/);
+  const page = readFileSync(resolve(root, 'app/admin/checkout/page.tsx'), 'utf8');
+  assert.match(page, /view==="mercadopago"&&!readError\?<MercadoPagoRecheckForm\/>/);
+  const forms = readFileSync(resolve(root, 'components/admin/checkout-manual-forms.tsx'), 'utf8');
+  assert.match(forms, /useActionState\(recheckMercadoPagoPaymentAction, initial\)/);
+  assert.match(forms, /Consultar pago en Mercado Pago/);
+});

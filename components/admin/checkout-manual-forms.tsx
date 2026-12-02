@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState, type InputHTMLAttributes, type ReactNode } from "react";
-import { confirmPayment, releaseExpired, rejectPayment, setBuyerException, approveShipping, resolveMercadoPagoCharge, type CheckoutAdminActionState } from "@/app/admin/checkout/actions";
+import { confirmPayment, releaseExpired, rejectPayment, setBuyerException, approveShipping, resolveMercadoPagoCharge, recheckMercadoPagoPaymentAction, type CheckoutAdminActionState } from "@/app/admin/checkout/actions";
 import type { AdminCheckoutRow } from "@/services/checkout-manual-admin";
 import { checkoutMoney } from "@/lib/admin/checkout-presentation";
 import styles from "./checkout/checkout-admin.module.css";
@@ -101,4 +101,19 @@ export function MercadoPagoReviewResolutionForm({ paymentId, refund }: { payment
     <button className={styles.button} disabled={pending || state.ok}>{pending ? "Procesando..." : state.ok ? "Resolución registrada" : refund ? "Verificar reembolso" : "Marcar como resuelto"}</button>
     <ActionStatus state={state} />
   </form>;
+}
+
+// A Mercado Pago payment whose notification never reached the store: the administrator types its ID and the store
+// reads it from Mercado Pago and settles it exactly like the webhook. It never charges or refunds.
+export function MercadoPagoRecheckForm() {
+  const [state, action, pending] = useActionState(recheckMercadoPagoPaymentAction, initial);
+  return <section className={styles.card} aria-labelledby="mp-recheck-title">
+    <h3 id="mp-recheck-title">Consultar pago en Mercado Pago</h3>
+    <p className={styles.muted}>Si un comprador pagó y su pedido sigue sin confirmar, ingresá el número de operación que figura en Mercado Pago. La tienda lo consulta y confirma el pedido sólo si el pago está aprobado y coincide.</p>
+    <form action={action} className={styles.form}>
+      <ActionField label="Número de operación" name="paymentId" inputMode="numeric" autoComplete="off" maxLength={64} required disabled={pending} placeholder="Ej.: 191822898557" />
+      <button className={styles.button} disabled={pending}>{pending ? "Consultando..." : "Consultar pago"}</button>
+      <ActionStatus state={state} />
+    </form>
+  </section>;
 }
