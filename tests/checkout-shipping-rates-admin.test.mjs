@@ -1,3 +1,4 @@
+import * as whatsAppWorkflow from '../lib/orders/workflow.ts';
 // Shipping costs edited from Pedidos web > Costos de envío (owner request 30/11/2026).
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -17,7 +18,7 @@ function load(file, modules = {}) {
   new Function('require', 'exports', js)(id => modules[id] ?? require(id), out);
   return out;
 }
-const contract = load('lib/checkout/contract.ts');
+const contract = load('lib/checkout/contract.ts',{'../orders/workflow.ts':whatsAppWorkflow});
 const argentina = load('lib/checkout/argentina.ts', { './contract': contract });
 const rates = load('lib/checkout/shipping-rates-admin.ts', { '../money-input.ts': moneyInput, './argentina.ts': argentina, './carriers.ts': carriersModule });
 const feedback = load('lib/checkout/feedback.ts');

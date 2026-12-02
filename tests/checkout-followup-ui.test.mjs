@@ -1,3 +1,4 @@
+import * as whatsAppWorkflow from '../lib/orders/workflow.ts';
 // Owner request 02/12/2026: «Seguí tu envío» and «Combinalo con» 5% OFF on the paid receipt (approved mockup).
 import { analyticsRenderStubs } from './fixtures/analytics-render-stubs.mjs';
 import assert from 'node:assert/strict';
@@ -21,7 +22,7 @@ function load(file, modules = {}, globals = {}) {
   return exports;
 }
 const memory = new Map(), storage = { getItem: k => memory.get(k) ?? null, setItem: (k, v) => memory.set(k, v), removeItem: k => memory.delete(k) };
-const { parseCheckoutRequest } = load('lib/checkout/contract.ts');
+const { parseCheckoutRequest } = load('lib/checkout/contract.ts',{'../orders/workflow.ts':whatsAppWorkflow});
 const cartStore = load('store/cart-store.ts', { '@/lib/products/component-combos': combos }, { localStorage: storage });
 const { useCartStore } = cartStore;
 const product = (id, extra = {}) => ({ id, name: `Producto ${id}`, slug: id, category: 'mates', kind: 'simple', price: 20000, transferPrice: 15300, stock: 3, featured: false, shortDescription: '', imagePlaceholder: 'P', ...extra });
@@ -59,7 +60,7 @@ test('cart refuses the offer when the same product already has 2 units', () => {
 });
 
 test('checkout contract accepts offerId only on one plain unit', () => {
-  const base = { operationKey: '22222222-2222-4222-8222-222222222222', customer: { fullName: 'Ana', phone: '341' }, shipping: { method: 'pickup' }, paymentMethod: 'transfer' };
+  const base = { operationKey: '22222222-2222-4222-8222-222222222222', customer: { fullName: 'Ana', phone: '3515550000' }, shipping: { method: 'pickup' }, paymentMethod: 'transfer' };
   const item = { productId: '33333333-3333-4333-8333-333333333333', quantity: 1, offerId: OFFER };
   assert.doesNotThrow(() => parseCheckoutRequest({ ...base, items: [item] }));
   for (const bad of [{ ...item, quantity: 2 }, { ...item, offerId: 'x' }, { ...item, comboConnector: 'cc' }])

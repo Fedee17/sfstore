@@ -28,14 +28,16 @@ export function checkoutRefundView(order: AdminCheckoutRow) {
   const message = `Hola${firstName ? ` ${firstName}` : ""}, te escribimos de SFSTORE. Te devolvimos ${amount} del pedido ${orderNumber} a tu medio de pago de Mercado Pago. Según tu banco, puede tardar unos días hábiles en verse. Cualquier consulta, escribinos por acá.`;
   const phoneUrl = getWhatsAppUrl(order.customer?.phone);
   const whatsappUrl = phoneUrl ? `${phoneUrl}?text=${encodeURIComponent(message)}` : null;
+  const phone = order.customer?.phone?.trim();
+  const phoneIssue = phone && !phoneUrl ? `Teléfono incompleto: ${phone}. No se puede avisar por WhatsApp.` : null;
   if (!refund.full_refund) {
     return { badges: [{ label: "Reintegro parcial", tone: "warning" }, { label: "Pago acreditado", tone: "success" }], tone: "warning",
       title: `Mercado Pago devolvió ${amount} de ${checkoutMoney(order.result.total)}.`, body: "El pedido sigue activo; no se cambia nada solo.",
-      fact: `Parcial · ${amount}`, whatsappUrl };
+      fact: `Parcial · ${amount}`, whatsappUrl, phoneIssue };
   }
   const shipped = order.shipment?.delivered_at ? "Entregado" : order.shipment?.dispatched_at ? "Despachado" : null;
   return { badges: [{ label: "Pago reintegrado", tone: "refund" }, { label: refund.stock_returned || !shipped ? "Cancelado" : shipped, tone: "neutral" }], tone: "refund",
     title: refund.stock_returned ? "Mercado Pago informó el reembolso total." : "Reembolso total de un pedido ya despachado.",
     body: refund.stock_returned ? "El pedido se canceló y el producto volvió al stock." : "El stock no se toca: el producto está con el cliente.",
-    fact: `Total · ${amount}`, whatsappUrl };
+    fact: `Total · ${amount}`, whatsappUrl, phoneIssue };
 }

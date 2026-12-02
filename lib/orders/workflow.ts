@@ -65,9 +65,15 @@ export function getCustomerOrderDisplayName(
   return `${firstName} + ${extra} ${extra === 1 ? "producto" : "productos"}`;
 }
 
-/** wa.me link. Phones are free text: Argentine local formats (0 trunk prefix, 15 mobile prefix, no 549) are completed. */
+/**
+ * wa.me link, or null when WhatsApp cannot reach the phone. Phones are free text: Argentine local formats
+ * (0 trunk prefix, 15 mobile prefix, no 549) are completed; other countries need a leading + or 00.
+ * The checkout accepts only phones this returns a link for (owner report 02/12/2026: «356»).
+ */
 export function getWhatsAppUrl(phone: string | null | undefined) {
-  let digits = String(phone ?? "").replace(/\D/g, "");
+  const raw = String(phone ?? "").trim();
+  let digits = raw.replace(/\D/g, "");
+  if (raw.startsWith("00")) digits = digits.slice(2);
   if (digits.length === 12 && digits.startsWith("54") && !digits.startsWith("549")) digits = "549" + digits.slice(2);
   if (!digits.startsWith("54")) {
     digits = digits.replace(/^0/, "");
@@ -76,7 +82,9 @@ export function getWhatsAppUrl(phone: string | null | undefined) {
     if (areaLength) digits = digits.slice(0, areaLength) + digits.slice(areaLength + 2);
     if (digits.length === 10) digits = "549" + digits;
   }
-  return digits ? `https://wa.me/${digits}` : null;
+  const argentine = /^549\d{10}$/.test(digits);
+  const foreign = !digits.startsWith("54") && /^(\+|00)/.test(raw) && digits.length >= 11 && digits.length <= 15;
+  return argentine || foreign ? `https://wa.me/${digits}` : null;
 }
 
 export function isCustomerOrderEditable(status: string) {

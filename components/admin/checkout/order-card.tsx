@@ -30,7 +30,7 @@ export function CheckoutOrderCard({ order }: { order: AdminCheckoutRow }) {
     {order.items?.length ? <ul className={styles.products}>{order.items.map((item, index) => <li key={index}>{item.quantity} × {item.product_name}</li>)}</ul> : <p className={styles.muted}>No se recuperó el detalle de productos.</p>}
     {refund ? <>
       <p className={styles.notice} data-tone={refund.tone}><strong className="block">{refund.title}</strong>{refund.body}</p>
-      {refund.whatsappUrl ? <div className={styles.actions}><Link href={refund.whatsappUrl} prefetch={false} target="_blank" rel="noopener noreferrer" className={styles.button}>Avisar al cliente por WhatsApp</Link><span className={styles.muted}>Mercado Pago también le avisa desde su cuenta.</span></div> : null}
+      {refund.whatsappUrl ? <div className={styles.actions}><Link href={refund.whatsappUrl} prefetch={false} target="_blank" rel="noopener noreferrer" className={styles.button}>Avisar al cliente por WhatsApp</Link><span className={styles.muted}>Mercado Pago también le avisa desde su cuenta.</span></div> : refund.phoneIssue ? <p className={styles.muted}>{refund.phoneIssue}</p> : null}
     </> : null}
     {order.report?.overdue && state.canCredit ? <p className={styles.notice} data-tone="warning">Este aviso superó el plazo de revisión. La reserva sigue protegida hasta que tomes una decisión.</p> : null}
     {state.canCredit ? <div className={styles.notice}>{order.report?.status === "pending" ? "Revisá el comprobante y verificá el ingreso en tu banco antes de acreditar." : "Todavía no hay un aviso de pago en revisión. Podés acreditar si verificaste el ingreso completo en el banco."}</div> : null}
