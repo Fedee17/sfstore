@@ -66,6 +66,8 @@ function CheckoutContent() {
   const [approvedTotal,setApprovedTotal] = useState<number|null>(null);
   const [quotationId, setQuotationId] = useState<string|null>(null);
   const [submitError, setSubmitError] = useState("");
+  // Set once the order exists: the cart empties right before opening the receipt, and the empty-cart view must not flash.
+  const [openingReceipt, setOpeningReceipt] = useState(false);
   // Shipping calculation and quotation errors are shown next to their buttons, not at the foot of the summary.
   const [shippingError, setShippingError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -167,6 +169,7 @@ function CheckoutContent() {
       });
 
       void trackCreatedOrder(createdOrder.id, createdOrder.total);
+      setOpeningReceipt(true);
       clearCart();
       clearShippingDraft();
       clearCheckoutOperations();
@@ -253,7 +256,7 @@ function CheckoutContent() {
             <p className={styles.lead}>{chosenDelivery ? "Completá tus datos para preparar el pedido." : "Completá tus datos y elegí cómo recibir tu compra."}</p>
           </div>
 
-          {!cartHydrated ? <div className={styles.loading} aria-busy="true"><span className="sr-only">Cargando tu carrito…</span></div> : items.length === 0 ? (
+          {!cartHydrated || openingReceipt ? <div className={styles.loading} aria-busy="true"><span className="sr-only">{openingReceipt ? "Abriendo tu pedido…" : "Cargando tu carrito…"}</span></div> : items.length === 0 ? (
             <div className={`${styles.panel} ${styles.empty}`}>
               <h2>No hay productos para finalizar</h2>
               <p>Sumá productos al carrito antes de preparar el pedido.</p>
