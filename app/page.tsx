@@ -95,18 +95,15 @@ function BenefitCard({ benefit }: { benefit: (typeof benefits)[number] }) {
   );
 }
 
-// «Elegí un regalo a tu manera» (owner decision 01/12): one sliding banner per category. Photos are real SFSTORE
-// product cutouts already published for the Home (public/home/recortes), no generated imagery.
+// «Elegí un regalo a tu manera» (owner decision 01/12): one sliding banner per category. Owner request 01/12: each
+// banner is a full themed scene (`image`, 960 and 1600 px wide) generated from the real product photos.
 const giftBanners = [
-  { href: "/perfumes", title: "Perfumes para regalar", lead: "Árabes e inspirados, para cada estilo.",
-    photos: ["e3c4db80802b1a4e727d980d04ead04b", "acf33c73d25c67355bfe1bce166464cb", "2f58e023b68a98850b389759c84d1d53"] },
-  { href: "/mates", title: "Mates para regalar", lead: "Imperiales, camioneros y más, para usar todos los días.",
-    photos: ["1781480545296-img-0438-optimizada", "602a7f25e48a8cc49d5e6e65be1f2f93", "f52744c352e1e666a3bd244e94e2ab3e"] },
-  { href: "/mates?categoria=bombillas", title: "Complementos materos", lead: "Bombillas y accesorios para acompañar el mate.",
-    photos: ["1780979127511-img-5811-optimizada", "03f8114a95056b8ec5ef82664e089857", "1781480153667-img-0541-optimizada"] },
+  { href: "/perfumes", title: "Perfumes para regalar", lead: "Árabes e inspirados, para cada estilo.", image: "regalo-perfumes" },
+  { href: "/mates", title: "Mates para regalar", lead: "Imperiales, camioneros y más, para usar todos los días.", image: "regalo-mates" },
+  { href: "/mates?categoria=bombillas", title: "Complementos materos", lead: "Bombillas y accesorios para acompañar el mate.", image: "regalo-complementos" },
 ];
 
-function GiftBanner({ href, title, lead, photos }: (typeof giftBanners)[number]) {
+function GiftBanner({ href, title, lead, image }: (typeof giftBanners)[number]) {
   return (
     <Link href={href} className={sections.giftBanner}>
       <span className={sections.giftText}>
@@ -114,8 +111,8 @@ function GiftBanner({ href, title, lead, photos }: (typeof giftBanners)[number])
         <span className={sections.giftLead}>{lead}</span>
         <span className={sections.giftMore}>Ver opciones <span aria-hidden="true">→</span></span>
       </span>
-      <span aria-hidden="true" className={sections.giftPhotos}>
-        {photos.map((photo) => <img key={photo} src={`/home/recortes/${photo}.webp`} alt="" loading="lazy" decoding="async" />)}
+      <span aria-hidden="true" className={sections.giftPhoto}>
+        <img src={`/home/${image}-1600.webp`} srcSet={`/home/${image}-960.webp 960w, /home/${image}-1600.webp 1600w`} sizes="(width >= 1152px) 1152px, 100vw" width={1600} height={800} alt="" loading="lazy" decoding="async" />
       </span>
     </Link>
   );
