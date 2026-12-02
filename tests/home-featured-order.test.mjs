@@ -1,3 +1,4 @@
+import * as whatsAppWorkflow from '../lib/orders/workflow.ts';
 // Manual order of the home featured products (owner decision 28/11/2026).
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -19,7 +20,7 @@ function load(file, modules = {}) {
   return out;
 }
 const loadSelection = () => load('lib/catalog/home-selection.ts', { '../products/public-families': availability, '../web-transfer-pricing': prices, './perfume-recommendation': recommendations });
-const { moveInOrder, parseFeaturedOrder } = load('lib/catalog/home-featured-order.ts', { '../checkout/contract.ts': load('lib/checkout/contract.ts') });
+const { moveInOrder, parseFeaturedOrder } = load('lib/catalog/home-featured-order.ts', { '../checkout/contract.ts': load('lib/checkout/contract.ts',{'../orders/workflow.ts':whatsAppWorkflow}) });
 
 const root = resolve(import.meta.dirname, '..');
 const read = path => readFileSync(resolve(root, path), 'utf8');

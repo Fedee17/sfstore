@@ -42,6 +42,14 @@ test('without a phone there is no WhatsApp button; without a name the greeting i
   assert.equal(view.whatsappUrl, null);
   const unnamed = checkoutRefundView({ ...base, payment_status: 'refunded', state: 'cancelled', customer: { name: '  ', phone: '3515550000' }, refund: refund() });
   assert.match(text(unnamed.whatsappUrl), /^Hola, te escribimos de SFSTORE\./);
+  assert.equal(view.phoneIssue, null);
+});
+
+test('an incomplete phone shows the problem instead of a WhatsApp link to nobody', () => {
+  const view = checkoutRefundView({ ...base, payment_status: 'refunded', state: 'cancelled', customer: { name: 'pepito', phone: '356' }, refund: refund() });
+  assert.equal(view.whatsappUrl, null);
+  assert.equal(view.phoneIssue, 'Teléfono incompleto: 356. No se puede avisar por WhatsApp.');
+  assert.equal(checkoutRefundView({ ...base, refund: refund() }).phoneIssue, null);
 });
 
 test('the admin loads the refund registry and the card renders it', () => {
@@ -50,4 +58,5 @@ test('the admin loads the refund registry and the card renders it', () => {
   const card = readFileSync(new URL('../components/admin/checkout/order-card.tsx', import.meta.url), 'utf8');
   assert.match(card, /checkoutRefundView\(order\)/);
   assert.match(card, /Avisar al cliente por WhatsApp/);
+  assert.match(card, /refund\.phoneIssue/);
 });

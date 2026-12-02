@@ -1,3 +1,4 @@
+import * as whatsAppWorkflow from '../lib/orders/workflow.ts';
 // Owner request 20/11: delivery type is chosen in its own step between cart and checkout.
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
@@ -18,7 +19,7 @@ const read=f=>readFileSync(new URL('../'+f,import.meta.url),'utf8');
 function load(f,modules){if((f==='app/checkout/page.tsx'||f==='app/checkout/entrega/page.tsx')&&!modules['./checkout-summary-lines']){const lines=load('app/checkout/checkout-summary-lines.tsx',modules);modules={'./checkout-summary-lines':lines,'../checkout-summary-lines':lines,...modules};}const out={};new Function('require','exports',ts.transpileModule(read(f),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText)(n=>Object.hasOwn(modules,n)?modules[n]:(n.endsWith('.module.css')?{default:new Proxy({}, {get:(_,key)=>key})}:require(n)),out);return out;}
 const items=[{productId:'synthetic',name:'Mate prueba',slug:'mate',category:'mates',price:1000,transferPrice:750,quantity:1,stock:2}];
 const hooks={...React,useState:v=>[typeof v==='function'?v():v,()=>{}],useRef:()=>({current:null}),useEffect:()=>{}};
-const base={...analyticsRenderStubs,'react':hooks,'react/jsx-runtime':jsx,'@/lib/web-transfer-pricing':prices,'@/lib/checkout/delivery-choice':delivery,'@/lib/brand':{brand},'@/lib/catalog/public-product-visibility':categories,'@/components/catalog/catalog-frame':{CatalogFrame:({children})=>React.createElement('main',null,children)},'@/components/cart-item-identity':{CartItemIdentity:({item})=>React.createElement('span',null,item.name)},'@/lib/whatsapp':{buildWhatsAppUrl:()=>'/synthetic'},'next/navigation':{useRouter:()=>({push(){}})},'@/lib/checkout/argentina':{ARGENTINA_PROVINCES:['Córdoba','Santa Fe']}};
+const base={...analyticsRenderStubs,'react':hooks,'react/jsx-runtime':jsx,'@/lib/web-transfer-pricing':prices,'@/lib/checkout/delivery-choice':delivery,'@/lib/orders/workflow':whatsAppWorkflow,'@/lib/brand':{brand},'@/lib/catalog/public-product-visibility':categories,'@/components/catalog/catalog-frame':{CatalogFrame:({children})=>React.createElement('main',null,children)},'@/components/cart-item-identity':{CartItemIdentity:({item})=>React.createElement('span',null,item.name)},'@/lib/whatsapp':{buildWhatsAppUrl:()=>'/synthetic'},'next/navigation':{useRouter:()=>({push(){}})},'@/lib/checkout/argentina':{ARGENTINA_PROVINCES:['Córdoba','Santa Fe']}};
 const withCart=list=>({...base,'@/store/cart-store':{useCartHydrated:()=>true,useCartStore:()=>({items:list,totalItems:list.length,subtotal:1000,clearCart(){}}),cartItemKey:i=>i.productId}});
 
 test('only the two known query values select a method; anything else keeps the checkout asking',()=>{

@@ -115,6 +115,9 @@ test("WhatsApp links are normalized safely", () => {
   assert.equal(workflow.getWhatsAppUrl("11 15 2345-6789"), "https://wa.me/5491123456789");
   assert.equal(workflow.getWhatsAppUrl("+1 415 555 0100"), "https://wa.me/14155550100");
   assert.equal(workflow.getWhatsAppUrl("synthetic-only"), null);
+  // Incomplete phones give no link instead of a wa.me link to nobody (owner report 02/12/2026: «356»).
+  for (const phone of ["356", "351 555", "3515550", "35155500001", "54 351", "+1 415"])
+    assert.equal(workflow.getWhatsAppUrl(phone), null, phone);
   assert.match(detailPage, /Contactar/i);
 });
 

@@ -1,10 +1,11 @@
+import * as whatsAppWorkflow from '../lib/orders/workflow.ts';
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {readFileSync} from 'node:fs';
 import {randomUUID} from 'node:crypto';
 import ts from 'typescript';
 function load(file,modules={}){const exports={};const source=ts.transpileModule(readFileSync(new URL('../'+file,import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;new Function('require','exports',source)(name=>{assert.ok(Object.hasOwn(modules,name),`Unexpected dependency ${name}`);return modules[name];},exports);return exports;}
-const contract=load('lib/checkout/contract.ts'),http=load('lib/checkout/http.ts',{'./contract':contract});
+const contract=load('lib/checkout/contract.ts',{'../orders/workflow.ts':whatsAppWorkflow}),http=load('lib/checkout/http.ts',{'./contract':contract});
 const buyer=randomUUID(),order=randomUUID(),key=randomUUID(),png=Buffer.from('89504e470d0a1a0a','hex');
 const request=(bytes=png,patch={})=>new Request('http://localhost:3107/api/checkout/payment-report/'+order,{method:'POST',headers:{host:'127.0.0.1:3107',origin:'http://127.0.0.1:3107','content-type':'image/png','x-checkout-operation-key':key,...patch},body:bytes});
 function service({actor=buyer,admin=null,client=()=>{throw Error('Unexpected privileged client');}}={}){return load('services/checkout-payment-reports.ts',{'server-only':{},'@/lib/uploads/limits':load('lib/uploads/limits.ts'),'node:crypto':{createHash:(...args)=>cryptoModule.createHash(...args)},'@/lib/checkout/contract':contract,'@/lib/checkout/http':http,'@/services/checkout-server':{authorizeCheckoutBuyer:async()=>actor},'@/lib/admin-session':{getAdminUser:async()=>admin},'@/lib/supabase/server':{getSupabaseAdminClient:client}});}

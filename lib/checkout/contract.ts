@@ -1,3 +1,5 @@
+import { getWhatsAppUrl } from "../orders/workflow.ts";
+
 export type CheckoutRequest = {
   operationKey: string;
   customer: { fullName: string; phone: string; email?: string };
@@ -31,7 +33,7 @@ export function parseCheckoutRequest(value: unknown, options: { mercadopago?: bo
   const mode = value.priceMode === undefined || value.priceMode === "contado" || (value.priceMode === "financiado" && value.paymentMethod === "mercadopago");
   if (!isUuid(value.operationKey) || !method || !mode || !record(value.customer) || !record(value.shipping)) return bad();
   keys(value.customer, ["fullName", "phone", "email"]);
-  if (!text(value.customer.fullName,200) || !text(value.customer.phone,80) || (value.customer.email !== undefined && (!text(value.customer.email,254) || !/^\S+@\S+\.\S+$/.test(value.customer.email as string)))) return bad();
+  if (!text(value.customer.fullName,200) || !text(value.customer.phone,80) || !getWhatsAppUrl(value.customer.phone as string) || (value.customer.email !== undefined && (!text(value.customer.email,254) || !/^\S+@\S+\.\S+$/.test(value.customer.email as string)))) return bad();
   keys(value.shipping, ["method", "province", "city", "address", "postalCode", "carrier", "quoteKey"]);
   if (!["pickup","shipping"].includes(value.shipping.method as string)) return bad();
   for (const [key, field] of Object.entries(value.shipping)) {

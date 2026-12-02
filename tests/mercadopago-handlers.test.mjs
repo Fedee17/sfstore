@@ -223,7 +223,7 @@ test('webhook: signature required, charge re-read from Mercado Pago for both top
 });
 
 test('checkout contract: Mercado Pago and installments only when enabled, installments only with Mercado Pago', () => {
-  const base = { operationKey: orderId, customer: { fullName: 'SYNTHETIC', phone: 'TEST' }, shipping: { method: 'pickup' }, paymentMethod: 'transfer', items: [{ productId: buyer, quantity: 1 }] };
+  const base = { operationKey: orderId, customer: { fullName: 'SYNTHETIC', phone: '3515550000' }, shipping: { method: 'pickup' }, paymentMethod: 'transfer', items: [{ productId: buyer, quantity: 1 }] };
   assert.equal(parseCheckoutRequest(base).paymentMethod, 'transfer');
   assert.equal(parseCheckoutRequest({ ...base, priceMode: 'contado' }).priceMode, 'contado');
   assert.throws(() => parseCheckoutRequest({ ...base, paymentMethod: 'mercadopago' }));

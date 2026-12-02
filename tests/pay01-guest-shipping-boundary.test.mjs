@@ -1,3 +1,4 @@
+import * as whatsAppWorkflow from '../lib/orders/workflow.ts';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -8,7 +9,7 @@ function load(file,modules={},globals={}){
  const exports={};const source=ts.transpileModule(readFileSync(new URL('../'+file,import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText;
  new Function('require','exports',...Object.keys(globals),source)(name=>{if(name==='./feedback')return feedback;assert.ok(Object.hasOwn(modules,name),`Unexpected dependency ${name}`);return modules[name];},exports,...Object.values(globals));return exports;
 }
-const contract=load('lib/checkout/contract.ts'),http=load('lib/checkout/http.ts',{'./contract':contract}),argentina=load('lib/checkout/argentina.ts',{'./contract':contract});
+const contract=load('lib/checkout/contract.ts',{'../orders/workflow.ts':whatsAppWorkflow}),http=load('lib/checkout/http.ts',{'./contract':contract}),argentina=load('lib/checkout/argentina.ts',{'./contract':contract});
 const buyer=randomUUID(),other=randomUUID(),id=randomUUID();
 function guest({present=false,existing=false,legacy=false,signupError=false,verified=true,writeError=false,env={},outage=false}={}){
  let cookie=present,calls=[];

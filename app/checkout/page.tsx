@@ -17,6 +17,7 @@ import { CatalogFrame } from "@/components/catalog/catalog-frame";
 import styles from "./checkout.module.css";
 import { CheckoutPaymentChoice, checkoutRequestPayment, useMercadoPagoAvailable, type CheckoutPayment } from "@/components/checkout-payment-choice";
 import { mercadoPagoCheckoutUrl } from "@/lib/payments/mercadopago-browser";
+import { getWhatsAppUrl } from "@/lib/orders/workflow";
 import { carriers, clearShippingDraft, deliveryStepHref, parseDeliveryChoice, useShippingDraft, validateShippingAddress, type Carrier, type DeliveryMethod } from "@/lib/checkout/delivery-choice";
 
 type CheckoutForm = {
@@ -126,6 +127,8 @@ function CheckoutContent() {
 
     if (!form.phone.trim()) {
       nextErrors.phone = "Ingresá un teléfono de contacto.";
+    } else if (!getWhatsAppUrl(form.phone)) {
+      nextErrors.phone = "Ingresá el teléfono con característica, sin 0 ni 15.";
     }
 
     if (form.email.trim() && !/^\S+@\S+\.\S+$/.test(form.email)) {
