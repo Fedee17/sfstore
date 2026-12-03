@@ -173,12 +173,16 @@ a.followLink:hover { background: var(--boutique-badge, #e3ead2); }
 .offer { display: grid; gap: 14px; padding: 18px; border-radius: 20px; background: #2f3a17; color: #f7efe4; }
 .offerHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .offerHead span { padding: 5px 10px; border-radius: 999px; background: #e9c46a; color: #2b1a10; font-size: .8125rem; font-weight: 800; white-space: nowrap; }
-.offerProduct { display: flex; align-items: center; gap: 14px; padding: 12px; border-radius: 14px; background: var(--boutique-surface, #fffcf6); color: var(--boutique-heading, #2b1a10); text-decoration: none; }
-.offerPhoto { flex: none; width: 88px; overflow: hidden; border-radius: 10px; background: #efe6d8; }
-.offerProduct > div:last-child { display: grid; gap: 4px; min-width: 0; }
-.offerProduct p:first-child { font-size: .9375rem; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
-.offerProduct p:nth-child(2) { color: var(--boutique-muted, #6b5847); font-size: .8125rem; }
-.offerProduct p:last-child { color: var(--boutique-olive, #3b4a1c); font-size: 1.125rem; font-weight: 800; white-space: nowrap; }
+.offerProduct { display: flex; align-items: stretch; gap: 14px; padding: 12px; border-radius: 14px; background: var(--boutique-surface, #fffcf6); color: var(--boutique-heading, #2b1a10); text-decoration: none; }
+.offerPhoto { display: grid; align-items: center; flex: none; width: clamp(96px, 30%, 150px); overflow: hidden; border-radius: 12px; background: var(--boutique-canvas, #efe6d8); }
+/* Owner decision 03/12: the «Los más elegidos» card, sideways: brand, title, notes, struck price and the price box. */
+.offerBody { display: grid; align-content: center; gap: 4px; min-width: 0; container-type: inline-size; }
+.offerBrand { color: var(--boutique-muted, #6b5847); font-size: .75rem; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; }
+.offerName { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: clamp(1.0625rem, 7cqi, 1.375rem); font-weight: 750; line-height: 1.2; overflow-wrap: anywhere; }
+.offerList { color: var(--boutique-muted, #6b5847); font-size: clamp(1rem, 6cqi, 1.25rem); font-weight: 700; }
+.offerPrice { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 8px 10px; border: 1.5px solid var(--boutique-olive, #3b4a1c); border-radius: 12px; background: var(--boutique-soft, #eee8d8); }
+.offerPrice p:first-child { color: var(--boutique-olive, #3b4a1c); font-size: clamp(1.25rem, 8cqi, 1.625rem); font-weight: 800; letter-spacing: -.02em; white-space: nowrap; }
+.offerPrice p:last-child { display: grid; color: var(--boutique-heading, #2b1a10); font-size: .75rem; line-height: 1.3; }
 .offerTimer { display: grid; justify-items: center; gap: 6px; }
 .offerTimer > p { color: #d9d2bd; font-size: .8125rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
 .offerTimer [role="timer"], .offerTimer [role="timer"] > div { display: flex; align-items: flex-start; gap: 8px; }

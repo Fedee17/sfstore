@@ -97,8 +97,8 @@ test("actual catalog cards never use a legacy 80% transfer field", async () => {
   };
   const paymentPrices = load("lib/products/payment-prices.ts", { "@/lib/web-transfer-pricing": web });
   const add = load("components/add-to-cart-button.tsx", { react: React, "react/jsx-runtime": jsx, "@/lib/web-transfer-pricing": web, "@/lib/products/payment-prices": paymentPrices, "@/lib/whatsapp": { getProductWhatsAppLink: () => "/synthetic" }, "@/store/cart-store": { useCartStore: (selector) => selector({ items: [], addItem() {} }) } });
-  const { ProductGrid } = load("components/product-grid.tsx", { react: React, "react/jsx-runtime": jsx, "@/lib/products/public-families": await import("../lib/products/public-families.ts"), "@/lib/pricing": pricing, "@/lib/web-transfer-pricing": web, "@/lib/whatsapp": { getProductWhatsAppLink: () => "/synthetic" }, "@/components/add-to-cart-button": add });
-  const card = transferPrice => renderToStaticMarkup(React.createElement(ProductGrid, { products: [{ id: "synthetic", name: "Synthetic", slug: "synthetic", category: "perfumes", price: 100, transferPrice, stock: 2, imagePlaceholder: "SY" }], label: "Synthetic" }));
+  const { ProductGrid } = load("components/product-grid.tsx", { react: React, "react/jsx-runtime": jsx, "@/lib/products/public-families": await import("../lib/products/public-families.ts"), "@/lib/pricing": pricing, "@/lib/web-transfer-pricing": web, "@/lib/whatsapp": { getProductWhatsAppLink: () => "/synthetic" }, "@/components/add-to-cart-button": add, "@/components/product-price-panel": {}, "@/lib/payments/installments": {} });
+  const card = transferPrice => renderToStaticMarkup(React.createElement(ProductGrid, { products: [{ id: "synthetic", name: "Synthetic", slug: "synthetic", category: "mates", price: 100, transferPrice, stock: 2, imagePlaceholder: "SY" }], label: "Synthetic" }));
   for (const transferPrice of [null, 120]) {
     const html = card(transferPrice);
     assert.doesNotMatch(html, /OFF|Agregar al carrito|$s*120|80%/);

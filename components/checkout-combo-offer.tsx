@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { ProductImage } from "@/components/product-grid";
+import { PerfumeNoteChips, type PerfumeNoteChip } from "@/components/perfume-note-chips";
+import { nameWithoutBrand } from "@/lib/catalog/product-presentation";
 import { cartAddedEvent, comboOfferPrice, COMBO_OFFER_PERCENT, useCartStore } from "@/store/cart-store";
 import { formatExactPesos } from "@/lib/web-transfer-pricing";
 import type { Product } from "@/types/product";
@@ -11,7 +13,7 @@ const pad = (value: number) => String(value).padStart(2, "0");
 
 // «Combinalo con» (approved «Pago confirmado» mockup, 02/12/2026). The countdown reads the deadline stored with the
 // offer; the server prices the unit again at checkout. Hidden once the offer expires.
-export function CheckoutComboOffer({ offerId, expiresAt, product }: { offerId: string; expiresAt: string; product: Product }) {
+export function CheckoutComboOffer({ offerId, expiresAt, product, notes = [] }: { offerId: string; expiresAt: string; product: Product; notes?: readonly PerfumeNoteChip[] }) {
   const addOffer = useCartStore(state => state.addOffer);
   const [left, setLeft] = useState<number | null>(null);
   const [status, setStatus] = useState<"idle" | "added" | "refused">("idle");
@@ -23,6 +25,9 @@ export function CheckoutComboOffer({ offerId, expiresAt, product }: { offerId: s
   }, [expiresAt]);
   if (left === 0) return null;
   const cash = product.transferPrice as number;
+  const offerPrice = comboOfferPrice(cash);
+  const brand = product.attributes?.find(({ name }) => name === "Marca")?.value.trim();
+  const title = nameWithoutBrand(product.familyName ?? product.name, brand);
   const units = left === null ? null : [Math.floor(left / 3600), Math.floor(left % 3600 / 60), left % 60];
   function add() {
     if (addOffer(product, { id: offerId, expiresAt })) { setStatus("added"); window.dispatchEvent(new Event(cartAddedEvent)); }
@@ -30,12 +35,18 @@ export function CheckoutComboOffer({ offerId, expiresAt, product }: { offerId: s
   }
   return <section className={styles.offer} aria-labelledby="combinalo-con">
     <div className={styles.offerHead}><h2 id="combinalo-con">Combinalo con</h2><span>{COMBO_OFFER_PERCENT}% OFF</span></div>
+    {/* Owner decision 03/12: the perfume card of «Los más elegidos», laid out sideways for this box. */}
     <a className={styles.offerProduct} href={`/producto/${product.slug}`}>
       <div className={styles.offerPhoto}><ProductImage compact product={product} /></div>
-      <div>
-        <p>{product.familyName ?? product.name}{product.variantLabel ? ` · ${product.variantLabel}` : ""}</p>
-        <p><s><span className="sr-only">Precio de contado: </span>{formatExactPesos(cash)}</s></p>
-        <p><span className="sr-only">Con {COMBO_OFFER_PERCENT}% OFF: </span>{formatExactPesos(comboOfferPrice(cash))}</p>
+      <div className={styles.offerBody}>
+        {brand ? <p className={styles.offerBrand}>{brand}</p> : null}
+        <p className={styles.offerName}>{title}{product.variantLabel ? ` · ${product.variantLabel}` : ""}</p>
+        {notes.length ? <PerfumeNoteChips notes={notes} /> : null}
+        <p className={styles.offerList}><s><span className="sr-only">Precio de contado: </span>{formatExactPesos(cash)}</s></p>
+        <div className={styles.offerPrice}>
+          <p><span className="sr-only">Con {COMBO_OFFER_PERCENT}% OFF: </span>{formatExactPesos(offerPrice)}</p>
+          <p>Con {COMBO_OFFER_PERCENT}% OFF.<strong>Ahorrás {formatExactPesos(cash - offerPrice)}.</strong></p>
+        </div>
       </div>
     </a>
     <div className={styles.offerTimer}>

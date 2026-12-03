@@ -35,7 +35,7 @@ const ui={...loadProductDetailUi(load,{'@/lib/whatsapp':whatsapp}),'@/store/cart
 const addToCartUi=load('components/add-to-cart-button.tsx',ui);
 const {AddToCartButton}=addToCartUi;
 const {ProductActions}=load('app/producto/[slug]/product-actions.tsx',{...ui,'@/components/add-to-cart-button':addToCartUi});
-const {ProductGrid,ProductCard}=load('components/product-grid.tsx',{...ui,'@/lib/pricing':require('../lib/pricing.ts'),'@/lib/products/public-families':require('../lib/products/public-families.ts'),'@/components/add-to-cart-button':{AddToCartButton}});
+const {ProductGrid,ProductCard}=load('components/product-grid.tsx',{...ui,'@/components/product-price-panel':ui['./product-price-panel'],'@/lib/payments/installments':{getPublicInstallments:()=>null},'@/lib/pricing':require('../lib/pricing.ts'),'@/lib/products/public-families':require('../lib/products/public-families.ts'),'@/components/add-to-cart-button':{AddToCartButton}});
 const render=(Component,props)=>renderToStaticMarkup(React.createElement(Component,props));
 
 test('a purchasable price is a positive finite amount within the existing web monetary contract',()=>{

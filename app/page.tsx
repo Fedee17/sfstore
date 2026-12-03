@@ -11,8 +11,7 @@ import { SiteHeader } from "@/components/site-header";
 import { getHomeCardPricing } from "@/lib/catalog/home-card-presentation";
 import { getHomeFeaturedProducts, getHomeEligibleProducts, sortFeaturedForDisplay } from "@/lib/catalog/home-selection";
 import { getHomeFeaturedOrder } from "@/services/home-featured-order";
-import { getProductCommercialInformation } from "@/lib/products/commercial-information";
-import { getPerfumeHighlights } from "@/components/product-information";
+import { withPerfumeCardNotes } from "@/lib/catalog/perfume-card-notes";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
 import { getCatalogPublications } from "@/services/products";
 import { RitualMatero } from "./ritual-matero";
@@ -150,7 +149,7 @@ async function FeaturedProducts() {
     <>
       <h2 id="home-featured-title" className={featuredStyles.sectionTitle}>LOS MÁS ELEGIDOS DE SF STORE</h2>
       {/* Owner decision 01/12: perfume note chips on the cards, worked out here so the client card ships no research data. */}
-      <HomeProductCarousel products={featuredProducts.map(product => ({ ...product, homeNotes: product.category === "perfumes" ? getPerfumeHighlights(getProductCommercialInformation(product)).notes : [] }))} hideLabel />
+      <HomeProductCarousel products={withPerfumeCardNotes(featuredProducts)} hideLabel />
     </>
   );
 }

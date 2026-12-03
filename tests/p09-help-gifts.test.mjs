@@ -34,6 +34,7 @@ const modules = {
   '@/services/products': { getCatalogPublications: async () => [] },
   '@/services/home-banners': { getHomeSlides: async () => [] },
   '@/services/home-featured-order': { getHomeFeaturedOrder: async () => [] },
+  '@/lib/catalog/perfume-card-notes': { withPerfumeCardNotes: products => products },
   '@/lib/catalog/home-selection': { getHomeFeaturedProducts: () => [], getHomeEligibleProducts: () => [], sortFeaturedForDisplay: products => products },
   '@/lib/catalog/home-card-presentation': { getHomeCardPricing: () => null, getHomeCardRecommendation: () => null },
   '@/lib/products/commercial-information': { getProductCommercialInformation: () => ({}) },

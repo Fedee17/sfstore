@@ -4,6 +4,7 @@ import { after } from "next/server";
 import { isLikelyBot, searchDemandOutcome, searchDemandTerm } from "@/lib/catalog/search-demand";
 import { recordSearchDemand } from "@/services/search-demand";
 import { ProductGrid } from "@/components/product-grid";
+import { withPerfumeCardNotes } from "@/lib/catalog/perfume-card-notes";
 import { CatalogFrame, catalogStyles } from "@/components/catalog/catalog-frame";
 import { searchProductsWithRecovery } from "@/lib/catalog/search";
 import { getCatalogPublications } from "@/services/products";
@@ -48,7 +49,7 @@ export default async function SearchPage({ searchParams }: {
         </h1>
         <p className={`${catalogStyles.count} mt-3 text-sm`}>{products.length} {products.length === 1 ? "producto encontrado" : "productos encontrados"}</p>
         {recovered ? <p className={`${catalogStyles.emptyText} mt-2 text-sm`}>No hubo coincidencias exactas. Te mostramos los productos más parecidos a tu búsqueda.</p> : null}
-        {products.length ? <ProductGrid products={availableFirst(products)} label="Producto" presentation="catalog" /> : (
+        {products.length ? <ProductGrid products={withPerfumeCardNotes(availableFirst(products))} label="Producto" presentation="catalog" /> : (
           <>
             <div className={`${catalogStyles.panel} mt-8 rounded-2xl p-6`}>
               <h2 className={`${catalogStyles.heading} catalog-subtitle`}>No encontramos productos con esa búsqueda.</h2>
@@ -57,7 +58,7 @@ export default async function SearchPage({ searchParams }: {
             </div>
             {alternatives.length ? <section aria-labelledby="search-alternatives" className="mt-10">
               <h2 id="search-alternatives" className={`${catalogStyles.heading} catalog-subtitle`}>Te pueden interesar</h2>
-              <ProductGrid products={alternatives} label="Sugerido" presentation="catalog" />
+              <ProductGrid products={withPerfumeCardNotes(alternatives)} label="Sugerido" presentation="catalog" />
             </section> : null}
           </>
         )}

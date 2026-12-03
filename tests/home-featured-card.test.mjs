@@ -16,18 +16,24 @@ test('featured mates and termos are no longer excluded from Ritual Matero',()=>{
  assert.match(page,/>LOS MÁS ELEGIDOS DE SF STORE<\/h2>/);
 });
 
-test('the perfume page and the home card share one note-chip component, computed on the server',()=>{
+test('the perfume page and every perfume card share one note-chip component, computed on the server',()=>{
  assert.match(source('components/perfume-note-chips.tsx'),/export function PerfumeNoteChips/);
  assert.match(source('components/product-detail-layout.tsx'),/<PerfumeNoteChips notes=\{highlights\.notes\} \/>/);
  assert.match(source('components/product-grid.tsx'),/<PerfumeNoteChips notes=\{notes\} \/>/);
- assert.match(source('app/page.tsx'),/homeNotes: product\.category === "perfumes" \? getPerfumeHighlights\(getProductCommercialInformation\(product\)\)\.notes : \[\]/);
+ const notes=source('lib/catalog/perfume-card-notes.ts');
+ assert.match(notes,/product\.category === "perfumes" \? getPerfumeHighlights\(getProductCommercialInformation\(product\)\)\.notes : \[\]/);
+ assert.match(notes,/\{ \.\.\.product, cardNotes: perfumeCardNotes\(product\) \}/);
+ assert.match(source('app/page.tsx'),/<HomeProductCarousel products=\{withPerfumeCardNotes\(featuredProducts\)\} hideLabel \/>/);
+ // Owner decision 03/12: catalog, search and related perfume cards get the same notes.
+ for (const page of ['app/perfumes/page.tsx', 'app/buscar/page.tsx', 'app/producto/[slug]/page.tsx']) assert.match(source(page), /withPerfumeCardNotes\(/);
  assert.doesNotMatch(source('app/home-product-card.tsx'),/product-information|commercial-information/);
 });
 
 test('the featured price box follows the capture; installments are named only while the store can take them',()=>{
  const panel=source('components/product-price-panel.tsx');
  assert.match(panel,/Mismo precio en \{installments\} cuotas de <strong>/);
- assert.match(panel,/: "Precio de lista\."\}/);
+ // Owner request 03/12: without installments the list price stands alone.
+ assert.doesNotMatch(panel,/Precio de lista\./);
  assert.doesNotMatch(panel,/Otra opción de compra/);
  assert.match(panel,/Precio de contado\.<strong>Ahorrás \{display\.savings\}\.<\/strong>/);
  const home=source('app/home-product-card.tsx');
@@ -106,4 +112,12 @@ test('Ritual Matero rotation hands over to the next tab until the visitor picks 
  assert.match(ritual,/onRotationEnd=\{chosen \? undefined : nextTab\}/);
  assert.match(ritual,/onClick=\{\(\) => \{ setChosen\(true\); setActive\(index\); \}\}/);
  assert.match(ritual,/event\.preventDefault\(\);\s*setChosen\(true\);/);
+});
+
+// Owner decision 03/12: narrower perfume cards keep the cash value beside its note with smaller type; only phone columns stack.
+test('the cash box stays side by side in catalog cards and stacks only at phone width',()=>{
+ const css=source('components/product-price-panel.module.css');
+ assert.ok(css.includes('@container (13rem <= width < 18.5rem) {\n  .optionsRow { flex-wrap: nowrap; gap: .5rem; }'));
+ assert.match(css,/\.optionsSavings \{ padding-inline-start: \.5rem; font-size: clamp\(\.625rem, 4\.1cqi, \.75rem\); white-space: nowrap; \}/);
+ assert.ok(css.includes('@container (width < 13rem) { .optionsRow { flex-direction: column; align-items: start; } }'));
 });

@@ -35,7 +35,7 @@ export function ProductPriceUnavailable() {
  * Compact price of home and catalog cards. Product pages use ProductPriceOptions.
  * `options` (owner decision 01/12, «Los más elegidos»): the list price with its installments line, then a soft box
  * with the cash price and the saving. The installments line names them only while the store
- * can take them (`installments` from getPublicInstallments); until then it reads «Precio de lista.».
+ * can take them (`installments` from getPublicInstallments); until then the list price stands alone (owner 03/12).
  */
 export function ProductPricePanel({ prices, from = false, variant = "compact", installments = null }: {
   prices: PaymentPrices | null;
@@ -48,9 +48,7 @@ export function ProductPricePanel({ prices, from = false, variant = "compact", i
   if (variant === "options") {
     return <div className={styles.options} aria-label="Precio del producto">
       <p data-testid="variant-list-price" className={styles.optionsList}>{from ? <span className={styles.from}>Desde </span> : null}{display.discounted ? <span className={styles.optionsStrike}>{display.list}</span> : display.list}</p>
-      <p className={styles.optionsNote}>{installments
-        ? <>Mismo precio en {installments} cuotas de <strong>{formatWebPrice(Math.ceil(prices.list / installments))}</strong>.</>
-        : "Precio de lista."}</p>
+      {installments ? <p className={styles.optionsNote}>Mismo precio en {installments} cuotas de <strong>{formatWebPrice(Math.ceil(prices.list / installments))}</strong>.</p> : null}
       {display.discounted ? <div className={styles.optionsCash}>
         <div className={styles.optionsRow}>
           <p data-testid="variant-transfer-price" className={styles.optionsValue}>{from ? <span className={styles.from}>Desde </span> : null}{display.cash}</p>

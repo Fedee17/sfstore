@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import { ProductImageGallery } from "@/components/product-image-gallery";
 import { SiteHeader } from "@/components/site-header";
 import { ProductCard } from "@/components/product-grid";
+import { withPerfumeCardNotes } from "@/lib/catalog/perfume-card-notes";
 import { ProductDetailLayout, ProductDetailSummary } from "@/components/product-detail-layout";
 import { ProductSupportSections } from "@/components/product-purchase-summary";
 import { getPublicInstallments } from "@/lib/payments/installments";
@@ -116,7 +117,7 @@ export default async function ProductPage({ params, searchParams }: ProductPageP
           {relatedProducts.length ? <section aria-labelledby="related-products" className="mt-6 md:mt-9">
             <h2 id="related-products" className="mb-3 break-words text-xl font-bold tracking-tight text-[var(--boutique-heading,#102747)] sm:text-2xl">{relatedLabel}</h2>
             <div className="grid grid-cols-2 gap-2.5 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
-              {relatedProducts.map(related => <ProductCard key={related.id} product={related} label={relatedLabel} directPurchase={false} presentation="related" hideLabel />)}
+              {withPerfumeCardNotes(relatedProducts).map(related => <ProductCard key={related.id} product={related} label={relatedLabel} directPurchase={false} presentation="related" hideLabel />)}
             </div>
           </section> : null}
         </div>

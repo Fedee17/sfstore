@@ -116,3 +116,16 @@ test('«Combinalo con» follows the approved mockup', () => {
   const thanks = read('components/checkout-paid-thanks.tsx');
   assert.ok(thanks.indexOf('{followUp}') > thanks.indexOf('Retiro en el local') && thanks.indexOf('{offer}') < thanks.indexOf('paidContact'));
 });
+
+// Owner decision 03/12: «Combinalo con» shows the «Los más elegidos» perfume card, sideways: brand, notes, struck cash price, offer box.
+test('«Combinalo con» shows the perfume card laid out for its box, with notes from the server', () => {
+  const component = read('components/checkout-combo-offer.tsx');
+  assert.match(component, /\{notes\.length \? <PerfumeNoteChips notes=\{notes\} \/> : null\}/);
+  assert.match(component, /nameWithoutBrand\(product\.familyName \?\? product\.name, brand\)/);
+  assert.match(component, /Con \{COMBO_OFFER_PERCENT\}% OFF\.<strong>Ahorrás \{formatExactPesos\(cash - offerPrice\)\}\.<\/strong>/);
+  assert.match(read('app/checkout/exito/page.tsx'), /notes=\{perfumeCardNotes\(order\.offer\.product\)\}/);
+  const css = read('app/checkout/checkout.module.css');
+  assert.match(css, /\.offerBody \{[^}]*container-type: inline-size/);
+  assert.match(css, /\.offerPrice \{[^}]*border: 1\.5px solid var\(--boutique-olive/);
+  assert.doesNotMatch(css, /\.offerProduct p:nth-child/);
+});
