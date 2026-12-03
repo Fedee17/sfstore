@@ -67,6 +67,9 @@ test('checkout contract accepts offerId only on one plain unit', () => {
     assert.throws(() => parseCheckoutRequest({ ...base, items: [bad] }), /CHECKOUT_INVALID_REQUEST/);
   const orders = read('services/orders.ts');
   assert.match(orders, /\.\.\.\(item\.offer \? \{ offerId: item\.offer\.id \} : \{\}\)/);
+  // The shipping quotation sends the same lines, offer included, so the accepted order matches the quote.
+  assert.match(orders, /items: checkoutRequestItems\(payload\.items\)/);
+  assert.match(read('app/checkout/page.tsx'), /items:checkoutRequestItems\(items\) \};/);
 });
 
 test('tracking code and carrier pages follow the database rule', () => {

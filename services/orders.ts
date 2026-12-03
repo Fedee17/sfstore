@@ -31,15 +31,20 @@ export type CreateOrderFromCheckoutPayload = {
 
 export type CreatedOrder = CheckoutResult;
 
+/** Cart lines as the server reads them, in a stable order. Shared by the order and the shipping quotation request. */
+export function checkoutRequestItems(items: CartItem[]) {
+  // offerId: «Combinalo con» 5% OFF; the server checks it and prices the unit itself.
+  return items.map(item => ({ productId: item.productId, quantity: item.quantity, ...(item.comboConnector ? { comboConnector: item.comboConnector } : {}), ...(item.offer ? { offerId: item.offer.id } : {}) }))
+    .sort((a,b) => a.productId.localeCompare(b.productId) || (a.comboConnector ?? "").localeCompare(b.comboConnector ?? ""));
+}
+
 export async function createOrderFromCheckout(payload: CreateOrderFromCheckoutPayload): Promise<CreatedOrder> {
   const request = {
     customer: payload.customer,
     shipping: payload.shipping.method === "pickup" ? { method: "pickup" } : payload.shipping,
     paymentMethod: payload.paymentMethod,
     ...(payload.paymentMethod === "mercadopago" && payload.priceMode ? { priceMode: payload.priceMode } : {}),
-    // offerId: «Combinalo con» 5% OFF; the server checks it and prices the unit itself.
-    items: payload.items.map(item => ({ productId: item.productId, quantity: item.quantity, ...(item.comboConnector ? { comboConnector: item.comboConnector } : {}), ...(item.offer ? { offerId: item.offer.id } : {}) }))
-      .sort((a,b) => a.productId.localeCompare(b.productId) || (a.comboConnector ?? "").localeCompare(b.comboConnector ?? "")),
+    items: checkoutRequestItems(payload.items),
   };
   const operationKey = await getCheckoutOperationKey(request);
   const response = await fetch("/api/checkout", {

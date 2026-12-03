@@ -9,7 +9,7 @@ import { CheckoutSummaryLines } from "./checkout-summary-lines";
 import { ensureGuestCheckoutSession } from "@/lib/checkout/guest-client";
 import { ARGENTINA_PROVINCES, type ShippingQuote } from "@/lib/checkout/argentina";
 import { CheckoutCaptcha } from "@/components/checkout-captcha";
-import { clearCheckoutOperations, createOrderFromCheckout, getCheckoutOperationKey, quotationOperationStorageKey } from "@/services/orders";
+import { checkoutRequestItems, clearCheckoutOperations, createOrderFromCheckout, getCheckoutOperationKey, quotationOperationStorageKey } from "@/services/orders";
 import { useCartStore, useCartHydrated } from "@/store/cart-store";
 import { AnalyticsView } from "@/components/analytics-view";
 import { analyticsItem, trackCreatedOrder } from "@/lib/analytics/client";
@@ -229,7 +229,7 @@ function CheckoutContent() {
     submissionLock.current = true; setIsSubmitting(true); setSubmitError(""); setShippingError("");
     try {
       await ensureGuestCheckoutSession(captchaToken);
-      const request = { customer:{fullName:form.fullName.trim(),phone:form.phone.trim(),email:form.email.trim()||undefined},shipping:{method:"shipping",carrier:form.carrier,province:form.province,city:form.city.trim(),postalCode:form.postalCode.trim(),address:form.address.trim()},paymentMethod:"transfer",items:items.map(item=>({productId:item.productId,quantity:item.quantity,...(item.comboConnector?{comboConnector:item.comboConnector}:{})})).sort((a,b)=>a.productId.localeCompare(b.productId)||(a.comboConnector??" ").localeCompare(b.comboConnector??" ")) };
+      const request = { customer:{fullName:form.fullName.trim(),phone:form.phone.trim(),email:form.email.trim()||undefined},shipping:{method:"shipping",carrier:form.carrier,province:form.province,city:form.city.trim(),postalCode:form.postalCode.trim(),address:form.address.trim()},paymentMethod:"transfer",items:checkoutRequestItems(items) };
       const operationKey = await getCheckoutOperationKey(request,quotationOperationStorageKey);
       const response = await fetch("/api/checkout/quotation",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...request,operationKey})});
       const result = await response.json();if (!response.ok) throw new Error(result.error??"No se pudo solicitar la cotización.");
