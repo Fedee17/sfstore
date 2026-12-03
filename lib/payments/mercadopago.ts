@@ -27,7 +27,7 @@ const amountText = (cents: bigint) => {
   return `${cents / BigInt(100)}.${String(cents % BigInt(100)).padStart(2, "0")}`;
 };
 
-/** Checkout Pro preference for a contado order: one installment, no voucher/ATM methods, approve-or-reject only. */
+/** Checkout Pro preference for a contado order: one installment, no voucher/ATM/credit card, approve-or-reject only. */
 export function contadoPreference(order: MercadoPagoOrder, siteUrl: string, orderId: string) {
   if (order.mode !== "contado") throw new Error("Checkout Pro solo cobra el precio de contado.");
   const site = new URL(siteUrl);
@@ -40,7 +40,8 @@ export function contadoPreference(order: MercadoPagoOrder, siteUrl: string, orde
     payment_methods: {
       installments: 1, // A contado price can never be paid in installments (Ley 25.065 art. 37 c).
       default_installments: 1,
-      excluded_payment_types: [{ id: "ticket" }, { id: "atm" }],
+      // Credit cards only for installments (owner rule): the cash price takes account money or debit.
+      excluded_payment_types: [{ id: "ticket" }, { id: "atm" }, { id: "credit_card" }],
     },
     binary_mode: true,
     expires: true,

@@ -93,6 +93,7 @@ describe('Mercado Pago checkout / isolated PostgreSQL WASM', { skip: !runtimePat
       [await order(), 15299.99, 1, 'account_money'],
       [await order(), 17700, 1, 'credit_card'],
       [await order(), 15300, 3, 'credit_card'],
+      [await order(), 15300, 1, 'credit_card'], // credit card is only for installments
       [await order('financiado'), 17700, 1, 'credit_card'],
       [await order('financiado'), 15300, 3, 'credit_card'],
       [await order('financiado'), 17700, 3, 'debit_card'],
@@ -180,7 +181,7 @@ describe('Mercado Pago checkout / isolated PostgreSQL WASM', { skip: !runtimePat
     await q('select record_checkout_mercadopago_preference($1,$2,$3)', [order.id, pref, 'https://www.mercadopago.com.ar/checkout/v1/redirect?pref_id=x']);
     assert.match((await payable()).preferenceUrl, /^https:/); // one open link per order is reused
     await assert.rejects(q('select record_checkout_mercadopago_preference($1,$2,$3)', [order.id, '3458578784-00000000-0000-4000-8000-000000000000', 'https://x']));
-    assert.equal((await confirm('9700', order.orderNumber, 15300, 1, 'credit_card')).status, 'approved');
+    assert.equal((await confirm('9700', order.orderNumber, 15300, 1, 'debit_card')).status, 'approved');
     await assert.rejects(payable(), /CHECKOUT_ALREADY_PAID/);
     assert.deepEqual((await q('select open_checkout_mercadopago_preferences($1) id', [order.id])).map(r => r.id), [pref]);
     await q('select expire_checkout_mercadopago_preference($1)', [pref]);

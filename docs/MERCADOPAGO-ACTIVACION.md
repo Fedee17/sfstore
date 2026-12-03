@@ -6,7 +6,7 @@ Rama `codex/mercadopago-20261126`. Este documento no autoriza push, merge, despl
 
 | Modalidad | Producto de Mercado Pago | Precio cobrado | Identificador guardado |
 | --- | --- | --- | --- |
-| 1 pago (dinero en cuenta, débito o crédito) | Checkout Pro (`/checkout/preferences`) | Contado | Pago numérico |
+| 1 pago (dinero en cuenta o débito; crédito solo en cuotas) | Checkout Pro (`/checkout/preferences`) | Contado | Pago numérico |
 | Crédito en 2 o 3 cuotas | Checkout API con Card Payment Brick (`/v1/orders`, clave de idempotencia) | Lista | Orden `ORD…` |
 
 - Importes, cuotas y referencia salen siempre del pedido guardado, nunca del navegador.

@@ -43,7 +43,8 @@ test('Checkout Pro charges the stored contado total in exactly one installment',
   assert.equal(pref.external_reference, 'SF-000123');
   assert.equal(pref.binary_mode, true);
   assert.equal(pref.date_of_expiration, contado.expiresAt);
-  assert.deepEqual(pref.payment_methods.excluded_payment_types, [{ id: 'ticket' }, { id: 'atm' }]);
+  // Owner rule: credit cards only for installments; the cash price takes account money or debit.
+  assert.deepEqual(pref.payment_methods.excluded_payment_types, [{ id: 'ticket' }, { id: 'atm' }, { id: 'credit_card' }]);
   assert.throws(() => mp.contadoPreference(financiado, 'https://sfstore.example', '11111111-1111-4111-8111-111111111111'), /contado/);
   assert.throws(() => mp.contadoPreference(contado, 'http://sfstore.example', '11111111-1111-4111-8111-111111111111'), /https/);
   assert.throws(() => mp.contadoPreference({ ...contado, totalCents: B(0) }, 'https://sfstore.example'));
@@ -125,6 +126,7 @@ test('any difference between selected price, order and confirmed payment goes to
     [financiado, approvedPayment({ payment_type_id: 'debit_card', installments: 3, transaction_amount: 17700 })],
     [contado, approvedPayment({ currency_id: 'USD' })],
     [contado, approvedPayment({ payment_type_id: 'ticket' })],
+    [contado, approvedPayment({ payment_type_id: 'credit_card' })], // credit card is only for installments
   ];
   for (const [order, payment] of cases) {
     const { deps, calls } = harness(order, payment);

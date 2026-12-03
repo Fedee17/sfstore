@@ -60,7 +60,7 @@ export function CheckoutPaymentChoice({ value, onChange, cashTotal, listTotal, s
       <h2 id="checkout-payment-title">¿Cómo querés pagar?</h2>
       <div className={styles.legacyOptions}>
         {option("transfer", "Transferencia bancaria", cashTotal, "Precio de contado. Los datos para transferir aparecen al crear el pedido.")}
-        {option("mp-contado", "Mercado Pago · 1 pago", cashTotal, "Precio de contado. Dinero en cuenta, débito o crédito en un pago.")}
+        {option("mp-contado", "Mercado Pago · 1 pago", cashTotal, "Precio de contado. Dinero en cuenta o débito.")}
         {installments ? option("mp-cuotas", `Mercado Pago · hasta ${MAX_INSTALLMENTS} cuotas`, listTotal,
           <>Precio de lista con tarjeta de crédito. {plans.map(p => `${p.installments} cuotas de ${formatWebPrice(p.amount)} (CFTEA ${p.cftea})`).join(" · ")}. Precio de contado: {formatWebPrice(cashTotal + shipping)}.</>) : null}
       </div>
