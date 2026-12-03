@@ -111,6 +111,25 @@ describe('checkout follow-up and combo offer / isolated PostgreSQL WASM', { skip
     assert.equal(Number(again.total), 14535);
   });
 
+  test('a manually quoted shipping keeps the 5% offer: quote, approval and accepted order agree', async () => {
+    const buyer = randomUUID(), bought = await product(), suggested = await product({ price: 20000, cash: 15300 });
+    const offer = await ensure((await paidOrder(buyer, bought)).id, buyer, suggested);
+    const request = { customer: { fullName: 'Synthetic Buyer', phone: '3515550000' }, paymentMethod: 'transfer',
+      shipping: { method: 'shipping', province: 'Buenos Aires', city: 'SYNTHETIC', postalCode: '1406', address: 'SYNTHETIC ADDRESS', carrier: 'Andreani' },
+      items: [{ productId: suggested, quantity: 1, offerId: offer.id }] };
+    const quoted = await one('select request_checkout_shipping_quote($1,$2,$3) r', [buyer, randomUUID(), JSON.stringify(request)]).then(r => r.r);
+    // The quote shows the discounted unit and does not consume the offer.
+    const approved = await one('select approve_checkout_shipping_quote($1,$2,1500) r', [quoted.id, admin]).then(r => r.r);
+    assert.equal(Number(approved.total), 14535 + 1500);
+    assert.equal((await one('select used_order_id from checkout_combo_offers where id=$1', [offer.id])).used_order_id, null);
+    const key = (await one('select quote_key from checkout_shipping_quote_requests where id=$1', [quoted.id])).quote_key;
+    const order = await one('select create_checkout_atomic($1,$2,$3) r', [buyer, randomUUID(), JSON.stringify({ ...request, shipping: { ...request.shipping, quoteKey: key } })]).then(r => r.r);
+    assert.equal(Number(order.total), 14535 + 1500);
+    assert.equal((await one('select used_order_id from checkout_combo_offers where id=$1', [offer.id])).used_order_id, order.id);
+    // Another buyer cannot quote with someone else's offer.
+    await assert.rejects(one('select request_checkout_shipping_quote($1,$2,$3) r', [randomUUID(), randomUUID(), JSON.stringify(request)]), /CHECKOUT_OFFER_UNAVAILABLE/);
+  });
+
   test('an expired offer is refused', async () => {
     const buyer = randomUUID(), bought = await product(), suggested = await product();
     const order = await paidOrder(buyer, bought);
@@ -143,6 +162,7 @@ describe('checkout follow-up and combo offer / isolated PostgreSQL WASM', { skip
       await assert.rejects(q('select * from checkout_combo_offers'), /permission denied/);
       await assert.rejects(q('select * from checkout_order_shipments'), /permission denied/);
       await assert.rejects(q('select ensure_checkout_combo_offer(gen_random_uuid(),gen_random_uuid(),gen_random_uuid())'), /permission denied/);
+      await assert.rejects(q("select price_checkout_combo_offers(gen_random_uuid(),'[]','[]','contado')"), /permission denied/);
       await assert.rejects(q("select record_checkout_shipment(gen_random_uuid(),gen_random_uuid(),'dispatched',null)"), /permission denied/);
       await q('reset role');
     }
