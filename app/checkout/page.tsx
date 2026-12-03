@@ -253,15 +253,15 @@ function CheckoutContent() {
     }catch(error){setShippingError(error instanceof Error?error.message:"No se pudo consultar la cotización.");}finally{submissionLock.current=false;setIsSubmitting(false);}
   };
   // Text inputs share one markup: label, field, inline error tied by aria-describedby.
-  const textField = (name: "fullName" | "phone" | "email" | "city" | "address" | "postalCode", label: string, extra: { type?: string; placeholder?: string; autoComplete?: string; className?: string } = {}) => (
+  const textField = (name: "fullName" | "phone" | "email" | "city" | "address" | "postalCode", label: string, extra: { type?: string; placeholder?: string; autoComplete?: string; className?: string; hint?: string } = {}) => (
     <div className={`${styles.field} ${extra.className ?? ""}`}>
       <label htmlFor={`checkout-${name}`}>{label}</label>
       <input
-        type={extra.type} id={`checkout-${name}`} aria-invalid={Boolean(errors[name])} aria-describedby={errors[name] ? `error-${name}` : undefined} value={form[name]}
+        type={extra.type} id={`checkout-${name}`} aria-invalid={Boolean(errors[name])} aria-describedby={errors[name] ? `error-${name}` : extra.hint ? `hint-${name}` : undefined} value={form[name]}
         autoComplete={extra.autoComplete} placeholder={extra.placeholder}
         onChange={(event) => updateField(name, event.target.value)}
       />
-      {errors[name] ? <span id={`error-${name}`} className={styles.error}>{errors[name]}</span> : null}
+      {errors[name] ? <span id={`error-${name}`} className={styles.error}>{errors[name]}</span> : extra.hint ? <span id={`hint-${name}`} className={styles.fieldHint}>{extra.hint}</span> : null}
     </div>
   );
   return (
@@ -299,12 +299,12 @@ function CheckoutContent() {
               <div className={styles.column}>
                 <section className={styles.panel}>
                   <div>
-                    <h2>Datos para procesar el pedido</h2>
-                    <p className={`${styles.muted} mt-1`}>Comprá sin registro ni contraseña. Conservá esta sesión para consultar tu pedido.</p>
+                    <h2>Tus datos</h2>
+                    <p className={`${styles.muted} mt-1`}>Sin registro ni contraseña.</p>
                   </div>
                   <div className={styles.fields}>
                     {textField("fullName", "Nombre completo", { placeholder: "Tu nombre y apellido", autoComplete: "name", className: styles.wide })}
-                    {textField("phone", "Teléfono", { type: "tel", placeholder: "3564…", autoComplete: "tel" })}
+                    {textField("phone", "Teléfono", { type: "tel", placeholder: "3564…", autoComplete: "tel", hint: "Te avisamos por WhatsApp." })}
                     {textField("email", "Email (opcional)", { type: "email", placeholder: "tu@email.com", autoComplete: "email" })}
                   </div>
                 </section>
