@@ -57,7 +57,7 @@ function mercadoPagoReceipt(order: Receipt) {
  return frame(<><h1>{closed?"Reserva finalizada":"Completá el pago"}</h1>
  {panel}
  {closed?<p className={styles.info}>La reserva venció sin un pago aprobado. Si pagaste igual, escribinos: revisamos cada pago antes de devolverlo o confirmarlo.</p>
-  :<div className={styles.panel}><p>{installments?"Pagá con tarjeta de crédito en 2 o 3 cuotas.":"Pagá en Mercado Pago con dinero en cuenta, débito o crédito en un pago."} Reservamos tus productos hasta el {formatReservationDeadline(order.expiresAt)}. Si ya pagaste, esperá unos segundos: el pedido se confirma cuando Mercado Pago acredita el pago.</p>
+  :<div className={styles.panel}><p>{installments?"Pagá con tarjeta de crédito en 2 o 3 cuotas.":"Pagá en Mercado Pago con dinero en cuenta o débito."} Reservamos tus productos hasta el {formatReservationDeadline(order.expiresAt)}. Si ya pagaste, esperá unos segundos: el pedido se confirma cuando Mercado Pago acredita el pago.</p>
   <MercadoPagoPayment orderId={order.id} mode={installments?"financiado":"contado"} total={order.total}/></div>}
  </>);
 }
