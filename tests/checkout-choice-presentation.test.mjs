@@ -76,3 +76,16 @@ test('paying cash, the summary shows the discount as an amount; with list prices
   assert.match(summary(false), /Subtotal de lista\|\$ 89\.900\|Descuento por pago de contado\|− \$ 22\.475\|Productos a precio de contado\|\$ 67\.425/);
   assert.doesNotMatch(summary(true), /Descuento/);
 });
+
+test('buyer details read large: short title, larger labels and fields, and the phone says it is for WhatsApp', () => {
+  const page = read('app/checkout/page.tsx');
+  assert.match(page, /<h2>Tus datos<\/h2>\s*<p className=\{`\$\{styles\.muted\} mt-1`\}>Sin registro ni contraseña\.<\/p>/);
+  assert.match(page, /hint: "Te avisamos por WhatsApp\."/);
+  // The hint describes the input until an error replaces it.
+  assert.match(page, /aria-describedby=\{errors\[name\] \? `error-\$\{name\}` : extra\.hint \? `hint-\$\{name\}` : undefined\}/);
+  assert.match(page, /errors\[name\] \? <span id=\{`error-\$\{name\}`\}[^\n]*: extra\.hint \? <span id=\{`hint-\$\{name\}`\} className=\{styles\.fieldHint\}>/);
+  const css = read('app/checkout/checkout.module.css');
+  assert.match(css, /\.panel h2 \{ font-size: 1\.4375rem;/);
+  assert.match(css, /\.field > :is\(span, label\):first-child \{ font-size: 1rem; font-weight: 700;/);
+  assert.match(css, /\.field :is\(input, select\) \{ width: 100%; min-height: 56px;[^}]*font-size: 1\.0625rem;/);
+});
