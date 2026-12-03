@@ -15,7 +15,7 @@ import { AnalyticsView } from "@/components/analytics-view";
 import { analyticsItem, trackCreatedOrder } from "@/lib/analytics/client";
 import { CatalogFrame } from "@/components/catalog/catalog-frame";
 import styles from "./checkout.module.css";
-import { CheckoutPaymentChoice, checkoutRequestPayment, useMercadoPagoAvailable, type CheckoutPayment } from "@/components/checkout-payment-choice";
+import { CheckoutChoice, CheckoutPaymentChoice, checkoutRequestPayment, useMercadoPagoAvailable, type CheckoutPayment } from "@/components/checkout-payment-choice";
 import { mercadoPagoCheckoutUrl } from "@/lib/payments/mercadopago-browser";
 import { getWhatsAppUrl } from "@/lib/orders/workflow";
 import { carriers, clearShippingDraft, deliveryStepHref, parseDeliveryChoice, useShippingDraft, validateShippingAddress, type Carrier, type DeliveryMethod } from "@/lib/checkout/delivery-choice";
@@ -40,9 +40,10 @@ function CheckoutContent() {
   const searchParams = useSearchParams();
   const requestedPayment = searchParams.get("payment");
   const unsupportedPayment = !!requestedPayment && requestedPayment !== "transfer";
-  // Mercado Pago is offered only when the server enables it; manually quoted shipping stays transfer-only.
+  // Mercado Pago, when the server enables it, replaces the transfer choice (owner, 03/12); transfer remains only while
+  // Mercado Pago is off and for manually quoted shipping.
   const mercadoPago = useMercadoPagoAvailable();
-  const [paymentChoice, setPaymentChoice] = useState<CheckoutPayment>("transfer");
+  const [paymentChoice, setPaymentChoice] = useState<CheckoutPayment>("mp-contado");
   // Chosen in /checkout/entrega; without a valid value the form keeps both options (pickup preselected, as before).
   const chosenDelivery = parseDeliveryChoice(searchParams.get("entrega"));
 
@@ -98,7 +99,7 @@ function CheckoutContent() {
   const payment: CheckoutPayment = mercadoPago.enabled && approvedTotal === null && (paymentChoice !== "mp-cuotas" || mercadoPago.installments) ? paymentChoice : "transfer";
   const paymentMethod = payment === "transfer" ? "transfer" : "mercadopago";
   const checkoutLabel = payment === "transfer" ? "Preparar pedido por transferencia" : "Continuar al pago con Mercado Pago";
-  const paymentLabel = payment === "transfer" ? "Transferencia bancaria" : payment === "mp-cuotas" ? "Mercado Pago · hasta 3 cuotas" : "Mercado Pago · 1 pago";
+  const paymentLabel = payment === "transfer" ? "Transferencia bancaria" : payment === "mp-cuotas" ? "Mercado Pago · Hasta 3 cuotas" : "Mercado Pago · 1 pago";
   const productsTotal = payment === "mp-cuotas" ? subtotal : getWebTransferSubtotal(items);
   const shippingFee = shippingQuote?.rates.find(rate => rate.quoteKey === selectedQuoteKey)?.fee ?? 0;
 
@@ -320,19 +321,10 @@ function CheckoutContent() {
                     </div>
                   ) : (
                     <div className={styles.legacyOptions}>
-                      <button type="button" className={styles.option} aria-pressed={form.deliveryMethod === "pickup"} data-selected={form.deliveryMethod === "pickup" || undefined} onClick={() => updateField("deliveryMethod", "pickup")}>
-                        <span>
-                          <strong>Retiro en el local · Sin cargo</strong>
-                          <span>Esperá la confirmación del local antes de retirar.</span>
-                          <span>{brand.address}. {brand.hours}.</span>
-                        </span>
-                      </button>
-                      <button type="button" className={styles.option} aria-pressed={form.deliveryMethod === "shipping"} data-selected={form.deliveryMethod === "shipping" || undefined} onClick={() => updateField("deliveryMethod", "shipping")}>
-                        <span>
-                          <strong>Envío a domicilio</strong>
-                          <span>Dejá los datos para calcular y coordinar el despacho.</span>
-                        </span>
-                      </button>
+                      <CheckoutChoice title="Retiro en el local" selected={form.deliveryMethod === "pickup"} onSelect={() => updateField("deliveryMethod", "pickup")}
+                        highlight="Sin cargo" detail={<>{brand.address}. {brand.hours}.</>} note="Esperá la confirmación del local antes de retirar." />
+                      <CheckoutChoice title="Envío a domicilio" selected={form.deliveryMethod === "shipping"} onSelect={() => updateField("deliveryMethod", "shipping")}
+                        highlight="Costo según tu dirección" detail="Dejá los datos para calcular y coordinar el despacho." />
                     </div>
                   )}
 
@@ -386,14 +378,14 @@ function CheckoutContent() {
                 {paymentMethod === "mercadopago" ? (
                   <section className={styles.panel}>
                     <h2>Cómo sigue tu compra</h2>
-                    <ol className={styles.steps}><li>1. Al continuar verificamos precios y disponibilidad y reservamos el stock{payment === "mp-contado" ? "; enseguida te llevamos a Mercado Pago" : ""}.</li><li>2. Pagás en Mercado Pago{payment === "mp-cuotas" ? " con tarjeta de crédito en 2 o 3 cuotas" : " en un pago"}.</li><li>3. El pedido se confirma cuando Mercado Pago acredita el pago.</li></ol>
+                    <ol className={styles.steps}><li><strong>Confirmamos tu pedido</strong>Verificamos precios y disponibilidad y reservamos el stock{payment === "mp-contado" ? "; enseguida te llevamos a Mercado Pago" : ""}.</li><li><strong>Pagás en Mercado Pago</strong>{payment === "mp-cuotas" ? "Con tarjeta de crédito, hasta 3 cuotas." : "En un pago, con dinero en cuenta o débito."}</li><li><strong>Listo</strong>El pedido se confirma cuando Mercado Pago acredita el pago.</li></ol>
                   </section>
                 ) : null}
 
                 {paymentMethod === "transfer" ? (
                   <section className={styles.panel}>
                     <h2>Cómo sigue tu compra</h2>
-                    {shippingRequired && !selectedQuoteKey ? <p className={styles.info}>Primero conocé y aceptá el total definitivo, incluido el envío. No transfieras mientras falta la cotización.</p> : <ol className={styles.steps}><li>1. Preparás el pedido: verificamos precios y disponibilidad.</li><li>2. En la pantalla del pedido ves el importe definitivo y los datos para transferir.</li><li>3. Informás el pago y adjuntás el comprobante allí. El local verifica la acreditación.</li></ol>}
+                    {shippingRequired && !selectedQuoteKey ? <p className={styles.info}>Primero conocé y aceptá el total definitivo, incluido el envío. No transfieras mientras falta la cotización.</p> : <ol className={styles.steps}><li><strong>Preparás el pedido</strong>Verificamos precios y disponibilidad.</li><li><strong>Transferís</strong>En la pantalla del pedido ves el importe definitivo y los datos para transferir.</li><li><strong>Informás el pago</strong>Adjuntás el comprobante allí. El local verifica la acreditación.</li></ol>}
                   </section>
                 ) : null}
               </div>

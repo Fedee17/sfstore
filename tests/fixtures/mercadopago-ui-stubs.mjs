@@ -9,6 +9,9 @@ export const mercadoPagoUiStubs = {
   '@/components/checkout-payment-choice': {
     useMercadoPagoAvailable: () => ({ enabled: false, installments: false }),
     CheckoutPaymentChoice: () => { throw Error('Mercado Pago choice rendered while disabled'); },
+    // The shared option card (delivery choice, 03/12) renders its texts; its look has its own test (checkout-choice-presentation).
+    CheckoutChoice: ({ title, selected, onSelect, price, highlight, detail, note }) => createElement('button', { type: 'button', 'aria-pressed': selected, onClick: onSelect },
+      ...[title, price, highlight, detail, note].filter(Boolean).map((text, i) => createElement('span', { key: i }, text))),
     checkoutRequestPayment: p => p === 'transfer' ? { paymentMethod: 'transfer' } : { paymentMethod: 'mercadopago', priceMode: p === 'mp-cuotas' ? 'financiado' : 'contado' },
   },
   '@/components/mercadopago-payment': { MercadoPagoPayment: () => null },
