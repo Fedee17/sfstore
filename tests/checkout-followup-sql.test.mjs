@@ -156,6 +156,25 @@ describe('checkout follow-up and combo offer / isolated PostgreSQL WASM', { skip
     assert.deepEqual(events.map(e => e.event), ['shipment_dispatched', 'shipment_delivered']);
   });
 
+  test('shipping orders need a valid tracking code to be dispatched; it is stored normalized and can be corrected', async () => {
+    const buyer = randomUUID(), order = await paidOrder(buyer, await product());
+    // Synthetic shortcut: the same paid order, sent by carrier instead of picked up.
+    // Triggers off only for this setup line (they route real changes through the atomic lifecycle).
+    await q("set session_replication_role = replica");
+    try { await q("update orders set shipping_method='shipping' where id=$1", [order.id]); } finally { await q("set session_replication_role = origin"); }
+    const record = code => one("select record_checkout_shipment($1,$2,'dispatched',$3) r", [order.id, admin, code]).then(r => r.r);
+    for (const bad of [null, '', '   ', 'ab', 'AB 1234', 'AB_1234', 'A'.repeat(41)])
+      await assert.rejects(record(bad), /CHECKOUT_SHIPMENT_TRACKING_REQUIRED/, String(bad));
+    assert.equal((await q('select 1 from checkout_order_shipments where order_id=$1', [order.id])).length, 0);
+    const sent = await record(' ab-1234 ');
+    assert.equal(sent.trackingCode, 'AB-1234');
+    const fixed = await record('CD5678');
+    assert.equal(fixed.trackingCode, 'CD5678');
+    assert.equal(fixed.dispatchedAt, sent.dispatchedAt);
+    const audit = await q("select details->>'trackingCode' code from checkout_audit where order_id=$1 and event='shipment_dispatched' order by id", [order.id]);
+    assert.deepEqual(audit.map(a => a.code), ['AB-1234', 'CD5678']);
+  });
+
   test('buyers and anon never reach the new tables or functions', async () => {
     for (const role of ['anon', 'authenticated']) {
       await q(`set role ${role}`);

@@ -1,4 +1,4 @@
-import { carrierTrackingPage, followUpSteps, type CheckoutShipment } from "@/lib/checkout/shipment";
+import { carrierLoadsCode, carrierTrackingPage, followUpSteps, type CheckoutShipment } from "@/lib/checkout/shipment";
 import styles from "@/app/checkout/checkout.module.css";
 
 const stepDate = new Intl.DateTimeFormat("es-AR", { timeZone: "America/Argentina/Buenos_Aires", day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
@@ -16,7 +16,7 @@ export function CheckoutFollowUp({ pickup, carrier, paidAt, shipment }: { pickup
     steps[2].done ? [when(steps[2].date), code ? `Código de seguimiento: ${code}` : null].filter(Boolean).join(" · ") : pickup ? null : "Acá vas a ver el código de seguimiento.",
     when(steps[3].date),
   ];
-  const page = pickup ? null : carrierTrackingPage(carrier);
+  const page = pickup ? null : carrierTrackingPage(carrier, code);
   return <section className={styles.paidCard} aria-labelledby="seguimiento-envio">
     <div className={styles.followHead}><h2 id="seguimiento-envio">{pickup ? "Seguí tu pedido" : "Seguí tu envío"}</h2>{!pickup && carrier ? <span>{carrier}</span> : null}</div>
     <ol className={styles.followSteps}>
@@ -32,7 +32,7 @@ export function CheckoutFollowUp({ pickup, carrier, paidAt, shipment }: { pickup
     {page ? <>
       {code ? <a className={styles.followLink} href={page} target="_blank" rel="noopener noreferrer">Ver seguimiento en {carrier}<span className="sr-only"> (se abre en una pestaña nueva)</span></a>
         : <span className={styles.followLink} aria-disabled="true">Ver seguimiento en {carrier}</span>}
-      <p className={styles.followNote}>{code ? `Copiá el código ${code} y pegalo en la página de ${carrier}.` : "Se activa cuando cargamos el código de despacho."}</p>
+      {code && carrierLoadsCode(carrier) ? null : <p className={styles.followNote}>{code ? `Copiá el código ${code} y pegalo en la página de ${carrier}.` : "Se activa cuando cargamos el código de despacho."}</p>}
     </> : null}
   </section>;
 }
