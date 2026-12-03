@@ -14,9 +14,6 @@ export function getPublishedPaymentPrices(product: { price: number; transferPric
   return isValidPaymentPrices(prices) ? prices : null;
 }
 
-/** Reference amounts of the approved mockup (Codex, 25/11/2026), only for the local visual comparison view. */
-export const APPROVED_MOCKUP_PRICES: PaymentPrices = { list: 17700, cash: 15300 };
-
 /** The admin calculator's proposal (commercial-pricing.ts) in the same shape: the financed price is the list price. */
 export function paymentPricesFromCalculator(prices: Pick<CommercialPrices, "cashCents" | "financedCents">): PaymentPrices {
   return { list: Number(prices.financedCents) / 100, cash: Number(prices.cashCents) / 100 };

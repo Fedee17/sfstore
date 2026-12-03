@@ -46,7 +46,7 @@ export function loadProductDetailUi(load, overrides = {}) {
   const information = load('components/product-information.tsx', modules);
   return {
     ...modules,
-    '@/components/product-price-options': load('components/product-price-options.tsx', modules),
+    '@/components/product-price-options': load('components/product-price-options.tsx', { ...modules, './product-price-panel.module.css': { default: new Proxy({}, { get: (_, name) => name }) } }),
     '@/components/product-information': information,
     '@/components/product-detail-layout': load('components/product-detail-layout.tsx', {
       ...modules,

@@ -45,6 +45,13 @@
 }
 @keyframes optionsCashPop { 50% { transform: scale(1.06); } }
 .optionsValue { transform-origin: left center; }
-.optionsCash { position: relative; overflow: hidden; }
-.optionsCash::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / .75) 50%, transparent 65%); transform: translateX(-110%); }
+/* Light sheen over a cash box: shared by «Los más elegidos» (once, on reveal) and the product page (owner request 03/12, repeating). */
+.cashShine { position: relative; overflow: hidden; }
+.cashShine::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / .75) 50%, transparent 65%); transform: translateX(-110%); }
+.optionsCash { composes: cashShine; }
+.cashShineLoop { composes: cashShine; }
+@media (prefers-reduced-motion: no-preference) {
+  .cashShineLoop::after { animation: cashShineLoop 4.5s ease-in-out .6s infinite; }
+}
+@keyframes cashShineLoop { 0% { transform: translateX(-110%); } 25%, 100% { transform: translateX(110%); } }
 @keyframes optionsCashShine { to { transform: translateX(110%); } }

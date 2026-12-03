@@ -5,7 +5,7 @@ import { useState } from "react";
 import type { Product } from "@/types/product";
 import { getFamilyRepresentativeImage } from "@/lib/products/family-presentation";
 import { ProductSupportSections } from "@/components/product-purchase-summary";
-import { initialPaymentOption, PaymentChoiceNotice, ProductPriceOptions, type PaymentOption } from "@/components/product-price-options";
+import { INITIAL_PAYMENT_OPTION, ProductPriceOptions, type PaymentOption } from "@/components/product-price-options";
 import { getPublishedPaymentPrices } from "@/lib/products/payment-prices";
 import { ProductImageGallery } from "@/components/product-image-gallery";
 import { AddToCartButton } from "@/components/add-to-cart-button";
@@ -16,13 +16,11 @@ import { ProductDetailCartIcon, ProductDetailContact, ProductDetailLayout, Produ
 export function ProductFamilyDetail({ product, installments }: { product: Product; installments: number | null }) {
   const variants = product.variants ?? [];
   const [choices, setChoices] = useState<Record<string, string>>({});
-  const [payment, setPayment] = useState<PaymentOption | null>(() => initialPaymentOption(installments));
+  const [payment, setPayment] = useState<PaymentOption>(INITIAL_PAYMENT_OPTION);
   const dimensions = [...new Set(variants.flatMap(p => Object.keys(p.variantOptions ?? {})))].sort();
   const complete = dimensions.length > 0 && dimensions.every(d => !!choices[d]);
   const selected = complete ? variants.find(p => dimensions.every(d => p.variantOptions?.[d] === choices[d])) : undefined;
   const cartProduct = selected ? { ...selected, slug: product.slug } : null;
-  // The cart and checkout charge the cash (transfer) price only; unpriced or sold-out SKUs keep their own states.
-  const awaitingCashChoice = !!cartProduct && getPublishedPaymentPrices(cartProduct) !== null && cartProduct.stock > 0 && payment !== "cash";
   const representative = getFamilyRepresentativeImage(product);
   const images = selected ? selected.images ?? [] : representative ? [representative.image] : [];
   const isColor = dimensions.length === 1 && dimensions[0].toLowerCase() === "color";
@@ -74,13 +72,12 @@ export function ProductFamilyDetail({ product, installments }: { product: Produc
       </> : <p>Esta combinación no está disponible.</p>}
     </div> : null}
     <div className="grid gap-2">
-      {cartProduct && !awaitingCashChoice ? <AddToCartButton key={cartProduct.id} product={cartProduct} buttonClassName={productDetailBuyClass} icon={<ProductDetailCartIcon />} />
+      {cartProduct ? <AddToCartButton key={cartProduct.id} product={cartProduct} buttonClassName={productDetailBuyClass} icon={<ProductDetailCartIcon />} />
         : <button type="button" disabled className={`${productDetailBuyClass} disabled:opacity-60`}><ProductDetailCartIcon />Agregar al carrito</button>}
       <ProductDetailContact href={getProductWhatsAppLink(selected ?? product)}>
         {selected?.stock === 0 ? "Consultar disponibilidad por WhatsApp" : "Consultar por WhatsApp"}
       </ProductDetailContact>
     </div>
-    {awaitingCashChoice ? <PaymentChoiceNotice payment={payment} /> : null}
     <p className="text-xs leading-5 text-[var(--boutique-ink,#102033)]/70">Agregar al carrito no reserva stock; se verifica al preparar el pedido.</p>
   </ProductDetailLayout>;
 }

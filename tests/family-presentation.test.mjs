@@ -133,7 +133,7 @@ test('family thumbnails can be omitted without removing stored photos or changin
 test('the detail rounds displayed prices while keeping the selected SKU price exact for the cart',()=>{
  const variant={...black,price:129333.67,transferPrice:97000.25};
  const html=render({Color:'Negro'},{...family,variants:[variant,grey,green]});
- assert.match(html,/data-testid="variant-list-price"[^>]*>[^<]*129\.334<\/span>/);
+ assert.match(html,/<s>[^<]*129\.334<\/s>/);
  assert.match(html,/data-testid="variant-transfer-price"[^>]*>[^<]*97\.001<\/span>/);
  assert.match(html,/data-cart-price="129333\.67"/);
 });
