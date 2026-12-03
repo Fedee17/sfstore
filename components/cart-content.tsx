@@ -1,7 +1,7 @@
 "use client";
 
 import { publicCategoryPaths } from "@/lib/catalog/public-product-visibility";
-import { formatWebPrice, getWebTransferSubtotal, hasValidWebPrice } from "@/lib/web-transfer-pricing";
+import { displayedWebPrice, formatWebPrice, getWebTransferSubtotal, hasValidWebPrice } from "@/lib/web-transfer-pricing";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
 import { deliveryStepHref } from "@/lib/checkout/delivery-choice";
 import { useEffect, useState } from "react";
@@ -101,7 +101,7 @@ export default function CartContent({ compact = false, titleId, onContinueShoppi
                       <output aria-live="polite" aria-label={`Cantidad de ${item.name}: ${item.quantity}`}>{item.quantity}</output>
                       <button type="button" aria-label={`Agregar una unidad de ${item.name}`} onClick={() => increaseQuantity(cartItemKey(item))} disabled={unitPrice === null || item.quantity >= item.stock}>+</button>
                     </div>
-                    <p className={styles.lineTotal}><span className="sr-only">Subtotal: </span>{unitPrice === null ? "Precio a confirmar" : formatWebPrice(unitPrice * item.quantity)}</p>
+                    <p className={styles.lineTotal}><span className="sr-only">Subtotal: </span>{unitPrice === null ? "Precio a confirmar" : formatWebPrice(getWebTransferSubtotal([item]))}</p>
                     <button className={styles.remove} type="button" aria-label={`Eliminar ${item.name} del carrito`} onClick={() => removeWithUndo(`Quitaste ${item.displayName ?? item.name}.`, () => removeItem(cartItemKey(item)))}>
                       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7m4-7v7" /></svg>
                     </button>
@@ -117,7 +117,7 @@ export default function CartContent({ compact = false, titleId, onContinueShoppi
           <aside className={styles.summary} aria-label="Resumen de compra">
             <dl className={styles.lines}>
               <div><dt>Subtotal de lista</dt><dd>{hasInvalidPrice ? "Pendiente" : formatWebPrice(subtotal)}</dd></div>
-              <div data-discount=""><dt>Descuento<span className="sr-only"> por transferencia</span></dt><dd>{transferSubtotal === null ? "Pendiente" : `−${formatWebPrice(Math.round((subtotal - transferSubtotal) * 100) / 100)}`}</dd></div>
+              <div data-discount=""><dt>Descuento<span className="sr-only"> por transferencia</span></dt><dd>{transferSubtotal === null ? "Pendiente" : `−${formatWebPrice(displayedWebPrice(subtotal) - transferSubtotal)}`}</dd></div>
             </dl>
             <div className={styles.total}>
               <span>Total<span className="sr-only"> · Productos por transferencia</span></span>

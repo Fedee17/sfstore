@@ -31,7 +31,7 @@ const row = { id: "synthetic", name: "Synthetic", slug: "synthetic", status: "ac
 
 test("web price follows 25% exactly once with PostgreSQL cent rounding", () => {
   for (const [list, expected] of [[100, 75], [100.01, 75.01], [1.34, 1.01], [0.02, 0.02], [0, 0]]) assert.equal(getWebTransferPrice(list), expected);
-  assert.equal(getWebTransferSubtotal([{ transferPrice: getWebTransferPrice(1.34), quantity: 100 }]), 101);
+  assert.equal(getWebTransferSubtotal([{ transferPrice: getWebTransferPrice(1.34), quantity: 100 }]), 200); // each unit charged in whole pesos (owner decision 02/12)
   assert.throws(() => getWebTransferSubtotal([{ price: 1.34, quantity: 1 }]), /cash price/);
   assert.throws(() => getWebTransferPrice(Number.NaN));
   assert.throws(() => getWebTransferPrice(-1));

@@ -3,8 +3,8 @@ import {test}from 'node:test';
 import {pricingFormHarness}from './fixtures/component-gallery-render.mjs';
 
 test('existing perfume editor never recalculates on open and recalculates the 40% policy whenever the cost changes',()=>{
- // The cash field opens with the price the store charges: 75% of list while the stored value is not approved.
- const h=pricingFormHarness();assert.equal(h.input('price').props.value,'21999');assert.equal(h.input('transferPrice').props.value,'16499.25');
+ // The cash field opens with the price the store charges: 75% of list in whole pesos (owner decision 02/12) while the stored value is not approved.
+ const h=pricingFormHarness();assert.equal(h.input('price').props.value,'21999');assert.equal(h.input('transferPrice').props.value,'16500');
  assert.equal(pricingFormHarness({approved:true}).input('transferPrice').props.value,'16500');
  // Owner decision 27/11/2026: a new perfume cost moves its prices to cost + 40% (cash rounded up to $1.000, list = cash x 4/3).
  h.change('cost','20000');assert.equal(h.input('price').props.value,'37333.33');assert.equal(h.input('transferPrice').props.value,'28000.00');assert.equal(h.input('perfumePricePolicy').props.value,'applied');

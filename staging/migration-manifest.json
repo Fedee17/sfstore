@@ -393,6 +393,12 @@
       "stagingFile": "staging/supabase/migrations/202612020005_checkout_quote_combo_offer.sql",
       "sourceSha256": "a5532c2ba92e10d7df6a243345341ef1d5700e433bd0ca8349086576d4e3ced9",
       "stagingSha256": "a5532c2ba92e10d7df6a243345341ef1d5700e433bd0ca8349086576d4e3ced9"
+    },
+    {
+      "source": "supabase/migrations/202612020006_whole_peso_cash_prices.sql",
+      "stagingFile": "staging/supabase/migrations/202612020006_whole_peso_cash_prices.sql",
+      "sourceSha256": "11b81b4b87c2e67583b8ea2462ed1b6aa3e6e19d10b4434b3fcf143284596f35",
+      "stagingSha256": "11b81b4b87c2e67583b8ea2462ed1b6aa3e6e19d10b4434b3fcf143284596f35"
     }
   ]
 }

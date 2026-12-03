@@ -31,7 +31,7 @@ const OFFER = '11111111-1111-4111-8111-111111111111';
 
 test('combo offer price matches the server rounding', () => {
   assert.equal(cartStore.comboOfferPrice(15300), 14535);
-  assert.equal(cartStore.comboOfferPrice(999.99), 949.99);
+  assert.equal(cartStore.comboOfferPrice(6413), 6093);
   assert.equal(cartStore.comboOfferActive({ expiresAt: new Date(Date.now() - 1).toISOString() }), false);
   assert.equal(cartStore.comboOfferActive({ expiresAt: future() }), true);
 });

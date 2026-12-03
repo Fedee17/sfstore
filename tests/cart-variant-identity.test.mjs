@@ -60,7 +60,7 @@ test('simple products and the two virtual connectors keep only their own photogr
  assert.equal(useCartStore.getState().items[0].primaryImageUrl,undefined);
 });
 
-test('cart and checkout retain the SKU, round displayed prices up and show the exact payable total',()=>{
+test('cart and checkout retain the SKU, charge and show whole pesos',()=>{
  useCartStore.getState().clearCart();useCartStore.getState().addItem({...sku('Gris'),price:100.01,transferPrice:75.01});
  const state=useCartStore.getState(),modules={'@/lib/checkout/delivery-choice':deliveryChoice,'@/lib/orders/workflow':whatsAppWorkflow,'@/components/catalog/catalog-frame':{CatalogFrame:({children})=>React.createElement('main',null,children)},'./checkout.module.css':{default:{}},'../checkout.module.css':{default:{}},'react':React,'react/jsx-runtime':jsx,'@/components/cart-item-identity':{CartItemIdentity},'@/components/site-header':{SiteHeader:()=>null},'@/store/cart-store':{useCartHydrated:()=>true,useCartStore:()=>state,cartItemKey},'@/lib/web-transfer-pricing':prices,'@/lib/catalog/public-product-visibility':{publicCategoryLabels:{mates:'Mates'},publicCategoryPaths:{mates:'/mates'}},'@/lib/whatsapp':{buildWhatsAppUrl:()=>'/synthetic'},'next/navigation':{useRouter:()=>({}),useSearchParams:()=>new URLSearchParams()},'@/components/transfer-alias':{TransferAlias:()=>null},'@/lib/checkout/guest-client':{},'@/lib/checkout/argentina':argentina,'@/components/checkout-captcha':{CheckoutCaptcha:()=>null},'@/services/orders':{}};
  const Cart=load('components/cart-content.tsx',modules).default;
@@ -68,12 +68,11 @@ test('cart and checkout retain the SKU, round displayed prices up and show the e
  for(const Component of [Cart,Checkout]){
   const html=renderToStaticMarkup(React.createElement(Component));assert.match(html,/src="\/sku-Gris.svg"/);assert.match(html,/Color: Gris/);assert.match(html,/SKU-Gris/);assert.match(html,/Termo de prueba/);assert.doesNotMatch(html,/detail-Gris.svg/);assert.match(html,/>\$\s*76</);assert.match(html,/\$\s*101</);
  }
- // Owner decision 20/11: the cart shows the rounded amount without a rounding notice.
+ // Owner decision 02/12 (option A): the cash price is charged in whole pesos, so cart and checkout show the same $ 76
+ // and there is no rounding discount left to explain.
  assert.doesNotMatch(renderToStaticMarkup(React.createElement(Cart)),/redonde/);
- assert.match(renderToStaticMarkup(React.createElement(Checkout)),/\$\s*75,01/);
- // Owner decision 20/11: the cents between the shown $ 76 and the exact $ 75,01 are named as a rounding discount.
- assert.match(renderToStaticMarkup(React.createElement(Checkout)),/Descuento por redondeo<\/span><span>−\$\s*0,99</);
- assert.equal(prices.getWebRoundingDiscount([{transferPrice:prices.getWebTransferPrice(100),quantity:2}]),0);
+ assert.doesNotMatch(renderToStaticMarkup(React.createElement(Checkout)),/75,01|redondeo/);
+ assert.equal(prices.getWebTransferSubtotal(state.items),76);
 });
 
 test('cart thumbnails use the compact frame while catalog photos use the product frame',()=>{
