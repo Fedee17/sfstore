@@ -17,6 +17,7 @@ export function CheckoutSummaryLines({ items, totalItems, subtotal, listPrices =
   listPrices?: boolean;
   children?: ReactNode;
 }) {
+  const cashSubtotal = getWebTransferSubtotal(items);
   return (
     <>
       <div className="grid gap-3.5">
@@ -33,7 +34,9 @@ export function CheckoutSummaryLines({ items, totalItems, subtotal, listPrices =
       <div className={styles.rows}>
         <div><span>Productos</span><span>{totalItems}</span></div>
         <div><span>Subtotal de lista</span><span>{formatWebPrice(subtotal)}</span></div>
-        {listPrices ? null : <div><span>Productos a precio de contado</span><span>{formatWebPrice(getWebTransferSubtotal(items))}</span></div>}
+        {/* Owner request 03/12: paying cash, the saving shows as an amount. */}
+        {listPrices || subtotal <= cashSubtotal ? null : <div className={styles.discountRow}><span>Descuento por pago de contado</span><span>− {formatWebPrice(subtotal - cashSubtotal)}</span></div>}
+        {listPrices ? null : <div><span>Productos a precio de contado</span><span>{formatWebPrice(cashSubtotal)}</span></div>}
         {children}
       </div>
     </>
