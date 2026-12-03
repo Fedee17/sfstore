@@ -49,10 +49,10 @@ type CartState = {
 };
 
 // «Combinalo con» (owner request 02/12/2026): 5% over the stored cash price of one unit, applied again by
-// apply_checkout_combo_offers on the server. Same rounding as Postgres round(x * 0.95, 2) for positive amounts.
+// apply_checkout_combo_offers on the server. Whole pesos rounded up, as Postgres ceil(x * 95 / 100) (migration 202612020006).
 export const COMBO_OFFER_PERCENT = 5;
 export function comboOfferPrice(cashPrice: number) {
-  return Math.round(cashPrice * (100 - COMBO_OFFER_PERCENT)) / 100;
+  return Math.ceil(Math.round(cashPrice * (100 - COMBO_OFFER_PERCENT)) / 100);
 }
 export type CartComboOffer = { id: string; expiresAt: string; cashPrice: number };
 export function comboOfferActive(offer: Pick<CartComboOffer, "expiresAt"> | null | undefined, now = Date.now()) {

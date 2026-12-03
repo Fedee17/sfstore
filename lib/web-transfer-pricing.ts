@@ -21,21 +21,22 @@ export function getWebTransferPrice(price: number): number {
   return Math.floor((cents * 75 + 50) / 100) / 100;
 }
 
-// Mirror of PostgreSQL commercial_cash_unit_price (migration 202611260001): the cash price saved with the admin
-// calculator once approved, otherwise round(list × 0,75, 2). Admin/server reads; the storefront reads the
-// public_catalog_cash_prices view.
+// Mirror of PostgreSQL commercial_cash_unit_price (migrations 202611260001 and 202612020006): the cash price saved with
+// the admin calculator once approved, otherwise round(list × 0,75, 2), charged in whole pesos rounded up.
+// Admin/server reads; the storefront reads the public_catalog_cash_prices view.
 export function getEffectiveCashPrice(product: { price: number | string; transfer_price: number | string | null; cash_price_approved_at?: string | null }): number {
   const list = Number(product.price), stored = product.transfer_price === null ? Number.NaN : Number(product.transfer_price);
-  if (product.cash_price_approved_at && Number.isFinite(stored) && stored > 0 && stored <= list && Number.isInteger(Math.round(stored * 100)) && Math.abs(Math.round(stored * 100) - stored * 100) < 1e-6) return stored;
-  return getWebTransferPrice(list);
+  if (product.cash_price_approved_at && Number.isFinite(stored) && stored > 0 && stored <= list && Number.isInteger(Math.round(stored * 100)) && Math.abs(Math.round(stored * 100) - stored * 100) < 1e-6) return displayedWebPrice(stored);
+  return displayedWebPrice(getWebTransferPrice(list));
 }
 
-// Cash subtotal of cart lines from their catalog cash price. A line without one fails instead of guessing.
+// Cash subtotal of cart lines: each unit in whole pesos rounded up, as the server charges it (owner decision 02/12,
+// migration 202612020006). A line without a cash price fails instead of guessing.
 export function getWebTransferSubtotal(items: { transferPrice?: number | null; quantity: number }[]): number {
-  return items.reduce((cents, item) => {
+  return items.reduce((pesos, item) => {
     if (!hasValidWebPrice(item.transferPrice)) throw new Error("Cart line without cash price");
-    return cents + Math.round(item.transferPrice * 100) * item.quantity;
-  }, 0) / 100;
+    return pesos + displayedWebPrice(item.transferPrice) * item.quantity;
+  }, 0);
 }
 
 const wholePesoFormatter = new Intl.NumberFormat("es-AR", {
@@ -44,8 +45,8 @@ const wholePesoFormatter = new Intl.NumberFormat("es-AR", {
   maximumFractionDigits: 0,
 });
 
-// Whole-peso amount shown to the buyer: the cent amount rounded up, without changing the amount used for payment.
-// The product JSON-LD advertises this same amount.
+// Whole-peso amount, the cent amount rounded up: what the buyer sees and, for cash prices, what is charged
+// (owner decision 02/12). The product JSON-LD advertises this same amount.
 export function displayedWebPrice(price: number): number {
   return Math.ceil(Math.round(price * 100) / 100);
 }
@@ -61,16 +62,9 @@ const centsPesoFormatter = new Intl.NumberFormat("es-AR", {
   maximumFractionDigits: 2,
 });
 
-// Exact amount (order total, transfer amount, shipping, rounding gap): cents only when it has them, never «,00»
+// Exact amount (order total, transfer amount, shipping): cents only when it has them, never «,00»
 // (audit M1, owner request 01/12), so the amount to transfer is never rounded away.
 export function formatExactPesos(amount: number): string {
   const cents = Math.round(amount * 100);
   return cents % 100 === 0 ? wholePesoFormatter.format(cents / 100) : centsPesoFormatter.format(cents / 100);
-}
-
-// Owner decision 20/11: the buyer pays the exact amount, a few cents below the rounded-up one shown in the cart;
-// checkout names that gap «Descuento por redondeo». Same rounding as formatWebPrice.
-export function getWebRoundingDiscount(items: { transferPrice?: number | null; quantity: number }[]): number {
-  const cents = Math.round(getWebTransferSubtotal(items) * 100);
-  return (Math.ceil(cents / 100) * 100 - cents) / 100;
 }

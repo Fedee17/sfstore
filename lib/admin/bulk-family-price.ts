@@ -1,5 +1,5 @@
 import { movePrice, priceCents, type PriceMove } from "./bulk-price.ts";
-import { getEffectiveCashPrice, getWebTransferPrice } from "../web-transfer-pricing.ts";
+import { displayedWebPrice, getEffectiveCashPrice, getWebTransferPrice } from "../web-transfer-pricing.ts";
 
 /** Same owner decision as bulk-price.ts (27/11/2026), applied to families: base, overrides and approved specials. */
 export const BULK_FAMILY_LIMIT = 50;
@@ -25,7 +25,7 @@ export function familyFingerprint(family: FamilyPriceRow) {
 
 function isApproved(v: FamilyVariantRow) {
   return v.cash_price_approved_at !== null && v.transfer_price !== null
-    && getEffectiveCashPrice({ price: v.price, transfer_price: v.transfer_price, cash_price_approved_at: v.cash_price_approved_at }) === Number(v.transfer_price);
+    && getEffectiveCashPrice({ price: v.price, transfer_price: v.transfer_price, cash_price_approved_at: v.cash_price_approved_at }) === displayedWebPrice(Number(v.transfer_price));
 }
 
 export function planBulkFamilyPrice(families: FamilyPriceRow[], bp: number): FamilyPricePlan {

@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { CartItemIdentity } from "@/components/cart-item-identity";
 import { publicCategoryLabels as categoryLabels } from "@/lib/catalog/public-product-visibility";
-import { formatExactPesos, formatWebPrice, getWebRoundingDiscount, getWebTransferSubtotal } from "@/lib/web-transfer-pricing";
+import { formatWebPrice, getWebTransferSubtotal } from "@/lib/web-transfer-pricing";
 import { cartItemKey, type CartItem } from "@/store/cart-store";
 import styles from "./checkout.module.css";
 
@@ -34,7 +34,6 @@ export function CheckoutSummaryLines({ items, totalItems, subtotal, listPrices =
         <div><span>Productos</span><span>{totalItems}</span></div>
         <div><span>Subtotal de lista</span><span>{formatWebPrice(subtotal)}</span></div>
         {listPrices ? null : <div><span>Productos a precio de contado</span><span>{formatWebPrice(getWebTransferSubtotal(items))}</span></div>}
-        {!listPrices && getWebRoundingDiscount(items) > 0 ? <div><span>Descuento por redondeo</span><span>−{formatExactPesos(getWebRoundingDiscount(items))}</span></div> : null}
         {children}
       </div>
     </>

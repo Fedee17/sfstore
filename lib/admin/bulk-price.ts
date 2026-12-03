@@ -1,5 +1,5 @@
 import { moneyCents } from "../commercial-reporting/money.ts";
-import { getEffectiveCashPrice, getWebTransferPrice } from "../web-transfer-pricing.ts";
+import { displayedWebPrice, getEffectiveCashPrice, getWebTransferPrice } from "../web-transfer-pricing.ts";
 import { isSupersededYaraRosa } from "../products/yara-rosa-consolidation.ts";
 
 /** Owner decision 27/11/2026: list and approved special move by the same percentage, rounded to the nearest $100. */
@@ -57,7 +57,7 @@ export function planBulkPrice(rows: BulkPriceRow[], bp: number, presentationIds:
       skip("El precio tachado quedaría menor o igual a la lista"); continue;
     }
     const approved = row.cash_price_approved_at !== null && row.transfer_price !== null
-      && getEffectiveCashPrice({ price: row.price, transfer_price: row.transfer_price, cash_price_approved_at: row.cash_price_approved_at }) === Number(row.transfer_price);
+      && getEffectiveCashPrice({ price: row.price, transfer_price: row.transfer_price, cash_price_approved_at: row.cash_price_approved_at }) === displayedWebPrice(Number(row.transfer_price));
     let special: BulkPriceChange["special"];
     if (approved) {
       const moved = movePrice(priceCents(row.transfer_price!), bp);

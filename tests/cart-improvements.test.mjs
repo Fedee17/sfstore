@@ -73,7 +73,15 @@ test('cart catalog endpoint is read-only, bounded and fail-closed',async()=>{
  assert.doesNotMatch(readFileSync(new URL('../app/api/catalog/cart/route.ts',import.meta.url),'utf8'),/export async function (POST|PUT|PATCH|DELETE)/);
 });
 
-test('rounding discount is the gap between the rounded-up total shown and the exact amount paid',()=>{
- assert.equal(prices.getWebRoundingDiscount([{transferPrice:prices.getWebTransferPrice(10001),quantity:1}]),0.25);
- assert.equal(prices.getWebRoundingDiscount([{transferPrice:prices.getWebTransferPrice(100),quantity:2}]),0);
+// Owner decision 02/12 (option A): every cash unit is charged in whole pesos, rounded up like the server.
+test('cash subtotal charges each unit in whole pesos and the cart arithmetic closes',()=>{
+ assert.equal(prices.getWebTransferSubtotal([{transferPrice:6412.5,quantity:2}]),12826);
+ assert.equal(prices.getWebTransferSubtotal([{transferPrice:prices.getWebTransferPrice(100),quantity:2}]),150);
+ assert.equal(prices.getWebRoundingDiscount,undefined);
+ assert.equal(prices.getEffectiveCashPrice({price:8550,transfer_price:null}),6413);
+ assert.equal(prices.getEffectiveCashPrice({price:20000,transfer_price:15300.4,cash_price_approved_at:'2026-12-02'}),15301);
+ const cart=readFileSync(new URL('../components/cart-content.tsx',import.meta.url),'utf8');
+ // The discount is the difference of the two amounts shown, so «lista − descuento = total» always closes.
+ assert.match(cart,/−\$\{formatWebPrice\(displayedWebPrice\(subtotal\) - transferSubtotal\)\}/);
+ assert.match(cart,/formatWebPrice\(getWebTransferSubtotal\(\[item\]\)\)/);
 });
