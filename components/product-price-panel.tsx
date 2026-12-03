@@ -46,11 +46,10 @@ export function ProductPricePanel({ prices, from = false, variant = "compact", i
   if (!isValidPaymentPrices(prices)) return <ProductPriceUnavailable />;
   const display = getProductPriceDisplay(prices);
   if (variant === "options") {
-    const listCents = Math.round(prices.list * 100);
     return <div className={styles.options} aria-label="Precio del producto">
       <p data-testid="variant-list-price" className={styles.optionsList}>{from ? <span className={styles.from}>Desde </span> : null}{display.discounted ? <span className={styles.optionsStrike}>{display.list}</span> : display.list}</p>
       <p className={styles.optionsNote}>{installments
-        ? <>Mismo precio en {installments} cuotas de <strong>{formatExactPesos(Math.round(listCents / installments) / 100)}</strong>{listCents % installments !== 0 ? " aprox." : ""}.</>
+        ? <>Mismo precio en {installments} cuotas de <strong>{formatWebPrice(Math.ceil(prices.list / installments))}</strong>.</>
         : "Precio de lista."}</p>
       {display.discounted ? <div className={styles.optionsCash}>
         <div className={styles.optionsRow}>

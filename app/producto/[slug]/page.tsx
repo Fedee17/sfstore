@@ -9,7 +9,6 @@ import { ProductCard } from "@/components/product-grid";
 import { ProductDetailLayout, ProductDetailSummary } from "@/components/product-detail-layout";
 import { ProductSupportSections } from "@/components/product-purchase-summary";
 import { getPublicInstallments } from "@/lib/payments/installments";
-import { APPROVED_MOCKUP_PRICES } from "@/lib/products/payment-prices";
 import { getPublicProductBySlug, getRelatedProducts } from "@/services/cached-public-catalog";
 import { pageMetadata } from "@/lib/seo/metadata";
 import { buildProductJsonLd } from "@/lib/seo/product-json-ld";
@@ -30,7 +29,7 @@ type ProductPageProps = {
   params: Promise<{
     slug: string;
   }>;
-  searchParams?: Promise<{ vistaPreviaCuotas?: string | string[]; vistaPreviaPrecios?: string | string[] }>;
+  searchParams?: Promise<{ vistaPreviaCuotas?: string | string[] }>;
 };
 
 function createMetadataDescription(
@@ -71,9 +70,7 @@ export default async function ProductPage({ params, searchParams }: ProductPageP
   if (!product) notFound();
   // Installments stay hidden until that payment method is enabled; a local development server can preview them.
   const preview = process.env.NODE_ENV === "development" ? await searchParams : undefined;
-  // Visual comparison with the approved mockup (development only): reference amounts and installments, no purchase.
-  const reference = preview?.vistaPreviaPrecios === "1" ? APPROVED_MOCKUP_PRICES : undefined;
-  const installments = getPublicInstallments(!!reference || preview?.vistaPreviaCuotas === "1");
+  const installments = getPublicInstallments(preview?.vistaPreviaCuotas === "1");
 
   const categoryLabel = categoryLabels[product.category];
   const categoryPath = categoryPaths[product.category];
@@ -111,7 +108,7 @@ export default async function ProductPage({ params, searchParams }: ProductPageP
               </>}
             >
               <ProductDetailSummary product={product} />
-              <ProductActions product={product} installments={installments} reference={reference} />
+              <ProductActions product={product} installments={installments} />
               {product.kind !== "combo" ? <Suspense fallback={null}><ComponentOffers headId={product.id} /></Suspense> : null}
             </ProductDetailLayout>
           )}

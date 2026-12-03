@@ -76,7 +76,17 @@ test('the cash box sheen plays once, inside the reduced-motion guard',()=>{
  const css=source('components/product-price-panel.module.css');
  const motion=css.slice(css.indexOf('@media (prefers-reduced-motion: no-preference)'),css.indexOf('@keyframes optionsStrike'));
  assert.match(motion,/\[data-price-reveal="go"\]\) \.optionsCash::after \{ animation: optionsCashShine [^;]* both; \}/);
- assert.match(css,/\.optionsCash::after \{[^}]*pointer-events: none;[^}]*transform: translateX\(-110%\); \}/);
+ assert.match(css,/\.cashShine::after \{[^}]*pointer-events: none;[^}]*transform: translateX\(-110%\); \}/);
+ assert.ok(css.includes('.optionsCash { composes: cashShine; }'));
+});
+
+// Owner request 03/12: on the product page the same sheen crosses the cash box again and again, never with reduced motion.
+test('the product page cash box repeats the shared sheen, inside the reduced-motion guard',()=>{
+ const css=source('components/product-price-panel.module.css');
+ assert.ok(css.includes('.cashShineLoop { composes: cashShine; }'));
+ assert.ok(css.includes('@media (prefers-reduced-motion: no-preference) {\n  .cashShineLoop::after { animation: cashShineLoop 4.5s ease-in-out .6s infinite; }\n}'));
+ assert.equal(css.split('.cashShineLoop::after { animation').length,2);
+ assert.match(source('components/product-price-options.tsx'),/panelStyles\.cashShineLoop\} [^"]*bg-\[var\(--boutique-soft\)\]/);
 });
 
 // Owner report 01/12: on desktop screens under 900px tall the section overflowed; the photo gives up height to fit.
