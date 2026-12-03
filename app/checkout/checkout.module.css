@@ -176,7 +176,7 @@ a.followLink:hover { background: var(--boutique-badge, #e3ead2); }
 .offerProduct { display: flex; align-items: stretch; gap: 14px; padding: 12px; border-radius: 14px; background: var(--boutique-surface, #fffcf6); color: var(--boutique-heading, #2b1a10); text-decoration: none; }
 .offerPhoto { display: grid; align-items: center; flex: none; width: clamp(96px, 30%, 150px); overflow: hidden; border-radius: 12px; background: var(--boutique-canvas, #efe6d8); }
 /* Owner decision 03/12: the «Los más elegidos» card, sideways: brand, title, notes, struck price and the price box. */
-.offerBody { display: grid; align-content: center; gap: 4px; min-width: 0; container-type: inline-size; }
+.offerBody { display: grid; flex: 1; align-content: center; gap: 4px; min-width: 0; container-type: inline-size; }
 .offerBrand { color: var(--boutique-muted, #6b5847); font-size: .75rem; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; }
 .offerName { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: clamp(1.0625rem, 7cqi, 1.375rem); font-weight: 750; line-height: 1.2; overflow-wrap: anywhere; }
 .offerList { color: var(--boutique-muted, #6b5847); font-size: clamp(1rem, 6cqi, 1.25rem); font-weight: 700; }

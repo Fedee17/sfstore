@@ -125,7 +125,7 @@ test('«Combinalo con» shows the perfume card laid out for its box, with notes 
   assert.match(component, /Con \{COMBO_OFFER_PERCENT\}% OFF\.<strong>Ahorrás \{formatExactPesos\(cash - offerPrice\)\}\.<\/strong>/);
   assert.match(read('app/checkout/exito/page.tsx'), /notes=\{perfumeCardNotes\(order\.offer\.product\)\}/);
   const css = read('app/checkout/checkout.module.css');
-  assert.match(css, /\.offerBody \{[^}]*container-type: inline-size/);
+  assert.match(css, /\.offerBody \{[^}]*flex: 1;[^}]*container-type: inline-size/);
   assert.match(css, /\.offerPrice \{[^}]*border: 1\.5px solid var\(--boutique-olive/);
   assert.doesNotMatch(css, /\.offerProduct p:nth-child/);
 });
