@@ -115,8 +115,13 @@ async function auditPublicPages(page,width) {
             if(!await action.isVisible().catch(()=>false) || await action.isDisabled()){rejected.push({slug:item.slug,reason:'no-enabled-buy-button',title:heading,buttonPresent:await action.count(),disabled:await action.count()?await action.isDisabled():null,disabledAttribute:await action.count()?await action.getAttribute('disabled'):null,stockText:(await page.locator('main').innerText()).match(/(?:Stock disponible|Disponible:|Sin stock)[^\n]*/ig)?.slice(0,3),buttons:await page.getByRole('button').allTextContents(),url:page.url()});continue;}
             // Stored cash prices (26/11): the cash price is the one saved in the admin (75% of list until then).
             // The ficha must show a cash price no higher than list; cart and checkout must charge that same amount.
-            const list=money(await page.locator('[data-testid="variant-list-price"]').first().innerText());
-            const transfer=money(await page.locator('[data-testid="variant-transfer-price"]').first().innerText());
+            // Read only the ficha's own price block: related-product cards on the same page carry the same test IDs.
+            // The list price is the struck price beside the cash price, or the installments price; with neither shown
+            // (no discount, no installments) list and cash are the same.
+            const prices=page.locator('[data-testid="product-price-options"]').first();
+            const transfer=money(await prices.locator('[data-testid="variant-transfer-price"]').first().innerText());
+            const listSource=prices.locator('s, [data-testid="variant-list-price"]').first();
+            const list=await listSource.count()?money(await listSource.innerText()):transfer;
             note('precio ficha '+item.slug,transfer!==null&&list!==null&&transfer>0&&transfer<=list?'PASS':'FAIL',JSON.stringify({product:heading,list,transfer}), 'high');
             await screenshot(page,'product-mobile');
             await action.click({timeout:10000});

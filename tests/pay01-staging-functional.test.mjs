@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { hashStagingSql } from '../scripts/prepare-checkout-staging.mjs';
+import { isHistoricalDataOnly } from './fixtures/historical-data-migrations.mjs';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync,readFileSync,readdirSync,rmSync } from 'node:fs';
 import { createServer } from 'node:net';
@@ -43,7 +44,8 @@ describe('synthetic staging package: complete checkout and reservation lifecycle
     connection={host:'127.0.0.1',port,user:'postgres',database:'postgres'};db=new Client(connection);await db.connect();
     await db.query('create role anon;create role authenticated;create role service_role bypassrls;');
     await db.query(read('tests/fixtures/storage-permissions.sql'));
-    for(const e of manifest.applicationOrder)await db.query(read(e.stagingFile));
+    // The real-sales data fixes (costs, payment dates) need production rows; a new database has none.
+    for(const e of manifest.applicationOrder)if(!isHistoricalDataOnly(e))await db.query(read(e.stagingFile));
     await db.query(read('staging/supabase/seed.sql'));await db.query('set role service_role');
   });
   after(async()=>{if(db)await db.end();if(started)run('pg_ctl',['-D',join(dir,'data'),'-m','immediate','-w','stop']);if(dir)rmSync(dir,{recursive:true,force:true});});
