@@ -56,7 +56,7 @@ function render(choices={},product=family,payment='cash'){
   '@/lib/products/family-presentation':{getFamilyRepresentativeImage:p=>getFamilyRepresentativeImage(p,approvals)},
   '@/lib/web-transfer-pricing':prices,'@/components/site-header':{SiteHeader:()=>null},
   '@/lib/whatsapp':{getProductWhatsAppLink:p=>'/synthetic?sku='+encodeURIComponent(p.sku??''),buildWhatsAppUrl:message=>'/synthetic?text='+encodeURIComponent(message)},
-  '@/components/product-information':{ProductInformation:()=>null},
+  '@/components/product-information':{ProductInformation:()=>null},'@/components/shipping-quoter':{ShippingQuoter:()=>null},
   '@/components/product-image-gallery':{ProductImageGallery:({images=[],showThumbnails=true})=>React.createElement('div',{'data-gallery':JSON.stringify(images.map(i=>i.url)),'data-thumbnails':showThumbnails})},
   '@/components/add-to-cart-button':{AddToCartButton:({product:p})=>React.createElement('button',{disabled:p.stock<=0,'data-cart-product':p.id,'data-cart-price':p.price},'Agregar al carrito')},
  };

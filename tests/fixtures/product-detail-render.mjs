@@ -36,9 +36,9 @@ export function loadProductDetailUi(load, overrides = {}) {
     '@/lib/pricing': pricing,
     '@/lib/web-transfer-pricing': web,
     '@/lib/products/commercial-pricing': commercialPricing,
-    '@/components/decant-shipping-preview': { DecantShippingPreview: () => null },
     './product-accordion': accordion,
     './perfume-information': perfume,
+    '@/components/shipping-quoter': { ShippingQuoter: () => null },
     ...overrides,
   };
   modules["@/lib/products/payment-prices"] = load("lib/products/payment-prices.ts", modules);

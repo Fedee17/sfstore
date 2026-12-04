@@ -1,0 +1,158 @@
+.quoter {
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--boutique-border, #dce3ea);
+  border-radius: 1rem;
+  background: var(--boutique-surface, #fff);
+  color: var(--boutique-ink, #102033);
+  font-size: 0.875rem;
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 700;
+  color: var(--boutique-heading, #102747);
+}
+
+.row {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.625rem;
+  align-items: stretch;
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--boutique-border, #dce3ea);
+  border-radius: 0.75rem;
+  background: #fff;
+  color: inherit;
+  font-size: 1rem;
+  letter-spacing: 0.08em;
+}
+
+.input[aria-invalid="true"] {
+  border-color: var(--boutique-danger, #9a3324);
+}
+
+.button,
+.pick {
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border: 1px solid var(--boutique-border, #dce3ea);
+  border-radius: 0.75rem;
+  background: var(--boutique-contact-background, var(--boutique-surface, #fff));
+  color: var(--boutique-olive, #003b73);
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.button:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.input:focus-visible,
+.button:focus-visible,
+.pick:focus-visible,
+.link:focus-visible {
+  outline: 2px solid var(--boutique-focus, #0072ce);
+  outline-offset: 2px;
+}
+
+.error {
+  margin-top: 0.375rem;
+  color: var(--boutique-danger, #9a3324);
+}
+
+.destination {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  color: var(--boutique-muted, #45576a);
+}
+
+.destination b {
+  color: var(--boutique-ink, #102033);
+  font-weight: 600;
+}
+
+.link {
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--boutique-olive, #003b73);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.options {
+  margin-top: 0.25rem;
+  border-top: 1px solid var(--boutique-border, #dce3ea);
+}
+
+.options li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.625rem 0;
+  border-bottom: 1px solid var(--boutique-border, #dce3ea);
+}
+
+.options li:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.options small {
+  display: block;
+  margin-top: 1px;
+  color: var(--boutique-muted, #45576a);
+  font-size: 0.75rem;
+}
+
+.options strong {
+  font-size: 0.9375rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.free {
+  color: var(--boutique-savings, #2f6b2f);
+}
+
+.note,
+.pickup {
+  margin-top: 0.625rem;
+  line-height: 1.5;
+  color: var(--boutique-muted, #45576a);
+}
+
+.pickup b {
+  color: var(--boutique-savings, #2f6b2f);
+}
+
+.picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.625rem;
+}
+
+.pick {
+  border-radius: 999px;
+  font-weight: 500;
+  color: var(--boutique-ink, #102033);
+}

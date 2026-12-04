@@ -9,6 +9,7 @@ import { ProductCard } from "@/components/product-grid";
 import { withPerfumeCardNotes } from "@/lib/catalog/perfume-card-notes";
 import { ProductDetailLayout, ProductDetailSummary } from "@/components/product-detail-layout";
 import { ProductSupportSections } from "@/components/product-purchase-summary";
+import { ShippingQuoter } from "@/components/shipping-quoter";
 import { getPublicInstallments } from "@/lib/payments/installments";
 import { getPublicProductBySlug, getRelatedProducts } from "@/services/cached-public-catalog";
 import { pageMetadata } from "@/lib/seo/metadata";
@@ -22,7 +23,6 @@ import { getProductCommercialInformation } from "@/lib/products/commercial-infor
 import { ProductInformation } from "@/components/product-information";
 import { AnalyticsView } from "@/components/analytics-view";
 import { analyticsItem } from "@/lib/analytics/client";
-import { isDecantProduct } from "@/lib/catalog/perfume-recommendation";
 
 import surface from "@/components/storefront-surface.module.css";
 
@@ -79,9 +79,6 @@ export default async function ProductPage({ params, searchParams }: ProductPageP
   // Section, compatibility, photo and the product on screen are decided once, by selectRelatedProducts.
   const relatedProducts = await getRelatedProducts(product);
   const productJsonLd = buildProductJsonLd(product, { siteUrl: getSiteUrl(), description: createMetadataDescription(product) });
-  const showShippingPreview = process.env.NODE_ENV === "development" && product.stock > 0
-    && product.category === "perfumes" && product.kind !== "combo"
-    && isDecantProduct({ id: product.id, name: product.name, slug: product.slug, attributes: product.attributes });
 
   return (
     <main data-storefront-theme="boutique" className="min-h-screen bg-[#F7F9FC] font-sans text-[#102033]">
@@ -105,11 +102,12 @@ export default async function ProductPage({ params, searchParams }: ProductPageP
               gallery={<ProductImageGallery images={product.images} placeholder={product.imagePlaceholder} productName={product.name} />}
               details={<>
                 <ProductInformation product={product} standalone />
-                <ProductSupportSections attributes={product.attributes} productName={product.name} showShippingPreview={showShippingPreview} />
+                <ProductSupportSections attributes={product.attributes} productName={product.name} />
               </>}
             >
               <ProductDetailSummary product={product} />
               <ProductActions product={product} installments={installments} />
+              {product.stock > 0 ? <ShippingQuoter /> : null}
               {product.kind !== "combo" ? <Suspense fallback={null}><ComponentOffers headId={product.id} /></Suspense> : null}
             </ProductDetailLayout>
           )}
