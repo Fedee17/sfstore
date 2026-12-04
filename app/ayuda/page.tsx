@@ -7,7 +7,7 @@ import { pageMetadata } from "@/lib/seo/metadata";
 export const metadata = pageMetadata({
   path: "/ayuda",
   title: "Preguntas frecuentes",
-  description: "Cómo pagar por transferencia, informar el pago con el comprobante, retirar tu compra en San Francisco (Córdoba) o recibirla con envío a todo el país.",
+  description: "Cómo pagar con Mercado Pago en un pago o en cuotas, retirar tu compra en San Francisco (Córdoba) o recibirla con envío a todo el país.",
 });
 
 export default function HelpPage() {
@@ -19,11 +19,11 @@ export default function HelpPage() {
         <p className="mt-4 text-sm leading-6">Retirá en <a href={brandLinks.maps} target="_blank" rel="noopener noreferrer" className="underline">{brand.address}<span className="sr-only"> · Ver mapa, abre una pestaña nueva</span></a>. {brand.hours}. Esperá el aviso de que tu compra está lista.</p>
         <div className="mt-8 grid gap-4">
           {[
-            ["¿Cómo pago mi compra?", "Pagás por transferencia bancaria completa, con el precio de contado de los productos, inferior al de lista. Primero prepará el pedido y revisá su total definitivo, incluido el envío si corresponde. No transfieras antes de tener ese importe confirmado."],
-            ["¿Dónde adjunto el comprobante?", "Después de crear el pedido, informá el pago y adjuntá el comprobante en la pantalla del pedido. Usá el botón «Informar pago y adjuntar comprobante». Se aceptan PDF, PNG o JPEG de hasta 3 MiB. Guardá esa ventana y tu número de orden. Un mensaje por WhatsApp no reemplaza este paso; respetá el plazo indicado en tu pedido."],
-            ["¿El comprobante confirma el pago?", "No. El pago queda informado y pendiente de verificación. El local revisa la acreditación de la transferencia antes de marcar el pago como confirmado. Adjuntar el comprobante no significa que ya esté acreditado ni que tu compra esté lista para retirar."],
+            // Owner request 04/12: the site no longer offers bank transfer (#126); payment is online with Mercado Pago.
+            ["¿Cómo pago mi compra?", "Pagás online con Mercado Pago. En un pago, con dinero en cuenta o cualquier tarjeta, accedés al precio de contado, inferior al de lista. Con tarjeta de crédito también podés pagar en 2 o 3 cuotas, al precio de lista. Antes de pagar revisás el total definitivo del pedido, incluido el envío si corresponde."],
+            ["¿Cómo sé que mi pago se acreditó?", "Cuando Mercado Pago acredita el pago, tu pedido queda confirmado y la pantalla muestra «Pago confirmado» con tu número de pedido. Si ya pagaste y todavía no lo ves, esperá unos segundos. No hace falta enviar comprobante."],
             ["¿Cuándo puedo retirar mi compra?", "El retiro en local está disponible de lunes a sábado, de 17:30 a 20:30 hs. Crear el pedido o ver el pago confirmado no es una autorización para retirarlo. Esperá que el local te indique que tu compra está lista y coordiná el retiro. No se garantiza disponibilidad inmediata."],
-            ["¿Hacen envíos a todo el país?", "Sí. En el checkout completás los datos de entrega y elegís la empresa de transporte preferida. El costo depende del destino y de una tarifa aprobada por el local; el formulario no contrata el transporte. Si no hay una tarifa disponible, solicitá una cotización y esperá el total definitivo antes de preparar el pedido o transferir. Los plazos de entrega se consultan para cada envío."],
+            ["¿Hacen envíos a todo el país?", "Sí. En el checkout completás los datos de entrega y elegís la empresa de transporte preferida. El costo depende del destino y de una tarifa aprobada por el local; el formulario no contrata el transporte. Si no hay una tarifa disponible, solicitá una cotización y esperá el total definitivo antes de preparar el pedido o pagar. Los plazos de entrega se consultan para cada envío."],
             ["¿Cómo encuentro un producto?", "Usá la búsqueda por nombre o marca, o explorá Perfumes, Mates y Accesorios. En cada catálogo podés elegir las categorías y preferencias disponibles."],
             ["¿Cómo agrego productos a mi compra?", "Abrí el producto o elegí Agregar al carrito desde el catálogo. En el carrito podés revisar los productos, modificar cantidades y continuar con los datos de tu compra."],
             ["¿Qué hago si un producto está agotado?", "Usá Consultar disponibilidad o Sin stock: consultar para preguntarnos por WhatsApp."],

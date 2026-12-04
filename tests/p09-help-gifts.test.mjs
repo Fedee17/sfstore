@@ -55,13 +55,12 @@ function faq(html, title) {
   return sections.find(section => section.includes(title)) ?? '';
 }
 
-test('help separates payment reporting, bank verification and pickup authorization', () => {
+// Owner request 04/12: the site no longer offers bank transfer (#126); help explains the Mercado Pago payment.
+test('help explains the Mercado Pago payment, its confirmation and pickup authorization', () => {
   const html = help();
-  assert.match(faq(html, '¿Cómo pago mi compra?'), /precio de contado.*de lista.*total definitivo/);
-  assert.match(faq(html, '¿Dónde adjunto el comprobante?'), /pantalla del pedido.*Informar pago y adjuntar comprobante/);
-  assert.match(faq(html, '¿Dónde adjunto el comprobante?'), /PDF, PNG o JPEG de hasta 3 MiB/);
-  assert.match(faq(html, '¿Dónde adjunto el comprobante?'), /WhatsApp no reemplaza este paso/);
-  assert.match(faq(html, '¿El comprobante confirma el pago?'), /pendiente de verificación.*local revisa la acreditación/);
+  assert.match(faq(html, '¿Cómo pago mi compra?'), /Mercado Pago.*un pago.*precio de contado.*de lista.*2 o 3 cuotas.*precio de lista.*total definitivo/);
+  assert.match(faq(html, '¿Cómo sé que mi pago se acreditó?'), /Mercado Pago acredita.*Pago confirmado.*número de pedido.*No hace falta enviar comprobante/);
+  assert.doesNotMatch(html, /transferencia|transfer[ií]s|comprobante de pago|Informar pago/i);
   const pickup = faq(html, '¿Cuándo puedo retirar mi compra?');
   assert.match(pickup, /lunes a sábado, de 17:30 a 20:30 hs/);
   assert.match(pickup, /pago confirmado no es una autorización para retirarlo/);
@@ -73,7 +72,7 @@ test('shipping help respects carrier choice, approved rates and unknown-total st
   const shipping = faq(help(), '¿Hacen envíos a todo el país?');
   assert.match(shipping, /Sí.*checkout.*datos de entrega.*empresa de transporte preferida/);
   assert.match(shipping, /tarifa aprobada.*no contrata el transporte/);
-  assert.match(shipping, /cotización.*total definitivo antes de preparar el pedido o transferir/);
+  assert.match(shipping, /cotización.*total definitivo antes de preparar el pedido o pagar/);
   assert.doesNotMatch(shipping, /\$|gratis|24 horas|48 horas|envío inmediato/i);
 });
 
@@ -84,7 +83,7 @@ test('gift help keeps browsing internal and explicitly identifies the external W
   assert.match(html, /href="https:\/\/wa\.me\/[^\"]+" target="_blank" rel="noopener noreferrer"/);
   assert.match(html, /Consultar regalos.*WhatsApp, abre una pestaña nueva/);
   assert.doesNotMatch(html, /«Consultar regalos» abre WhatsApp/);
-  assert.equal((html.match(/<summary /g) ?? []).length, 8);
+  assert.equal((html.match(/<summary /g) ?? []).length, 7);
 });
 
 // Owner decision 01/12: one sliding banner per category, without a white panel and without its own WhatsApp action

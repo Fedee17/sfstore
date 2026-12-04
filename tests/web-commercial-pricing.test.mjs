@@ -106,11 +106,9 @@ test("actual catalog cards never use a legacy 80% transfer field", async () => {
   {
     const html = card(75);
     assert.match(html, /75/);
-    assert.match(html, /25% OFF · (?:<[^>]+>)*Transferencia/);
-    // Owner decision 11/11/2026: the badge names Transferencia · Efectivo; only the legacy 80% wording stays forbidden.
-    assert.match(html, /Transferencia(?:<[^>]+>)* · Efectivo/);
-    // The narrow-card abbreviation is CSS-only, so the text never reads "TransferenciaTransf.".
-    assert.doesNotMatch(html, />Transf\.</);
+    // Owner request 04/12: the site no longer offers bank transfer (#126); the badge reads «Contado».
+    assert.match(html, /25% OFF · Contado</);
+    assert.doesNotMatch(html, /Transf|Efectivo/);
     assert.doesNotMatch(html, /20% de ahorro|80%/);
   }
 });
