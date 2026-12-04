@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { test } from "node:test";
+import { isHistoricalDataOnly } from "./fixtures/historical-data-migrations.mjs";
 
 const runtimePath = process.env.SFSTORE_TEST_PGLITE_MODULE;
 const read = file => readFileSync(join(import.meta.dirname, "..", file), "utf8");
@@ -18,6 +19,7 @@ test("una venta histórica se registra una vez, conserva 2 unidades y no habilit
     await db.exec("create role anon; create role authenticated; create role service_role bypassrls;");
     await db.exec(read("tests/fixtures/storage-permissions.sql"));
     for (const entry of JSON.parse(read("staging/migration-manifest.json")).applicationOrder) {
+      if (isHistoricalDataOnly(entry)) continue;
       try { await db.exec(read(entry.stagingFile)); } catch (error) { throw new Error(entry.source + ": " + error.message); }
     }
     const category = randomUUID();

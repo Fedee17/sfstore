@@ -4,12 +4,12 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
 import { after, before, describe, test } from 'node:test';
+import { isHistoricalDataOnly } from './fixtures/historical-data-migrations.mjs';
 
 // Mercado Pago checkout on an isolated PostgreSQL (WASM). Synthetic data only, no network.
 const root = resolve(import.meta.dirname, '..');
 const runtimePath = process.env.SFSTORE_TEST_PGLITE_MODULE;
 const read = file => readFileSync(join(root, file), 'utf8');
-const historicalDataOnly = new Set(['202611290005', '202611290006', '202611290007']);
 
 describe('Mercado Pago checkout / isolated PostgreSQL WASM', { skip: !runtimePath, concurrency: false }, () => {
   let db;
@@ -25,7 +25,7 @@ describe('Mercado Pago checkout / isolated PostgreSQL WASM', { skip: !runtimePat
     await db.exec(read('tests/fixtures/storage-permissions.sql'));
     for (const entry of JSON.parse(read('staging/migration-manifest.json')).applicationOrder) {
       // These production backfills require specific historical sales that the synthetic database never contains.
-      if (historicalDataOnly.has(entry.source.split('/').at(-1).split('_')[0])) continue;
+      if (isHistoricalDataOnly(entry)) continue;
       try { await db.exec(read(entry.stagingFile)); } catch (error) { throw new Error(entry.source + ': ' + error.message); }
     }
     await db.exec(read('staging/supabase/seed.sql'));

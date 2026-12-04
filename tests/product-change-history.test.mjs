@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
 import { after, before, describe, test } from 'node:test';
+import { isHistoricalDataOnly } from './fixtures/historical-data-migrations.mjs';
 import { adminMoney } from '../lib/admin/money.ts';
 import { buildProductHistory, PRODUCT_HISTORY_FIELDS, PRODUCT_HISTORY_LIMIT } from '../lib/admin/product-history.ts';
 
@@ -91,7 +92,7 @@ describe('product change history / isolated PostgreSQL WASM', { skip: !runtimePa
     await db.exec('create role anon; create role authenticated; create role service_role bypassrls;');
     await db.exec(read('tests/fixtures/storage-permissions.sql'));
     for (const entry of JSON.parse(read('staging/migration-manifest.json')).applicationOrder) {
-      if (entry.source === migration) continue;
+      if (entry.source === migration || isHistoricalDataOnly(entry)) continue;
       await db.exec(read(entry.source));
     }
     await db.exec(read('staging/supabase/seed.sql'));
