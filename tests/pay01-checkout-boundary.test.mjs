@@ -167,11 +167,12 @@ test('buyer receipt distinguishes verified payment status from confirmed reserva
   }
 });
 
-test('shipping has no carrier selected by default and still requires a supported configured carrier',()=>{
+test('shipping always goes by Andreani and other carriers are refused (owner decision 04/12/2026)',()=>{
   assert.equal(contract.parseCheckoutRequest({...payload,shipping:{method:'shipping',carrier:'Andreani',province:'S',city:'S',postalCode:'S',address:'Synthetic'}},{mercadopago:true}).shipping.carrier,'Andreani');
   assert.throws(()=>contract.parseCheckoutRequest({...payload,shipping:{method:'shipping',carrier:'',province:'S',city:'S',postalCode:'S',address:'Synthetic'}},{mercadopago:true}),/CHECKOUT_INVALID_REQUEST/);
   const source=readFileSync(new URL('../app/checkout/page.tsx',import.meta.url),'utf8');
-  assert.match(source,/carrier: ""/);assert.doesNotMatch(source,/<option>Correo Argentino|<option>Andreani|<option>Via Cargo/);assert.match(source,/Lo calculamos con las tarifas del local/);
+  for(const carrier of ['Correo Argentino','Via Cargo'])assert.throws(()=>contract.parseCheckoutRequest({...payload,shipping:{method:'shipping',carrier,province:'S',city:'S',postalCode:'S',address:'Synthetic'}},{mercadopago:true}),/CHECKOUT_INVALID_REQUEST/);
+  assert.match(source,/carrier:SHIPPING_CARRIER/);assert.doesNotMatch(source,/Transporte preferido|<option>Correo Argentino|<option>Andreani|<option>Via Cargo/);assert.match(source,/Lo calculamos con las tarifas del local/);
   assert.doesNotMatch(source,/calculatePricing|getUnitPriceForPayment|25%/);assert.match(source,/precio de contado/);
 });
 

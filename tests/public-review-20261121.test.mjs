@@ -7,7 +7,7 @@ const read=f=>readFileSync(new URL('../'+f,import.meta.url),'utf8');
 test('a contact edit keeps a computed rate; only destination changes (or a manual quotation) invalidate it',()=>{
  const checkout=read('app/checkout/page.tsx');
  const list=checkout.match(/const destinationChanged = \[([^\]]*)\]/)[1];
- for(const field of ['province','city','postalCode','deliveryMethod','address','carrier'])assert.match(list,new RegExp(`"${field}"`));
+ for(const field of ['province','city','postalCode','deliveryMethod','address'])assert.match(list,new RegExp(`"${field}"`));
  for(const field of ['fullName','phone','email'])assert.doesNotMatch(list,new RegExp(`"${field}"`));
  assert.match(checkout,/destinationChanged \|\| quotationId !== null \|\| approvedTotal !== null/);
  // Shipping errors next to «Calcular envío»; a single rate is preselected.

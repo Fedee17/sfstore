@@ -19,7 +19,8 @@ import { CheckoutChoice, CheckoutPaymentChoice, checkoutRequestPayment, useMerca
 import { mercadoPagoCheckoutUrl } from "@/lib/payments/mercadopago-browser";
 import { getWhatsAppUrl } from "@/lib/orders/workflow";
 import { buildCheckoutWhatsAppUrl } from "@/lib/whatsapp";
-import { carriers, clearShippingDraft, deliveryStepHref, parseDeliveryChoice, useShippingDraft, validateShippingAddress, type Carrier, type DeliveryMethod } from "@/lib/checkout/delivery-choice";
+import { clearShippingDraft, deliveryStepHref, parseDeliveryChoice, useShippingDraft, validateShippingAddress, type DeliveryMethod } from "@/lib/checkout/delivery-choice";
+import { SHIPPING_CARRIER } from "@/lib/checkout/carriers";
 
 type CheckoutForm = {
   fullName: string;
@@ -30,7 +31,6 @@ type CheckoutForm = {
   city: string;
   address: string;
   postalCode: string;
-  carrier: Carrier;
 };
 
 
@@ -58,7 +58,6 @@ function CheckoutContent() {
     city: "",
     address: "",
     postalCode: "",
-    carrier: "",
   });
   const [errors, setErrors] = useState<Partial<Record<keyof CheckoutForm, string>>>(
     {},
@@ -113,7 +112,7 @@ function CheckoutContent() {
     setSubmitError("");
     setShippingError("");
     // A rate depends only on the destination. Contact data invalidates it only when it came from a manual quotation (requested with that data).
-    const destinationChanged = ["province","city","postalCode","deliveryMethod","address","carrier"].includes(field);
+    const destinationChanged = ["province","city","postalCode","deliveryMethod","address"].includes(field);
     if (destinationChanged || quotationId !== null || approvedTotal !== null) { setShippingQuote(null); setSelectedQuoteKey(""); }
     setQuotationId(null); setApprovedTotal(null);
   };
@@ -217,9 +216,9 @@ function CheckoutContent() {
       const response = await fetch("/api/checkout/shipping",{ method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({ province:form.province,city:form.city.trim(),postalCode:form.postalCode.trim() }) });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error??"No se pudo calcular el envío.");
-      const rates = (result.rates as ShippingQuote["rates"]).filter(rate=>rate.carrier===form.carrier);
+      const rates = (result.rates as ShippingQuote["rates"]).filter(rate=>rate.carrier===SHIPPING_CARRIER);
       setShippingQuote({...result,rates,status:rates.length?"available":"quotation_required"});
-      // A single rate for the chosen carrier leaves nothing to choose: preselect it (the buyer still confirms with the final button).
+      // A single rate leaves nothing to choose: preselect it (the buyer still confirms with the final button).
       if (rates.length === 1) setSelectedQuoteKey(rates[0].quoteKey);
     } catch (error) { setShippingError(error instanceof Error ? error.message : "No se pudo calcular el envío."); }
     finally { submissionLock.current = false; setIsSubmitting(false); }
@@ -229,7 +228,7 @@ function CheckoutContent() {
     submissionLock.current = true; setIsSubmitting(true); setSubmitError(""); setShippingError("");
     try {
       await ensureGuestCheckoutSession(captchaToken);
-      const request = { customer:{fullName:form.fullName.trim(),phone:form.phone.trim(),email:form.email.trim()||undefined},shipping:{method:"shipping",carrier:form.carrier,province:form.province,city:form.city.trim(),postalCode:form.postalCode.trim(),address:form.address.trim()},paymentMethod:"mercadopago",priceMode:"contado",items:checkoutRequestItems(items) };
+      const request = { customer:{fullName:form.fullName.trim(),phone:form.phone.trim(),email:form.email.trim()||undefined},shipping:{method:"shipping",carrier:SHIPPING_CARRIER,province:form.province,city:form.city.trim(),postalCode:form.postalCode.trim(),address:form.address.trim()},paymentMethod:"mercadopago",priceMode:"contado",items:checkoutRequestItems(items) };
       const operationKey = await getCheckoutOperationKey(request,quotationOperationStorageKey);
       const response = await fetch("/api/checkout/quotation",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...request,operationKey})});
       const result = await response.json();if (!response.ok) throw new Error(result.error??"No se pudo solicitar la cotización.");
@@ -314,7 +313,7 @@ function CheckoutContent() {
                     <div className={styles.chosen}>
                       <p>
                         <strong>{chosenDelivery === "pickup" ? "Retiro en el local · Sin cargo" : "Envío a domicilio"}</strong>
-                        {chosenDelivery === "pickup" ? <>{brand.address}. {brand.hours}. Esperá la confirmación del local antes de retirar.</> : addressFromStep ? <>{form.address}, {form.city}, {form.province} ({form.postalCode}). Transporte: {form.carrier}.</> : "Completá la dirección para calcular el envío."}
+                        {chosenDelivery === "pickup" ? <>{brand.address}. {brand.hours}. Esperá la confirmación del local antes de retirar.</> : addressFromStep ? <>{form.address}, {form.city}, {form.province} ({form.postalCode}). Envío por {SHIPPING_CARRIER}.</> : "Completá la dirección para calcular el envío."}
                       </p>
                       <a href={deliveryStepHref} className={styles.back}>Cambiar</a>
                     </div>
@@ -342,14 +341,6 @@ function CheckoutContent() {
                           {textField("city", "Localidad", { autoComplete: "address-level2" })}
                           {textField("address", "Dirección", { autoComplete: "street-address" })}
                           {textField("postalCode", "Código postal", { autoComplete: "postal-code" })}
-                          <div className={`${styles.field} ${styles.wide}`}>
-                            <label htmlFor="checkout-carrier">Transporte preferido</label>
-                            <select aria-label="Transporte preferido" id="checkout-carrier" aria-invalid={Boolean(errors.carrier)} aria-describedby={errors.carrier ? "error-carrier" : undefined} value={form.carrier} onChange={event => updateField("carrier", event.target.value as Carrier)}>
-                              <option value="">Elegí un transporte</option>
-                              {carriers.map(carrier => <option key={carrier}>{carrier}</option>)}
-                            </select>
-                            {errors.carrier ? <span id="error-carrier" className={styles.error}>{errors.carrier}</span> : null}
-                          </div>
                         </div>
                       )}
                       <p className={styles.muted}>El costo del envío depende del destino. Lo calculamos con las tarifas del local.</p>
@@ -358,10 +349,10 @@ function CheckoutContent() {
                       {shippingQuote?.status === "available" ? <label className={styles.field}><span>Tarifa disponible</span>
                         <select aria-label="Tarifa disponible" value={selectedQuoteKey} onChange={event => setSelectedQuoteKey(event.target.value)}>
                           <option value="">Elegí una tarifa</option>
-                          {shippingQuote.rates.filter(rate => rate.carrier === form.carrier).map(rate => <option key={rate.quoteKey} value={rate.quoteKey}>{rate.carrier} · {formatExactPesos(rate.fee)}</option>)}
+                          {shippingQuote.rates.map(rate => <option key={rate.quoteKey} value={rate.quoteKey}>{rate.carrier} · {formatExactPesos(rate.fee)}</option>)}
                         </select>
                       </label> : null}
-                      {shippingQuote?.status === "quotation_required" ? <div className="grid gap-3"><p className={styles.info}>No hay tarifa aprobada para este destino y transporte. Solicitá una cotización: no se confirma un pedido ni se reserva stock hasta aceptar el total definitivo.</p>
+                      {shippingQuote?.status === "quotation_required" ? <div className="grid gap-3"><p className={styles.info}>No hay tarifa aprobada para este destino. Solicitá una cotización: no se confirma un pedido ni se reserva stock hasta aceptar el total definitivo.</p>
                         <button type="button" disabled={isSubmitting || !!quotationId || mercadoPago.status !== "enabled"} onClick={requestQuotation} className={styles.secondary}>Solicitar cotización</button>
                       </div> : null}
                       {approvedTotal !== null ? <p role="status" className={styles.info}>Cotización aprobada: productos a precio de contado y envío, en 1 pago con Mercado Pago. Al aceptar se verifican de nuevo la disponibilidad y el precio.</p> : null}
@@ -404,7 +395,7 @@ function CheckoutContent() {
                 {mercadoPagoDown ? <>
                   <p role="alert" className={styles.alert}>Mercado Pago no está disponible en este momento. Enviános el pedido por WhatsApp.</p>
                   <a className={styles.primary} target="_blank" rel="noopener noreferrer" href={buildCheckoutWhatsAppUrl({ items, fullName: form.fullName,
-                    delivery: { method: form.deliveryMethod, address: form.address.trim(), city: form.city.trim(), province: form.province, postalCode: form.postalCode.trim(), carrier: form.carrier },
+                    delivery: { method: form.deliveryMethod, address: form.address.trim(), city: form.city.trim(), province: form.province, postalCode: form.postalCode.trim(), carrier: SHIPPING_CARRIER },
                     shippingFee: selectedQuoteKey ? shippingFee : null })}>Enviar pedido por WhatsApp</a>
                 </> : <>
                   <button

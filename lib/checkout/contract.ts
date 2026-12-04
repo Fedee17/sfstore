@@ -1,9 +1,10 @@
 import { getWhatsAppUrl } from "../orders/workflow.ts";
+import type { ShippingCarrier } from "./carriers.ts";
 
 export type CheckoutRequest = {
   operationKey: string;
   customer: { fullName: string; phone: string; email?: string };
-  shipping: { method: "pickup" | "shipping"; province?: string; city?: string; address?: string; postalCode?: string; carrier?: "Correo Argentino" | "Andreani" | "Via Cargo"; quoteKey?: string };
+  shipping: { method: "pickup" | "shipping"; province?: string; city?: string; address?: string; postalCode?: string; carrier?: ShippingCarrier; quoteKey?: string };
   // Owner decision 04/12/2026: web orders always pay with Mercado Pago.
   paymentMethod: "mercadopago";
   // contado (default): one payment at the cash price. financiado: list price in 2-3 card installments (Mercado Pago only).
@@ -42,7 +43,7 @@ export function parseCheckoutRequest(value: unknown, options: { mercadopago?: bo
   }
   if (value.shipping.method === "pickup" && Object.keys(value.shipping).length !== 1) return bad();
   if (value.shipping.method === "shipping" && (!["province","city","address","postalCode"].every(key => text((value.shipping as Record<string,unknown>)[key],300))
-    || (value.shipping.carrier !== undefined && !["Correo Argentino","Andreani","Via Cargo"].includes(value.shipping.carrier as string)))) return bad();
+    || (value.shipping.carrier !== undefined && value.shipping.carrier !== "Andreani"))) return bad();
   if (value.shipping.quoteKey !== undefined && (typeof value.shipping.quoteKey !== "string" || !/^[a-f0-9]{64}$/.test(value.shipping.quoteKey) || !value.shipping.carrier)) return bad();
   if (!Array.isArray(value.items) || value.items.length < 1 || value.items.length > 100) return bad();
   const seen = new Set<string>();

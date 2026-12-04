@@ -1,4 +1,4 @@
-import { carrierLoadsCode, carrierTrackingPage, followUpSteps, type CheckoutShipment } from "@/lib/checkout/shipment";
+import { carrierTrackingPage, followUpSteps, type CheckoutShipment } from "@/lib/checkout/shipment";
 import styles from "@/app/checkout/checkout.module.css";
 
 const stepDate = new Intl.DateTimeFormat("es-AR", { timeZone: "America/Argentina/Buenos_Aires", day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
@@ -32,7 +32,7 @@ export function CheckoutFollowUp({ pickup, carrier, paidAt, shipment }: { pickup
     {page ? <>
       {code ? <a className={styles.followLink} href={page} target="_blank" rel="noopener noreferrer">Ver seguimiento en {carrier}<span className="sr-only"> (se abre en una pestaña nueva)</span></a>
         : <span className={styles.followLink} aria-disabled="true">Ver seguimiento en {carrier}</span>}
-      {code && carrierLoadsCode(carrier) ? null : <p className={styles.followNote}>{code ? `Copiá el código ${code} y pegalo en la página de ${carrier}.` : "Se activa cuando cargamos el código de despacho."}</p>}
+      {code ? null : <p className={styles.followNote}>Se activa cuando cargamos el código de despacho.</p>}
     </> : null}
   </section>;
 }

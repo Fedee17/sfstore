@@ -1,5 +1,6 @@
 import type { CartItem } from "@/store/cart-store";
 import type { CheckoutResult } from "@/lib/checkout/contract";
+import type { ShippingCarrier } from "@/lib/checkout/carriers";
 import {checkoutErrorMessage,checkoutConnectionError} from '@/lib/checkout/feedback';
 
 export type PaymentMethod = "transfer" | "mercadopago";
@@ -17,7 +18,7 @@ export type CheckoutShipping = {
   city?: string;
   address?: string;
   postalCode?: string;
-  carrier?: "Correo Argentino" | "Andreani" | "Via Cargo";
+  carrier?: ShippingCarrier;
   quoteKey?: string;
 };
 

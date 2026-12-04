@@ -81,8 +81,10 @@ test('tracking code and carrier pages follow the database rule', () => {
   assert.equal(shipment.carrierTrackingPage('toString'), null);
   // Andreani opens the shipment with the code already loaded (route /envio/[trackingNumber], checked 02/12/2026).
   assert.equal(shipment.carrierTrackingPage('Andreani', 'AB1234'), 'https://www.andreani.com/envio/AB1234');
-  assert.equal(shipment.carrierTrackingPage('Correo Argentino', 'AB1234'), 'https://www.correoargentino.com.ar/seguimiento-de-envios');
-  assert.equal(shipment.carrierTrackingPage('Via Cargo', 'AB1234'), 'https://viacargo.com.ar/seguimiento-de-envio/');
+  // Owner decision 04/12/2026: only Andreani. Older orders with another carrier get no tracking link.
+  assert.equal(shipment.carrierTrackingPage('Correo Argentino', 'AB1234'), null);
+  assert.equal(shipment.carrierTrackingPage('Via Cargo', 'AB1234'), null);
+  assert.equal('carrierLoadsCode' in shipment, false);
 });
 
 const styles = new Proxy({}, { get: (_, key) => String(key) });
@@ -100,7 +102,7 @@ test('«Seguí tu envío» shows the mockup steps and keeps the carrier link ina
   assert.match(sent, /<a class="followLink" href="https:\/\/www\.andreani\.com\/envio\/AB1234" target="_blank" rel="noopener noreferrer">/);
   assert.match(sent, /Código de seguimiento: AB1234/); assert.doesNotMatch(sent, /Copiá el código/);
   const correo = renderToStaticMarkup(jsx.jsx(CheckoutFollowUp, { pickup: false, carrier: 'Correo Argentino', paidAt: null, shipment: { tracking_code: 'AB1234', dispatched_at: '2026-12-03T13:00:00.000Z', delivered_at: null } }));
-  assert.match(correo, /Copiá el código AB1234 y pegalo en la página de Correo Argentino\./);
+  assert.doesNotMatch(correo, /followLink|Copiá el código/);
   const pickup = renderToStaticMarkup(jsx.jsx(CheckoutFollowUp, { pickup: true, carrier: null, paidAt: null, shipment: null }));
   assert.match(pickup, /Seguí tu pedido/); assert.match(pickup, /Listo para retirar/); assert.doesNotMatch(pickup, /followLink/);
 });

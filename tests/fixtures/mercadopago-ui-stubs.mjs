@@ -1,5 +1,6 @@
 import { createElement } from 'react';
 import * as reservationDeadline from '../../lib/checkout/reservation-deadline.ts';
+import * as carriers from '../../lib/checkout/carriers.ts';
 
 // Render regressions see Mercado Pago enabled, the only web payment (owner, 04/12/2026); the payment choice itself has
 // its own tests (checkout-choice-presentation) and renders nothing here. The receipt never renders the payment component.
@@ -20,6 +21,8 @@ export const mercadoPagoUiStubs = {
   '@/lib/payments/mercadopago-browser': { mercadoPagoCheckoutUrl: async () => { throw Error('Unexpected Mercado Pago redirect'); } },
   '@/components/checkout-paid-thanks': { CheckoutPaidThanks: ({ message, children }) => createElement('section', null, createElement('h1', null, '¡Gracias por tu compra!'), createElement('p', null, message), children) },
   '@/lib/checkout/reservation-deadline': reservationDeadline,
+  // Only Andreani since 04/12/2026: the checkout sends the fixed carrier.
+  '@/lib/checkout/carriers': carriers,
   '@/components/checkout-follow-up': { CheckoutFollowUp: () => null },
   '@/components/checkout-combo-offer': { CheckoutComboOffer: () => null },
 };
