@@ -23,24 +23,23 @@ const render=Component=>renderToStaticMarkup(React.createElement(Component));
 const item={productId:'synthetic',name:'Producto de prueba',slug:'test',category:'mates',price:100,transferPrice:75,quantity:2,stock:3};
 const modules={'@/lib/checkout/delivery-choice':deliveryChoice,'@/lib/orders/workflow':whatsAppWorkflow,'@/components/catalog/catalog-frame':{CatalogFrame:({children})=>React.createElement('main',null,children)},'./checkout.module.css':{default:{}},'../checkout.module.css':{default:{}},'react':React,'react/jsx-runtime':jsx,'@/components/cart-item-identity':{CartItemIdentity:()=>null},'@/components/site-header':{SiteHeader:()=>null},'@/store/cart-store':{useCartHydrated:()=>true,useCartStore:()=>({items:[item],totalItems:2,subtotal:200}),cartItemKey:()=>item.productId},'@/lib/web-transfer-pricing':prices,'@/lib/catalog/public-product-visibility':{publicCategoryLabels:{mates:'Mates'},publicCategoryPaths:{mates:'/mates'}},'@/lib/whatsapp':{buildWhatsAppUrl:()=>'/synthetic'},'next/navigation':{useRouter:()=>({}),useSearchParams:()=>new URLSearchParams()},'@/lib/checkout/guest-client':{},'@/lib/checkout/argentina':{ARGENTINA_PROVINCES:[]},'@/components/checkout-captcha':{CheckoutCaptcha:()=>null},'@/services/orders':{}};
 
+// Owner decision 04/12/2026: the web checkout pays only with Mercado Pago; it never shows or mentions transfer.
 test('before order creation cart and checkout never render transfer destination; retain total and essential conditions',()=>{
  const Cart=load('components/cart-content.tsx',modules).default;
  assert.match(render(Cart),/>Consultar carrito por WhatsApp<\/a>/);
- const Checkout=load('app/checkout/page.tsx',{...mercadoPagoUiStubs,...mercadoPagoUiStubs,...modules},'\nexport {CheckoutContent};').CheckoutContent;
+ const Checkout=load('app/checkout/page.tsx',{...mercadoPagoUiStubs,...modules},'\nexport {CheckoutContent};').CheckoutContent;
  for(const Component of [Cart,Checkout]){
-  const html=render(Component);assert.doesNotMatch(html,/Alias:|Copiar alias|Datos para transferir|Mercado Pago/);assert.match(html,/\$\s*150</);
+  const html=render(Component);assert.doesNotMatch(html,/Alias:|Copiar alias|Datos para transferir|transfieras/i);assert.match(html,/\$\s*150</);
  }
- // Owner decision 20/11: the cart has no transfer data yet, so it does not warn against transferring.
- assert.doesNotMatch(render(Cart),/No transfieras/);
- assert.match(render(Checkout),/No transfieras/);
- const checkout=render(Checkout);assert.match(checkout,/Total con retiro en el local<\/span><span>\$\s150<\/span>/);assert.match(checkout,/24 horas/);assert.match(checkout,/100%/);assert.match(checkout,/No se admiten señas ni pagos parciales/);assert.match(checkout,/Esperá la confirmación del local/);
+ assert.doesNotMatch(render(Cart),/Mercado Pago/);
+ const checkout=render(Checkout);assert.match(checkout,/Total con retiro en el local<\/span><span>\$\s150<\/span>/);assert.match(checkout,/El pedido se confirma cuando Mercado Pago acredita el pago/);assert.match(checkout,/Esperá la confirmación del local/);
 });
 
 const receipt={id:'synthetic-order',payment_method:'transfer',payment_status:'pending',state:'pending',expired:false,order_number:'SYNTHETIC-1',total:150,expiresAt:'2030-01-01T12:00:00Z',lines:[]};
-test('shipping without an accepted quote withholds transfer details and prevents creating an order',()=>{
+test('shipping without an accepted quote prevents creating an order',()=>{
  const hooks={...React,useState:initial=>React.useState(initial?.deliveryMethod?{...initial,deliveryMethod:'shipping'}:initial)};
  const Checkout=load('app/checkout/page.tsx',{...mercadoPagoUiStubs,...modules,react:hooks},'\nexport {CheckoutContent};').CheckoutContent;
- const html=render(Checkout);assert.match(html,/Pendiente de cotización; no transfieras/);assert.match(html,/Primero conocé y aceptá el total definitivo/);assert.doesNotMatch(html,/Alias:|Copiar alias/);assert.match(html,/<button[^>]*disabled=""[^>]*>Preparar pedido por transferencia/);
+ const html=render(Checkout);assert.match(html,/data-pending="true">Pendiente de cotización</);assert.doesNotMatch(html,/Alias:|Copiar alias|transfer/i);assert.match(html,/<button type="submit" disabled="">Continuar al pago con Mercado Pago/);
 });
 async function renderReceipt(order){
  let requested;const Page=load('app/checkout/exito/page.tsx',{...mercadoPagoUiStubs,'@/lib/catalog/perfume-card-notes':{perfumeCardNotes:()=>[]},'@/lib/web-transfer-pricing':prices,'react/jsx-runtime':jsx,'@/lib/whatsapp':{buildWhatsAppUrl:message=>'/synthetic-whatsapp?text='+encodeURIComponent(message)},'@/components/catalog/catalog-frame':{CatalogFrame:({children})=>React.createElement('main',null,children)},'./checkout.module.css':{default:{}},'../checkout.module.css':{default:{}},'next/link':{default:({children,...props})=>React.createElement('a',props,children)},'@/services/checkout-buyer-receipt':{getBuyerCheckoutReceipt:async id=>{requested=id;return order;}},'@/components/transfer-alias':{TransferAlias:()=>React.createElement('div',{'data-testid':'transfer-details'},'SYNTHETIC-ALIAS')},'@/components/checkout-payment-report-form':{CheckoutPaymentReportForm:()=>null}}).default;

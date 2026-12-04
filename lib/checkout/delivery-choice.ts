@@ -17,7 +17,7 @@ export const deliveryStepHref = "/checkout/entrega";
 export const emptyShippingAddress: ShippingAddress = { province: "", city: "", address: "", postalCode: "", carrier: "" };
 
 export function deliveryChoiceHref(method: DeliveryMethod) {
-  return `/checkout?payment=transfer&entrega=${queryValues[method]}`;
+  return `/checkout?entrega=${queryValues[method]}`;
 }
 
 /** Unknown or missing values return null, so the checkout keeps asking instead of assuming a method. */

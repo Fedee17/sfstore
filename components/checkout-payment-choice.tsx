@@ -5,32 +5,31 @@ import { formatWebPrice } from "@/lib/web-transfer-pricing";
 import { financedCftea, MAX_INSTALLMENTS } from "@/lib/products/commercial-pricing";
 import styles from "@/app/checkout/checkout.module.css";
 
-// Payment choice in the existing checkout (owner decisions 26/11 and 03/12/2026). Transfer is the only payment until the
-// server reports Mercado Pago enabled; then Mercado Pago replaces it and this choice offers its options only, installments
-// with their own switch. Amounts shown here are previews; the server prices the order.
-export type CheckoutPayment = "transfer" | "mp-contado" | "mp-cuotas";
-export type MercadoPagoAvailability = { enabled: boolean; installments: boolean };
+// Payment choice in the existing checkout (owner decisions 26/11, 03/12 and 04/12/2026). Web orders always pay with
+// Mercado Pago, installments with their own switch; while the server reports it unavailable the checkout sends the order
+// by WhatsApp instead. Amounts shown here are previews; the server prices the order.
+export type CheckoutPayment = "mp-contado" | "mp-cuotas";
+export type MercadoPagoAvailability = { status: "loading" | "enabled" | "unavailable"; installments: boolean };
 
 export function useMercadoPagoAvailable(): MercadoPagoAvailability {
-  const [availability, setAvailability] = useState<MercadoPagoAvailability>({ enabled: false, installments: false });
+  const [availability, setAvailability] = useState<MercadoPagoAvailability>({ status: "loading", installments: false });
   useEffect(() => {
     let active = true;
     // Development-only preview of the installments option, as on the product page (?vistaPreviaCuotas=1).
     if (process.env.NODE_ENV === "development" && new URLSearchParams(window.location.search).get("vistaPreviaCuotas") === "1") {
-      setAvailability({ enabled: true, installments: true });
+      setAvailability({ status: "enabled", installments: true });
       return;
     }
     fetch("/api/mercadopago/status", { cache: "no-store" }).then(r => r.ok ? r.json() : null)
-      .then(data => { if (active) setAvailability({ enabled: data?.enabled === true, installments: data?.enabled === true && data?.installments === true }); })
-      .catch(() => { /* transfer only */ });
+      .then(data => { if (active) setAvailability({ status: data?.enabled === true ? "enabled" : "unavailable", installments: data?.enabled === true && data?.installments === true }); })
+      .catch(() => { if (active) setAvailability({ status: "unavailable", installments: false }); });
     return () => { active = false; };
   }, []);
   return availability;
 }
 
 export function checkoutRequestPayment(payment: CheckoutPayment) {
-  return payment === "transfer" ? { paymentMethod: "transfer" as const }
-    : { paymentMethod: "mercadopago" as const, priceMode: payment === "mp-cuotas" ? "financiado" as const : "contado" as const };
+  return { paymentMethod: "mercadopago" as const, priceMode: payment === "mp-cuotas" ? "financiado" as const : "contado" as const };
 }
 
 const cents = (value: number) => Math.round(value * 100);

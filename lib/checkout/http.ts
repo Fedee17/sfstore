@@ -3,7 +3,7 @@ import { CheckoutError, isUuid, parseCheckoutRequest, type CheckoutRequest, type
 export type CheckoutDependencies = {
   authorize: () => Promise<string | null>;
   create: (buyerId: string, request: CheckoutRequest) => Promise<CheckoutResult>;
-  // Set by the route from lib/payments/mercadopago.ts isMercadoPagoEnabled; absent means transfer only.
+  // Set by the route from lib/payments/mercadopago.ts isMercadoPagoEnabled; absent means no web payment is accepted.
   mercadopagoEnabled?: boolean;
 };
 // NextURL normalizes loopback hostnames; Host retains the browser's authority.

@@ -26,8 +26,8 @@ test('only the two known query values select a method; anything else keeps the c
  assert.equal(delivery.parseDeliveryChoice('retiro'),'pickup');
  assert.equal(delivery.parseDeliveryChoice('envio'),'shipping');
  for(const value of [null,'','RETIRO','shipping','envio ','x'])assert.equal(delivery.parseDeliveryChoice(value),null);
- assert.equal(delivery.deliveryChoiceHref('pickup'),'/checkout?payment=transfer&entrega=retiro');
- assert.equal(delivery.deliveryChoiceHref('shipping'),'/checkout?payment=transfer&entrega=envio');
+ assert.equal(delivery.deliveryChoiceHref('pickup'),'/checkout?entrega=retiro');
+ assert.equal(delivery.deliveryChoiceHref('shipping'),'/checkout?entrega=envio');
 });
 
 test('cart continues to the delivery step; pickup is a link and shipping opens its address form in place',()=>{
@@ -39,7 +39,7 @@ test('cart continues to the delivery step; pickup is a link and shipping opens i
  // Owner request 04/12: the site no longer offers bank transfer (#126).
  assert.match(html,/Precio de contado de los productos \(1 pago con cualquier tarjeta\)\./);
  assert.doesNotMatch(html,/transferencia/i);
- assert.match(html,/href="\/checkout\?payment=transfer&amp;entrega=retiro"[^>]*>[\s\S]*Retiro en el local[\s\S]*Sin cargo/);
+ assert.match(html,/href="\/checkout\?entrega=retiro"[^>]*>[\s\S]*Retiro en el local[\s\S]*Sin cargo/);
  assert.match(html,/<button type="button"[^>]*aria-expanded="false"[^>]*aria-controls="delivery-shipping"[^>]*>[\s\S]*Envío a domicilio/);
  assert.doesNotMatch(html,/id="delivery-shipping"|entrega=envio/);
  // Same page with the shipping option open (its open choice is the only state that starts undefined).
@@ -73,19 +73,19 @@ test('shipping address uses one rule set and only a complete, well-formed draft 
 
 test('checkout preselects the chosen method, shows only its fields and links back to change it',()=>{
  const render=query=>{const Page=load('app/checkout/page.tsx',{...mercadoPagoUiStubs,...withCart(items),'next/navigation':{useRouter:()=>({}),useSearchParams:()=>new URLSearchParams(query)},'@/lib/checkout/guest-client':{},'@/lib/checkout/argentina':{ARGENTINA_PROVINCES:['Córdoba']},'@/components/checkout-captcha':{CheckoutCaptcha:()=>null},'@/services/orders':{}}).default;return renderToStaticMarkup(React.createElement(Page));};
- const shipping=render('payment=transfer&entrega=envio');
+ const shipping=render('entrega=envio');
  assert.match(shipping,/Envío a domicilio/);assert.match(shipping,/href="\/checkout\/entrega"[^>]*>Cambiar/);assert.match(shipping,/aria-label="Provincia"/);
- const pickup=render('payment=transfer&entrega=retiro');
+ const pickup=render('entrega=retiro');
  assert.match(pickup,/Retiro en el local · Sin cargo/);assert.match(pickup,/>Cambiar</);assert.doesNotMatch(pickup,/aria-label="Provincia"/);
  assert.match(pickup,/Esperá la confirmación del local antes de retirar/);
  // With a complete address saved by the step: summary line instead of the address fields.
  const draft={province:'Córdoba',city:'San Francisco',address:'Calle 1',postalCode:'2400',carrier:'Andreani'};
- const Page=load('app/checkout/page.tsx',{...mercadoPagoUiStubs,...withCart(items),'@/lib/checkout/delivery-choice':{...delivery,useShippingDraft:()=>draft},'next/navigation':{useRouter:()=>({}),useSearchParams:()=>new URLSearchParams('payment=transfer&entrega=envio')},'@/lib/checkout/guest-client':{},'@/lib/checkout/argentina':{ARGENTINA_PROVINCES:['Córdoba']},'@/components/checkout-captcha':{CheckoutCaptcha:()=>null},'@/services/orders':{}}).default;
+ const Page=load('app/checkout/page.tsx',{...mercadoPagoUiStubs,...withCart(items),'@/lib/checkout/delivery-choice':{...delivery,useShippingDraft:()=>draft},'next/navigation':{useRouter:()=>({}),useSearchParams:()=>new URLSearchParams('entrega=envio')},'@/lib/checkout/guest-client':{},'@/lib/checkout/argentina':{ARGENTINA_PROVINCES:['Córdoba']},'@/components/checkout-captcha':{CheckoutCaptcha:()=>null},'@/services/orders':{}}).default;
  const fromStep=renderToStaticMarkup(React.createElement(Page));
  assert.match(fromStep,/Calle 1, San Francisco, Córdoba \(2400\)\. Transporte: Andreani\./);
  assert.doesNotMatch(fromStep,/aria-label="Provincia"|id="checkout-city"/);assert.match(fromStep,/Calcular envío/);
  // Without a valid choice (old links, typed URLs) both options stay on screen.
- const legacy=render('payment=transfer&entrega=otro');
+ const legacy=render('entrega=otro');
  assert.doesNotMatch(legacy,/>Cambiar</);assert.match(legacy,/Dejá los datos para calcular/);
 });
 

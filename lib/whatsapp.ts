@@ -1,18 +1,8 @@
 import { brand } from "@/lib/brand";
-import { formatWebPrice, hasValidWebPrice } from "@/lib/web-transfer-pricing";
-import { getTransferUnitPrice, type PaymentMethod } from "@/lib/pricing";
+import { formatWebPrice, getWebTransferSubtotal, hasValidWebPrice } from "@/lib/web-transfer-pricing";
 import type { Product } from "@/types/product";
 
-type CartWhatsAppItem = {
-  name: string;
-  quantity: number;
-  price: number;
-  transferPrice?: number | null;
-};
-
-type CartWhatsAppTotals = {
-  total: number;
-};
+type CheckoutWhatsAppItem = { name: string; quantity: number; transferPrice?: number | null };
 
 function formatCurrency(value: number | null | undefined) {
   if (value === null || value === undefined || !Number.isFinite(value)) {
@@ -82,45 +72,24 @@ export function buildProductWhatsAppUrl(product: Product) {
   return buildWhatsAppUrl(buildProductWhatsAppMessage(product));
 }
 
-export function buildCartWhatsAppMessage(
-  cartItems: CartWhatsAppItem[],
-  paymentMethod: PaymentMethod,
-  totals: CartWhatsAppTotals,
-) {
-  const paymentLabel =
-    paymentMethod === "transfer" ? "efectivo/transferencia" : paymentMethod === "cash" ? "efectivo al retirar" : "Mercado Pago";
-  const lines = cartItems.map((item) => {
-    const unitPrice =
-      paymentMethod === "transfer" ? getTransferUnitPrice(item) : item.price;
-    const itemSubtotal = unitPrice * item.quantity;
-
-    return `- ${item.name} x ${item.quantity} - ${formatWebPrice(
-      itemSubtotal,
-    )}`;
-  });
-
-  return [
-    "Hola SFSTORE, quiero consultar por mi carrito:",
-    ...lines,
-    `Método elegido: ${paymentLabel}`,
-    `Total: ${formatWebPrice(totals.total)}`,
-    paymentMethod === "transfer"
-      ? "Vi que por efectivo/transferencia accedo al precio especial."
-      : null,
-    "¿Me confirmás disponibilidad y cómo seguimos?",
-  ]
-    .filter(Boolean)
-    .join("\n");
-}
-
-export function buildCartWhatsAppUrl(
-  cartItems: CartWhatsAppItem[],
-  paymentMethod: PaymentMethod,
-  totals: CartWhatsAppTotals,
-) {
-  return buildWhatsAppUrl(
-    buildCartWhatsAppMessage(cartItems, paymentMethod, totals),
-  );
+/** Owner decision 04/12/2026: when Mercado Pago is unavailable the checkout sends the order by WhatsApp instead.
+ *  Products at the cash price (whole pesos, like the cart), the delivery, the shipping fee when known, and the buyer. */
+export function buildCheckoutWhatsAppUrl({ items, fullName, delivery, shippingFee }: {
+  items: CheckoutWhatsAppItem[];
+  fullName: string;
+  delivery: { method: "pickup" | "shipping"; address?: string; city?: string; province?: string; postalCode?: string; carrier?: string };
+  shippingFee: number | null;
+}) {
+  const products = getWebTransferSubtotal(items);
+  return buildWhatsAppUrl([
+    "Hola SFSTORE, quiero hacer este pedido (Mercado Pago no estaba disponible en la web):",
+    ...items.map(item => `- ${item.quantity} x ${item.name} - ${formatWebPrice(getWebTransferSubtotal([item]))}`),
+    delivery.method === "pickup" ? "Entrega: retiro en el local"
+      : `Entrega: envío a ${delivery.address}, ${delivery.city}, ${delivery.province} (${delivery.postalCode}) por ${delivery.carrier}`,
+    shippingFee !== null && delivery.method === "shipping" ? `Envío: ${formatWebPrice(shippingFee)}` : null,
+    `Total de contado: ${formatWebPrice(products + (delivery.method === "shipping" ? shippingFee ?? 0 : 0))}${delivery.method === "shipping" && shippingFee === null ? " más el envío" : ""}`,
+    fullName.trim() ? `Nombre: ${fullName.trim()}` : null,
+  ].filter(Boolean).join("\n"));
 }
 
 export const getWhatsAppLink = buildWhatsAppUrl;

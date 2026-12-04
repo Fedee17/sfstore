@@ -50,7 +50,7 @@ async function screenshot(page,name){
 }
 
 async function auditPublicPages(page,width) {
-  const pages=['/perfumes','/mates','/accesorios','/carrito','/checkout?payment=transfer','/robots.txt','/sitemap.xml'];
+  const pages=['/perfumes','/mates','/accesorios','/carrito','/checkout','/robots.txt','/sitemap.xml'];
   for(const route of pages){
     try{
       const response=await page.goto(BASE+route,{waitUntil:'domcontentloaded',timeout:35000});

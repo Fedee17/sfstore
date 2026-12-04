@@ -4,6 +4,8 @@ import { assertCheckoutOrigin, readCheckoutBody } from "./http";
 export async function handleShippingAction(request: Request, dependencies: {
   authorize: () => Promise<string|null>;
   perform: (buyer: string, input: ShippingDestination | CheckoutRequest) => Promise<unknown>;
+  // Set by the route from lib/payments/mercadopago.ts isMercadoPagoEnabled; a quotation is paid with Mercado Pago.
+  mercadopagoEnabled?: boolean;
 }, mode: "rates" | "request") {
   const headers = { "Cache-Control": "no-store" };
   try {
@@ -11,9 +13,10 @@ export async function handleShippingAction(request: Request, dependencies: {
     if (request.headers.get("content-type")?.split(";")[0].trim() !== "application/json") throw new CheckoutError("CHECKOUT_INVALID_REQUEST",415);
     const buyer = await dependencies.authorize();
     if (!isUuid(buyer)) throw new CheckoutError("CHECKOUT_UNAUTHORIZED",401);
-    const input = mode === "rates" ? parseShippingDestination(await readCheckoutBody(request)) : parseCheckoutRequest(await readCheckoutBody(request));
+    const input = mode === "rates" ? parseShippingDestination(await readCheckoutBody(request)) : parseCheckoutRequest(await readCheckoutBody(request), { mercadopago: dependencies.mercadopagoEnabled === true });
     if ("shipping" in input) {
-      if (input.shipping.method !== "shipping" || input.paymentMethod !== "transfer") throw new CheckoutError("CHECKOUT_INVALID_REQUEST",400);
+      // Owner decision 04/12/2026: the approved total is the cash price plus shipping, paid in one Mercado Pago payment.
+      if (input.shipping.method !== "shipping" || input.priceMode !== "contado") throw new CheckoutError("CHECKOUT_INVALID_REQUEST",400);
       parseShippingDestination({ province: input.shipping.province, city: input.shipping.city, postalCode: input.shipping.postalCode });
     }
     return Response.json(await dependencies.perform(buyer,input),{ headers });
