@@ -27,7 +27,7 @@
 .total { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; padding-block-start: 10px; border-top: 1px solid var(--boutique-border, #dfe6ef); }
 /* Owner request 04/12: larger «Total» label. */
 .total > span { font-size: 1.375rem; font-weight: 750; }
-.totalAmount { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-end; gap: 4px 10px; min-width: 0; }
+.totalAmount { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-end; gap: 4px 10px; min-width: 0; margin-inline-start: auto; }
 .totalAmount s { color: var(--boutique-muted, #526479); font-size: 1rem; white-space: nowrap; }
 .total strong { color: var(--boutique-price, #003b73); font-size: 1.75rem; line-height: 1.1; font-weight: 750; overflow-wrap: anywhere; }
 .primary, .secondary { display: flex; min-height: 44px; width: 100%; align-items: center; justify-content: center; padding: 10px 12px; border-radius: 24px; font-size: .875rem; font-weight: 700; text-align: center; }

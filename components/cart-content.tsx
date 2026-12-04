@@ -55,7 +55,6 @@ export default function CartContent({ compact = false, titleId, onContinueShoppi
   const whatsappHref = buildWhatsAppUrl([
     "Hola SFSTORE, quiero consultar por estos productos:",
     ...items.map(item => `${item.quantity} x ${item.name}`),
-    "Pago: transferencia bancaria completa.",
     "El precio final de contado se confirma al crear el pedido.",
   ].join("\n"));
   const Heading = compact ? "h2" : "h1";
@@ -118,10 +117,10 @@ export default function CartContent({ compact = false, titleId, onContinueShoppi
           <aside className={styles.summary} aria-label="Resumen de compra">
             <dl className={styles.lines}>
               <div><dt>Subtotal de lista</dt><dd>{hasInvalidPrice ? "Pendiente" : formatWebPrice(subtotal)}</dd></div>
-              <div data-discount=""><dt>Descuento<span className="sr-only"> por transferencia</span></dt><dd>{transferSubtotal === null ? "Pendiente" : `−${formatWebPrice(displayedWebPrice(subtotal) - transferSubtotal)}`}</dd></div>
+              <div data-discount=""><dt>Descuento<span className="sr-only"> por pago de contado</span></dt><dd>{transferSubtotal === null ? "Pendiente" : `−${formatWebPrice(displayedWebPrice(subtotal) - transferSubtotal)}`}</dd></div>
             </dl>
             <div className={styles.total}>
-              <span>Total<span className="sr-only"> · Productos por transferencia</span></span>
+              <span>Total<span className="sr-only"> · Productos a precio de contado</span></span>
               {/* Owner request 04/12: the list total struck beside the total, for contrast. */}
               <span className={styles.totalAmount}>
                 {transferSubtotal !== null && displayedWebPrice(subtotal) > transferSubtotal ? <s><span className="sr-only">Sin descuento: </span>{formatWebPrice(subtotal)}</s> : null}
