@@ -26,7 +26,7 @@ test('cart labels list, discount and transfer subtotal without applying the disc
  const html=renderToStaticMarkup(React.createElement(Cart));
  assert.match(html,/Subtotal de lista/);assert.match(html,/61\.334/);
  assert.match(html,/Descuento/);assert.match(html,/15\.334/);
- assert.match(html,/Productos por transferencia/);assert.match(html,/46\.000/);
+ assert.match(html,/Productos a precio de contado/);assert.match(html,/46\.000/);
  assert.match(html,/Cargador cc/);assert.match(html,/Cargador lightning/);assert.doesNotMatch(html,/Se confirma al crear el pedido|Alias:/);
  assert.match(html,/Quitar una unidad/);assert.match(html,/Agregar una unidad/);
 });

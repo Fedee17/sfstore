@@ -90,10 +90,19 @@ test('owner request 04/12: the total shows the list total struck beside it for c
  const item={productId:'a',name:'Producto a',slug:'a',category:'mates',price:100,transferPrice:75,quantity:2,stock:3};
  const Cart=load('components/cart-content.tsx',{'@/lib/checkout/delivery-choice':deliveryChoice,'react':React,'react/jsx-runtime':jsx,'@/components/cart-item-identity':{CartItemIdentity:({action,children})=>React.createElement(React.Fragment,null,action,children)},'@/store/cart-store':{useCartHydrated:()=>true,useCartStore:()=>({items:[item],totalItems:2,subtotal:200}),cartItemKey:i=>i.productId},'@/lib/catalog/public-product-visibility':{publicCategoryPaths:{mates:'/mates'}},'@/lib/whatsapp':{buildWhatsAppUrl:()=>'/synthetic'}}).default;
  const html=renderToStaticMarkup(React.createElement(Cart));
- assert.match(html,/<span>Total<span class="sr-only"> · Productos por transferencia<\/span><\/span><span><s><span class="sr-only">Sin descuento: <\/span>\$ 200<\/s><strong>\$ 150<\/strong><\/span>/);
+ assert.match(html,/<span>Total<span class="sr-only"> · Productos a precio de contado<\/span><\/span><span><s><span class="sr-only">Sin descuento: <\/span>\$ 200<\/s><strong>\$ 150<\/strong><\/span>/);
  // Owner choice 04/12: remove icon beside the name (before the stepper); each line shows its list price struck.
  assert.ok(html.indexOf('Eliminar Producto a del carrito')<html.indexOf('Quitar una unidad'));
  assert.match(html,/<s><span class="sr-only">Sin descuento: <\/span>\$ 200<\/s><span><span class="sr-only">Subtotal: <\/span>\$ 150<\/span>/);
  // Owner request 04/12: no note under «Continuar».
  assert.doesNotMatch(html,/En el siguiente paso/);
+});
+
+test('owner request 04/12: the cart never offers bank transfer (removed in #126), on screen or in its WhatsApp message',()=>{
+ const sent=[];
+ const item={productId:'a',name:'Producto a',slug:'a',category:'mates',price:100,transferPrice:75,quantity:1,stock:3};
+ const Cart=load('components/cart-content.tsx',{'@/lib/checkout/delivery-choice':deliveryChoice,'react':React,'react/jsx-runtime':jsx,'@/components/cart-item-identity':{CartItemIdentity:()=>null},'@/store/cart-store':{useCartHydrated:()=>true,useCartStore:()=>({items:[item],totalItems:1,subtotal:100}),cartItemKey:i=>i.productId},'@/lib/catalog/public-product-visibility':{publicCategoryPaths:{mates:'/mates'}},'@/lib/whatsapp':{buildWhatsAppUrl:text=>(sent.push(text),'/synthetic')}}).default;
+ const html=renderToStaticMarkup(React.createElement(Cart));
+ assert.doesNotMatch(html+sent.join('\n'),/transferencia/i);
+ assert.match(sent.join('\n'),/1 x Producto a/);
 });
