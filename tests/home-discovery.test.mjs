@@ -214,7 +214,10 @@ test('discovery precedes featured and gifts/advice remain after featured without
   assert.doesNotMatch(html, /id="ritual-matero"/);
   assert.match(sections[featured + 1], /id="regalos"/);
   assert.match(sections[featured + 2], /aria-labelledby="advice-title"/);
-  assert.match(html, /Precio de contado abonando el total por transferencia/);
+  // Owner request 04/12: the site no longer offers bank transfer (#126); cash price is one Mercado Pago payment with any card.
+  assert.match(html, /Pagá con Mercado Pago/);
+  assert.match(html, /Precio de contado en 1 pago con cualquier tarjeta/);
+  assert.doesNotMatch(html, /transferencia/i);
   assert.doesNotMatch(html, /25% de descuento/);
   assert.match(html, /Entregas a todo el país/);
   assert.doesNotMatch(html, /diseñador|perfumes importados|cuotas|envío gratis/i);

@@ -36,6 +36,9 @@ test('cart continues to the delivery step; pickup is a link and shipping opens i
  const Step=load('app/checkout/entrega/page.tsx',withCart(items)).default;
  const html=renderToStaticMarkup(React.createElement(Step));
  assert.match(html,/¿Cómo querés recibir tu compra\?/);
+ // Owner request 04/12: the site no longer offers bank transfer (#126).
+ assert.match(html,/Precio de contado de los productos \(1 pago con cualquier tarjeta\)\./);
+ assert.doesNotMatch(html,/transferencia/i);
  assert.match(html,/href="\/checkout\?payment=transfer&amp;entrega=retiro"[^>]*>[\s\S]*Retiro en el local[\s\S]*Sin cargo/);
  assert.match(html,/<button type="button"[^>]*aria-expanded="false"[^>]*aria-controls="delivery-shipping"[^>]*>[\s\S]*Envío a domicilio/);
  assert.doesNotMatch(html,/id="delivery-shipping"|entrega=envio/);
