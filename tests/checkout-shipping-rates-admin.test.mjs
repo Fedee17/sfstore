@@ -60,9 +60,9 @@ test('the form uses the admin money reading and the official province list', () 
 });
 
 test('adding to a carrier without configuration creates it inactive; editing and disabling keep the rest', () => {
-  const added = rates.applyShippingRateChange([], { kind: 'rate', carrier: 'Via Cargo', index: null, rate: { province: 'Salta', fee: 9000, enabled: true } });
-  assert.deepEqual(added.carriers, [{ method: 'shipping', enabled: false, carrier: 'Via Cargo', country: 'AR', destinationRates: [{ province: 'Salta', fee: 9000, enabled: true }] }]);
-  const turnedOn = rates.applyShippingRateChange(added.carriers, { kind: 'carrier', carrier: 'Via Cargo', enabled: true });
+  const added = rates.applyShippingRateChange([], { kind: 'rate', carrier: 'Andreani', index: null, rate: { province: 'Salta', fee: 9000, enabled: true } });
+  assert.deepEqual(added.carriers, [{ method: 'shipping', enabled: false, carrier: 'Andreani', country: 'AR', destinationRates: [{ province: 'Salta', fee: 9000, enabled: true }] }]);
+  const turnedOn = rates.applyShippingRateChange(added.carriers, { kind: 'carrier', carrier: 'Andreani', enabled: true });
   assert.equal(turnedOn.carriers[0].enabled, true);
   const edited = rates.applyShippingRateChange([andreani], { kind: 'rate', carrier: 'Andreani', index: 0, rate: { province: 'Córdoba', fee: 14000, enabled: true } });
   assert.deepEqual(edited.carriers[0].destinationRates, [{ province: 'Córdoba', fee: 14000, enabled: true }]);
@@ -71,8 +71,8 @@ test('adding to a carrier without configuration creates it inactive; editing and
   assert.equal(andreani.destinationRates[0].enabled, true, 'the input is not mutated');
   assert.ok(rates.applyShippingRateChange([andreani], { kind: 'rateEnabled', carrier: 'Andreani', index: 3, enabled: false }).error);
   assert.ok(rates.applyShippingRateChange([], { kind: 'rate', carrier: 'Andreani', index: 0, rate: { province: 'Salta', fee: 1, enabled: true } }).error);
-  const ordered = rates.applyShippingRateChange([andreani], { kind: 'carrier', carrier: 'Correo Argentino', enabled: false });
-  assert.deepEqual(ordered.carriers.map(option => option.carrier), ['Correo Argentino', 'Andreani']);
+  // Owner decision 04/12/2026: only Andreani. A stored option of another carrier blocks the screen instead of being dropped.
+  for (const carrier of ['Correo Argentino', 'Via Cargo']) assert.ok(rates.parseShippingRates([andreani, { ...andreani, carrier }]).unsupported, carrier);
 });
 
 test('duplicates, past validity on active rates and invalid amounts are rejected with a plain message', () => {
@@ -92,7 +92,7 @@ test('duplicates, past validity on active rates and invalid amounts are rejected
 test('every change is described for the history in the owner words', () => {
   assert.equal(rates.describeShippingRateChange([andreani], { kind: 'carrier', carrier: 'Andreani', enabled: false }), 'Andreani: transporte desactivado.');
   assert.match(rates.describeShippingRateChange([andreani], { kind: 'rate', carrier: 'Andreani', index: 0, rate: { ...andreani.destinationRates[0], fee: 14000 } }), /^Andreani: tarifa de Córdoba, Córdoba \(CP 5000\) editada \(\$\s?12,50 → \$\s?14\.000,00\)\.$/);
-  assert.match(rates.describeShippingRateChange([], { kind: 'rate', carrier: 'Via Cargo', index: null, rate: { province: 'Salta', fee: 9000, enabled: true } }), /^Via Cargo: tarifa nueva para Salta, \$\s?9\.000,00\.$/);
+  assert.match(rates.describeShippingRateChange([], { kind: 'rate', carrier: 'Andreani', index: null, rate: { province: 'Salta', fee: 9000, enabled: true } }), /^Andreani: tarifa nueva para Salta, \$\s?9\.000,00\.$/);
   assert.equal(rates.describeShippingRateChange([andreani], { kind: 'rateEnabled', carrier: 'Andreani', index: 0, enabled: false }), 'Andreani: tarifa de Córdoba, Córdoba (CP 5000) desactivada.');
 });
 
@@ -162,10 +162,11 @@ test('the screen lists each carrier with its rates, a disabled carrier warning a
   const version = 'a'.repeat(64);
   const html = renderToStaticMarkup(React.createElement(out.ShippingRatesEditor, { version, unsupported: null, checkedAt: future, history: [{ created_at: '2026-11-30T15:00:00Z', summary: 'Andreani: tarifa nueva para Córdoba' }],
     carriers: [{ ...andreani, enabled: false, destinationRates: [...andreani.destinationRates, { province: 'Salta', fee: 9000, enabled: true, validUntil: '2026-11-01T23:59:59-03:00' }] }] }));
-  for (const text of ['Correo Argentino', 'Via Cargo', 'Sin configurar', 'Apagado', 'Activar transporte', 'Córdoba, Córdoba · CP 5000', 'Vencida', 'Este transporte está apagado', 'Andreani: tarifa nueva para Córdoba', 'El retiro en el local no cambia'])
+  assert.doesNotMatch(html, /Correo Argentino|Via Cargo|Sin configurar/);
+  for (const text of ['Apagado', 'Activar transporte', 'Córdoba, Córdoba · CP 5000', 'Vencida', 'Este transporte está apagado', 'Andreani: tarifa nueva para Córdoba', 'El retiro en el local no cambia'])
     assert.ok(html.includes(text), text);
   assert.ok(html.includes(`name="version" value="${version}"`));
-  assert.equal((html.match(/<option value="Tucumán"/g) ?? []).length, 5, 'one province list per rate form (2 edit + 3 add)');
+  assert.equal((html.match(/<option value="Tucumán"/g) ?? []).length, 3, 'one province list per rate form (2 edit + 1 add)');
 });
 
 test('server code reaches the carrier list without client-only React hooks (Vercel build 01/12)', () => {
@@ -174,6 +175,7 @@ test('server code reaches the carrier list without client-only React hooks (Verc
   assert.match(rules, /SHIPPING_CARRIERS[^;]*from "\.\/carriers\.ts"/);
   for (const file of ['lib/checkout/carriers.ts', 'lib/checkout/argentina.ts', 'lib/checkout/contract.ts', 'lib/money-input.ts']) assert.doesNotMatch(read(file), /from "react"/, file);
   assert.doesNotMatch(read('services/checkout-shipping-rates-admin.ts'), /delivery-choice/);
-  assert.deepEqual([...carriersModule.SHIPPING_CARRIERS], ['Correo Argentino', 'Andreani', 'Via Cargo']);
-  assert.equal(deliveryChoice.carriers, carriersModule.SHIPPING_CARRIERS, 'one list only: the checkout steps reuse it');
+  assert.deepEqual([...carriersModule.SHIPPING_CARRIERS], ['Andreani']);
+  assert.equal(carriersModule.SHIPPING_CARRIER, 'Andreani');
+  assert.equal('carriers' in deliveryChoice, false, 'the checkout steps no longer offer a carrier choice');
 });

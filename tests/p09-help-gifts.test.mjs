@@ -68,9 +68,9 @@ test('help explains the Mercado Pago payment, its confirmation and pickup author
   assert.doesNotMatch(html, /confirmación automática|pago se confirma automáticamente|enviá el comprobante por WhatsApp/i);
 });
 
-test('shipping help respects carrier choice, approved rates and unknown-total stop', () => {
+test('shipping help names Andreani, approved rates and unknown-total stop', () => {
   const shipping = faq(help(), '¿Hacen envíos a todo el país?');
-  assert.match(shipping, /Sí.*checkout.*datos de entrega.*empresa de transporte preferida/);
+  assert.match(shipping, /Sí.*Andreani.*checkout.*datos de entrega/);
   assert.match(shipping, /tarifa aprobada.*no contrata el transporte/);
   assert.match(shipping, /cotización.*total definitivo antes de preparar el pedido o pagar/);
   assert.doesNotMatch(shipping, /\$|gratis|24 horas|48 horas|envío inmediato/i);

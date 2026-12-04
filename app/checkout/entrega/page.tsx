@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { CatalogFrame } from "@/components/catalog/catalog-frame";
 import { brand } from "@/lib/brand";
 import { ARGENTINA_PROVINCES } from "@/lib/checkout/argentina";
-import { carriers, deliveryChoiceHref, emptyShippingAddress, saveShippingDraft, useShippingDraft, validateShippingAddress, type Carrier, type ShippingAddress, type ShippingAddressErrors } from "@/lib/checkout/delivery-choice";
+import { deliveryChoiceHref, emptyShippingAddress, saveShippingDraft, useShippingDraft, validateShippingAddress, type ShippingAddress, type ShippingAddressErrors } from "@/lib/checkout/delivery-choice";
 import { useCartStore, useCartHydrated } from "@/store/cart-store";
 import { formatExactPesos, getWebTransferSubtotal } from "@/lib/web-transfer-pricing";
 import { CheckoutSummaryLines } from "../checkout-summary-lines";
@@ -43,7 +43,7 @@ export default function DeliveryStepPage() {
     saveShippingDraft({ ...address, province: address.province.trim(), city: address.city.trim(), address: address.address.trim(), postalCode: address.postalCode.trim() });
     router.push(deliveryChoiceHref("shipping"));
   };
-  const field = (name: Exclude<keyof ShippingAddress, "province" | "carrier">, label: string, autoComplete: string) => (
+  const field = (name: Exclude<keyof ShippingAddress, "province">, label: string, autoComplete: string) => (
     <div className={styles.field}>
       <label htmlFor={`delivery-${name}`}>{label}</label>
       <input id={`delivery-${name}`} value={address[name]} autoComplete={autoComplete} maxLength={200} aria-invalid={Boolean(errors[name])} aria-describedby={errors[name] ? `delivery-error-${name}` : undefined} onChange={event => update(name, event.target.value)} />
@@ -104,14 +104,6 @@ export default function DeliveryStepPage() {
                     {field("city", "Localidad", "address-level2")}
                     {field("address", "Dirección", "street-address")}
                     {field("postalCode", "Código postal", "postal-code")}
-                    <div className={styles.field}>
-                      <label htmlFor="delivery-carrier">Transporte preferido</label>
-                      <select id="delivery-carrier" value={address.carrier} aria-invalid={Boolean(errors.carrier)} aria-describedby={errors.carrier ? "delivery-error-carrier" : undefined} onChange={event => update("carrier", event.target.value as Carrier)}>
-                        <option value="">Elegí un transporte</option>
-                        {carriers.map(carrier => <option key={carrier} value={carrier}>{carrier}</option>)}
-                      </select>
-                      {errors.carrier ? <span id="delivery-error-carrier" className={styles.error}>{errors.carrier}</span> : null}
-                    </div>
                   </div>
                   <button type="submit" className={styles.primary}>Continuar</button>
                 </form>

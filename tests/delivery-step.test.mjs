@@ -45,8 +45,8 @@ test('cart continues to the delivery step; pickup is a link and shipping opens i
  // Same page with the shipping option open (its open choice is the only state that starts undefined).
  const open=renderToStaticMarkup(React.createElement(load('app/checkout/entrega/page.tsx',{...withCart(items),react:{...hooks,useState:v=>[v===undefined?true:v,()=>{}]}}).default));
  assert.match(open,/aria-expanded="true"/);assert.match(open,/<form id="delivery-shipping"/);
- for(const label of ['Provincia','Localidad','Dirección','Código postal','Transporte preferido'])assert.match(open,new RegExp('<label for="delivery-[a-zA-Z]+">'+label+'</label>'));
- assert.match(open,/autoComplete="street-address"/);assert.match(open,/<option value="Andreani">/);assert.match(open,/type="submit"[^>]*>Continuar</);
+ for(const label of ['Provincia','Localidad','Dirección','Código postal'])assert.match(open,new RegExp('<label for="delivery-[a-zA-Z]+">'+label+'</label>'));
+ assert.match(open,/autoComplete="street-address"/);assert.doesNotMatch(open,/Transporte preferido|<option value="Andreani">/);assert.match(open,/type="submit"[^>]*>Continuar</);
  assert.ok(html.includes(brand.address));
  const empty=renderToStaticMarkup(React.createElement(load('app/checkout/entrega/page.tsx',withCart([])).default));
  assert.match(empty,/Tu carrito está vacío/);assert.doesNotMatch(empty,/entrega=/);
@@ -55,19 +55,20 @@ test('cart continues to the delivery step; pickup is a link and shipping opens i
 test('shipping address uses one rule set and only a complete, well-formed draft is reused',()=>{
  const memory=new Map();globalThis.sessionStorage={getItem:k=>memory.get(k)??null,setItem:(k,v)=>memory.set(k,String(v)),removeItem:k=>memory.delete(k)};
  try{
-  assert.deepEqual(Object.keys(delivery.validateShippingAddress(delivery.emptyShippingAddress)),['province','city','address','postalCode','carrier']);
-  const full={province:'Córdoba',city:'San Francisco',address:'Calle 1',postalCode:'2400',carrier:'Andreani'};
+  assert.deepEqual(Object.keys(delivery.validateShippingAddress(delivery.emptyShippingAddress)),['province','city','address','postalCode']);
+  const full={province:'Córdoba',city:'San Francisco',address:'Calle 1',postalCode:'2400'};
   assert.deepEqual(delivery.validateShippingAddress(full),{});
   assert.equal(delivery.parseShippingDraft(memory.get("sfstore-checkout-shipping")??null),null);
   delivery.saveShippingDraft(full);assert.deepEqual(delivery.parseShippingDraft(memory.get("sfstore-checkout-shipping")??null),full);
-  memory.set('sfstore-checkout-shipping',JSON.stringify({...full,carrier:'Otro'}));assert.equal(delivery.parseShippingDraft(memory.get("sfstore-checkout-shipping")??null),null);
+  // A draft saved before 04/12/2026 still carries a carrier: the address is reused and the carrier ignored.
+  memory.set('sfstore-checkout-shipping',JSON.stringify({...full,carrier:'Via Cargo'}));assert.deepEqual(delivery.parseShippingDraft(memory.get("sfstore-checkout-shipping")??null),full);
   memory.set('sfstore-checkout-shipping',JSON.stringify({...full,city:' '}));assert.equal(delivery.parseShippingDraft(memory.get("sfstore-checkout-shipping")??null),null);
   memory.set('sfstore-checkout-shipping','{');assert.equal(delivery.parseShippingDraft(memory.get("sfstore-checkout-shipping")??null),null);
   delivery.saveShippingDraft(full);delivery.clearShippingDraft();assert.equal(delivery.parseShippingDraft(memory.get("sfstore-checkout-shipping")??null),null);
  }finally{delete globalThis.sessionStorage;}
  // The checkout no longer keeps its own copy of the rules or the carrier list.
  const checkout=read('app/checkout/page.tsx');
- assert.match(checkout,/validateShippingAddress\(form\)/);assert.doesNotMatch(checkout,/Ingresá la provincia|"Via Cargo"/);
+ assert.match(checkout,/validateShippingAddress\(form\)/);assert.doesNotMatch(checkout,/Ingresá la provincia|"Via Cargo"|Transporte preferido/);
  assert.match(checkout,/clearCart\(\);\s*clearShippingDraft\(\);/);
 });
 
@@ -79,10 +80,10 @@ test('checkout preselects the chosen method, shows only its fields and links bac
  assert.match(pickup,/Retiro en el local · Sin cargo/);assert.match(pickup,/>Cambiar</);assert.doesNotMatch(pickup,/aria-label="Provincia"/);
  assert.match(pickup,/Esperá la confirmación del local antes de retirar/);
  // With a complete address saved by the step: summary line instead of the address fields.
- const draft={province:'Córdoba',city:'San Francisco',address:'Calle 1',postalCode:'2400',carrier:'Andreani'};
+ const draft={province:'Córdoba',city:'San Francisco',address:'Calle 1',postalCode:'2400'};
  const Page=load('app/checkout/page.tsx',{...mercadoPagoUiStubs,...withCart(items),'@/lib/checkout/delivery-choice':{...delivery,useShippingDraft:()=>draft},'next/navigation':{useRouter:()=>({}),useSearchParams:()=>new URLSearchParams('entrega=envio')},'@/lib/checkout/guest-client':{},'@/lib/checkout/argentina':{ARGENTINA_PROVINCES:['Córdoba']},'@/components/checkout-captcha':{CheckoutCaptcha:()=>null},'@/services/orders':{}}).default;
  const fromStep=renderToStaticMarkup(React.createElement(Page));
- assert.match(fromStep,/Calle 1, San Francisco, Córdoba \(2400\)\. Transporte: Andreani\./);
+ assert.match(fromStep,/Calle 1, San Francisco, Córdoba \(2400\)\. Envío por Andreani\./);
  assert.doesNotMatch(fromStep,/aria-label="Provincia"|id="checkout-city"/);assert.match(fromStep,/Calcular envío/);
  // Without a valid choice (old links, typed URLs) both options stay on screen.
  const legacy=render('entrega=otro');

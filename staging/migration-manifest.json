@@ -423,6 +423,12 @@
       "stagingFile": "staging/supabase/migrations/202612040002_checkout_mp_quoted_shipping.sql",
       "sourceSha256": "70bd467292e1a86d5ca090b54f6086afe7492f72eff9eacf213961447d893c8e",
       "stagingSha256": "70bd467292e1a86d5ca090b54f6086afe7492f72eff9eacf213961447d893c8e"
+    },
+    {
+      "source": "supabase/migrations/202612040003_checkout_solo_andreani.sql",
+      "stagingFile": "staging/supabase/migrations/202612040003_checkout_solo_andreani.sql",
+      "sourceSha256": "d4e91436b426b138875ac8d818dae4801774621026cd7da140541e2db7ade493",
+      "stagingSha256": "d4e91436b426b138875ac8d818dae4801774621026cd7da140541e2db7ade493"
     }
   ]
 }

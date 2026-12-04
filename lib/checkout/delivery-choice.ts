@@ -1,20 +1,17 @@
 import { useMemo, useSyncExternalStore } from "react";
-import { SHIPPING_CARRIERS } from "./carriers.ts";
 
 /** Owner request 20/11: the buyer picks the delivery type in its own step before the checkout form.
  *  The method travels in the URL; the shipping address (personal data) only in this tab's sessionStorage.
- *  The checkout validates and quotes exactly as before. */
+ *  The checkout validates and quotes exactly as before. Owner decision 04/12/2026: only Andreani, so there is no carrier to pick. */
 export type DeliveryMethod = "pickup" | "shipping";
-export const carriers = SHIPPING_CARRIERS;
-export type Carrier = (typeof carriers)[number] | "";
-export type ShippingAddress = { province: string; city: string; address: string; postalCode: string; carrier: Carrier };
+export type ShippingAddress = { province: string; city: string; address: string; postalCode: string };
 export type ShippingAddressErrors = Partial<Record<keyof ShippingAddress, string>>;
 
 const queryValues = { pickup: "retiro", shipping: "envio" } as const satisfies Record<DeliveryMethod, string>;
 const draftKey = "sfstore-checkout-shipping";
 
 export const deliveryStepHref = "/checkout/entrega";
-export const emptyShippingAddress: ShippingAddress = { province: "", city: "", address: "", postalCode: "", carrier: "" };
+export const emptyShippingAddress: ShippingAddress = { province: "", city: "", address: "", postalCode: "" };
 
 export function deliveryChoiceHref(method: DeliveryMethod) {
   return `/checkout?entrega=${queryValues[method]}`;
@@ -34,7 +31,6 @@ export function validateShippingAddress(value: ShippingAddress): ShippingAddress
   if (!value.city.trim()) errors.city = "Ingresá la localidad.";
   if (!value.address.trim()) errors.address = "Ingresá la dirección.";
   if (!value.postalCode.trim()) errors.postalCode = "Ingresá el código postal.";
-  if (!value.carrier) errors.carrier = "Elegí el transporte preferido.";
   return errors;
 }
 
@@ -60,8 +56,7 @@ export function parseShippingDraft(text: string | null): ShippingAddress | null 
     if (!raw || typeof raw !== "object") return null;
     const record = raw as Record<string, unknown>;
     const field = (key: keyof ShippingAddress) => typeof record[key] === "string" ? (record[key] as string).slice(0, 200) : "";
-    const carrier = carriers.find(option => option === record.carrier) ?? "";
-    const value: ShippingAddress = { province: field("province"), city: field("city"), address: field("address"), postalCode: field("postalCode"), carrier };
+    const value: ShippingAddress = { province: field("province"), city: field("city"), address: field("address"), postalCode: field("postalCode") };
     return Object.keys(validateShippingAddress(value)).length ? null : value;
   } catch { return null; }
 }
