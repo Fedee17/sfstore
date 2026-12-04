@@ -83,11 +83,6 @@
 /* Owner decision 11/11/2026: one-line badge on narrow cards; full word from 640px. */
 .payment { white-space: nowrap; }
 @media (width < 380px) { .payment { white-space: normal; } }
-/* One word in the DOM (clean for screen readers, copy and scrapers); narrow cards draw the abbreviation silently. */
-@media (width < 640px) {
-  .paymentMethod { font-size: 0; }
-  .paymentMethod::after { content: attr(data-short) / ""; font-size: .6875rem; }
-}
 .actions { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px; }
 .actions > * { flex: 1 1 112px; min-width: 0; }
 .button, .secondary {

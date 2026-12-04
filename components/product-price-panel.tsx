@@ -61,7 +61,7 @@ export function ProductPricePanel({ prices, from = false, variant = "compact", i
   return <div className={styles.compact} aria-label="Precio del producto">
     {display.discounted ? <div className={styles.listRow}>
       <p className={styles.list}><span className="sr-only">Precio de lista: </span>{from ? "Desde " : ""}<span data-testid="variant-list-price" className="line-through">{display.list}</span></p>
-      <span className={styles.badge}>{percent !== null ? `${percent}% OFF · ` : ""}Efectivo / Transferencia</span>
+      <span className={styles.badge}>{percent !== null ? `${percent}% OFF · ` : ""}Contado</span>
     </div> : null}
     <div className={display.discounted ? styles.valuePanel : undefined}>
       <p data-testid="variant-transfer-price" className={styles.value}>
