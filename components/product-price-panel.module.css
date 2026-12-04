@@ -17,17 +17,20 @@
 .optionsNote strong { color: var(--boutique-heading); font-weight: 750; }
 .optionsCash { display: grid; gap: .3rem; padding: .55rem .7rem .65rem; border-radius: .875rem; background: var(--boutique-soft); }
 .optionsRow { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .6rem; }
+.optionsValue { color: var(--boutique-price); font-size: clamp(1.25rem, 12cqi, 1.625rem); font-weight: 800; letter-spacing: -.04em; line-height: 1; }
+.optionsSavings { display: grid; padding-inline-start: .6rem; border-inline-start: 1px solid color-mix(in srgb, var(--boutique-olive) 45%, transparent); color: var(--boutique-muted); font-size: .75rem; line-height: 1.25; }
+.optionsSavings strong { color: var(--boutique-olive); font-weight: 750; }
 /* Owner decision 03/12: narrower cards (catalog grid) keep the cash value beside its note, as on the home page, with smaller type;
    columns narrower than that (phones, four related cards), where both cannot fit legibly, stack them. Either way cards in a row line up whatever the price. */
-@container (15.25rem <= width < 18.5rem) {
+@container (14rem <= width < 18.5rem) {
   .optionsRow { flex-wrap: nowrap; gap: .5rem; }
   .optionsValue { font-size: clamp(1.125rem, 8.4cqi, 1.375rem); white-space: nowrap; }
   .optionsSavings { padding-inline-start: .5rem; font-size: clamp(.625rem, 4.1cqi, .75rem); white-space: nowrap; }
 }
-@container (width < 15.25rem) { .optionsRow { flex-direction: column; align-items: start; } }
-.optionsValue { color: var(--boutique-price); font-size: clamp(1.25rem, 12cqi, 1.625rem); font-weight: 800; letter-spacing: -.04em; line-height: 1; }
-.optionsSavings { display: grid; padding-inline-start: .6rem; border-inline-start: 1px solid color-mix(in srgb, var(--boutique-olive) 45%, transparent); color: var(--boutique-muted); font-size: .75rem; line-height: 1.25; }
-.optionsSavings strong { color: var(--boutique-olive); font-weight: 750; }
+@container (width < 14rem) {
+  .optionsRow { flex-direction: column; align-items: start; gap: .25rem; }
+  .optionsSavings { padding-inline-start: 0; border-inline-start: 0; }
+}
 /* Owner request 01/12: when «Los más elegidos» enters the view, a line strikes the list price and then the cash box lights up.
    The carousel sets data-price-reveal ("waiting" until seen, then "go"); without it (no JS, reduced motion) the final state shows still (without JS the list price stays unstruck). */
 .optionsStrike { position: relative; display: inline-block; }

@@ -17,4 +17,4 @@ Criterio visual:
 
 ## Nota de mantenimiento — 2026-10-10
 
-Los dos assets listados se conservan. La paleta crema/oliva/cuero de esta guía es un criterio histórico; `lib/brand.ts` define hoy azul/rojo para el sitio público. Consultar [DESIGN_SYSTEM](DESIGN_SYSTEM.md) antes de nuevos banners. Esta actualización no cambia imágenes, paleta ni decisiones comerciales; nuevos assets requieren revisión visual.
+Los dos assets listados se conservan. La paleta crema/oliva/cuero de esta guía es un criterio histórico; la identidad vigente del sitio público es la boutique de `app/storefront-theme.css`. Consultar [DESIGN_SYSTEM](DESIGN_SYSTEM.md) antes de nuevos banners. Esta actualización no cambia imágenes, paleta ni decisiones comerciales; nuevos assets requieren revisión visual.

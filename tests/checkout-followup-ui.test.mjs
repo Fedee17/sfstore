@@ -104,28 +104,32 @@ test('«Seguí tu envío» shows the mockup steps and keeps the carrier link ina
   assert.match(pickup, /Seguí tu pedido/); assert.match(pickup, /Listo para retirar/); assert.doesNotMatch(pickup, /followLink/);
 });
 
-test('«Combinalo con» follows the approved mockup', () => {
+test('«Combinalo con» keeps its texts, timer and place on the receipt', () => {
   const component = read('components/checkout-combo-offer.tsx');
-  for (const text of ['Combinalo con', 'Termina en', '"horas", "min", "seg"', 'role="timer"', 'Agregar con ${COMBO_OFFER_PERCENT}% OFF', 'válido 24 h desde la confirmación de tu pago'])
+  for (const text of ['Combinalo con', 'Termina en', 'role="timer"', '"Agregar al combo"', 'válido 24 h desde la confirmación de tu pago'])
     assert.ok(component.includes(text), text);
   const css = read('app/checkout/checkout.module.css');
-  assert.match(css, /\.offer \{[^}]*background: #2f3a17/);
-  assert.match(css, /\.offerButton \{[^}]*min-height: 52px[^}]*background: #e9c46a/);
-  assert.match(css, /width: 58px; height: 48px/);
+  assert.match(css, /\.offer \{[^}]*background: var\(--boutique-deep, #2f3a17\)/);
   assert.match(css, /:not\(\.followLink\):not\(\.offerProduct\)/);
   const thanks = read('components/checkout-paid-thanks.tsx');
   assert.ok(thanks.indexOf('{followUp}') > thanks.indexOf('Retiro en el local') && thanks.indexOf('{offer}') < thanks.indexOf('paidContact'));
 });
 
-// Owner decision 03/12: «Combinalo con» shows the «Los más elegidos» perfume card, sideways: brand, notes, struck cash price, offer box.
-test('«Combinalo con» shows the perfume card laid out for its box, with notes from the server', () => {
+// Owner request 03/12: boutique redesign: no badge or price box, slim button, compact countdown;
+// the «Los más elegidos» note chips stay (owner decision).
+test('«Combinalo con» shows each product as a quiet boutique card, with notes from the server', () => {
   const component = read('components/checkout-combo-offer.tsx');
+  assert.doesNotMatch(component, /cashShineLoop|<span>\{COMBO_OFFER_PERCENT\}% OFF<\/span>/);
   assert.match(component, /\{notes\.length \? <PerfumeNoteChips notes=\{notes\} \/> : null\}/);
   assert.match(component, /nameWithoutBrand\(product\.familyName \?\? product\.name, brand\)/);
-  assert.match(component, /Con \{COMBO_OFFER_PERCENT\}% OFF\.<strong>Ahorrás \{formatExactPesos\(cash - offerPrice\)\}\.<\/strong>/);
-  assert.match(read('app/checkout/exito/page.tsx'), /notes=\{perfumeCardNotes\(order\.offer\.product\)\}/);
+  assert.match(component, /<strong>\{formatExactPesos\(offerPrice\)\}<\/strong><s>/);
+  assert.match(component, /Ahorrás \{formatExactPesos\(cash - offerPrice\)\} \(\{COMBO_OFFER_PERCENT\}% OFF\)/);
+  assert.match(component, /units\.map\(pad\)\.join\(":"\)/);
+  assert.match(read('app/checkout/exito/page.tsx'), /notes:perfumeCardNotes\(order\.offer\.product\)/);
   const css = read('app/checkout/checkout.module.css');
-  assert.match(css, /\.offerBody \{[^}]*flex: 1;[^}]*container-type: inline-size/);
-  assert.match(css, /\.offerPrice \{[^}]*border: 1\.5px solid var\(--boutique-olive/);
-  assert.doesNotMatch(css, /\.offerProduct p:nth-child/);
+  assert.match(css, /\.offerPhoto img \{ mix-blend-mode: multiply;/);
+  assert.doesNotMatch(css, /\.offerNotes/);
+  assert.match(css, /\.offerButton \{ min-height: 40px;[^}]*border-radius: 8px;/);
+  assert.match(css, /\.offerTimer \[role="timer"\] \{[^}]*tabular-nums/);
+  assert.match(css, /\.offerItems \{ display: grid; grid-template-columns: repeat\(auto-fit, minmax\(19rem, 1fr\)\)/);
 });
