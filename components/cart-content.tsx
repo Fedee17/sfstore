@@ -89,31 +89,32 @@ export default function CartContent({ compact = false, titleId, onContinueShoppi
               const unitPrice = hasValidWebPrice(item.price) && hasValidWebPrice(item.transferPrice) ? item.transferPrice : null;
               return (
                 <article key={cartItemKey(item)} className={styles.item}>
-                  <CartItemIdentity item={item}>
-                    {unitPrice !== null ? <p className={styles.unitPrice}>
-                      <s><span className="sr-only">Lista por unidad: </span>{formatWebPrice(item.price)}</s>
-                      <span><span className="sr-only">Transferencia por unidad: </span>{formatWebPrice(unitPrice)} <small>c/u</small></span>
-                    </p> : <a className={styles.priceQuery} href={buildWhatsAppUrl(`Hola SFSTORE, quiero consultar el precio de ${item.name}. ¿Me lo confirmás?`)} target="_blank" rel="noopener noreferrer">Consultar precio</a>}
-                  </CartItemIdentity>
-                  <div className={styles.controls}>
-                    <div className={styles.quantity}>
-                      <button type="button" aria-label={`Quitar una unidad de ${item.name}`} onClick={() => decreaseQuantity(cartItemKey(item))}>−</button>
-                      <output aria-live="polite" aria-label={`Cantidad de ${item.name}: ${item.quantity}`}>{item.quantity}</output>
-                      <button type="button" aria-label={`Agregar una unidad de ${item.name}`} onClick={() => increaseQuantity(cartItemKey(item))} disabled={unitPrice === null || item.quantity >= item.stock}>+</button>
+                  {/* Owner choice 04/12 (mockup C with A's stepper and remove): photo, name with the remove icon beside it,
+                      then the stepper and the line price, list price struck above the price paid. */}
+                  <CartItemIdentity item={item} action={<button className={styles.remove} type="button" aria-label={`Eliminar ${item.name} del carrito`} onClick={() => removeWithUndo(`Quitaste ${item.displayName ?? item.name}.`, () => removeItem(cartItemKey(item)))}>
+                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7m4-7v7" /></svg>
+                  </button>}>
+                    {unitPrice === null ? <a className={styles.priceQuery} href={buildWhatsAppUrl(`Hola SFSTORE, quiero consultar el precio de ${item.name}. ¿Me lo confirmás?`)} target="_blank" rel="noopener noreferrer">Consultar precio</a> : null}
+                    <div className={styles.controls}>
+                      <div className={styles.quantity}>
+                        <button type="button" aria-label={`Quitar una unidad de ${item.name}`} onClick={() => decreaseQuantity(cartItemKey(item))}>−</button>
+                        <output aria-live="polite" aria-label={`Cantidad de ${item.name}: ${item.quantity}`}>{item.quantity}</output>
+                        <button type="button" aria-label={`Agregar una unidad de ${item.name}`} onClick={() => increaseQuantity(cartItemKey(item))} disabled={unitPrice === null || item.quantity >= item.stock}>+</button>
+                      </div>
+                      <p className={styles.lineTotal}>
+                        {unitPrice !== null && item.price > unitPrice ? <s><span className="sr-only">Sin descuento: </span>{formatWebPrice(item.price * item.quantity)}</s> : null}
+                        <span><span className="sr-only">Subtotal: </span>{unitPrice === null ? "Precio a confirmar" : formatWebPrice(getWebTransferSubtotal([item]))}</span>
+                      </p>
                     </div>
-                    <p className={styles.lineTotal}><span className="sr-only">Subtotal: </span>{unitPrice === null ? "Precio a confirmar" : formatWebPrice(getWebTransferSubtotal([item]))}</p>
-                    <button className={styles.remove} type="button" aria-label={`Eliminar ${item.name} del carrito`} onClick={() => removeWithUndo(`Quitaste ${item.displayName ?? item.name}.`, () => removeItem(cartItemKey(item)))}>
-                      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7m4-7v7" /></svg>
-                    </button>
-                  </div>
-                  {/* Owner request 20/11: say why «+» stops instead of only disabling it. */}
-                  {unitPrice !== null && item.quantity >= item.stock ? <p className={styles.limit}>Máximo disponible: {item.stock} {item.stock === 1 ? "unidad" : "unidades"}.</p> : null}
+                    {/* Owner request 20/11: say why «+» stops instead of only disabling it. */}
+                    {unitPrice !== null && item.quantity >= item.stock ? <p className={styles.limit}>Máximo disponible: {item.stock} {item.stock === 1 ? "unidad" : "unidades"}.</p> : null}
+                  </CartItemIdentity>
                 </article>
               );
             })}
             <button type="button" className={styles.clear} onClick={() => removeWithUndo("Vaciaste el carrito.", clearCart)}>Vaciar carrito</button>
           </div>
-          {/* Owner request 20/11: plain summary. The arithmetic stays visible, one main action, one short note on what comes next. */}
+          {/* Owner request 20/11: plain summary. The arithmetic stays visible, one main action. */}
           <aside className={styles.summary} aria-label="Resumen de compra">
             <dl className={styles.lines}>
               <div><dt>Subtotal de lista</dt><dd>{hasInvalidPrice ? "Pendiente" : formatWebPrice(subtotal)}</dd></div>
@@ -121,11 +122,14 @@ export default function CartContent({ compact = false, titleId, onContinueShoppi
             </dl>
             <div className={styles.total}>
               <span>Total<span className="sr-only"> · Productos por transferencia</span></span>
-              <strong>{transferSubtotal === null ? "Precio a confirmar" : formatWebPrice(transferSubtotal)}</strong>
+              {/* Owner request 04/12: the list total struck beside the total, for contrast. */}
+              <span className={styles.totalAmount}>
+                {transferSubtotal !== null && displayedWebPrice(subtotal) > transferSubtotal ? <s><span className="sr-only">Sin descuento: </span>{formatWebPrice(subtotal)}</s> : null}
+                <strong>{transferSubtotal === null ? "Precio a confirmar" : formatWebPrice(transferSubtotal)}</strong>
+              </span>
             </div>
+            {/* Owner request 04/12: no note under «Continuar»; delivery is chosen in its own step. */}
             {hasInvalidPrice ? <p role="alert" className={styles.notice}>Consultá el precio o eliminá los productos sin precio válido para continuar.</p> : <a href={deliveryStepHref} className={styles.primary}>Continuar</a>}
-            {/* Owner decision 20/11: no rounding notice in the cart; delivery is chosen in its own step. */}
-            <p className={styles.note}>En el siguiente paso elegís envío o retiro sin cargo.</p>
             {compact ? <button className={styles.secondary} type="button" onClick={onContinueShopping}>Seguir comprando</button> : null}
             <a className={styles.help} href={whatsappHref} target="_blank" rel="noopener noreferrer">Consultar carrito por WhatsApp</a>
           </aside>

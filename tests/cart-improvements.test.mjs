@@ -47,7 +47,7 @@ test('restoreItems undoes a removal or an emptied cart with the exact previous l
 
 test('cart explains the stock limit next to the disabled «+»',()=>{
  const item={productId:'a',name:'Producto a',slug:'a',category:'mates',price:100,transferPrice:75,quantity:2,stock:2};
- const Cart=load('components/cart-content.tsx',{'@/lib/checkout/delivery-choice':deliveryChoice,'react':React,'react/jsx-runtime':jsx,'@/components/cart-item-identity':{CartItemIdentity:()=>null},'@/store/cart-store':{useCartHydrated:()=>true,useCartStore:()=>({items:[item],totalItems:2,subtotal:200}),cartItemKey:i=>i.productId},'@/lib/catalog/public-product-visibility':{publicCategoryPaths:{mates:'/mates'}},'@/lib/whatsapp':{buildWhatsAppUrl:()=>'/synthetic'}}).default;
+ const Cart=load('components/cart-content.tsx',{'@/lib/checkout/delivery-choice':deliveryChoice,'react':React,'react/jsx-runtime':jsx,'@/components/cart-item-identity':{CartItemIdentity:({action,children})=>React.createElement(React.Fragment,null,action,children)},'@/store/cart-store':{useCartHydrated:()=>true,useCartStore:()=>({items:[item],totalItems:2,subtotal:200}),cartItemKey:i=>i.productId},'@/lib/catalog/public-product-visibility':{publicCategoryPaths:{mates:'/mates'}},'@/lib/whatsapp':{buildWhatsAppUrl:()=>'/synthetic'}}).default;
  const html=renderToStaticMarkup(React.createElement(Cart));
  assert.match(html,/Máximo disponible: 2 unidades\./);
  assert.match(html,/aria-label="Agregar una unidad de Producto a" disabled=""/);
@@ -84,4 +84,16 @@ test('cash subtotal charges each unit in whole pesos and the cart arithmetic clo
  // The discount is the difference of the two amounts shown, so «lista − descuento = total» always closes.
  assert.match(cart,/−\$\{formatWebPrice\(displayedWebPrice\(subtotal\) - transferSubtotal\)\}/);
  assert.match(cart,/formatWebPrice\(getWebTransferSubtotal\(\[item\]\)\)/);
+});
+
+test('owner request 04/12: the total shows the list total struck beside it for contrast',()=>{
+ const item={productId:'a',name:'Producto a',slug:'a',category:'mates',price:100,transferPrice:75,quantity:2,stock:3};
+ const Cart=load('components/cart-content.tsx',{'@/lib/checkout/delivery-choice':deliveryChoice,'react':React,'react/jsx-runtime':jsx,'@/components/cart-item-identity':{CartItemIdentity:({action,children})=>React.createElement(React.Fragment,null,action,children)},'@/store/cart-store':{useCartHydrated:()=>true,useCartStore:()=>({items:[item],totalItems:2,subtotal:200}),cartItemKey:i=>i.productId},'@/lib/catalog/public-product-visibility':{publicCategoryPaths:{mates:'/mates'}},'@/lib/whatsapp':{buildWhatsAppUrl:()=>'/synthetic'}}).default;
+ const html=renderToStaticMarkup(React.createElement(Cart));
+ assert.match(html,/<span>Total<span class="sr-only"> · Productos por transferencia<\/span><\/span><span><s><span class="sr-only">Sin descuento: <\/span>\$ 200<\/s><strong>\$ 150<\/strong><\/span>/);
+ // Owner choice 04/12: remove icon beside the name (before the stepper); each line shows its list price struck.
+ assert.ok(html.indexOf('Eliminar Producto a del carrito')<html.indexOf('Quitar una unidad'));
+ assert.match(html,/<s><span class="sr-only">Sin descuento: <\/span>\$ 200<\/s><span><span class="sr-only">Subtotal: <\/span>\$ 150<\/span>/);
+ // Owner request 04/12: no note under «Continuar».
+ assert.doesNotMatch(html,/En el siguiente paso/);
 });
