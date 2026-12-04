@@ -13,6 +13,7 @@ import { createRequire } from "node:module";
 import { COMMERCIAL_EVIDENCE } from "../lib/commercial-reporting/evidence.ts";
 import { createCommercialPageReader } from "../lib/commercial-reporting/postgrest.ts";
 import { readCompleteSnapshot } from "../lib/commercial-reporting/reader.ts";
+import { isHistoricalDataOnly } from "./fixtures/historical-data-migrations.mjs";
 
 // Explicit opt-in. Real PostgreSQL17.6 + PostgREST16.4 in owned disposable containers.
 // Auth is the existing *local* Supabase project; no CAPTCHA change or Production access.
@@ -99,7 +100,7 @@ test("commercial history: actual Next admin guard + local Auth + PostgREST + Pos
     await q("create role anon;create role authenticated;create role service_role bypassrls;create role authenticator login noinherit;grant anon,authenticated,service_role to authenticator;");
     await db.query(readFileSync(join(root,"tests/fixtures/storage-permissions.sql"),"utf8"));
     const manifest=JSON.parse(readFileSync(join(root,"staging/migration-manifest.json"),"utf8"));
-    for(const entry of manifest.applicationOrder)await db.query(readFileSync(join(root,entry.stagingFile),"utf8"));
+    for(const entry of manifest.applicationOrder)if(!isHistoricalDataOnly(entry))await db.query(readFileSync(join(root,entry.stagingFile),"utf8"));
     assert.equal((await q("select id from sfstore_staging.identity"))[0].id,"SFSTORE_SYNTHETIC_STAGING");
     await checked("00 release preflight runs READ ONLY on isolated schema",async()=>{
       const statements=readFileSync(join(root,"reports/commercial-history-release-preflight-read-only.sql"),"utf8");

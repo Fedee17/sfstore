@@ -1,3 +1,4 @@
+import {isHistoricalDataOnly} from './fixtures/historical-data-migrations.mjs';
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {spawn,spawnSync} from 'node:child_process';
@@ -43,7 +44,7 @@ test('variant admin: actual UI, admin Auth, PostgREST and isolated PostgreSQL17.
   for(let i=0;i<60;i++){const c=new Client({host:'127.0.0.1',port,user:'postgres',database:'postgres',statement_timeout:15000});try{await c.connect();db=c;break;}catch{await c.end().catch(()=>{});await delay(250);}}assert.ok(db);
   await q('create role anon;create role authenticated;create role service_role bypassrls;create role authenticator login noinherit;grant anon,authenticated,service_role to authenticator;');
   await q(readFileSync(join(root,'tests/fixtures/storage-permissions.sql'),'utf8'));
-  const manifest=JSON.parse(readFileSync(join(root,'staging/migration-manifest.json'),'utf8'));for(const e of manifest.applicationOrder)await q(readFileSync(join(root,e.stagingFile),'utf8'));
+  const manifest=JSON.parse(readFileSync(join(root,'staging/migration-manifest.json'),'utf8'));for(const e of manifest.applicationOrder)if(!isHistoricalDataOnly(e))await q(readFileSync(join(root,e.stagingFile),'utf8'));
   const cat=randomUUID();await q("insert into categories(id,name,slug) values($1,'Mates sintéticos','mates')",[cat]);
   await q("insert into checkout_configuration(id,enabled,reservation_seconds,price_policy,buyer_authorization,delivery_options,approved_revision) values($1,true,86400,'manual_25_frozen','authenticated','[{\"method\":\"pickup\",\"fee\":0}]','SYNTHETIC-VARIANTS-NOT-COMMERCIAL')",[randomUUID()]);
   docker(['run','-d','--pull','never','--name',name+'-rest','--label',`sfstore.test.run=${run}`,'--network',name,'-p','127.0.0.1::3000','--env','PGRST_DB_URI=postgres://authenticator@db:5432/postgres','--env','PGRST_DB_SCHEMAS=public','--env','PGRST_DB_ANON_ROLE=anon','--env','PGRST_JWT_SECRET','public.ecr.aws/supabase/postgrest:v16.4'],{PGRST_JWT_SECRET:jwtSecret});resources.push({type:'container',name:name+'-rest'});
