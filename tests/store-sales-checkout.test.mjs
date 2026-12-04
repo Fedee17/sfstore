@@ -68,7 +68,8 @@ test("transfer is accepted as a local payment method", () => {
 });
 
 test("multiple payment rows are submitted in one atomic call", () => {
-  assert.match(form, /setPayments\(\(current\) => \[\.\.\.current, newPayment\(\)\]\)/i);
+  // Adding a row keeps the rows already entered (the first takes the automatic total) and appends a new one.
+  assert.match(form, /function addPayment\(\)[\s\S]+?const added = newPayment\(\);[\s\S]+?rows: \[\.\.\.\(current\.manual \? current\.rows : \[\{ \.\.\.current\.rows\[0\], amount: automaticAmount \}\]\), added\]/);
   assert.match(actions, /createStoreSale\([\s\S]+payments/i);
   assert.doesNotMatch(actions, /for \(const \[index, payment\] of payments\.entries\(\)\)/i);
   assert.match(atomicMigration, /jsonb_array_elements\(p_payments\) with ordinality/i);

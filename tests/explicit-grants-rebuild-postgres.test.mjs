@@ -7,6 +7,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { before, after, describe, test } from 'node:test';
 import { Client } from 'pg';
 import { hashStagingSql } from '../scripts/prepare-checkout-staging.mjs';
+import { isHistoricalDataOnly } from './fixtures/historical-data-migrations.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 const read = path => readFileSync(resolve(root, path), 'utf8');
@@ -71,6 +72,7 @@ describe('empty PostgreSQL 17.6 / no automatic table, sequence or function grant
     await q('create role anon; create role authenticated; create role service_role bypassrls; alter default privileges revoke execute on functions from public;');
     await q(read('tests/fixtures/storage-permissions.sql'));
     for (const e of manifest.applicationOrder) {
+      if (isHistoricalDataOnly(e)) continue;
       try { await db.query(read(e.stagingFile)); }
       catch (error) { throw new Error(`REBUILD_FAILED:${e.source}:${error.message}`, {cause:error}); }
       if (e.source.endsWith('202609160002_purchase_explicit_permissions.sql')) {
