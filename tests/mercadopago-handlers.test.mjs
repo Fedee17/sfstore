@@ -222,14 +222,14 @@ test('webhook: signature required, charge re-read from Mercado Pago for both top
   assert.equal((await handlers.handleWebhook(post({ type: 'order', data: { id: mpOrderId } }, sign(mpOrderId)), outage)).status, 503);
 });
 
-test('checkout contract: Mercado Pago and installments only when enabled, installments only with Mercado Pago', () => {
-  const base = { operationKey: orderId, customer: { fullName: 'SYNTHETIC', phone: '3515550000' }, shipping: { method: 'pickup' }, paymentMethod: 'transfer', items: [{ productId: buyer, quantity: 1 }] };
-  assert.equal(parseCheckoutRequest(base).paymentMethod, 'transfer');
-  assert.equal(parseCheckoutRequest({ ...base, priceMode: 'contado' }).priceMode, 'contado');
-  assert.throws(() => parseCheckoutRequest({ ...base, paymentMethod: 'mercadopago' }));
-  assert.equal(parseCheckoutRequest({ ...base, paymentMethod: 'mercadopago' }, { mercadopago: true }).paymentMethod, 'mercadopago');
-  assert.equal(parseCheckoutRequest({ ...base, paymentMethod: 'mercadopago', priceMode: 'financiado' }, { mercadopago: true }).priceMode, 'financiado');
-  for (const input of [{ ...base, priceMode: 'financiado' }, { ...base, priceMode: 'cuotas' }, { ...base, priceMode: 3 }, { ...base, paymentMethod: 'mercadopago', priceMode: 'financiado', total: 1 }]) {
+// Owner decision 04/12/2026: Mercado Pago is the only web payment; bank transfer is refused.
+test('checkout contract: only Mercado Pago, only when enabled; installments as «financiado»', () => {
+  const base = { operationKey: orderId, customer: { fullName: 'SYNTHETIC', phone: '3515550000' }, shipping: { method: 'pickup' }, paymentMethod: 'mercadopago', items: [{ productId: buyer, quantity: 1 }] };
+  assert.throws(() => parseCheckoutRequest(base));
+  assert.equal(parseCheckoutRequest(base, { mercadopago: true }).paymentMethod, 'mercadopago');
+  assert.equal(parseCheckoutRequest({ ...base, priceMode: 'contado' }, { mercadopago: true }).priceMode, 'contado');
+  assert.equal(parseCheckoutRequest({ ...base, priceMode: 'financiado' }, { mercadopago: true }).priceMode, 'financiado');
+  for (const input of [{ ...base, paymentMethod: 'transfer' }, { ...base, priceMode: 'cuotas' }, { ...base, priceMode: 3 }, { ...base, priceMode: 'financiado', total: 1 }]) {
     assert.throws(() => parseCheckoutRequest(input, { mercadopago: true }));
   }
 });

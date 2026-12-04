@@ -71,6 +71,29 @@ describe('Mercado Pago checkout / isolated PostgreSQL WASM', { skip: !runtimePat
     assert.equal((await one('select stock from products where id=$1', [approved])).stock, 2); // both orders reserve
   });
 
+  // Owner decision 04/12/2026: a manually quoted shipping is paid with Mercado Pago in one payment at the cash price.
+  test('a manually quoted shipping is requested, accepted and paid with Mercado Pago at the cash price', async () => {
+    const buyer = randomUUID(), item = await product({ cash: 15300 });
+    const request = { customer: { fullName: 'Synthetic Buyer', phone: '3515550000' }, paymentMethod: 'mercadopago', priceMode: 'contado',
+      shipping: { method: 'shipping', province: 'Buenos Aires', city: 'SYNTHETIC', postalCode: '1406', address: 'SYNTHETIC ADDRESS', carrier: 'Andreani' },
+      items: [{ productId: item, quantity: 1 }] };
+    const quote = body => one('select request_checkout_shipping_quote($1,$2,$3) r', [buyer, randomUUID(), JSON.stringify(body)]).then(r => r.r);
+    await enable(false);
+    await assert.rejects(quote(request), /CHECKOUT_PAYMENT_METHOD_DISABLED/);
+    await enable(true, true);
+    for (const body of [{ ...request, priceMode: 'financiado' }, { ...request, priceMode: undefined }])
+      await assert.rejects(quote(body), /CHECKOUT_INVALID_REQUEST/);
+    const quoted = await quote(request);
+    const approved = await one('select approve_checkout_shipping_quote($1,$2,1500) r', [quoted.id, randomUUID()]).then(r => r.r);
+    assert.equal(Number(approved.total), 15300 + 1500);
+    const key = (await one('select quote_key from checkout_shipping_quote_requests where id=$1', [quoted.id])).quote_key;
+    const order = await one('select create_checkout_atomic($1,$2,$3) result', [buyer, randomUUID(), JSON.stringify({ ...request, shipping: { ...request.shipping, quoteKey: key } })]).then(r => r.result);
+    assert.equal(Number(order.total), 15300 + 1500);
+    assert.equal(order.paymentMethod, 'mercadopago');
+    assert.equal(order.priceMode, 'contado');
+    assert.equal((await confirm('9100000001', order.orderNumber, 16800, 1, 'credit_card')).status, 'approved');
+  });
+
   test('an exact approved payment confirms once; duplicated notifications are replays', async () => {
     await enable(true);
     const item = await product({ stock: 3 });

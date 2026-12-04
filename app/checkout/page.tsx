@@ -18,6 +18,7 @@ import styles from "./checkout.module.css";
 import { CheckoutChoice, CheckoutPaymentChoice, checkoutRequestPayment, useMercadoPagoAvailable, type CheckoutPayment } from "@/components/checkout-payment-choice";
 import { mercadoPagoCheckoutUrl } from "@/lib/payments/mercadopago-browser";
 import { getWhatsAppUrl } from "@/lib/orders/workflow";
+import { buildCheckoutWhatsAppUrl } from "@/lib/whatsapp";
 import { carriers, clearShippingDraft, deliveryStepHref, parseDeliveryChoice, useShippingDraft, validateShippingAddress, type Carrier, type DeliveryMethod } from "@/lib/checkout/delivery-choice";
 
 type CheckoutForm = {
@@ -38,11 +39,10 @@ type CheckoutForm = {
 function CheckoutContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const requestedPayment = searchParams.get("payment");
-  const unsupportedPayment = !!requestedPayment && requestedPayment !== "transfer";
-  // Mercado Pago, when the server enables it, replaces the transfer choice (owner, 03/12); transfer remains only while
-  // Mercado Pago is off and for manually quoted shipping.
+  // Owner decision 04/12/2026: always Mercado Pago, a manually quoted shipping included; while Mercado Pago is
+  // unavailable the order goes by WhatsApp instead.
   const mercadoPago = useMercadoPagoAvailable();
+  const mercadoPagoDown = mercadoPago.status === "unavailable";
   const [paymentChoice, setPaymentChoice] = useState<CheckoutPayment>("mp-contado");
   // Chosen in /checkout/entrega; without a valid value the form keeps both options (pickup preselected, as before).
   const chosenDelivery = parseDeliveryChoice(searchParams.get("entrega"));
@@ -96,10 +96,9 @@ function CheckoutContent() {
   }, [submitError,errors]);
 
   const shippingRequired = form.deliveryMethod === "shipping";
-  const payment: CheckoutPayment = mercadoPago.enabled && approvedTotal === null && (paymentChoice !== "mp-cuotas" || mercadoPago.installments) ? paymentChoice : "transfer";
-  const paymentMethod = payment === "transfer" ? "transfer" : "mercadopago";
-  const checkoutLabel = payment === "transfer" ? "Preparar pedido por transferencia" : "Continuar al pago con Mercado Pago";
-  const paymentLabel = payment === "transfer" ? "Transferencia bancaria" : payment === "mp-cuotas" ? "Mercado Pago · Hasta 3 cuotas" : "Mercado Pago · 1 pago";
+  // An approved quotation is the cash price plus shipping: one payment.
+  const payment: CheckoutPayment = approvedTotal === null && (paymentChoice !== "mp-cuotas" || mercadoPago.installments) ? paymentChoice : "mp-contado";
+  const paymentLabel = payment === "mp-cuotas" ? "Mercado Pago · Hasta 3 cuotas" : "Mercado Pago · 1 pago";
   const productsTotal = payment === "mp-cuotas" ? subtotal : getWebTransferSubtotal(items);
   const shippingFee = shippingQuote?.rates.find(rate => rate.quoteKey === selectedQuoteKey)?.fee ?? 0;
 
@@ -150,7 +149,7 @@ function CheckoutContent() {
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    if (unsupportedPayment || submissionLock.current || !validateForm()) {
+    if (mercadoPago.status !== "enabled" || submissionLock.current || !validateForm()) {
       return;
     }
 
@@ -230,7 +229,7 @@ function CheckoutContent() {
     submissionLock.current = true; setIsSubmitting(true); setSubmitError(""); setShippingError("");
     try {
       await ensureGuestCheckoutSession(captchaToken);
-      const request = { customer:{fullName:form.fullName.trim(),phone:form.phone.trim(),email:form.email.trim()||undefined},shipping:{method:"shipping",carrier:form.carrier,province:form.province,city:form.city.trim(),postalCode:form.postalCode.trim(),address:form.address.trim()},paymentMethod:"transfer",items:checkoutRequestItems(items) };
+      const request = { customer:{fullName:form.fullName.trim(),phone:form.phone.trim(),email:form.email.trim()||undefined},shipping:{method:"shipping",carrier:form.carrier,province:form.province,city:form.city.trim(),postalCode:form.postalCode.trim(),address:form.address.trim()},paymentMethod:"mercadopago",priceMode:"contado",items:checkoutRequestItems(items) };
       const operationKey = await getCheckoutOperationKey(request,quotationOperationStorageKey);
       const response = await fetch("/api/checkout/quotation",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...request,operationKey})});
       const result = await response.json();if (!response.ok) throw new Error(result.error??"No se pudo solicitar la cotización.");
@@ -246,9 +245,9 @@ function CheckoutContent() {
       const response=await fetch("/api/checkout/quotation?id="+encodeURIComponent(quotationId),{cache:"no-store"});const data=await response.json();
       if(!response.ok)throw new Error("No se pudo consultar la cotización. Conservá esta sesión.");
       if(data.status==="resolved"&&!data.accepted_order_id&&Date.parse(data.valid_until)<=Date.now()){
-        setQuotationId(null);setApprovedTotal(null);setSelectedQuoteKey("");setShippingQuote({country:"AR",status:"quotation_required",rates:[]});sessionStorage.removeItem(quotationOperationStorageKey);setShippingError("La cotización venció. Solicitá una nueva; no transfieras.");return;
+        setQuotationId(null);setApprovedTotal(null);setSelectedQuoteKey("");setShippingQuote({country:"AR",status:"quotation_required",rates:[]});sessionStorage.removeItem(quotationOperationStorageKey);setShippingError("La cotización venció. Solicitá una nueva.");return;
       }
-      if(data.status!=="resolved"||data.accepted_order_id||!data.quote_key){setShippingError("La cotización todavía no está disponible para aceptar. Consultá al local; no transfieras.");return;}
+      if(data.status!=="resolved"||data.accepted_order_id||!data.quote_key){setShippingError("La cotización todavía no está disponible para aceptar. Consultá al local.");return;}
       setShippingQuote({country:"AR",status:"available",rates:[{carrier:data.quoted_carrier,fee:Number(data.shipping_fee),quoteKey:data.quote_key}]});setSelectedQuoteKey(data.quote_key);setApprovedTotal(Number(data.quoted_total));
     }catch(error){setShippingError(error instanceof Error?error.message:"No se pudo consultar la cotización.");}finally{submissionLock.current=false;setIsSubmitting(false);}
   };
@@ -268,7 +267,7 @@ function CheckoutContent() {
     <CatalogFrame>
       <div className="mx-auto max-w-6xl px-5 py-6 sm:px-8">
         <section className={styles.checkout} aria-labelledby="checkout-title">
-          {items.length > 0 && !unsupportedPayment ? <AnalyticsView event="begin_checkout" identity="checkout" params={{ items: items.map(analyticsItem).filter(Boolean) }} /> : null}
+          {items.length > 0 ? <AnalyticsView event="begin_checkout" identity="checkout" params={{ items: items.map(analyticsItem).filter(Boolean) }} /> : null}
           <a href="/carrito" className={styles.back}><span aria-hidden="true">←&nbsp;</span>Volver al carrito</a>
 
           <div className={styles.header}>
@@ -362,67 +361,62 @@ function CheckoutContent() {
                           {shippingQuote.rates.filter(rate => rate.carrier === form.carrier).map(rate => <option key={rate.quoteKey} value={rate.quoteKey}>{rate.carrier} · {formatExactPesos(rate.fee)}</option>)}
                         </select>
                       </label> : null}
-                      {shippingQuote?.status === "quotation_required" ? <div className="grid gap-3"><p className={styles.info}>No hay tarifa aprobada para este destino y transporte. Solicitá una cotización: no se confirma un pedido ni se reserva stock hasta aceptar el total definitivo. No transfieras antes de conocerlo.</p>
-                        <button type="button" disabled={isSubmitting || !!quotationId} onClick={requestQuotation} className={styles.secondary}>Solicitar cotización</button>
+                      {shippingQuote?.status === "quotation_required" ? <div className="grid gap-3"><p className={styles.info}>No hay tarifa aprobada para este destino y transporte. Solicitá una cotización: no se confirma un pedido ni se reserva stock hasta aceptar el total definitivo.</p>
+                        <button type="button" disabled={isSubmitting || !!quotationId || mercadoPago.status !== "enabled"} onClick={requestQuotation} className={styles.secondary}>Solicitar cotización</button>
                       </div> : null}
-                      {approvedTotal !== null ? <p role="status" className={styles.info}>Cotización aprobada: el total incluye los productos a precio de contado y el envío. Al aceptar se verificará nuevamente la disponibilidad y el precio. No transfieras hasta obtener el pedido con su total final.</p> : null}
-                      {quotationId ? <div className="grid gap-3"><button type="button" disabled={isSubmitting} onClick={refreshQuotation} className={styles.secondary}>Consultar cotización del local</button><p role="status" className={styles.info}>Solicitud registrada: {quotationId}. El local revisará el transporte elegido y comunicará el costo. No es un pedido confirmado ni una reserva. No transfieras todavía.</p></div> : null}
+                      {approvedTotal !== null ? <p role="status" className={styles.info}>Cotización aprobada: productos a precio de contado y envío, en 1 pago con Mercado Pago. Al aceptar se verifican de nuevo la disponibilidad y el precio.</p> : null}
+                      {quotationId ? <div className="grid gap-3"><button type="button" disabled={isSubmitting} onClick={refreshQuotation} className={styles.secondary}>Consultar cotización del local</button><p role="status" className={styles.info}>Solicitud registrada: {quotationId}. El local revisará el transporte elegido y comunicará el costo. No es un pedido confirmado ni una reserva.</p></div> : null}
                     </div>
                   ) : null}
                 </section>
 
-                {mercadoPago.enabled && approvedTotal === null && !(shippingRequired && !selectedQuoteKey) ? (
+                {mercadoPago.status === "enabled" && approvedTotal === null && !(shippingRequired && !selectedQuoteKey) ? (
                   <CheckoutPaymentChoice value={payment} onChange={setPaymentChoice} cashTotal={getWebTransferSubtotal(items)} listTotal={subtotal} shipping={shippingFee} installments={mercadoPago.installments} disabled={isSubmitting} />
                 ) : null}
 
-                {paymentMethod === "mercadopago" ? (
+                {mercadoPagoDown ? null : (
                   <section className={styles.panel}>
                     <h2>Cómo sigue tu compra</h2>
                     <ol className={styles.steps}><li><strong>Confirmamos tu pedido</strong>Verificamos precios y disponibilidad y reservamos el stock{payment === "mp-contado" ? "; enseguida te llevamos a Mercado Pago" : ""}.</li><li><strong>Pagás en Mercado Pago</strong>{payment === "mp-cuotas" ? "Con tarjeta de crédito, hasta 3 cuotas." : "En un pago, con dinero en cuenta o cualquier tarjeta."}</li><li><strong>Listo</strong>El pedido se confirma cuando Mercado Pago acredita el pago.</li></ol>
                   </section>
-                ) : null}
-
-                {paymentMethod === "transfer" ? (
-                  <section className={styles.panel}>
-                    <h2>Cómo sigue tu compra</h2>
-                    {shippingRequired && !selectedQuoteKey ? <p className={styles.info}>Primero conocé y aceptá el total definitivo, incluido el envío. No transfieras mientras falta la cotización.</p> : <ol className={styles.steps}><li><strong>Preparás el pedido</strong>Verificamos precios y disponibilidad.</li><li><strong>Transferís</strong>En la pantalla del pedido ves el importe definitivo y los datos para transferir.</li><li><strong>Informás el pago</strong>Adjuntás el comprobante allí. El local verifica la acreditación.</li></ol>}
-                  </section>
-                ) : null}
+                )}
               </div>
 
               <aside className={styles.panel} aria-label="Resumen del pedido">
                 <div>
                   <h2>Resumen</h2>
-                  <p className={`${styles.muted} mt-1`}>{payment === "mp-cuotas" ? "Mercado Pago en cuotas: precio de lista de los productos." : payment === "mp-contado" ? "Mercado Pago en un pago: precio de contado de los productos." : "Transferencia bancaria completa: precio de contado de los productos."}</p>
+                  <p className={`${styles.muted} mt-1`}>{mercadoPagoDown ? "Precio de contado de los productos." : payment === "mp-cuotas" ? "Mercado Pago en cuotas: precio de lista de los productos." : "Mercado Pago en un pago: precio de contado de los productos."}</p>
                 </div>
                 <CheckoutSummaryLines items={items} totalItems={totalItems} subtotal={subtotal} listPrices={payment === "mp-cuotas"}>
                   <div className={styles.totalRow}>
                     <span>{shippingRequired ? "Total con envío" : "Total con retiro en el local"}</span>
-                    <span data-pending={(shippingRequired && !selectedQuoteKey) || undefined}>{shippingRequired && !selectedQuoteKey ? "Pendiente de cotización; no transfieras" : approvedTotal !== null ? formatExactPesos(approvedTotal) : formatExactPesos(Math.round((productsTotal + shippingFee)*100)/100)}</span>
+                    <span data-pending={(shippingRequired && !selectedQuoteKey) || undefined}>{shippingRequired && !selectedQuoteKey ? "Pendiente de cotización" : approvedTotal !== null ? formatExactPesos(approvedTotal) : formatExactPesos(Math.round((productsTotal + shippingFee)*100)/100)}</span>
                   </div>
-                  <div><span>Pago</span><span>{paymentLabel}</span></div>
+                  {mercadoPagoDown ? null : <div><span>Pago</span><span>{paymentLabel}</span></div>}
                 </CheckoutSummaryLines>
 
-                {paymentMethod === "transfer" ? (
-                  <p className={styles.info}>No transfieras todavía: los datos de pago aparecen al crear el pedido. Desde que se crea el pedido tenés 24 horas para transferir el 100% del importe e informar el pago. No se admiten señas ni pagos parciales.</p>
-                ) : null}
-
-                {unsupportedPayment ? <p role="alert" className={styles.alert}>El método solicitado no está habilitado. Volvé al carrito para elegir un pago manual.</p> : null}
                 <CheckoutCaptcha onToken={setCaptchaToken} />
                 {submitError ? (
                   <div id="checkout-feedback" ref={feedbackRef} role="alert" tabIndex={-1} className={styles.alert}>
                     {submitError}
                   </div>
                 ) : null}
-                <button
-                  type="submit"
-                  aria-describedby={submitError ? "checkout-feedback" : undefined}
-                  disabled={isSubmitting || unsupportedPayment || (shippingRequired && !selectedQuoteKey)}
-                  className={styles.primary}
-                >
-                  {isSubmitting ? "Preparando pedido…" : approvedTotal !== null ? "Aceptar total y preparar pedido por transferencia" : checkoutLabel}
-                </button>
-                {shippingRequired && !selectedQuoteKey ? <p className={styles.muted}>Para continuar, calculá el envío y elegí una tarifa.</p> : null}
+                {mercadoPagoDown ? <>
+                  <p role="alert" className={styles.alert}>Mercado Pago no está disponible en este momento. Enviános el pedido por WhatsApp.</p>
+                  <a className={styles.primary} target="_blank" rel="noopener noreferrer" href={buildCheckoutWhatsAppUrl({ items, fullName: form.fullName,
+                    delivery: { method: form.deliveryMethod, address: form.address.trim(), city: form.city.trim(), province: form.province, postalCode: form.postalCode.trim(), carrier: form.carrier },
+                    shippingFee: selectedQuoteKey ? shippingFee : null })}>Enviar pedido por WhatsApp</a>
+                </> : <>
+                  <button
+                    type="submit"
+                    aria-describedby={submitError ? "checkout-feedback" : undefined}
+                    disabled={isSubmitting || mercadoPago.status !== "enabled" || (shippingRequired && !selectedQuoteKey)}
+                    className={styles.primary}
+                  >
+                    {isSubmitting ? "Preparando pedido…" : approvedTotal !== null ? "Aceptar total y pagar con Mercado Pago" : "Continuar al pago con Mercado Pago"}
+                  </button>
+                  {shippingRequired && !selectedQuoteKey ? <p className={styles.muted}>Para continuar, calculá el envío y elegí una tarifa.</p> : null}
+                </>}
               </aside>
             </form>
           )}

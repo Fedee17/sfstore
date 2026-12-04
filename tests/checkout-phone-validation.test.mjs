@@ -15,8 +15,9 @@ function load(file, modules = {}) {
   new Function('require', 'exports', js)(id => modules[id] ?? require(id), exports);
   return exports;
 }
-const { parseCheckoutRequest } = load('lib/checkout/contract.ts', { '../orders/workflow.ts': workflow });
-const request = phone => ({ operationKey: randomUUID(), customer: { fullName: 'Synthetic', phone }, shipping: { method: 'pickup' }, paymentMethod: 'transfer', items: [{ productId: randomUUID(), quantity: 1 }] });
+// Owner decision 04/12/2026: the web checkout accepts only Mercado Pago, enabled here.
+const contract = load('lib/checkout/contract.ts', { '../orders/workflow.ts': workflow }), parseCheckoutRequest = value => contract.parseCheckoutRequest(value, { mercadopago: true });
+const request = phone => ({ operationKey: randomUUID(), customer: { fullName: 'Synthetic', phone }, shipping: { method: 'pickup' }, paymentMethod: 'mercadopago', items: [{ productId: randomUUID(), quantity: 1 }] });
 
 test('the server refuses a phone WhatsApp cannot reach', () => {
   for (const phone of ['356', '351 555', 'synthetic-only']) assert.throws(() => parseCheckoutRequest(request(phone)), { code: 'CHECKOUT_INVALID_REQUEST' }, phone);
