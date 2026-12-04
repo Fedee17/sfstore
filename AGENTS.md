@@ -43,6 +43,8 @@ En ChatGPT las skills del repositorio **no se instalan ni sincronizan automátic
 
 Consultar conjuntamente las secciones aplicables de las [Directrices Maestras](docs/SFSTORE-DIRECTRICES-MAESTRAS.md), los [Estándares](docs/SFSTORE-ESTANDARES-DISENO-DESARROLLO.md) y el Plan. Usar sus índices/encabezados; leer completos sólo si el alcance lo exige. No repetir una lectura vigente durante la misma tarea si el archivo no cambió.
 
+**Interfaz pública:** usar sólo tokens y componentes del [Design System](docs/DESIGN_SYSTEM.md) (catálogo de `app/storefront-theme.css`, componentes y decisiones del propietario). Un valor visual nuevo se agrega al tema y al catálogo en el mismo cambio; `tests/design-system.test.mjs` los mantiene sincronizados.
+
 Aplicar identidad y componentes existentes, UX móvil y escritorio, conversión, contenido verificable, medición, accesibilidad, rendimiento, seguridad y operación administrativa según alcance. No considerar terminada una funcionalidad sólo por pasar tests: comprobar aceptación/DoD y registrar evidencia, limitaciones y No aplica.
 
 ## Límites que siempre aplican

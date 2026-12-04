@@ -27,6 +27,16 @@
   --boutique-muted: #685748;
   --boutique-disabled: #756b5e;
   --boutique-border: #e2d6c6;
+  /* Owner request 03/12: deep olive offer surface of the paid receipt (combo), with its own text, highlight and savings tones. */
+  --boutique-deep: #2f3a17;
+  --boutique-deep-hover: #3d4b1f;
+  --boutique-deep-shadow: 0 4px 12px #2f3a1740;
+  --boutique-on-deep: #f7efe4;
+  --boutique-on-deep-muted: #d9d2bd;
+  --boutique-highlight: #e9c46a;
+  --boutique-savings: #2f6b2f;
+  --boutique-savings-surface: #e2efd5;
+  --boutique-photo: #f3ece0;
   --boutique-shadow: 0 1px 2px #61432613, 0 7px 19px #61432612;
   --boutique-action-hover: #303919;
   --boutique-title-size: clamp(2.125rem, 4vw, 3rem);

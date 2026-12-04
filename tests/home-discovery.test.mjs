@@ -47,7 +47,7 @@ test('Ritual uses photo/stock/price eligibility without requiring the featured f
  assert.match(ritual,/mate-visible/);assert.doesNotMatch(ritual,/mate-no-photo|mate-empty|Imagen no disponible/);
  assert.match(ritual,/Agregar al carrito/);
  // Owner request 01/12: Ritual Matero uses the «Los más elegidos» price box.
- assert.match(ritual,/Precio de lista\./);assert.match(ritual,/Precio de contado\.<strong>Ahorrás/);assert.doesNotMatch(ritual,/25% OFF · Efectivo/);
+ assert.doesNotMatch(ritual,/Precio de lista\./);assert.match(ritual,/Precio de contado\.<strong>Ahorrás/);assert.doesNotMatch(ritual,/25% OFF · Efectivo/);
  // Only Mates has publications: no tablist, no empty Termos/Bombillas/Yerbas panels.
  assert.doesNotMatch(ritual,/role="tablist"|role="tabpanel"|Termos|Yerbas/);
 });
@@ -159,16 +159,20 @@ async function renderHome(products = [], featuredSelection = selection, hero, is
     '@/services/home-banners': { getHomeSlides: async () => DEFAULT_HOME_SLIDES },
     '@/services/home-featured-order': { getHomeFeaturedOrder: async () => [] },
   };
+  const panel = load('components/product-price-panel.tsx', { ...modules, '@/lib/pricing': savings, '@/lib/products/payment-prices': load('lib/products/payment-prices.ts', modules) });
+  const installments = { getPublicInstallments: () => null };
   const grid = load('components/product-grid.tsx', {
     ...analyticsRenderStubs, ...imageRenderStubs, ...modules, '@/lib/pricing': savings,
+    '@/components/product-price-panel': panel, '@/lib/payments/installments': installments,
     '@/components/add-to-cart-button': { AddToCartButton: () => React.createElement('button', null, 'Agregar al carrito') },
     '@/lib/whatsapp': { getProductWhatsAppLink: () => 'https://wa.me/000' },
   });
-  const cards = load('app/home-product-card.tsx', { ...modules, '@/lib/payments/installments': { getPublicInstallments: () => null },
+  const cards = load('app/home-product-card.tsx', { ...modules, '@/lib/payments/installments': installments,
     '@/components/product-grid': grid,
-    '@/components/product-price-panel': load('components/product-price-panel.tsx', { ...modules, '@/lib/pricing': savings, '@/lib/products/payment-prices': load('lib/products/payment-prices.ts', modules) }),
+    '@/components/product-price-panel': panel,
     '@/lib/catalog/home-isolated-photos.json': { default: isolatedPhotos }, '@/lib/catalog/public-product-visibility': visibility });
   modules['./home-product-card'] = cards;
+  modules['@/lib/catalog/perfume-card-notes'] = load('lib/catalog/perfume-card-notes.ts', modules);
   modules['./ritual-matero'] = load('app/ritual-matero.tsx', modules);
   modules['@/lib/catalog/availability-order'] = ordering;
   modules['@/lib/seo/local-business'] = { buildLocalBusinessJsonLd: () => ({}), serializeJsonLd: JSON.stringify };
@@ -436,11 +440,11 @@ test('featured render preserves exhausted state and links and only strikes a gen
   const input=product('sold',{stock:0,price:100,transferPrice:90});
   const html=await renderHome([input],{getHomeFeaturedProducts:()=>[input]});
   const section=html.match(/<section id="productos"[\s\S]*?<\/section>/)[0];
-  // Owner decision 01/12: list price («Precio de lista.» while installments are disabled), then the cash option box.
+  // Owner decisions 01/12 and 03/12: the list price alone while installments are disabled, then the cash option box.
   assert.match(section,/data-available="false">Agotado/);
   // A discounted list price is wrapped for the struck-line reveal (owner request 01/12).
   assert.match(section,/data-testid="variant-list-price"[^>]*><span class="optionsStrike">\$\s100</);
-  assert.match(section,/Precio de lista\./);
+  assert.doesNotMatch(section,/Precio de lista\./);
   assert.doesNotMatch(section,/Otra opción de compra/);
   assert.match(section,/data-testid="variant-transfer-price"[^>]*>\$\s90</);
   assert.match(section,/Precio de contado\.<strong>Ahorrás \$\s10\.<\/strong>/);

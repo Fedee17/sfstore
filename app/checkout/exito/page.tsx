@@ -8,6 +8,7 @@ import { MercadoPagoPayment } from "@/components/mercadopago-payment";
 import { CheckoutPaidThanks } from "@/components/checkout-paid-thanks";
 import { CheckoutFollowUp } from "@/components/checkout-follow-up";
 import { CheckoutComboOffer } from "@/components/checkout-combo-offer";
+import { perfumeCardNotes } from "@/lib/catalog/perfume-card-notes";
 import { CatalogFrame } from "@/components/catalog/catalog-frame";
 import { brand } from "@/lib/brand";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
@@ -23,7 +24,7 @@ const comboNote=(order:Receipt)=>(order.lines??[]).some(line=>line.combo_group)?
 const pickupInfo=(order:Receipt)=>order.shipping_method==="pickup"?<div className={styles.muted}><p>Retiro en el local sin cargo. Esperá la confirmación del local antes de retirar.</p><p>{brand.address}. {brand.hours}.</p></div>:null;
 // Paid receipts only (approved «Pago confirmado» mockup, 02/12/2026): order follow-up and the 24 h «Combinalo con» offer.
 const followUp=(order:Receipt)=><CheckoutFollowUp pickup={order.shipping_method==="pickup"} carrier={order.shipping_carrier} paidAt={order.paid_at} shipment={order.shipment}/>;
-const comboOffer=(order:Receipt)=>order.offer?<CheckoutComboOffer offerId={order.offer.id} expiresAt={order.offer.expiresAt} product={order.offer.product}/>:null;
+const comboOffer=(order:Receipt)=>order.offer?<CheckoutComboOffer expiresAt={order.offer.expiresAt} offers={order.offer.items.map(item=>({offerId:item.id,product:item.product,notes:perfumeCardNotes(item.product)}))}/>:null;
 export default async function CheckoutSuccessPage({searchParams}:{searchParams:Promise<{order?:string;number?:string;total?:string}>}) {
  const order=await getBuyerCheckoutReceipt((await searchParams).order??"");
  if(order?.payment_method==="mercadopago") return mercadoPagoReceipt(order);

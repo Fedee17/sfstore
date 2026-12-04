@@ -405,6 +405,12 @@
       "stagingFile": "staging/supabase/migrations/202612030001_contado_without_credit_card.sql",
       "sourceSha256": "6408d3ae97a15bfe724629c6b0d92ca57d386197ef9a5c1e349050e355726102",
       "stagingSha256": "6408d3ae97a15bfe724629c6b0d92ca57d386197ef9a5c1e349050e355726102"
+    },
+    {
+      "source": "supabase/migrations/202612030002_combo_offer_two_products.sql",
+      "stagingFile": "staging/supabase/migrations/202612030002_combo_offer_two_products.sql",
+      "sourceSha256": "1399b4ef645642932717cb51e58c200db0797ffeac15fa3d80179210bdbceafc",
+      "stagingSha256": "1399b4ef645642932717cb51e58c200db0797ffeac15fa3d80179210bdbceafc"
     }
   ]
 }

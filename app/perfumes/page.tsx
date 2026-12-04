@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { MobileCatalogFilters } from "@/components/catalog/mobile-catalog-filters";
 import { CatalogSidebar } from "@/components/catalog/catalog-sidebar";
 import { ProductGrid } from "@/components/product-grid";
+import { withPerfumeCardNotes } from "@/lib/catalog/perfume-card-notes";
 import { CatalogBackLink, CatalogEmptyState, CatalogFrame, catalogStyles } from "@/components/catalog/catalog-frame";
 import {
   PERFUME_CATALOG_CATEGORIES,
@@ -135,7 +136,7 @@ export default async function PerfumesPage({ searchParams }: PerfumesPageProps) 
             {filteredProducts.length > 1 ? <div className={showSubtitle ? "mt-3" : ""}><CatalogSortControl basePath="/perfumes" params={params} order={order} /></div> : null}
 
             {filteredProducts.length > 0 ? (
-              <ProductGrid products={orderCatalog(filteredProducts, order)} label="Perfume" presentation="catalog" />
+              <ProductGrid products={withPerfumeCardNotes(orderCatalog(filteredProducts, order))} label="Perfume" presentation="catalog" />
             ) : (
               <CatalogEmptyState title="No encontramos productos con esa combinación." text="Probá sacando algún filtro o volvé a ver toda la categoría." href="/perfumes" action="Limpiar filtros" titleAs={showSubtitle ? "h3" : "h2"} />
             )}

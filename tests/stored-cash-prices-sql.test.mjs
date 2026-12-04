@@ -33,7 +33,8 @@ describe('stored cash prices / isolated PostgreSQL WASM', { skip: !runtimePath, 
     await db.exec(read('tests/fixtures/storage-permissions.sql'));
     const manifest = JSON.parse(read('staging/migration-manifest.json'));
     for (const entry of manifest.applicationOrder) {
-      if (/2026112600(01|02)_stored_cash|202612020006_whole_peso_cash/.test(entry.source)) continue; // historical migration under test; the whole-peso rule has its own test
+      // The database as it was right before the migration under test; later migrations build on top of it.
+      if (entry.source.startsWith('supabase/migrations/202611260001')) break;
       try { await db.exec(read(entry.stagingFile)); } catch (error) { throw new Error(entry.source + ': ' + error.message); }
     }
     await db.exec(read('staging/supabase/seed.sql'));

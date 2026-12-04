@@ -5,6 +5,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { after, before, describe, test } from "node:test";
+import { isHistoricalDataOnly } from "./fixtures/historical-data-migrations.mjs";
 import ts from "typescript";
 
 const root = resolve(import.meta.dirname, "..");
@@ -209,7 +210,7 @@ describe("perfume volume save / isolated PostgreSQL WASM", { skip: !runtimePath,
     await db.exec(read("tests/fixtures/storage-permissions.sql"));
     const manifest = JSON.parse(read("staging/migration-manifest.json"));
     for (const entry of manifest.applicationOrder) {
-      if (entry.source === migrationFile) continue;
+      if (entry.source === migrationFile || isHistoricalDataOnly(entry)) continue;
       try { await db.exec(read(entry.source)); } catch (error) { throw new Error(entry.source + ": " + error.message); }
     }
     await db.exec(read("staging/supabase/seed.sql"));

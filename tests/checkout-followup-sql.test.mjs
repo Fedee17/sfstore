@@ -4,13 +4,13 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
 import { after, before, describe, test } from 'node:test';
+import { isHistoricalDataOnly } from './fixtures/historical-data-migrations.mjs';
 
 // «Pago confirmado» follow-up (02/12/2026): shipment tracking and the 5% «Combinalo con» offer on an isolated
 // PostgreSQL (WASM). Synthetic data only, no network.
 const root = resolve(import.meta.dirname, '..');
 const runtimePath = process.env.SFSTORE_TEST_PGLITE_MODULE;
 const read = file => readFileSync(join(root, file), 'utf8');
-const historicalDataOnly = new Set(['202611290005', '202611290006', '202611290007']);
 
 describe('checkout follow-up and combo offer / isolated PostgreSQL WASM', { skip: !runtimePath, concurrency: false }, () => {
   let db;
@@ -27,7 +27,7 @@ describe('checkout follow-up and combo offer / isolated PostgreSQL WASM', { skip
     await db.exec('create role anon; create role authenticated; create role service_role bypassrls;');
     await db.exec(read('tests/fixtures/storage-permissions.sql'));
     for (const entry of JSON.parse(read('staging/migration-manifest.json')).applicationOrder) {
-      if (historicalDataOnly.has(entry.source.split('/').at(-1).split('_')[0])) continue;
+      if (isHistoricalDataOnly(entry)) continue;
       try { await db.exec(read(entry.stagingFile)); } catch (error) { throw new Error(entry.source + ': ' + error.message); }
     }
     await db.exec(read('staging/supabase/seed.sql'));
@@ -53,7 +53,9 @@ describe('checkout follow-up and combo offer / isolated PostgreSQL WASM', { skip
     assert.equal(result.status, 'approved');
     return order;
   }
-  const ensure = (order, buyer, productId) => one('select ensure_checkout_combo_offer($1,$2,$3) offer', [order, buyer, productId]).then(r => r.offer);
+  // Owner decision 03/12/2026: up to two products per paid order, each with its own offer.
+  const offers = (order, buyer, productIds) => one('select ensure_checkout_combo_offers($1,$2,$3::uuid[]) offers', [order, buyer, productIds]).then(r => r.offers);
+  const ensure = (order, buyer, productId) => offers(order, buyer, [productId]).then(list => list[0] ?? null);
 
   test('the offer belongs to the paid order, expires 24 h after the payment and is created once', async () => {
     const buyer = randomUUID(), bought = await product(), suggested = await product({ cash: 10000 });
@@ -130,6 +132,39 @@ describe('checkout follow-up and combo offer / isolated PostgreSQL WASM', { skip
     await assert.rejects(one('select request_checkout_shipping_quote($1,$2,$3) r', [randomUUID(), randomUUID(), JSON.stringify(request)]), /CHECKOUT_OFFER_UNAVAILABLE/);
   });
 
+  test('two products: one offer each, same deadline, usable together or apart, never twice in one order', async () => {
+    const buyer = randomUUID(), bought = await product();
+    const first = await product({ price: 20000, cash: 15300 }), second = await product({ price: 10000, cash: 6413 });
+    const order = await paidOrder(buyer, bought);
+    const pair = await offers(order.id, buyer, [first, second]);
+    assert.deepEqual(pair.map(offer => offer.productId), [first, second]);
+    assert.notEqual(pair[0].id, pair[1].id);
+    assert.equal(pair[0].expiresAt, pair[1].expiresAt);
+    // Idempotent: the stored pair comes back, whatever is suggested later.
+    assert.deepEqual((await offers(order.id, buyer, [await product()])).map(offer => offer.id), pair.map(offer => offer.id));
+    // Never more than two, never the same product twice, never empty.
+    const other = await paidOrder(buyer, bought);
+    await assert.rejects(offers(other.id, buyer, [first, second, await product()]), /CHECKOUT_OFFER_INVALID/);
+    await assert.rejects(offers(other.id, buyer, [first, first]), /CHECKOUT_OFFER_INVALID/);
+    await assert.rejects(offers(other.id, buyer, []), /CHECKOUT_OFFER_INVALID/);
+    // A product that cannot be offered is skipped while the other one is offered.
+    const partial = await offers(other.id, buyer, [await product({ stock: 0 }), second]);
+    assert.deepEqual(partial.map(offer => offer.productId), [second]);
+    // The same offer cannot discount two lines: checkout refuses the repeated product.
+    await assert.rejects(checkout(buyer, [{ productId: first, quantity: 1, offerId: pair[0].id }, { productId: first, quantity: 1, offerId: pair[0].id }]),
+      /CHECKOUT_DUPLICATE_PRODUCT/);
+    // Both in one order: 15300 * .95 and 6413 * .95, whole pesos rounded up.
+    const both = await checkout(buyer, [{ productId: first, quantity: 1, offerId: pair[0].id }, { productId: second, quantity: 1, offerId: pair[1].id }]);
+    assert.equal(Number(both.total), 14535 + 6093);
+    assert.deepEqual((await q('select used_order_id from checkout_combo_offers where source_order_id=$1 order by offer_rank', [order.id])).map(r => r.used_order_id), [both.id, both.id]);
+    // Apart: after that reservation expires, one offer is used now and the other stays available.
+    await q("update checkout_operations set expires_at=clock_timestamp()-interval '1 second' where order_id=$1", [both.id]);
+    await q("select transition_checkout_atomic($1,'expired')", [both.id]);
+    const firstOnly = await checkout(buyer, [{ productId: first, quantity: 1, offerId: pair[0].id }]);
+    assert.equal(Number(firstOnly.total), 14535);
+    assert.deepEqual((await offers(order.id, buyer, [first])).map(offer => offer.used), [true, false]);
+  });
+
   test('an expired offer is refused', async () => {
     const buyer = randomUUID(), bought = await product(), suggested = await product();
     const order = await paidOrder(buyer, bought);
@@ -180,7 +215,7 @@ describe('checkout follow-up and combo offer / isolated PostgreSQL WASM', { skip
       await q(`set role ${role}`);
       await assert.rejects(q('select * from checkout_combo_offers'), /permission denied/);
       await assert.rejects(q('select * from checkout_order_shipments'), /permission denied/);
-      await assert.rejects(q('select ensure_checkout_combo_offer(gen_random_uuid(),gen_random_uuid(),gen_random_uuid())'), /permission denied/);
+      await assert.rejects(q('select ensure_checkout_combo_offers(gen_random_uuid(),gen_random_uuid(),array[gen_random_uuid()])'), /permission denied/);
       await assert.rejects(q("select price_checkout_combo_offers(gen_random_uuid(),'[]','[]','contado')"), /permission denied/);
       await assert.rejects(q("select record_checkout_shipment(gen_random_uuid(),gen_random_uuid(),'dispatched',null)"), /permission denied/);
       await q('reset role');

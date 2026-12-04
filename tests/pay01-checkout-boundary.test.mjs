@@ -18,6 +18,7 @@ function load(file,modules={},globals={}){
  if(file==='services/checkout-manual-admin.ts')modules={'@/lib/checkout/shipment':{normalizeTrackingCode:v=>v},...modules};
  if(file==='services/orders.ts')modules={...modules,'@/lib/checkout/feedback':load('lib/checkout/feedback.ts')};
  if(file==='app/checkout/page.tsx'||file==='app/checkout/exito/page.tsx')modules={...mercadoPagoUiStubs,...modules};
+ if(file==='app/checkout/exito/page.tsx')modules={'@/lib/catalog/perfume-card-notes':{perfumeCardNotes:()=>[]},...modules};
  const exports={};const source=ts.transpileModule(readFileSync(new URL('../'+file,import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText;
  new Function('require','exports',...Object.keys(globals),source)(name=>{assert.ok(Object.hasOwn(modules,name),`Unexpected dependency ${name}`);return modules[name];},exports,...Object.values(globals));return exports;
 }

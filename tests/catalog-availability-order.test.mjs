@@ -89,6 +89,7 @@ function loadPage(file, products) {
     '@/components/catalog/catalog-sort-control': { CatalogSortControl: ({ basePath, order, params }) => React.createElement('form', { 'data-sort': order ?? '', 'data-base': basePath, 'data-params': JSON.stringify(params) }) },
     '@/components/analytics-view': { AnalyticsView: () => null },
     '@/lib/catalog/availability-order': ordering,
+    '@/lib/catalog/perfume-card-notes':{withPerfumeCardNotes:p=>p,perfumeCardNotes:()=>[]},
     ...pageMetadataStubs,
     '@/lib/catalog/attribute-config': attributes,
     '@/lib/catalog/perfume-filters': perfumes, '@/lib/catalog/mate-filters': mates,

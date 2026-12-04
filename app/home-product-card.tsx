@@ -59,7 +59,6 @@ function HomeProductCard({ product, label, directPurchase, hideLabel, preview, l
       // cash option box.
       pricePanel={pricing ? <ProductPricePanel prices={{ list: pricing.list, cash: pricing.special }} from={product.homePriceFrom}
         variant="options" installments={getPublicInstallments()} /> : undefined}
-      notes={product.homeNotes}
       recommendation={getHomeCardRecommendation(product)}
       from={product.homePriceFrom}
     />

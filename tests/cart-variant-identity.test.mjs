@@ -39,7 +39,7 @@ test('cart retains each SKU photo, color, quantities and exact prices without fa
  assert.equal(useCartStore.getState().items[0].quantity,3);
 });
 
-const imageModules={...imageRenderStubs,'react':React,'react/jsx-runtime':jsx,'@/lib/products/public-families':{},'@/lib/pricing':{},'@/lib/web-transfer-pricing':prices,'@/lib/whatsapp':{},'@/components/add-to-cart-button':{},'./product-card.module.css':{default:{photo:'product-photo',cartPhoto:'cart-photo'}}};
+const imageModules={...imageRenderStubs,'react':React,'react/jsx-runtime':jsx,'@/lib/products/public-families':{},'@/lib/pricing':{},'@/lib/web-transfer-pricing':prices,'@/lib/whatsapp':{},'@/components/add-to-cart-button':{},'@/components/product-price-panel':{},'@/lib/payments/installments':{},'./product-card.module.css':{default:{photo:'product-photo',cartPhoto:'cart-photo'}}};
 const {ProductImage}=load('components/product-grid.tsx',imageModules);
 const {CartItemIdentity}=load('components/cart-item-identity.tsx',{'react/jsx-runtime':jsx,'@/components/product-grid':{ProductImage}});
 const identity=item=>renderToStaticMarkup(React.createElement(CartItemIdentity,{item}));
