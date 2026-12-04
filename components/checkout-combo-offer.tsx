@@ -8,6 +8,7 @@ import { cartAddedEvent, comboOfferPrice, COMBO_OFFER_PERCENT, useCartStore } fr
 import { formatExactPesos } from "@/lib/web-transfer-pricing";
 import type { Product } from "@/types/product";
 import styles from "@/app/checkout/checkout.module.css";
+import panelStyles from "@/components/product-price-panel.module.css";
 
 const pad = (value: number) => String(value).padStart(2, "0");
 
@@ -57,7 +58,7 @@ function ComboOfferCard({ offerId, expiresAt, product, notes = [] }: ComboOfferI
         <p className={styles.offerName}>{title}{product.variantLabel ? ` · ${product.variantLabel}` : ""}</p>
         {notes.length ? <PerfumeNoteChips notes={notes} /> : null}
         <p className={styles.offerPrice}><span className="sr-only">Con {COMBO_OFFER_PERCENT}% OFF: </span><strong>{formatExactPesos(offerPrice)}</strong><s><span className="sr-only">Precio de contado: </span>{formatExactPesos(cash)}</s></p>
-        <p className={styles.offerSavings}>Ahorrás {formatExactPesos(cash - offerPrice)} ({COMBO_OFFER_PERCENT}% OFF)</p>
+        <p className={`${styles.offerSavings} ${panelStyles.cashShineLoop}`}>Ahorrás {formatExactPesos(cash - offerPrice)} ({COMBO_OFFER_PERCENT}% OFF)</p>
       </div>
     </a>
     <button type="button" className={styles.offerButton} onClick={add} disabled={status === "added"}>{status === "added" ? "Agregado al carrito" : "Agregar al combo"}</button>

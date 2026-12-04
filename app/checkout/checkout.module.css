@@ -136,10 +136,11 @@
 
 /* Paid receipt (approved «Pago confirmado» mockup, 02/12): check mark, large thanks, cream cards and stacked contact buttons. */
 .paid { display: grid; gap: 16px; color: var(--boutique-heading, #2b1a10); }
-.paidHead { display: grid; justify-items: start; gap: 10px; }
+/* Owner request 03/12: the check mark sits beside the thanks instead of alone on its own row. */
+.paidHead { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px 14px; }
 .paidMark { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--boutique-badge, #e3ead2); color: var(--boutique-olive, #3b4a1c); }
 .receipt .paidHead h1 { font-size: clamp(2rem, 7vw, 2.5rem); line-height: 1.05; letter-spacing: -.02em; }
-.paidHead p { color: var(--boutique-muted, #5a4636); font-size: .9375rem; line-height: 1.45; }
+.paidHead p { grid-column: 1 / -1; color: var(--boutique-muted, #5a4636); font-size: .9375rem; line-height: 1.45; }
 .paidCard { display: grid; gap: 10px; padding: 18px; border: 1px solid var(--boutique-border, #eadfce); border-radius: 20px; background: var(--boutique-surface, #fffcf6); color: var(--boutique-muted, #5a4636); font-size: .875rem; line-height: 1.5; }
 .paidCard strong { color: var(--boutique-heading, #2b1a10); }
 .paidCard .receiptPrice { color: var(--boutique-price, #3b4a1c); font-weight: 800; }
@@ -179,14 +180,15 @@ a.followLink:hover { background: var(--boutique-badge, #e3ead2); }
 .offerProduct { display: flex; align-items: center; gap: 14px; color: var(--boutique-heading, #2b1a10); text-decoration: none; }
 .offerPhoto { display: grid; flex: none; width: clamp(104px, 36%, 140px); aspect-ratio: 1; overflow: hidden; border-radius: 10px; background: var(--boutique-photo, #f3ece0); }
 .offerPhoto > div { background: transparent; }
-.offerPhoto img { mix-blend-mode: multiply; transform: scale(1.25); }
+.offerPhoto img { mix-blend-mode: multiply; }
 .offerBody { display: grid; flex: 1; align-content: center; gap: 6px; min-width: 0; }
 .offerBrand { color: var(--boutique-muted, #6b5847); font-size: .6875rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
 .offerName { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; margin-top: -4px; font-size: 1.125rem; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
 .offerPrice { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; margin-top: 2px; }
 .offerPrice strong { color: var(--boutique-olive, #444f25); font-size: 1.5rem; font-weight: 750; letter-spacing: -.02em; line-height: 1.1; white-space: nowrap; }
 .offerPrice s { color: var(--boutique-muted, #6b5847); font-size: .875rem; white-space: nowrap; }
-.offerSavings { color: var(--boutique-savings, #8a6a1f); font-size: .75rem; font-weight: 600; }
+/* Owner request 03/12: the saving reads as a benefit, a green pill with the shared repeating sheen. */
+.offerSavings { justify-self: start; padding: 2px 9px; border-radius: 999px; background: var(--boutique-savings-surface, #e2efd5); color: var(--boutique-savings, #2f6b2f); font-size: .75rem; font-weight: 650; }
 .offerButton { min-height: 40px; border: 0; border-radius: 8px; background: var(--boutique-deep, #2f3a17); color: var(--boutique-on-deep, #f7efe4); font: inherit; font-size: .9375rem; font-weight: 700; letter-spacing: .01em; cursor: pointer; transition: background-color .2s, transform .2s, box-shadow .2s; }
 .offerButton:hover:not(:disabled) { background: var(--boutique-deep-hover, #3d4b1f); box-shadow: var(--boutique-deep-shadow, 0 4px 12px #2f3a1740); transform: translateY(-1px); }
 .offerButton:disabled { opacity: .7; cursor: default; }

@@ -116,10 +116,12 @@ test('«Combinalo con» keeps its texts, timer and place on the receipt', () => 
 });
 
 // Owner request 03/12: boutique redesign: no badge or price box, slim button, compact countdown;
-// the «Los más elegidos» note chips stay (owner decision).
+// the «Los más elegidos» note chips stay (owner decision). Later that day: the saving is a green benefit pill
+// with the shared repeating sheen.
 test('«Combinalo con» shows each product as a quiet boutique card, with notes from the server', () => {
   const component = read('components/checkout-combo-offer.tsx');
-  assert.doesNotMatch(component, /cashShineLoop|<span>\{COMBO_OFFER_PERCENT\}% OFF<\/span>/);
+  assert.doesNotMatch(component, /<span>\{COMBO_OFFER_PERCENT\}% OFF<\/span>/);
+  assert.match(component, /<p className=\{`\$\{styles\.offerSavings\} \$\{panelStyles\.cashShineLoop\}`\}>Ahorrás/);
   assert.match(component, /\{notes\.length \? <PerfumeNoteChips notes=\{notes\} \/> : null\}/);
   assert.match(component, /nameWithoutBrand\(product\.familyName \?\? product\.name, brand\)/);
   assert.match(component, /<strong>\{formatExactPesos\(offerPrice\)\}<\/strong><s>/);

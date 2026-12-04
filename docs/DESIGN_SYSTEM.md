@@ -71,7 +71,8 @@ Este documento es el **catálogo**: qué tokens y componentes existen, con qué 
 | `--boutique-on-deep` | `#f7efe4` | Texto sobre oliva profundo. |
 | `--boutique-on-deep-muted` | `#d9d2bd` | Texto secundario sobre oliva profundo. |
 | `--boutique-highlight` | `#e9c46a` | Cuenta regresiva y foco. Sólo sobre `--boutique-deep`. |
-| `--boutique-savings` | `#8a6a1f` | Línea «Ahorrás …» sobre superficie clara. |
+| `--boutique-savings` | `#2f6b2f` | Texto verde de la píldora «Ahorrás …» (beneficio). |
+| `--boutique-savings-surface` | `#e2efd5` | Fondo verde claro de esa píldora, con el brillo en bucle compartido. |
 
 ### Encabezado (`data-storefront-chrome`)
 
