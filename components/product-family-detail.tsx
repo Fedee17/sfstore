@@ -10,6 +10,8 @@ import { getPublishedPaymentPrices } from "@/lib/products/payment-prices";
 import { ProductImageGallery } from "@/components/product-image-gallery";
 import { AddToCartButton } from "@/components/add-to-cart-button";
 import { ProductInformation } from "@/components/product-information";
+import { ShippingQuoter } from "@/components/shipping-quoter";
+import { publicationAvailable } from "@/lib/products/public-families";
 import { getProductWhatsAppLink } from "@/lib/whatsapp";
 import { ProductDetailCartIcon, ProductDetailContact, ProductDetailLayout, ProductDetailSummary, productDetailBuyClass } from "@/components/product-detail-layout";
 
@@ -78,6 +80,7 @@ export function ProductFamilyDetail({ product, installments }: { product: Produc
         {selected?.stock === 0 ? "Consultar disponibilidad por WhatsApp" : "Consultar por WhatsApp"}
       </ProductDetailContact>
     </div>
+    {publicationAvailable(product) ? <ShippingQuoter /> : null}
     <p className="text-xs leading-5 text-[var(--boutique-ink,#102033)]/70">Agregar al carrito no reserva stock; se verifica al preparar el pedido.</p>
   </ProductDetailLayout>;
 }

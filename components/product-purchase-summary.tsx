@@ -1,7 +1,6 @@
 import { brand } from "@/lib/brand";
 import type { CatalogAttribute } from "@/lib/catalog/attribute-config";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
-import { DecantShippingPreview } from "@/components/decant-shipping-preview";
 import { ProductAccordion } from "./product-accordion";
 import styles from "./product-detail.module.css";
 
@@ -9,15 +8,14 @@ import styles from "./product-detail.module.css";
 type PurchaseConditionsProps = {
   attributes?: CatalogAttribute[];
   productName: string;
-  showShippingPreview?: boolean;
 };
 
-export function ProductPurchaseConditions({ attributes = [], productName, showShippingPreview = false, standalone = false }: PurchaseConditionsProps & { standalone?: boolean }) {
+export function ProductPurchaseConditions({ attributes = [], productName, standalone = false }: PurchaseConditionsProps & { standalone?: boolean }) {
   const originality = [...new Set(attributes.filter(attribute => /^(originalidad|autenticidad)$/i.test(attribute.name.trim())).map(attribute => attribute.value.trim()).filter(Boolean))];
   return <div className={standalone ? "space-y-2 text-sm leading-6 text-[var(--boutique-muted,#45576A)]" : "space-y-2 border-t border-[var(--boutique-border,#DCE3EA)] pt-4 text-xs leading-5 text-[var(--boutique-muted,#45576A)]"} aria-label="Entrega y retiro">
     <p><strong className="font-semibold text-[var(--boutique-ink,#102033)]">Retiro.</strong> {brand.address}. {brand.hours}. Esperá la confirmación del local para retirar.</p>
     <p><strong className="font-semibold text-[var(--boutique-ink,#102033)]">Envíos.</strong> El costo y el plazo dependen del destino. {standalone ? "Revisá el total con el envío antes de pagar." : null}</p>
-    {showShippingPreview ? <DecantShippingPreview /> : !standalone ? <a className="inline-flex min-h-11 items-center rounded-xl border border-[var(--boutique-olive,#003B73)]/25 px-3 py-2 font-semibold text-[var(--boutique-olive,#003B73)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--boutique-focus,#0072CE)]"
+    {!standalone ? <a className="inline-flex min-h-11 items-center rounded-xl border border-[var(--boutique-olive,#003B73)]/25 px-3 py-2 font-semibold text-[var(--boutique-olive,#003B73)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--boutique-focus,#0072CE)]"
       href={buildWhatsAppUrl(`Hola SFSTORE, quiero cotizar el envío de ${productName}. Mi localidad y código postal son: `)}
       target="_blank" rel="noopener noreferrer">Cotizar envío por WhatsApp<span className="sr-only">, abre una pestaña nueva</span></a> : null}
     {originality.length ? <p><strong className="font-semibold text-[var(--boutique-ink,#102033)]">Originalidad.</strong> {originality.join(" · ")}</p> : null}

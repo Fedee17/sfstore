@@ -6,6 +6,7 @@ import { CatalogFrame } from "@/components/catalog/catalog-frame";
 import { brand } from "@/lib/brand";
 import { ARGENTINA_PROVINCES } from "@/lib/checkout/argentina";
 import { deliveryChoiceHref, emptyShippingAddress, saveShippingDraft, useShippingDraft, validateShippingAddress, type ShippingAddress, type ShippingAddressErrors } from "@/lib/checkout/delivery-choice";
+import { useQuoterDestination } from "@/lib/checkout/quoter-destination";
 import { useCartStore, useCartHydrated } from "@/store/cart-store";
 import { formatExactPesos, getWebTransferSubtotal } from "@/lib/web-transfer-pricing";
 import { CheckoutSummaryLines } from "../checkout-summary-lines";
@@ -21,10 +22,12 @@ export default function DeliveryStepPage() {
   const hasItems = cartHydrated && items.length > 0;
   // Coming back through «Cambiar»: the form opens with what the buyer already typed in this tab.
   const draft = useShippingDraft();
+  // Otherwise the postal code and province quoted on a product page come prefilled.
+  const remembered = useQuoterDestination();
   const [openChoice, setOpenChoice] = useState<boolean | undefined>(undefined);
   const shippingOpen = openChoice ?? draft !== null;
   const [edited, setEdited] = useState<ShippingAddress | null>(null);
-  const address = edited ?? draft ?? emptyShippingAddress;
+  const address = edited ?? draft ?? (remembered ? { ...emptyShippingAddress, ...remembered } : emptyShippingAddress);
   const [errors, setErrors] = useState<ShippingAddressErrors>({});
   const formRef = useRef<HTMLFormElement>(null);
   // Focus the first invalid field only after a submit attempt, never while the buyer is correcting one.
