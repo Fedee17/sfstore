@@ -37,8 +37,8 @@ const benefits = [
     icon: "shipping",
   },
   {
-    title: "Pago por transferencia",
-    description: "Precio de contado abonando el total por transferencia",
+    title: "Pagá con Mercado Pago",
+    description: "Precio de contado en 1 pago con cualquier tarjeta",
     icon: "payment",
   },
   {

@@ -124,7 +124,7 @@ export default function DeliveryStepPage() {
           <aside className={styles.panel} aria-label="Resumen del pedido">
             <div>
               <h2>Resumen</h2>
-              <p className={`${styles.muted} mt-1`}>Precio de contado de los productos (transferencia bancaria completa).</p>
+              <p className={`${styles.muted} mt-1`}>Precio de contado de los productos (1 pago con cualquier tarjeta).</p>
             </div>
             <CheckoutSummaryLines items={items} totalItems={totalItems} subtotal={subtotal}>
               <div className={styles.totalRow}><span>Total con retiro en el local</span><span>{formatExactPesos(getWebTransferSubtotal(items))}</span></div>
