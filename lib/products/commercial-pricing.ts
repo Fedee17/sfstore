@@ -34,7 +34,7 @@ export type PaymentCostTable = {
 export const SFSTORE_PAYMENT_COSTS: PaymentCostTable = {
   cash: [
     { id: "cash", label: "Efectivo al retirar", commissionPpm: ZERO, ivaOnCommission: false, confirmed: true, source: "Sin proveedor" },
-    { id: "mercadopago-1", label: "Mercado Pago en 1 pago (dinero en cuenta o débito)", commissionPpm: BigInt(15600), ivaOnCommission: true, confirmed: true, source: "Mercado Pago, Córdoba, 35 días (/ayuda/33399) y simulador de la cuenta" },
+    { id: "mercadopago-1", label: "Mercado Pago en 1 pago (dinero en cuenta, débito o crédito)", commissionPpm: BigInt(15600), ivaOnCommission: true, confirmed: true, source: "Mercado Pago, Córdoba, 35 días (/ayuda/33399) y simulador de la cuenta" },
   ],
   financed: [
     { id: "mercadopago-2", label: "Crédito en 2 cuotas", commissionPpm: BigInt(15600 + 77900), ivaOnCommission: true, confirmed: false, source: "1,56% a 35 días + 7,79% por 2 cuotas (cuotas-sin-interes_3299)" },

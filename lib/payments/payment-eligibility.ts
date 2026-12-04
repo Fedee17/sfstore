@@ -10,11 +10,7 @@ export type PayableOrder = { reference: string; mode: PriceMode; totalCents: big
 
 export function priceModeFor(method: ReceivedMethod, installments: number): PriceMode {
   if (!Number.isInteger(installments) || installments < 1) throw new Error("Cantidad de cuotas inválida.");
-  if (installments === 1) {
-    // Credit cards only for installments (owner rule): the cash price takes account money, debit, cash or transfer.
-    if (method === "credit_card") throw new Error("La tarjeta de crédito es solo para pagar en cuotas.");
-    return "contado";
-  }
+  if (installments === 1) return "contado";
   if (method !== "credit_card" || installments > MAX_INSTALLMENTS) throw new Error("Cuotas no habilitadas para este medio.");
   return "financiado";
 }

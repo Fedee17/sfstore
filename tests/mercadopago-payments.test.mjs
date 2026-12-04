@@ -43,8 +43,8 @@ test('Checkout Pro charges the stored contado total in exactly one installment',
   assert.equal(pref.external_reference, 'SF-000123');
   assert.equal(pref.binary_mode, true);
   assert.equal(pref.date_of_expiration, contado.expiresAt);
-  // Owner rule: credit cards only for installments; the cash price takes account money or debit.
-  assert.deepEqual(pref.payment_methods.excluded_payment_types, [{ id: 'ticket' }, { id: 'atm' }, { id: 'credit_card' }]);
+  // Owner rule (04/12/2026): the cash price takes any card in one payment.
+  assert.deepEqual(pref.payment_methods.excluded_payment_types, [{ id: 'ticket' }, { id: 'atm' }]);
   assert.throws(() => mp.contadoPreference(financiado, 'https://sfstore.example', '11111111-1111-4111-8111-111111111111'), /contado/);
   assert.throws(() => mp.contadoPreference(contado, 'http://sfstore.example', '11111111-1111-4111-8111-111111111111'), /https/);
   assert.throws(() => mp.contadoPreference({ ...contado, totalCents: B(0) }, 'https://sfstore.example'));
@@ -114,6 +114,8 @@ test('an approved payment matching method, installments and amount confirms the 
   assert.deepEqual(calls.approve, [{ reference: 'SF-000123', providerPaymentId: '555', amountCents: B(1530000), installments: 1, method: 'account_money' }]);
   const fin = harness(financiado, approvedPayment({ payment_type_id: 'credit_card', installments: 3, transaction_amount: 17700 }));
   assert.equal(await mp.settleMercadoPagoPayment('556', fin.deps), 'approved');
+  const credit = harness(contado, approvedPayment({ payment_type_id: 'credit_card' })); // any card in one payment
+  assert.equal(await mp.settleMercadoPagoPayment('557', credit.deps), 'approved');
 });
 
 test('any difference between selected price, order and confirmed payment goes to review, never to approval', async () => {
@@ -126,7 +128,6 @@ test('any difference between selected price, order and confirmed payment goes to
     [financiado, approvedPayment({ payment_type_id: 'debit_card', installments: 3, transaction_amount: 17700 })],
     [contado, approvedPayment({ currency_id: 'USD' })],
     [contado, approvedPayment({ payment_type_id: 'ticket' })],
-    [contado, approvedPayment({ payment_type_id: 'credit_card' })], // credit card is only for installments
   ];
   for (const [order, payment] of cases) {
     const { deps, calls } = harness(order, payment);

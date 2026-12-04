@@ -34,7 +34,7 @@ test('Mercado Pago replaces the transfer choice: cash first and selected, then u
   const html = choice();
   assert.doesNotMatch(html, /Transferencia/);
   assert.equal((html.match(/<button/g) ?? []).length, 2);
-  assert.match(text(html), /Mercado Pago · 1 pago\|✓\|\$ 67\.425\|Precio de contado · \|Ahorrás \$ 22\.475\|Dinero en cuenta o débito\.\|/);
+  assert.match(text(html), /Mercado Pago · 1 pago\|✓\|\$ 67\.425\|Precio de contado · \|Ahorrás \$ 22\.475\|Dinero en cuenta, débito o crédito\.\|/);
   assert.match(text(html), /Mercado Pago · Hasta 3 cuotas\|✓\|\$ 89\.900\|3 cuotas de \$ 29\.967\| o \|2 de \$ 44\.950\|Mismo precio con tarjeta de crédito\.\|CFTEA: \|3 cuotas 486,79%\| · \|2 cuotas 937,50%\|/);
   assert.ok(html.indexOf('aria-pressed="true"') < html.indexOf('Hasta 3 cuotas'));
   assert.equal((choice({ installments: false }).match(/<button/g) ?? []).length, 1);
