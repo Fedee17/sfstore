@@ -125,7 +125,12 @@ test('«Combinalo con» shows each product as a quiet boutique card, with notes 
   assert.match(component, /<strong>\{formatExactPesos\(offerPrice\)\}<\/strong><s>/);
   assert.match(component, /Ahorrás \{formatExactPesos\(cash - offerPrice\)\} \(\{COMBO_OFFER_PERCENT\}% OFF\)/);
   assert.match(component, /units\.map\(pad\)\.join\(":"\)/);
-  assert.match(read('app/checkout/exito/page.tsx'), /notes:perfumeCardNotes\(order\.offer\.product\)/);
+  // Owner decision 03/12: both offered products, each with its own offer and the shared deadline.
+  assert.match(read('app/checkout/exito/page.tsx'), /offers=\{order\.offer\.items\.map\(item=>\(\{offerId:item\.id,product:item\.product,notes:perfumeCardNotes\(item\.product\)\}\)\)\}/);
+  const service = read('services/checkout-combo-offer.ts');
+  assert.match(service, /const COMBO_OFFER_PRODUCTS = 2;/);
+  assert.match(service, /rpc\("ensure_checkout_combo_offers", \{ p_order_id: orderId, p_buyer_id: buyerId, p_product_ids: productIds \}\)/);
+  assert.doesNotMatch(service, /ensure_checkout_combo_offer"/);
   const css = read('app/checkout/checkout.module.css');
   assert.match(css, /\.offerPhoto img \{ mix-blend-mode: multiply;/);
   assert.doesNotMatch(css, /\.offerNotes/);
