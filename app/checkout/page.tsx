@@ -378,7 +378,7 @@ function CheckoutContent() {
                 {paymentMethod === "mercadopago" ? (
                   <section className={styles.panel}>
                     <h2>Cómo sigue tu compra</h2>
-                    <ol className={styles.steps}><li><strong>Confirmamos tu pedido</strong>Verificamos precios y disponibilidad y reservamos el stock{payment === "mp-contado" ? "; enseguida te llevamos a Mercado Pago" : ""}.</li><li><strong>Pagás en Mercado Pago</strong>{payment === "mp-cuotas" ? "Con tarjeta de crédito, hasta 3 cuotas." : "En un pago, con dinero en cuenta o débito."}</li><li><strong>Listo</strong>El pedido se confirma cuando Mercado Pago acredita el pago.</li></ol>
+                    <ol className={styles.steps}><li><strong>Confirmamos tu pedido</strong>Verificamos precios y disponibilidad y reservamos el stock{payment === "mp-contado" ? "; enseguida te llevamos a Mercado Pago" : ""}.</li><li><strong>Pagás en Mercado Pago</strong>{payment === "mp-cuotas" ? "Con tarjeta de crédito, hasta 3 cuotas." : "En un pago, con dinero en cuenta o cualquier tarjeta."}</li><li><strong>Listo</strong>El pedido se confirma cuando Mercado Pago acredita el pago.</li></ol>
                   </section>
                 ) : null}
 

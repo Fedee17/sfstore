@@ -411,6 +411,12 @@
       "stagingFile": "staging/supabase/migrations/202612030002_combo_offer_two_products.sql",
       "sourceSha256": "1399b4ef645642932717cb51e58c200db0797ffeac15fa3d80179210bdbceafc",
       "stagingSha256": "1399b4ef645642932717cb51e58c200db0797ffeac15fa3d80179210bdbceafc"
+    },
+    {
+      "source": "supabase/migrations/202612040001_contado_any_card.sql",
+      "stagingFile": "staging/supabase/migrations/202612040001_contado_any_card.sql",
+      "sourceSha256": "e487abc6d7f0551e5780ffc7e8171d84135711526f94f31bd008ea8e8d137eda",
+      "stagingSha256": "e487abc6d7f0551e5780ffc7e8171d84135711526f94f31bd008ea8e8d137eda"
     }
   ]
 }

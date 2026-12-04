@@ -86,7 +86,7 @@ export function CheckoutPaymentChoice({ value, onChange, cashTotal, listTotal, s
       <h2 id="checkout-payment-title">¿Cómo querés pagar?</h2>
       <div className={styles.legacyOptions}>
         {option("mp-contado", "Mercado Pago · 1 pago", cashTotal,
-          <>Precio de contado{saving > 0 ? <> · <span className={styles.choiceNum}>Ahorrás {formatWebPrice(saving)}</span></> : null}</>, "Dinero en cuenta o débito.")}
+          <>Precio de contado{saving > 0 ? <> · <span className={styles.choiceNum}>Ahorrás {formatWebPrice(saving)}</span></> : null}</>, "Dinero en cuenta, débito o crédito.")}
         {installments && most ? option("mp-cuotas", `Mercado Pago · Hasta ${MAX_INSTALLMENTS} cuotas`, listTotal,
           <><span className={styles.choiceNum}>{most.installments} cuotas de {formatWebPrice(most.amount)}</span>{others.map(p => <Fragment key={p.installments}> o <span className={styles.choiceNum}>{p.installments} de {formatWebPrice(p.amount)}</span></Fragment>)}</>,
           "Mismo precio con tarjeta de crédito.",
