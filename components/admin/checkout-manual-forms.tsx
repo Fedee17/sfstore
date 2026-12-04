@@ -119,16 +119,30 @@ export function MercadoPagoRecheckForm() {
 }
 
 // Owner request 02/12/2026: the buyer's «Seguí tu envío» reads these two steps.
-export function CheckoutShipmentForm({ order }: { order: AdminCheckoutRow }) {
+// Once dispatched only a button remains, so the form becomes a plain row that can lead with the WhatsApp link.
+export function CheckoutShipmentForm({ order, lead }: { order: AdminCheckoutRow; lead?: ReactNode }) {
   const [state, action, pending] = useActionState(recordShipment, initial);
   const pickup = order.shipping_method === "pickup";
   const dispatched = Boolean(order.shipment?.dispatched_at);
   const done = pending || state.ok;
-  return <form action={action} className={styles.form}>
+  return <form action={action} className={dispatched ? styles.actions : styles.form}>
     <input type="hidden" name="orderId" value={order.order_id} />
     <input type="hidden" name="event" value={dispatched ? "delivered" : "dispatched"} />
     {!dispatched && !pickup ? <ActionField label={`Código de seguimiento${order.shipping_carrier ? ` de ${order.shipping_carrier}` : ""}`} name="trackingCode" required minLength={4} maxLength={40} pattern="[A-Za-z0-9-]{4,40}" autoComplete="off" disabled={done} /> : null}
-    <button disabled={done} className={styles.button}>{pending ? "Registrando..." : dispatched ? (pickup ? "Marcar retirado" : "Marcar entregado") : (pickup ? "Marcar listo para retirar" : "Marcar despachado")}</button>
+    {dispatched ? lead : null}
+    <button disabled={done} className={dispatched && lead ? styles.secondary : styles.button}>{pending ? "Registrando..." : dispatched ? (pickup ? "Marcar retirado" : "Marcar entregado") : (pickup ? "Marcar listo para retirar" : "Marcar despachado")}</button>
     <ActionStatus state={state} />
   </form>;
+}
+
+/** Copies the carrier label data; if the browser blocks the clipboard, the text is shown to copy by hand. */
+export function CopyLabelButton({ text }: { text: string }) {
+  const [status, setStatus] = useState<"" | "ok" | "error">("");
+  return <div className={styles.copyLabel}>
+    <div className={styles.actions}>
+      <button type="button" className={styles.secondary} onClick={() => navigator.clipboard.writeText(text).then(() => setStatus("ok"), () => setStatus("error"))}>Copiar datos para la etiqueta</button>
+      {status === "ok" ? <span role="status" className={styles.muted}>Copiado.</span> : null}
+    </div>
+    {status === "error" ? <label className={styles.muted}>No se pudo copiar. Copialo de acá:<textarea readOnly rows={4} value={text} onFocus={event => event.currentTarget.select()} /></label> : null}
+  </div>;
 }

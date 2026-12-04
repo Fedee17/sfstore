@@ -48,7 +48,7 @@ export function buildGlobalSearch(term: string, input: {
   // Encargos already have their own group; the sales group keeps store, web and historical sales.
   const sales: Settled<SaleHit[]> = input.sales.status === "fulfilled" ? { status: "fulfilled", value: input.sales.value.filter(s => s.original.historical_import || s.original.channel !== "order") } : input.sales;
   add("sales", "Ventas", `/admin/ventas?search=${q}`, sales, s => ({ id: s.id, title: s.lines[0]?.product_name || `Venta ${s.original.order_number ?? ""}`.trim(),
-    href: s.original.historical_import || s.original.channel === "store" ? `/admin/ventas/${s.id}` : `/admin/pedidos/${s.id}`,
+    href: s.original.historical_import || s.original.channel === "store" ? `/admin/ventas/${s.id}` : `/admin/checkout?view=orders&order=${s.id}`,
     detail: `${s.original.historical_import ? "Histórica" : s.original.channel === "store" ? "Local" : "Web"} · ${day(s.occurredOn)} · ${adminMoneyFromCents(s.totalCents)}${s.lines.length > 1 ? ` · ${s.lines.length} productos` : ""}` }),
     "Hay demasiadas ventas con ese texto. Probá con algo más específico.");
   add("purchases", "Compras", `/admin/compras?search=${q}`, input.purchases, c => ({ id: c.id, title: c.original.supplier_name_snapshot || purchaseTitle(c.lines ?? []), href: `/admin/compras/${c.id}`,
