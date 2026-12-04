@@ -26,7 +26,7 @@ test('groups results with detail links and a filtered «ver todos» per module',
   assert.deepEqual(r.groups.map(g=>[g.key,g.items.map(i=>i.href)]),[
     ['products',['/admin/productos/p1/editar']],
     ['orders',['/admin/pedidos/o1']],
-    ['sales',['/admin/ventas/s1','/admin/pedidos/s2','/admin/ventas/s4']],
+    ['sales',['/admin/ventas/s1','/admin/checkout?view=orders&order=s2','/admin/ventas/s4']],
     ['purchases',['/admin/compras/c1']],
     ['suppliers',['/admin/proveedores/pr1']],
   ]);
