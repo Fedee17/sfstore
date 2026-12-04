@@ -20,6 +20,8 @@ export function buildHomeInbox(input: {
   coverage: ReadonlyMap<string, Pick<StockCoverage, "risk">> | null;
   products: readonly AdminProduct[] | null;
   reservations: readonly InboxReservation[] | null;
+  /** Paid web orders still to deliver and shipping quotes waiting for a price. */
+  checkout: { deliver: number; quotes: number } | null;
 }) {
   const items: InboxItem[] = [], unavailable: string[] = [];
   if (input.orders) {
@@ -38,6 +40,13 @@ export function buildHomeInbox(input: {
       title: `${expiring} ${plural(expiring, "reserva web vence", "reservas web vencen")} en menos de ${RESERVATION_WARNING_HOURS} horas`,
       detail: "El cliente todavía no pagó ni avisó el pago. Si no paga a tiempo, el stock se libera solo." });
   } else unavailable.push("reservas web");
+  if (input.checkout) {
+    const { deliver, quotes } = input.checkout;
+    if (deliver) items.push({ key: "web-deliveries", tone: "warning", count: deliver, href: "/admin/checkout",
+      title: `${deliver} ${plural(deliver, "pedido web por entregar", "pedidos web por entregar")}`, detail: "Ya están pagados: despachalos o avisá que están listos para retirar." });
+    if (quotes) items.push({ key: "shipping-quotes", tone: "warning", count: quotes, href: "/admin/checkout?view=quotes",
+      title: `${quotes} ${plural(quotes, "cotización de envío pendiente", "cotizaciones de envío pendientes")}`, detail: "El comprador espera el costo del envío para poder pagar." });
+  } else unavailable.push("pedidos web");
   if (input.coverage) {
     const risk = [...input.coverage.values()].filter(row => row.risk).length;
     if (risk) items.push({ key: "stock-risk", tone: "warning", count: risk, href: "/admin/inventario?stock=risk",

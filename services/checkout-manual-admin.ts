@@ -24,7 +24,34 @@ export async function releaseExpiredCheckoutReservations() {
 }
 // Refund Mercado Pago reported for the charge that paid the order (register_checkout_mercadopago_refund).
 export type CheckoutMercadoPagoRefund = { provider_payment_id:string; refunded_amount:number; full_refund:boolean; stock_returned:boolean; detected_at:string };
-export type AdminCheckoutRow = { order_id: string; operation_key: string; state: string; expires_at: string; buyer_id:string; payment_status:string; customer?:{name:string|null;phone:string|null}; items?:{product_name:string;quantity:number}[]; report?:{status:string;reported_at:string;rejection_reason?:string;overdue:boolean}; history:{event:string;created_at:string;details:Record<string,unknown>}[]; shipping_method?:string|null; shipping_carrier?:string|null; shipment?:CheckoutShipment|null; refund?:CheckoutMercadoPagoRefund|null; result: { orderNumber: string; total: number; paymentMethod?: string } };
+export type CheckoutDelivery = { address:string|null; city:string|null; province:string|null; postal_code:string|null; cost:number|null };
+export type AdminCheckoutRow = { order_id: string; operation_key: string; state: string; expires_at: string; created_at?: string; buyer_id:string; payment_status:string; customer?:{name:string|null;phone:string|null}; items?:{product_name:string;quantity:number}[]; report?:{status:string;reported_at:string;rejection_reason?:string;overdue:boolean}; history:{event:string;created_at:string;details:Record<string,unknown>}[]; shipping_method?:string|null; shipping_carrier?:string|null; delivery?:CheckoutDelivery|null; mercadopago?:{price_mode:string|null;installments:number|null}|null; shipment?:CheckoutShipment|null; refund?:CheckoutMercadoPagoRefund|null; result: { orderNumber: string; total: number; paymentMethod?: string } };
+type CheckoutAdminClient = ReturnType<typeof getSupabaseAdminClient>;
+type CheckoutOperationRow = { order_id:string; buyer_id:string; state:string; expires_at:string; created_at:string; result:AdminCheckoutRow["result"] };
+const OPERATION_COLUMNS = "order_id,buyer_id,state,expires_at,created_at,result";
+export const CHECKOUT_DELIVERY_LIMIT = 200;
+
+/** Adds buyer, address, items, payment, shipment, refund and audit to each operation. Any missing piece throws. */
+async function hydrateCheckoutRows(client: CheckoutAdminClient, rows: CheckoutOperationRow[]) {
+  const ids=rows.map(row=>row.order_id);
+  if(!ids.length)return [] as AdminCheckoutRow[];
+  const [reports,audit,policy,payments,shipments,refunds,charges]=await Promise.all([client.from("checkout_payment_reports").select("order_id,status,reported_at,rejection_reason").in("order_id",ids),client.from("checkout_audit").select("order_id,event,created_at,details").in("order_id",ids).order("created_at",{ascending:false}).limit(1000),client.from("checkout_reservation_policy").select("review_hours").eq("id",true).single(),client.from("orders").select("id,payment_status,shipping_method,shipping_carrier,shipping_address,shipping_city,shipping_province,shipping_postal_code,shipping_cost,customers(full_name,phone),order_items(product_name,quantity)").in("id",ids),client.from("checkout_order_shipments").select("order_id,tracking_code,dispatched_at,delivered_at").in("order_id",ids),client.from("checkout_mercadopago_refunds").select("order_id,provider_payment_id,refunded_amount,full_refund,stock_returned,detected_at").in("order_id",ids),client.from("checkout_mercadopago_payments").select("order_id,price_mode,installments").eq("status","approved").in("order_id",ids)]);
+  if(reports.error||audit.error||policy.error||payments.error||shipments.error||refunds.error||charges.error)throw new Error("No se pudo leer la auditoría del checkout.");
+  return rows.map(row=>{
+    const report=reports.data?.find(r=>r.order_id===row.order_id);
+    const detail=payments.data?.find(p=>p.id===row.order_id);
+    if(!detail)throw new Error("No se pudo completar el detalle del pedido.");
+    const customer=Array.isArray(detail.customers)?detail.customers[0]:detail.customers;
+    const shipment=shipments.data?.find(s=>s.order_id===row.order_id);
+    const refund=refunds.data?.find(r=>r.order_id===row.order_id);
+    const charge=charges.data?.find(c=>c.order_id===row.order_id);
+    return {...row,payment_status:detail.payment_status,shipping_method:detail.shipping_method,shipping_carrier:detail.shipping_carrier,
+      delivery:{address:detail.shipping_address,city:detail.shipping_city,province:detail.shipping_province,postal_code:detail.shipping_postal_code,cost:detail.shipping_cost==null?null:Number(detail.shipping_cost)},
+      mercadopago:charge?{price_mode:charge.price_mode,installments:charge.installments}:null,
+      shipment:shipment?{tracking_code:shipment.tracking_code,dispatched_at:shipment.dispatched_at,delivered_at:shipment.delivered_at}:null,refund:refund?{provider_payment_id:refund.provider_payment_id,refunded_amount:Number(refund.refunded_amount),full_refund:refund.full_refund,stock_returned:refund.stock_returned,detected_at:refund.detected_at}:null,customer:{name:customer?.full_name??null,phone:customer?.phone??null},items:detail.order_items??[],operation_key:crypto.randomUUID(),report:report?{...report,overdue:report.status==="pending"&&Date.parse(report.reported_at)<Date.now()-policy.data.review_hours*3600000}:undefined,history:(audit.data??[]).filter(a=>a.order_id===row.order_id)};
+  }) as AdminCheckoutRow[];
+}
+
 export async function listManualCheckoutOrders(page=0,pendingOnly=false) {
   await requireAdminActionSession();
   if(!Number.isSafeInteger(page)||page<0||page>10000)throw new Error("Página inválida.");
@@ -36,25 +63,58 @@ export async function listManualCheckoutOrders(page=0,pendingOnly=false) {
     pendingIds=result.data.map(row=>row.order_id);
     if(!pendingIds.length)return [];
   }
-  let query=client.from("checkout_operations").select("order_id,buyer_id,state,expires_at,result").order("state",{ascending:false}).order("created_at",{ascending:true}).order("order_id");
+  let query=client.from("checkout_operations").select(OPERATION_COLUMNS).order("state",{ascending:false}).order("created_at",{ascending:true}).order("order_id");
   if(pendingIds)query=query.in("order_id",pendingIds);
   const offset=pendingIds?0:page*100;
   const { data, error } = await query.range(offset,offset+99);
   if (error) throw new Error("No se pudieron leer los pedidos web.");
   if(pendingIds&&data?.length!==pendingIds.length)throw new Error("Los avisos cambiaron durante la consulta. Recargá la bandeja.");
-  const ids=(data??[]).map(row=>row.order_id);
+  return hydrateCheckoutRows(client,(data??[]) as CheckoutOperationRow[]);
+}
+
+/** One web order by id, for the admin search link. Null when it is not a web order. */
+export async function getCheckoutOrder(orderId:string) {
+  await requireAdminActionSession();
+  if(!isUuid(orderId))return null;
+  const client=getSupabaseAdminClient();
+  const { data, error } = await client.from("checkout_operations").select(OPERATION_COLUMNS).eq("order_id",orderId).maybeSingle();
+  if(error)throw new Error("No se pudo leer el pedido web.");
+  return data?(await hydrateCheckoutRows(client,[data as CheckoutOperationRow]))[0]:null;
+}
+
+/** Paid web orders not delivered yet: never dispatched, or dispatched and still on the way. Over the limit it throws. */
+async function checkoutDeliveryIds(client: CheckoutAdminClient) {
+  const [waiting,onTheWay]=await Promise.all([
+    client.from("orders").select("id,checkout_operations!inner(state),checkout_order_shipments(order_id)",{count:"exact"}).eq("payment_status","paid").eq("checkout_operations.state","confirmed").is("checkout_order_shipments",null).limit(CHECKOUT_DELIVERY_LIMIT),
+    client.from("checkout_order_shipments").select("order_id,orders!inner(payment_status)",{count:"exact"}).is("delivered_at",null).eq("orders.payment_status","paid").limit(CHECKOUT_DELIVERY_LIMIT),
+  ]);
+  if(waiting.error||onTheWay.error||!waiting.data||!onTheWay.data||waiting.count===null||onTheWay.count===null)throw new Error("No se pudieron leer los pedidos por entregar.");
+  if(waiting.count!==waiting.data.length||onTheWay.count!==onTheWay.data.length)throw new Error(`Hay más de ${CHECKOUT_DELIVERY_LIMIT} pedidos por entregar; no se muestran resultados parciales.`);
+  return [...new Set([...waiting.data.map(row=>row.id as string),...onTheWay.data.map(row=>row.order_id as string)])];
+}
+
+/** Owner request 04/12/2026: the default inbox lists what has to leave the store, oldest first. */
+export async function listCheckoutOrdersToDeliver() {
+  await requireAdminActionSession();
+  const client=getSupabaseAdminClient();
+  const ids=await checkoutDeliveryIds(client);
   if(!ids.length)return [];
-  const [reports,audit,policy,payments,shipments,refunds]=await Promise.all([client.from("checkout_payment_reports").select("order_id,status,reported_at,rejection_reason").in("order_id",ids),client.from("checkout_audit").select("order_id,event,created_at,details").in("order_id",ids).order("created_at",{ascending:false}).limit(1000),client.from("checkout_reservation_policy").select("review_hours").eq("id",true).single(),client.from("orders").select("id,payment_status,shipping_method,shipping_carrier,customers(full_name,phone),order_items(product_name,quantity)").in("id",ids),client.from("checkout_order_shipments").select("order_id,tracking_code,dispatched_at,delivered_at").in("order_id",ids),client.from("checkout_mercadopago_refunds").select("order_id,provider_payment_id,refunded_amount,full_refund,stock_returned,detected_at").in("order_id",ids)]);
-  if(reports.error||audit.error||policy.error||payments.error||shipments.error||refunds.error)throw new Error("No se pudo leer la auditoría del checkout.");
-  return (data??[]).map(row=>{
-    const report=reports.data?.find(r=>r.order_id===row.order_id);
-    const detail=payments.data?.find(p=>p.id===row.order_id);
-    if(!detail)throw new Error("No se pudo completar el detalle del pedido.");
-    const customer=Array.isArray(detail.customers)?detail.customers[0]:detail.customers;
-    const shipment=shipments.data?.find(s=>s.order_id===row.order_id);
-    const refund=refunds.data?.find(r=>r.order_id===row.order_id);
-    return {...row,payment_status:detail.payment_status,shipping_method:detail.shipping_method,shipping_carrier:detail.shipping_carrier,shipment:shipment?{tracking_code:shipment.tracking_code,dispatched_at:shipment.dispatched_at,delivered_at:shipment.delivered_at}:null,refund:refund?{provider_payment_id:refund.provider_payment_id,refunded_amount:Number(refund.refunded_amount),full_refund:refund.full_refund,stock_returned:refund.stock_returned,detected_at:refund.detected_at}:null,customer:{name:customer?.full_name??null,phone:customer?.phone??null},items:detail.order_items??[],operation_key:crypto.randomUUID(),report:report?{...report,overdue:report.status==="pending"&&Date.parse(report.reported_at)<Date.now()-policy.data.review_hours*3600000}:undefined,history:(audit.data??[]).filter(a=>a.order_id===row.order_id)};
-  }) as AdminCheckoutRow[];
+  const { data, error } = await client.from("checkout_operations").select(OPERATION_COLUMNS).in("order_id",ids).order("created_at",{ascending:true}).order("order_id");
+  if(error||data?.length!==ids.length)throw new Error("Los pedidos cambiaron durante la consulta. Recargá la bandeja.");
+  return (await hydrateCheckoutRows(client,data as CheckoutOperationRow[])).filter(order=>order.payment_status==="paid"&&order.state==="confirmed"&&!order.shipment?.delivered_at);
+}
+
+/** Counters for the tabs and the home to-do list. A failed count throws; it is never shown as zero. */
+export async function countCheckoutInboxes() {
+  await requireAdminActionSession();
+  const client=getSupabaseAdminClient();
+  const [deliver,quotes,reports]=await Promise.all([
+    checkoutDeliveryIds(client).then(ids=>ids.length),
+    client.from("checkout_shipping_quote_requests").select("id",{count:"exact",head:true}).eq("status","requested"),
+    client.from("checkout_payment_reports").select("order_id",{count:"exact",head:true}).eq("status","pending"),
+  ]);
+  if(quotes.error||quotes.count===null||reports.error||reports.count===null)throw new Error("No se pudieron contar los pedidos web.");
+  return { deliver, quotes:quotes.count, reports:reports.count };
 }
 
 /** Pending web reservations that expire up to `until`, read only, for the home to-do list. A partial read throws. */
