@@ -190,6 +190,11 @@ a.followLink:hover { background: var(--boutique-badge, #e3ead2); }
 /* Owner request 03/12: the saving reads as a benefit, a green pill with the shared repeating sheen. */
 .offerSavings { justify-self: start; padding: 2px 9px; border-radius: 999px; background: var(--boutique-savings-surface, #e2efd5); color: var(--boutique-savings, #2f6b2f); font-size: .75rem; font-weight: 650; }
 .offerButton { min-height: 40px; border: 0; border-radius: 8px; background: var(--boutique-deep, #2f3a17); color: var(--boutique-on-deep, #f7efe4); font: inherit; font-size: .9375rem; font-weight: 700; letter-spacing: .01em; cursor: pointer; transition: background-color .2s, transform .2s, box-shadow .2s; }
+.offerButtonAdded { position: relative; overflow: hidden; animation: offerButtonPop .45s cubic-bezier(.3, 1.6, .5, 1) backwards; }
+.offerButtonAdded::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--boutique-on-deep, #f7efe4) 40%, transparent) 50%, transparent 70%); transform: translateX(-100%); animation: offerButtonSweep .8s .15s ease-out both; pointer-events: none; }
+@keyframes offerButtonPop { 0% { transform: scale(.94); } 60% { transform: scale(1.04); } 100% { transform: scale(1); } }
+@keyframes offerButtonSweep { to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .offerButtonAdded, .offerButtonAdded::after { animation: none; } .offerButtonAdded::after { display: none; } }
 .offerButton:hover:not(:disabled) { background: var(--boutique-deep-hover, #3d4b1f); box-shadow: var(--boutique-deep-shadow, 0 4px 12px #2f3a1740); transform: translateY(-1px); }
 .offerButton:disabled { opacity: .7; cursor: default; }
 .offerButton:focus-visible { outline: 2px solid var(--boutique-highlight, #e9c46a); outline-offset: 2px; }

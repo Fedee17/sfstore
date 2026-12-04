@@ -75,7 +75,7 @@ test('synthetic storefront: responsive Home, missing photos, exact SKU gallery, 
       await noOverflow();
       if(process.env.SFSTORE_TEST_SCREENSHOT_DIR)await page.screenshot({path:join(process.env.SFSTORE_TEST_SCREENSHOT_DIR,`journey-family-${viewport.width}x${viewport.height}.png`)});
       await page.goto(origin+'/carrito');
-      await page.getByText('En el siguiente paso elegís envío o retiro',{exact:false}).waitFor();await noOverflow();
+      await page.getByRole('link',{name:'Continuar',exact:true}).waitFor();await noOverflow();
       await page.getByRole('link',{name:'Continuar',exact:true}).click();
       await page.getByRole('heading',{name:'¿Cómo querés recibir tu compra?'}).waitFor();await noOverflow();
       await page.getByRole('link',{name:/Retiro en el local/}).click();

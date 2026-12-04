@@ -106,11 +106,19 @@ test('«Seguí tu envío» shows the mockup steps and keeps the carrier link ina
 
 test('«Combinalo con» keeps its texts, timer and place on the receipt', () => {
   const component = read('components/checkout-combo-offer.tsx');
-  for (const text of ['Combinalo con', 'Termina en', 'role="timer"', '"Agregar al combo"', 'válido 24 h desde la confirmación de tu pago'])
+  for (const text of ['Combinalo con', 'Termina en', 'role="timer"', '>Agregar al combo<', 'válido 24 h desde la confirmación de tu pago'])
     assert.ok(component.includes(text), text);
   const css = read('app/checkout/checkout.module.css');
   assert.match(css, /\.offer \{[^}]*background: var\(--boutique-deep, #2f3a17\)/);
   assert.match(css, /:not\(\.followLink\):not\(\.offerProduct\)/);
+  // Owner requests 04/12: once added, the button pops in as «Ver carrito» and opens the side cart (the checkout pages
+  // have no header cart); the drawer renders on <body>, so the receipt styles never reach it.
+  assert.match(component, /status === "added" \? <CartDrawer label="Ver carrito" className=\{`\$\{styles\.offerButton\} \$\{styles\.offerButtonAdded\}`\}>Ver carrito<\/CartDrawer>/);
+  assert.doesNotMatch(component, /Agregado al carrito|href="\/carrito"|cartAddedEvent/);
+  assert.match(css, /:not\(\.offerProduct\)\) \{/);
+  assert.match(read('components/cart-drawer.tsx'), /createPortal\(<dialog[\s\S]*<\/dialog>, host\)/);
+  assert.match(css, /\.offerButtonAdded \{[^}]*animation: offerButtonPop/);
+  assert.match(css, /prefers-reduced-motion: reduce\) \{ \.offerButtonAdded, \.offerButtonAdded::after \{ animation: none; \}/);
   const thanks = read('components/checkout-paid-thanks.tsx');
   assert.ok(thanks.indexOf('{followUp}') > thanks.indexOf('Retiro en el local') && thanks.indexOf('{offer}') < thanks.indexOf('paidContact'));
 });
