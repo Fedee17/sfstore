@@ -25,3 +25,12 @@ export const COMMERCIAL_EVIDENCE: EvidencePolicy = {
     sheet: "Control de compras", rows: [154, 155, 156, 157, 158, 159],
   }],
 };
+
+const FIXTURE_IDS = {
+  order: new Set(COMMERCIAL_EVIDENCE.excludedOrderIds),
+  category: new Set(COMMERCIAL_EVIDENCE.excludedCategoryIds),
+};
+/** Admin inboxes and filters hide the same reviewed fixtures the reports exclude. */
+export function isKnownFixture(kind: keyof typeof FIXTURE_IDS, id: string) {
+  return FIXTURE_IDS[kind].has(id);
+}

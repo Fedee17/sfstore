@@ -9,6 +9,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import * as availabilityRule from "../lib/products/product-availability.ts";
 import * as prices from "../lib/web-transfer-pricing.ts";
 import * as internalInventory from "../lib/admin/internal-inventory.ts";
+import { isKnownFixture } from "../lib/commercial-reporting/evidence.ts";
 
 const require = createRequire(import.meta.url);
 function load(file, modules = {}) {
@@ -50,6 +51,7 @@ function renderPage(params) {
     "@/lib/products/product-availability": availabilityRule,
     "@/lib/admin/internal-inventory": internalInventory,
     "@/lib/admin-session": { requireAdminSession: async () => ({}) },
+    "@/lib/commercial-reporting/evidence": { isKnownFixture },
     "@/services/admin": {
       getAdminProductPublications: async (filters) => { calls.push(filters); return { data: filters.historical ? historical : operational, error: null }; },
       getAdminCategories: async () => ({ data: [], error: null }),

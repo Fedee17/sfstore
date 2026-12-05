@@ -2,6 +2,7 @@ import "server-only";
 import { requireAdminActionSession } from "@/lib/admin-session";
 import { getSupabaseAdminClient } from "@/lib/supabase/server";
 import { isUuid } from "@/lib/checkout/contract";
+import { isKnownFixture } from "@/lib/commercial-reporting/evidence";
 import { normalizeTrackingCode, type CheckoutShipment } from "@/lib/checkout/shipment";
 
 export type ManualPaymentInput = { orderId: string; operationKey: string; amount: number; reference: string; received: boolean };
@@ -90,7 +91,7 @@ async function checkoutDeliveryIds(client: CheckoutAdminClient) {
   ]);
   if(waiting.error||onTheWay.error||!waiting.data||!onTheWay.data||waiting.count===null||onTheWay.count===null)throw new Error("No se pudieron leer los pedidos por entregar.");
   if(waiting.count!==waiting.data.length||onTheWay.count!==onTheWay.data.length)throw new Error(`Hay más de ${CHECKOUT_DELIVERY_LIMIT} pedidos por entregar; no se muestran resultados parciales.`);
-  return [...new Set([...waiting.data.map(row=>row.id as string),...onTheWay.data.map(row=>row.order_id as string)])];
+  return [...new Set([...waiting.data.map(row=>row.id as string),...onTheWay.data.map(row=>row.order_id as string)])].filter(id=>!isKnownFixture("order",id));
 }
 
 /** Owner request 04/12/2026: the default inbox lists what has to leave the store, oldest first. */
