@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import { buildCommercialMonth } from "../lib/commercial-reporting/model.ts";
-import { readCompleteSnapshot, readCommercialMonth, READ_TABLES } from "../lib/commercial-reporting/reader.ts";
+import { readCompleteSnapshot, READ_TABLES } from "../lib/commercial-reporting/reader.ts";
 import { commercialDate, monthBounds, sourceDate } from "../lib/commercial-reporting/periods.ts";
 import { moneyCents, sumCents } from "../lib/commercial-reporting/money.ts";
 import { COMMERCIAL_EVIDENCE } from "../lib/commercial-reporting/evidence.ts";
@@ -161,9 +161,6 @@ test("pagination error and safety limit never return partial totals",async()=>{
  await assert.rejects(()=>readCompleteSnapshot(async()=>{throw new Error("network");}),/network/);
  await assert.rejects(()=>readCompleteSnapshot(async()=>[order({id:"a"})],{maxPagesPerTable:1}),/NO_PARTIAL_REPORT/);
  await assert.rejects(()=>readCompleteSnapshot(async()=>[order({id:"a"})]),/NON_MONOTONIC_PAGE/);
-});
-test("invalid month makes no gateway calls",async()=>{
- let calls=0;await assert.rejects(()=>readCommercialMonth(async()=>{calls++;return [];},"bad",policy()),/INVALID_MONTH/);assert.equal(calls,0);
 });
 test("service guards before privileged client and exposes SELECT-only whitelist",()=>{
  const service=readFileSync(new URL("../services/commercial-history.ts",import.meta.url),"utf8");

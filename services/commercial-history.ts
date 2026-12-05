@@ -1,13 +1,22 @@
 import "server-only";
 
+import { cache } from "react";
 import { requireAdminSession } from "@/lib/admin-session";
 import { getSupabaseAdminClient } from "@/lib/supabase/server";
 import { COMMERCIAL_EVIDENCE } from "@/lib/commercial-reporting/evidence";
-import { readCommercialMonth } from "@/lib/commercial-reporting/reader";
+import { readCompleteSnapshot } from "@/lib/commercial-reporting/reader";
 import { createCommercialPageReader } from "@/lib/commercial-reporting/postgrest";
 import type { MonthReport } from "@/lib/commercial-reporting/contracts";
 import { buildCommercialDay } from "@/lib/commercial-reporting/daily";
-import { commercialDate, sourceDate } from "@/lib/commercial-reporting/periods";
+import { buildCommercialMonth } from "@/lib/commercial-reporting/model";
+import { commercialDate, sourceDate, validateMonth } from "@/lib/commercial-reporting/periods";
+
+/** One complete history read per request, shared by every report on the page (e.g. home totals and stock coverage).
+ * React cache is scoped to a single server request: never shared across users. Consumers must not mutate the snapshot. */
+const readAdminCommercialSnapshot = cache(async () => {
+  await requireAdminSession();
+  return readCompleteSnapshot(createCommercialPageReader(getSupabaseAdminClient()));
+});
 
 export async function getCommercialDay(day = commercialDate(new Date().toISOString())) {
   sourceDate(day);
@@ -18,8 +27,8 @@ export async function getCommercialDay(day = commercialDate(new Date().toISOStri
  * Guard BEFORE constructing the privileged client. No cross-user caching. */
 export async function getCommercialMonth(month: string): Promise<MonthReport> {
   await requireAdminSession();
-  const client = getSupabaseAdminClient();
-  return readCommercialMonth(createCommercialPageReader(client), month, COMMERCIAL_EVIDENCE);
+  validateMonth(month); // Reject invalid requests before any read.
+  return buildCommercialMonth(await readAdminCommercialSnapshot(), month, COMMERCIAL_EVIDENCE);
 }
 
 /** Bounded list/detail extension: parent page first, child relations only for its IDs. */
@@ -38,13 +47,12 @@ export async function getCommercialAnalytics(month: string) {
   await requireAdminSession();
   const { analyticsMonths, buildCommercialAnalytics } = await import("@/lib/commercial-reporting/analytics");
   analyticsMonths(month); // Validate before constructing a client or issuing queries.
-  const { readCompleteSnapshot } = await import("@/lib/commercial-reporting/reader");
   const client = getSupabaseAdminClient();
   // Only our own uppercase error codes are shown to the admin; anything else is reported as UNKNOWN.
   const failureCode = (cause: unknown) => cause instanceof Error && /^[A-Z][A-Z0-9_]{2,80}$/.test(cause.message) ? cause.message : "UNKNOWN";
   const stockRead = import("@/lib/admin/stock-health-reader").then(({ readStockSnapshot }) => readStockSnapshot(client))
     .then(stock => ({ stock, code: null }), cause => ({ stock: null, code: failureCode(cause) }));
-  const snapshot = await readCompleteSnapshot(createCommercialPageReader(client));
+  const snapshot = await readAdminCommercialSnapshot();
   const stockResult = await stockRead;
   const analytics = buildCommercialAnalytics(snapshot, month, COMMERCIAL_EVIDENCE);
   // Catalog rotation is advisory and independent of the month: its failure must not hide the monthly report.
@@ -65,12 +73,10 @@ export async function getCommercialAnalytics(month: string) {
 /** Days of stock per SKU for the availability screen; same sales evidence and snapshot as the sales dashboard. */
 export async function getStockCoverage() {
   await requireAdminSession();
-  const { readCompleteSnapshot } = await import("@/lib/commercial-reporting/reader");
   const { buildCommercialFacts } = await import("@/lib/commercial-reporting/model");
   const { buildStockHealth, stockCoverageById } = await import("@/lib/admin/stock-health");
   const { readStockSnapshot } = await import("@/lib/admin/stock-health-reader");
-  const client = getSupabaseAdminClient();
-  const [snapshot, stockSnapshot] = await Promise.all([readCompleteSnapshot(createCommercialPageReader(client)), readStockSnapshot(client)]);
+  const [snapshot, stockSnapshot] = await Promise.all([readAdminCommercialSnapshot(), readStockSnapshot(getSupabaseAdminClient())]);
   return stockCoverageById(buildStockHealth(buildCommercialFacts(snapshot, COMMERCIAL_EVIDENCE).sales, stockSnapshot, COMMERCIAL_EVIDENCE));
 }
 
@@ -80,10 +86,9 @@ export async function getSalesWorkspace(options: import("@/lib/commercial-report
   const { validateMonth } = await import("@/lib/commercial-reporting/periods");
   const { normalizeListOptions } = await import("@/lib/commercial-reporting/list-reader");
   validateMonth(month); normalizeListOptions(options);
-  const { readCompleteSnapshot } = await import("@/lib/commercial-reporting/reader");
   const { buildSalesWorkspace } = await import("@/lib/admin/sales-workspace");
   const client=getSupabaseAdminClient();
-  const snapshot = await readCompleteSnapshot(createCommercialPageReader(client));
+  const snapshot = await readAdminCommercialSnapshot();
   const {readStockSnapshot}=await import('@/lib/admin/stock-health-reader');
   const stockSnapshot=await readStockSnapshot(client).catch(()=>undefined);
   return buildSalesWorkspace(snapshot, options, month, COMMERCIAL_EVIDENCE,stockSnapshot);

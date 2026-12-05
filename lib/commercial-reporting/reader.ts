@@ -1,6 +1,4 @@
-import type { CommercialSnapshot, EvidencePolicy } from "./contracts.ts";
-import { buildCommercialMonth } from "./model.ts";
-import { validateMonth } from "./periods.ts";
+import type { CommercialSnapshot } from "./contracts.ts";
 
 /** Fixed whitelist, no contacts, free-text notes, payment references or auth rows. */
 export const READ_TABLES = {
@@ -19,16 +17,16 @@ export type ReadPage = <K extends ReadTable>(
 ) => Promise<CommercialSnapshot[K]>;
 
 /** Keyset pagination. An empty page, NOT a short page, terminates a read:
- * PostgREST can clamp a response below our requested page size. */
+ * PostgREST can clamp a response below our requested page size.
+ * Tables are read at the same time; one failing table rejects the whole snapshot. */
 export async function readCompleteSnapshot(
   page: ReadPage, options: { pageSize?: number; maxPagesPerTable?: number; maxDurationMs?: number } = {},
 ): Promise<CommercialSnapshot> {
-  const pageSize = options.pageSize ?? 200, maxPages = options.maxPagesPerTable ?? 10000;
+  const pageSize = options.pageSize ?? 1000, maxPages = options.maxPagesPerTable ?? 10000;
   const maxDurationMs = options.maxDurationMs ?? 30000, started = Date.now();
   if (!Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize > 1000 ||
       !Number.isSafeInteger(maxPages) || maxPages < 1 ||
       !Number.isSafeInteger(maxDurationMs) || maxDurationMs < 1 || maxDurationMs > 60000) throw new Error("COMMERCIAL_INVALID_PAGINATION");
-  const result: CommercialSnapshot = { orders: [], saleLines: [], payments: [], purchases: [], purchaseLines: [], provenance: [], products: [], batches: [] };
   async function readTable<K extends ReadTable>(key: K): Promise<CommercialSnapshot[K]> {
     const rows: CommercialSnapshot[K][number][] = [];
     let after: string | null = null;
@@ -45,13 +43,7 @@ export async function readCompleteSnapshot(
     // Never return partial totals on safety/time budget exhaustion.
     throw new Error("COMMERCIAL_READ_LIMIT_EXCEEDED_NO_PARTIAL_REPORT");
   }
-  for (const key of Object.keys(READ_TABLES) as ReadTable[]) {
-    Object.assign(result, { [key]: await readTable(key) });
-  }
-  return result;
-}
-export async function readCommercialMonth(page: ReadPage, month: string, evidence: EvidencePolicy) {
-  validateMonth(month); // Reject invalid requests before any read.
-  const snapshot = await readCompleteSnapshot(page);
-  return buildCommercialMonth(snapshot, month, evidence);
+  const keys = Object.keys(READ_TABLES) as ReadTable[];
+  const tables = await Promise.all(keys.map(key => readTable(key)));
+  return Object.fromEntries(keys.map((key, i) => [key, tables[i]])) as unknown as CommercialSnapshot;
 }

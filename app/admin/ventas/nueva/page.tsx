@@ -9,8 +9,7 @@ import { listComponentRecipes } from "@/services/component-inventory";
 
 export default async function NewStoreSalePage({searchParams}:{searchParams?:Promise<{product?:string}>}) {
   await requireAdminSession();
-  const products = await listStoreSaleProducts();
-  const recipes = await listComponentRecipes();
+  const [products, recipes] = await Promise.all([listStoreSaleProducts(), listComponentRecipes()]);
   const requested = (await searchParams)?.product;
   const initialProductId = products.find(product => product.id === requested && product.stock > 0 && Number(product.price) > 0)?.id;
 
