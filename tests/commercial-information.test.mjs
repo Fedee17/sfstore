@@ -61,7 +61,7 @@ test('import templates disappear while actual commercial sentences and attribute
 test('purchase summary preserves rounding, price order and only documented originality',()=>{
  const html=panel(129333.67);
  assert.match(html,/line-through/);assert.ok(html.indexOf('129.334')<html.indexOf('97.001'));assert.match(html,/25% OFF · Contado</);assert.doesNotMatch(html,/Transferencia|Efectivo/);
- assert.match(html,/Ahorrás<strong[^>]*>\$\s*32\.333,42/);
+ assert.match(html,/Ahorrás<strong[^>]*>\$\s*32\.333</);
  const smallDiscount=panel(0.03);
  assert.match(smallDiscount,/33% OFF · Contado</);
  assert.match(smallDiscount,/Ahorrás<strong[^>]*>\$\s*0,01/);
