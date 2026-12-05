@@ -13,6 +13,7 @@ import { ProductAvailabilitySummary } from "@/components/admin/products/product-
 import { adminProductAvailability } from "@/lib/products/product-availability";
 import { internalInventoryHref } from "@/lib/admin/internal-inventory";
 import { requireAdminSession } from "@/lib/admin-session";
+import { isKnownFixture } from "@/lib/commercial-reporting/evidence";
 import {
   getAdminCategories,
   getAdminProductPublications,
@@ -270,7 +271,7 @@ export default async function AdminProductsPage({
   const pageProducts=products.slice((page-1)*40,page*40);
   // Featured/archive return to this page and scroll back to the product (owner review 27/11).
   const productsPath = buildProductsUrl({ ...selectedFilters, page: page > 1 ? String(page) : "" });
-  const categories = categoriesResult.data ?? [];
+  const categories = (categoriesResult.data ?? []).filter((category) => !isKnownFixture("category", category.id));
   const isFiltered = hasActiveFilters(productsFilters) || Boolean(selectedFilters.review || selectedFilters.quality || selectedFilters.availability);
 
   return (

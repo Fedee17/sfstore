@@ -24,6 +24,7 @@ function load(file,modules={},globals={}){
 }
 // Owner decision 04/12/2026: the web checkout accepts only Mercado Pago, and only while the server enables it.
 import { mercadoPagoUiStubs } from './fixtures/mercadopago-ui-stubs.mjs';
+import { isKnownFixture } from '../lib/commercial-reporting/evidence.ts';
 const contract=load('lib/checkout/contract.ts',{'../orders/workflow.ts':whatsAppWorkflow});
 const {handleCheckout}=load('lib/checkout/http.ts',{'./contract':contract});
 const buyer=randomUUID(),product=randomUUID(),operationKey=randomUUID();
@@ -105,13 +106,13 @@ test('actual admin getUser plus allowlist prevents manual accreditation and expi
   for(const [user,authError,allowlist,allowed] of [[null,null,'owner@example.invalid',false],[{id:buyer,email:'other@example.invalid'},null,'owner@example.invalid',false],[{id:buyer,email:'owner@example.invalid'},null,'',false],[{id:buyer,email:'owner@example.invalid'},{message:'Synthetic outage'},'owner@example.invalid',false],[{id:buyer,email:'owner@example.invalid'},null,'owner@example.invalid',true]]){
     let clients=0;const calls=[];
     const session=load('lib/admin-session.ts',{'next/navigation':{redirect:()=>{throw Error('redirect');}},'@/lib/admin-authorization':authz,'@/lib/supabase/auth-server':{getSupabaseAuthServerClient:async()=>({auth:{getUser:async()=>({data:{user},error:authError})}})}},{process:{env:{ADMIN_ALLOWED_EMAILS:allowlist}}});
-    const admin=load('services/checkout-manual-admin.ts',{'server-only':{},'@/lib/admin-session':session,'@/lib/checkout/contract':contract,'@/lib/supabase/server':{getSupabaseAdminClient:()=>{clients++;return{rpc:async(name,args)=>{calls.push([name,args]);return{data:{released:0,failures:[],payment_status:'paid'},error:null};}};}}});
+    const admin=load('services/checkout-manual-admin.ts',{'server-only':{},'@/lib/commercial-reporting/evidence':{isKnownFixture},'@/lib/admin-session':session,'@/lib/checkout/contract':contract,'@/lib/supabase/server':{getSupabaseAdminClient:()=>{clients++;return{rpc:async(name,args)=>{calls.push([name,args]);return{data:{released:0,failures:[],payment_status:'paid'},error:null};}};}}});
     const input={orderId:result.id,operationKey,amount:100,reference:'synthetic-transfer',received:true,adminId:'forged'};
     if(allowed){await admin.confirmManualCheckoutPayment(input);assert.equal(calls[0][1].p_admin_id,buyer);await admin.releaseExpiredCheckoutReservations();assert.equal(calls[1][0],'expire_checkout_reservations');assert.equal(calls[1][1].p_limit,100);}else{await assert.rejects(admin.confirmManualCheckoutPayment(input));await assert.rejects(admin.releaseExpiredCheckoutReservations());await assert.rejects(admin.rejectReportedCheckoutPayment(result.id,'Synthetic rejection'));await assert.rejects(admin.authorizeBuyerException(new FormData()));assert.equal(clients,0);assert.deepEqual(calls,[]);}
   }
 });
 test('administrator must explicitly acknowledge receipt; invalid amount and RPC errors never masquerade as credited',async()=>{
-  let calls=0;const admin=load('services/checkout-manual-admin.ts',{'server-only':{},'@/lib/admin-session':{requireAdminActionSession:async()=>({id:buyer})},'@/lib/checkout/contract':contract,'@/lib/supabase/server':{getSupabaseAdminClient:()=>({rpc:async()=>{calls++;return{data:null,error:{message:'synthetic private diagnosis'}};}})}});
+  let calls=0;const admin=load('services/checkout-manual-admin.ts',{'server-only':{},'@/lib/commercial-reporting/evidence':{isKnownFixture},'@/lib/admin-session':{requireAdminActionSession:async()=>({id:buyer})},'@/lib/checkout/contract':contract,'@/lib/supabase/server':{getSupabaseAdminClient:()=>({rpc:async()=>{calls++;return{data:null,error:{message:'synthetic private diagnosis'}};}})}});
   const input={orderId:result.id,operationKey,amount:100,reference:'synthetic',received:true};
   for(const patch of [{received:false},{amount:1.001},{amount:NaN},{orderId:'bad-id'}])await assert.rejects(admin.confirmManualCheckoutPayment({...input,...patch}));assert.equal(calls,0);
   await assert.rejects(admin.confirmManualCheckoutPayment(input),/No se pudo acreditar/);assert.equal(calls,1);
