@@ -4,6 +4,7 @@ import { getSupabaseAdminClient } from "@/lib/supabase/server";
 import { commercialDayBounds, validateStoreSaleDate } from "@/lib/store-sale-date";
 import { type StoreSalePaymentMethod, getStoreSaleDisplayName } from "@/lib/store-sales";
 import { YARA_ROSA } from "@/lib/products/yara-rosa-consolidation";
+import { storeSaleUnavailableReason } from "@/lib/products/product-availability";
 import type {
   OrderPayment,
   OrderPaymentStatus,
@@ -21,6 +22,8 @@ export type StoreSaleProduct = {
   stock: number;
   status: string;
   categories: { name: string } | null;
+  /** Why it cannot be added (draft, blocked, no stock, no price); null when it can. */
+  unavailableReason: string | null;
 };
 
 export type StoreSaleLine = {
@@ -118,11 +121,10 @@ function paymentSummary(total: number, payments: OrderPayment[]) {
 export async function listStoreSaleProducts() {
   const { data, error } = await getSupabaseAdminClient()
     .from("products")
-    .select("id, name, commercial_label, slug, sku, price, transfer_price, cash_price_approved_at, stock, status, categories(name)")
+    .select("id, name, commercial_label, slug, sku, price, transfer_price, cash_price_approved_at, stock, status, commercial_blocked, categories(name)")
     .eq("historical_identity", false)
     .neq("id", YARA_ROSA.archivedId)
-    .eq("status", "active")
-    .eq("commercial_blocked", false)
+    .in("status", ["active", "draft"])
     .order("name", { ascending: true });
 
   if (error) {
@@ -134,6 +136,7 @@ export async function listStoreSaleProducts() {
     cash_price: getEffectiveCashPrice(product),
     name: product.commercial_label ?? product.name,
     categories: firstRelation(product.categories),
+    unavailableReason: storeSaleUnavailableReason(product),
   })) as StoreSaleProduct[];
 }
 

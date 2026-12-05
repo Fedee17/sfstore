@@ -138,6 +138,7 @@ const saleService = await import(moduleUrl(source("services/store-sales.ts").rep
   .replace("@/services/commercial-history-guards", mutationGuardUrl)
   .replace("@/lib/supabase/server", mockUrl)
   .replace("@/lib/store-sales", new URL("../lib/store-sales.ts", import.meta.url).href)
+  .replace("@/lib/products/product-availability", new URL("../lib/products/product-availability.ts", import.meta.url).href)
   .replace("@/lib/products/yara-rosa-consolidation", identityUrl)));
 const orderService = await import(moduleUrl(source("services/customer-orders.ts")
   .replace("@/lib/supabase/server", mockUrl)
@@ -158,12 +159,18 @@ for (const [label, listProducts] of [
     assert.equal(products[0].price, a.price);
     assert.deepEqual([a, b], before);
   });
-  test(`${label}: ordinary active products remain, historical/draft/archived stay excluded`, async () => {
+  test(`${label}: ordinary active products remain, historical/archived stay excluded (a store sale lists a draft as unavailable)`, async () => {
     const normal = { ...a, id: "ordinary-active", slug: "ordinary-product" };
     const rows = [normal, { ...normal, id: "historical", historical_identity: true },
       { ...normal, id: "draft", status: "draft" }, { ...normal, id: "archived", status: "archived" }];
     globalThis.__yaraReadOnlyClient = fakeClient(rows.map(publicRow));
-    assert.deepEqual((await listProducts()).map((product) => product.id), [normal.id]);
+    const products = await listProducts();
+    if (label === "store sales") {
+      assert.deepEqual(products.map((product) => [product.id, product.unavailableReason]),
+        [[normal.id, normal.stock > 0 ? null : "Sin stock"], ["draft", normal.stock > 0 ? "En borrador" : "En borrador · Sin stock"]]);
+    } else {
+      assert.deepEqual(products.map((product) => product.id), [normal.id]);
+    }
   });
 }
 test("post-apply recommendation eligibility keeps only active A with stock 1", async () => {
@@ -190,6 +197,8 @@ test("operational selectors and admin searches retain their guards", () => {
     assert.match(source(path), /eq\("historical_identity", false\)/);
     if (path === "services/purchases.ts") {
       assert.match(source(path), /\.or\("status\.eq\.active,and\(status\.eq\.draft,family_id\.not\.is\.null\)"\)/);
+    } else if (path === "services/store-sales.ts") {
+      assert.match(source(path), /\.in\("status", \["active", "draft"\]\)/);
     } else {
       assert.match(source(path), /eq\("status", "active"\)/);
     }

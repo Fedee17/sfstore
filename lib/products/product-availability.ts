@@ -53,6 +53,29 @@ export function describeProductAvailability(product: ProductAvailabilityInput): 
   };
 }
 
+/**
+ * Why Nueva venta cannot add a product, or null when it can: the shared new-sale reasons plus a price. The store sale
+ * list already leaves historical identities out; an unread commercial block counts as blocked.
+ */
+export function storeSaleUnavailableReason(product: {
+  status: string;
+  stock: number;
+  price: number;
+  commercial_blocked?: boolean;
+}) {
+  const reasons = describeProductAvailability({
+    status: product.status,
+    historicalIdentity: false,
+    webVisible: false,
+    commercialBlocked: product.commercial_blocked !== false,
+    categorySlug: null,
+    categoryIsActive: false,
+    stock: product.stock,
+  }).newSale.reasons;
+  if (!(Number(product.price) > 0)) reasons.push("Sin precio");
+  return reasons.length ? reasons.join(" · ") : null;
+}
+
 type AdminProductAvailabilityRow = {
   id?: string;
   slug?: string;

@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import {
   adminProductAvailability,
   describeProductAvailability,
+  storeSaleUnavailableReason,
 } from "../lib/products/product-availability.ts";
 import { resolvePublicCatalogSection } from "../lib/catalog/public-product-visibility.ts";
 
@@ -108,12 +109,34 @@ test("admin rows map their columns onto the shared rule", () => {
   assert.equal(availability.web.visible, true);
 });
 
-test("the sale rule mirrors the products offered by the store sale form", () => {
+test("the store sale list keeps drafts and blocked products so the form can say why they cannot be added", () => {
   const storeSales = source("services", "store-sales.ts");
   const list = storeSales.slice(storeSales.indexOf("export async function listStoreSaleProducts"), storeSales.indexOf("export async function createStoreSale"));
   assert.match(list, /\.eq\("historical_identity", false\)/);
-  assert.match(list, /\.eq\("status", "active"\)/);
-  assert.match(list, /\.eq\("commercial_blocked", false\)/);
+  assert.match(list, /\.in\("status", \["active", "draft"\]\)/);
+  assert.doesNotMatch(list, /\.eq\("commercial_blocked", false\)/);
+  assert.match(list, /\bcommercial_blocked\b/);
+  assert.match(list, /unavailableReason: storeSaleUnavailableReason\(/);
+});
+
+test("a store sale product says why it cannot be added, in the shared order, and needs a price", () => {
+  const row = { status: "active", commercial_blocked: false, stock: 2, price: 1000 };
+  assert.equal(storeSaleUnavailableReason(row), null);
+  assert.equal(storeSaleUnavailableReason({ ...row, stock: 0 }), "Sin stock");
+  assert.equal(storeSaleUnavailableReason({ ...row, status: "draft" }), "En borrador");
+  assert.equal(storeSaleUnavailableReason({ ...row, commercial_blocked: true }), "Bloqueado para nuevas ventas");
+  assert.equal(storeSaleUnavailableReason({ ...row, price: 0 }), "Sin precio");
+  assert.equal(storeSaleUnavailableReason({ ...row, status: "draft", stock: 0 }), "En borrador · Sin stock");
+  // A row without the column is blocked, never sellable (fail-closed).
+  assert.equal(storeSaleUnavailableReason({ status: "active", stock: 2, price: 1000 }), "Bloqueado para nuevas ventas");
+});
+
+test("the store sale form disables an unavailable result and shows its reason instead of the price", () => {
+  const form = source("components", "admin", "sales", "store-sale-form.tsx");
+  assert.match(form, /disabled=\{product\.unavailableReason !== null\}/);
+  assert.doesNotMatch(form, /disabled=\{product\.stock < 1\}/);
+  assert.match(form, /product\.unavailableReason \?\? adminMoney\(/);
+  assert.match(form, /if \(product\.unavailableReason !== null\) return;/);
 });
 
 test("the admin product list reads the commercial columns and can query historical identities", () => {
