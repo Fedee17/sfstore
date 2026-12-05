@@ -51,6 +51,6 @@ test('sales server authorizes and validates before reading one snapshot; payment
   const service=readFileSync(new URL('../services/commercial-history.ts',import.meta.url),'utf8').split('export async function getSalesWorkspace')[1];
   assert.ok(service.indexOf('requireAdminSession()')<service.indexOf('getSupabaseAdminClient()'));
   assert.ok(service.indexOf('validateMonth(month)')<service.indexOf('getSupabaseAdminClient()'));
-  assert.equal((service.match(/await readCompleteSnapshot/g)||[]).length,1);
+  assert.equal((service.match(/await readAdminCommercialSnapshot\(\)/g)||[]).length,1);
   const ui=readFileSync(new URL('../components/admin/commercial-history-ui.tsx',import.meta.url),'utf8');assert.doesNotMatch(ui,/name="paymentStatus"/);
 });
