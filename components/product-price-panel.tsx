@@ -1,4 +1,4 @@
-import { formatExactPesos, formatWebPrice } from "@/lib/web-transfer-pricing";
+import { displayedWebPrice, formatExactPesos, formatWebPrice } from "@/lib/web-transfer-pricing";
 import { getSavingsPercent } from "@/lib/pricing";
 import { isValidPaymentPrices, type PaymentPrices } from "@/lib/products/payment-prices";
 import styles from "./product-price-panel.module.css";
@@ -12,10 +12,10 @@ export function PriceTagIcon({ className }: { className: string }) {
   );
 }
 
-/** Shared list / cash display for cards and product pages; the saving is the difference between both amounts. */
+/** Shared list / cash display for cards and product pages; the saving is the difference between both displayed amounts
+ * (whole pesos, owner review 05/12), or between the exact ones when both round to the same peso. */
 export function getProductPriceDisplay({ list, cash }: PaymentPrices) {
   const discounted = cash < list;
-  const savings = (Math.round(list * 100) - Math.round(cash * 100)) / 100;
   const listDisplay = formatWebPrice(list);
   const cashDisplay = formatWebPrice(cash);
   const displayExactPrices = discounted && listDisplay === cashDisplay;
@@ -23,7 +23,9 @@ export function getProductPriceDisplay({ list, cash }: PaymentPrices) {
     discounted,
     list: displayExactPrices ? formatExactPesos(list) : listDisplay,
     cash: displayExactPrices ? formatExactPesos(cash) : cashDisplay,
-    savings: formatExactPesos(savings),
+    savings: displayExactPrices
+      ? formatExactPesos((Math.round(list * 100) - Math.round(cash * 100)) / 100)
+      : formatWebPrice(displayedWebPrice(list) - displayedWebPrice(cash)),
   };
 }
 

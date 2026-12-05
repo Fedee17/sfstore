@@ -69,7 +69,7 @@ test('the cash box sheen is the shared repeating one', () => {
 
 test('cents keep the existing display rounding; invalid prices ask for a quote and offer no option', () => {
   const html = text(options({ price: 129333.67 }));
-  assert.match(html, /\$ 129\.334/); assert.match(html, /\$ 97\.001/); assert.match(html, /Ahorrás\$ 32\.333,42/);
+  assert.match(html, /\$ 129\.334/); assert.match(html, /\$ 97\.001/); assert.match(html, /Ahorrás\$ 32\.333$/);
   for (const price of [null, 0, -1, Number.NaN, Infinity, '100']) {
     const invalid = options({ price, installments: 3 });
     assert.match(invalid, /Precio a confirmar/); assert.doesNotMatch(invalid, /radio|NaN|\$\s*0/);
