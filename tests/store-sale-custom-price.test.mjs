@@ -126,8 +126,8 @@ test("search ignores accents and case", () => {
   assert.equal(model.matchesStoreSaleProduct({ name: "Edición Cinceláda", sku: null }, "EDICION CINCELADA"), true);
 });
 
-test("product loading intentionally exposes only active products without stock filtering", () => {
-  assert.match(service, /\.eq\("status", "active"\)/i);
+test("product loading lists active and draft products without stock filtering (the form says why one cannot be added)", () => {
+  assert.match(service, /\.in\("status", \["active", "draft"\]\)/i);
   assert.doesNotMatch(service, /\.gt\("stock"|\.gte\("stock"/i);
 });
 

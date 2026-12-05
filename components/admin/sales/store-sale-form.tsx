@@ -73,7 +73,7 @@ function StoreSaleEntryForm({ products, recipes, onNextSale, initialProductId, i
   const [query, setQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [lines, setLines] = useState<SaleLine[]>(()=>{
-    const product=products.find(product=>product.id===initialProductId&&product.stock>0&&Number(product.price)>0);
+    const product=products.find(product=>product.id===initialProductId&&product.unavailableReason===null);
     return product?[{product,quantity:1}]:[];
   });
   const [componentError, setComponentError] = useState("");
@@ -90,11 +90,13 @@ function StoreSaleEntryForm({ products, recipes, onNextSale, initialProductId, i
     const parts = componentIds(recipe, connector).map(id => products.find(p => p.id === id));
     if (parts.some(p => !p) || !recipe.prices_approved || !recipe.combo_price_version || !recipe.combo_list_price) return null;
     return { ...parts[0]!, id: `${recipe.presentation_product}:${connector}`, name: componentPublicationName(connector),
-      sku: null, price: recipe.combo_list_price, cash_price: undefined, stock: Math.min(...parts.map(p => p!.stock)), comboRecipe: recipe, comboConnector: connector };
+      sku: null, price: recipe.combo_list_price, cash_price: undefined, stock: Math.min(...parts.map(p => p!.stock)),
+      unavailableReason: parts.find(p => p!.unavailableReason !== null)?.unavailableReason ?? null, comboRecipe: recipe, comboConnector: connector };
   }).filter((p): p is NonNullable<typeof p> => p !== null))], [products, recipes]);
   const matches = useMemo(() => {
     return choices
       .filter((product) => matchesStoreSaleProduct(product, query))
+      .sort((a, b) => Number(a.unavailableReason !== null) - Number(b.unavailableReason !== null))
       .slice(0, 10);
   }, [choices, query]);
 
@@ -144,6 +146,7 @@ function StoreSaleEntryForm({ products, recipes, onNextSale, initialProductId, i
     setLines(next); setComponentError("");
   }
   function selectProduct(product: StoreSaleProduct & { comboRecipe?: ComponentRecipe; comboConnector?: CableConnector }) {
+    if (product.unavailableReason !== null) return;
     if (product.comboRecipe && product.comboConnector) {
       selectCombo(product.comboRecipe, product.comboConnector); setSearchOpen(false); setQuery(""); return;
     }
@@ -159,7 +162,7 @@ function StoreSaleEntryForm({ products, recipes, onNextSale, initialProductId, i
   function selectCombo(recipe: ComponentRecipe, connector: CableConnector) {
     try {
       const selection = componentIds(recipe, connector).map(id => products.find(p => p.id === id));
-      if (selection.some(p => !p || Number(p.price) <= 0)) throw new Error("Falta aprobar un precio o habilitar un componente. No se agregó el conjunto.");
+      if (selection.some(p => !p || p.unavailableReason !== null)) throw new Error("Falta aprobar un precio o habilitar un componente. No se agregó el conjunto.");
       if (!recipe.prices_approved || !recipe.combo_list_price || !recipe.combo_price_version) throw new Error("El conjunto no tiene precio aprobado.");
       const components = (selection as StoreSaleProduct[]).map(p => ({ productId: p.id, stock: p.stock }));
       const key = commercialLineKey(recipe.presentation_product, connector);
@@ -226,14 +229,14 @@ function StoreSaleEntryForm({ products, recipes, onNextSale, initialProductId, i
                   <button
                     key={product.id}
                     type="button"
-                    disabled={product.stock < 1}
+                    disabled={product.unavailableReason !== null}
                     onClick={() => selectProduct(product)}
                     className="min-h-12 rounded-xl px-3 py-2 text-left transition hover:bg-[#556B2F]/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#556B2F] disabled:cursor-not-allowed disabled:opacity-45"
                   >
                     <span className="block font-semibold">{product.name}</span>
                     <span className="text-xs text-[#1F1F1F]/55">
                       {product.sku ? `SKU ${product.sku} · ` : ""}
-                      Stock {product.stock} · {adminMoney(previewPrices.get(product.id)!)}
+                      Stock {product.stock} · {product.unavailableReason ?? adminMoney(previewPrices.get(product.id)!)}
                     </span>
                   </button>
                 ))
