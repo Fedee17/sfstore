@@ -26,9 +26,6 @@ function loadTs(relative) {
   return loadedModule.exports;
 }
 const { readRawWorksheetRows } = loadTs('lib/product-import/workbook.ts');
-const { normalizeProductImportRows } = loadTs('lib/product-import/core.ts');
-const { parseProductImportFile } = loadTs("lib/product-import/file-parser.ts");
-const readWorkbook = file => parseProductImportFile(file, "Producto Perfumes");
 function workbook(sheetName, matrix) {
   const book = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet(matrix), sheetName);
@@ -47,40 +44,6 @@ test('official corrected SheetJS artifact is pinned with SHA-512 and no added de
   assert.equal(entry.integrity, 'sha512-oLDq3jw7AcLqKWH2AhCpVTZl8mf6X2YReP+Neh0SJUzV/BdZYjth94tG5toiMB1PPrYtxOCfaoUCkvtuH+3AJA==');
   assert.equal(entry.license, 'Apache-2.0');
   assert.equal(entry.dependencies, undefined);
-});
-
-for (const [format, extension, type] of [['xlsx', 'xlsx', mime], ['biff8', 'xls', 'application/vnd.ms-excel'], ['csv', 'csv', 'text/csv']]) {
-  test(`${extension}: actual upload reader preserves accents, decimals, empty cells and classification`, async () => {
-    const book = workbook('Producto Perfumes', [
-      ['Producto', 'Precio de venta', 'Precio final con descuento', 'Costo unitario', 'Proveedor'],
-      ['Perfume sintético Ñandú', 1234.56, 925.92, 600, null],
-      ['Producto inválido sintético', -1, 5, 0, 'Prueba'],
-    ]);
-    const rows = await readWorkbook(new File([XLSX.write(book, { type: 'buffer', bookType: format })], 'synthetic.' + extension, { type }));
-    assert.equal(rows[0].Producto, 'Perfume sintético Ñandú');
-    assert.equal(Number(rows[0]['Precio de venta']), 1234.56);
-    assert.equal(rows[0].Proveedor, '');
-    const normalized = normalizeProductImportRows('Producto Perfumes', rows);
-    assert.equal(normalized[0].price, 1234.56);
-    assert.equal(normalized[0].transferPrice, 925.92);
-    assert.equal(normalized[0].categorySlug, 'perfumes');
-    assert.equal(normalized[0].stock, 0);
-    assert.deepEqual(normalized[0].errors, []);
-    assert.ok(normalized[1].errors.length > 0);
-  });
-}
-
-test('actual upload validation rejects empty, oversize, unsupported extension and MIME', async () => {
-  await assert.rejects(readWorkbook(new File([], 'empty.xlsx', { type: mime })), /Subí/);
-  await assert.rejects(readWorkbook(new File([new Uint8Array(3 * 1024 * 1024 + 1)], 'large.xlsx', { type: mime })), /3 MiB/);
-  await assert.rejects(readWorkbook(new File(['test'], 'bad.exe', { type: mime })), /Formato inválido/);
-  await assert.rejects(readWorkbook(new File(['test'], 'bad.xlsx', { type: 'application/javascript' })), /Tipo de archivo/);
-});
-
-test('truncated XLSX and damaged ZIP reject before rows can be imported', async () => {
-  const bytes = XLSX.write(workbook('Producto Perfumes', [['Producto'], ['Sintético']]), { type: 'buffer', bookType: 'xlsx' });
-  await assert.rejects(readWorkbook(new File([bytes.subarray(0, bytes.length / 2)], 'truncated.xlsx', { type: mime })));
-  await assert.rejects(readWorkbook(new File([Buffer.from('PK\x03\x04synthetic-invalid-zip')], 'corrupt.xlsx', { type: mime })));
 });
 
 test('historical serial dates, formulas, matrix nulls and source number formats survive', () => {

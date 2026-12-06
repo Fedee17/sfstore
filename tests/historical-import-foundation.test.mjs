@@ -116,7 +116,6 @@ test("operational services explicitly exclude historical identities", () => {
     ["services", "store-sales.ts"],
     ["services", "customer-orders.ts"],
     ["services", "admin-catalog.ts"],
-    ["services", "product-import.ts"],
   ]) {
     assert.match(source(...path), /historical_identity["'], false/i, `${path.join("/")} debe excluir identidades historicas`);
   }

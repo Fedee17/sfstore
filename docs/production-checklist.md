@@ -39,7 +39,7 @@ Este documento conserva la referencia histórica de deploy y registra correccion
 - Proyecto Vercel existente: `sfstore`.
 - Rama de produccion: `main`.
 - Dominio estable: `https://sfstore-ten.vercel.app`.
-- Solo después de un push/deploy explícitamente autorizado, verificar la configuración activa de deployment y las respuestas GET: `/` devuelve 200 y `/api/integrations/google-sheets/product-sync` devuelve 405.
+- Solo después de un push/deploy explícitamente autorizado, verificar la configuración activa de deployment y las respuestas GET: `/` devuelve 200.
 - Mantener `.env.local`, `.vercel` y los logs locales fuera de Git.
 
 ## Variables de entorno
@@ -56,12 +56,10 @@ Este documento conserva la referencia histórica de deploy y registra correccion
 | `MERCADOPAGO_PAYMENTS_ENABLED` | No | Privada/config | interruptor del servidor; sin `1` las rutas responden 410 | `1` solo al activar | Si, al activar ([runbook](MERCADOPAGO-ACTIVACION.md)) |
 | `ADMIN_ALLOWED_EMAILS` | Si | Privada/config | restringe emails autorizados para `/admin` | `dueño@dominio.com,otro@dominio.com` | Si |
 | `ADMIN_EMAIL` | No | Privada/config | No utilizada por la autorización actual; no es fallback | No aplica | No requerida; usar `ADMIN_ALLOWED_EMAILS` |
-| `GOOGLE_SHEETS_SYNC_SECRET` | Si para sync automática | Privada | autentica `/api/integrations/google-sheets/product-sync` | cadena aleatoria extensa | Si, solo server |
 
 Notas:
 - No usar `NEXT_PUBLIC_` para secrets privados.
 - `SUPABASE_SERVICE_ROLE_KEY` y `MERCADO_PAGO_ACCESS_TOKEN` nunca deben aparecer en codigo cliente.
-- `GOOGLE_SHEETS_SYNC_SECRET` debe coincidir con `SFSTORE_SYNC_SECRET` en Script Properties de Apps Script y nunca usar prefijo `NEXT_PUBLIC_`.
 - `NEXT_PUBLIC_SITE_URL` debe quedar sin slash final, por ejemplo `https://sfstore.com.ar`.
 
 ## NEXT_PUBLIC_SITE_URL

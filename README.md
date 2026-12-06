@@ -29,7 +29,7 @@ Ejecutar primero checks específicos al cambio; tsc después del build evita car
 - [AGENTS](AGENTS.md): autorización, autonomía y límites de trabajo.
 - [Arquitectura](docs/ARCHITECTURE.md), [negocio](docs/BUSINESS_RULES.md) y [diseño](docs/DESIGN_SYSTEM.md).
 - [Backlog](docs/DEVELOPMENT_BACKLOG.md): estado y dependencias; no autoriza ejecutar por sí solo.
-- [Modelo de catálogo](docs/catalog-data-model.md) y [sincronización Sheets](docs/google-sheets-product-sync.md).
+- [Modelo de catálogo](docs/catalog-data-model.md).
 - [Storage](supabase/storage.md) y [checklist de Production](docs/production-checklist.md): referencias para revisión, sin autorización de escrituras o deploy.
 
 La PR #1 contiene Storage y correcciones lint fuera de main. No repetirlas. Esta fase permite commits locales del lote autónomo; push, merge y despliegue requieren autorización separada. .env.local, secretos y logs de entorno permanecen fuera de Git.

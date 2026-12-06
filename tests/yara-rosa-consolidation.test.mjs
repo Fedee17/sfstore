@@ -15,25 +15,6 @@ const aliases = await import("../lib/product-import/aliases.ts");
 const a = { id: YARA_ROSA.canonicalId, slug: YARA_ROSA.canonicalSlug, name: "Lattafa Yara Rosa", price: 87077.92, transfer_price: 67050, cost: 44700, stock: 0, featured: false, status: "active", historical_identity: false };
 const b = { ...a, id: YARA_ROSA.archivedId, slug: YARA_ROSA.archivedSlug, price: 71763, cost: 32504, transfer_price: 55257, stock: 1, featured: true };
 
-for (const sheet of ["Precios Productos", "Producto Perfumes", "Termos y Mates"]) {
-  for (const slug of [a.slug, b.slug]) {
-    test(`${sheet}: ${slug} selects A, never B`, () => {
-      assert.deepEqual(aliases.getProductImportLookupSlugs(sheet, slug), [a.slug]);
-      assert.equal(aliases.selectExistingProductForImport([b, a], sheet, slug), a);
-    });
-  }
-}
-test("missing or wrong canonical ID aborts instead of creating or selecting B", () => {
-  assert.throws(() => aliases.selectExistingProductForImport([b], "Producto Perfumes", b.slug), /identidad canonica/);
-  assert.throws(() => aliases.selectExistingProductForImport([{ ...a, id: "wrong" }], "Precios Productos", a.slug), /identidad canonica/);
-});
-test("canonical import preserves A name and slug without modifying source or other products", () => {
-  const row = { name: "PERFUME YARA ROSA", slug: b.slug, price: 87000 };
-  const before = structuredClone(row);
-  assert.deepEqual(aliases.preserveCanonicalImportIdentity(row, a), { ...row, name: a.name, slug: a.slug });
-  assert.deepEqual(row, before);
-  assert.equal(aliases.preserveCanonicalImportIdentity(row, { ...b, id: "unrelated" }), row);
-});
 test("plan preserves historical references and never converts or deletes B", () => {
   const before = structuredClone([a, b]);
   const plan = buildYaraRosaConsolidationPlan([a, b]);
@@ -183,12 +164,9 @@ test("post-apply recommendation eligibility keeps only active A with stock 1", a
   const eligible = query.getEligiblePerfumeRecommendationProducts((await catalog.getQuickCatalogProducts()).data);
   assert.deepEqual(eligible.map((product) => [product.id, product.stock]), [[a.id, 1]]);
 });
-test("normal admin mutations cannot reactivate B and preview preserves duplicate detection", () => {
+test("normal admin mutations cannot reactivate B", () => {
   const actions = source("app/admin/productos/actions.ts");
   assert.match(actions, /if \(isSupersededYaraRosa\(data\)\)\s*\{\s*throw new Error/);
-  const preview = source("app/admin/productos/importar/actions.ts");
-  assert.match(preview, /duplicate: duplicateSlugs.has\(sourceRow.slug\)/);
-  assert.match(preview, /sourceRow.sku && !getYaraRosaCanonicalId\(sourceRow.slug\)/);
 });
 test("operational selectors and admin searches retain their guards", () => {
   assert.match(source("services/admin.ts"), /neq\("id", YARA_ROSA.archivedId\)/);

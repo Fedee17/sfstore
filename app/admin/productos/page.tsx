@@ -269,7 +269,6 @@ export default async function AdminProductsPage({
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Link href="/admin/productos/importar" className={secondary}>Importar</Link>
             <Link href="/admin/productos/masivo" className={secondary}>Cambiar estado en lote</Link>
             <Link href="/admin/productos/precios" className={secondary}>Ajustar precios</Link>
             <Link href="/admin/productos/nuevo" className="inline-flex h-11 items-center justify-center rounded-xl bg-sf-olive px-5 text-sm font-semibold text-sf-surface transition hover:bg-sf-olive-strong">Nuevo producto</Link>

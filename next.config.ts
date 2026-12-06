@@ -40,10 +40,6 @@ const nextConfig: NextConfig = {
     "disposition-points-arena-everything.trycloudflare.com",
   ],
 
-  serverExternalPackages: ["xlsx"],
-  outputFileTracingIncludes: {
-    "/admin/productos/importar": ["./lib/product-import/parser-worker.mjs", "./node_modules/xlsx/**/*"],
-  },
   experimental: {
     serverActions: {
       // 3 MiB of files + bounded fields/multipart, below Vercel 4.5 MB.
