@@ -27,11 +27,11 @@ export function SupplierStatusForm({
     <form action={action} className="grid gap-2">
       <input type="hidden" name="supplierId" value={supplierId} />
       <input type="hidden" name="isActive" value={String(nextStatus)} />
-      <PendingSubmitButton pendingLabel={nextStatus ? "Activando..." : "Desactivando..."} className="rounded-full border border-sf-brown/30 px-5 py-3 text-sm font-semibold text-sf-brown transition hover:bg-sf-brown/10 disabled:cursor-not-allowed disabled:opacity-60">
+      <PendingSubmitButton pendingLabel={nextStatus ? "Activando..." : "Desactivando..."} className="inline-flex h-11 items-center rounded-xl border border-sf-border bg-sf-surface px-4 text-sm font-semibold text-sf-heading hover:border-sf-olive/40 disabled:cursor-not-allowed disabled:opacity-60">
         {nextStatus ? "Activar proveedor" : "Desactivar proveedor"}
       </PendingSubmitButton>
       {state.status !== "idle" ? (
-        <p role={state.status === "error" ? "alert" : "status"} className={`text-sm font-semibold ${state.status === "error" ? "text-sf-brown" : "text-sf-olive"}`}>
+        <p role={state.status === "error" ? "alert" : "status"} className={`text-sm font-semibold ${state.status === "error" ? "text-sf-danger" : "text-sf-success"}`}>
           {state.message}
         </p>
       ) : null}
