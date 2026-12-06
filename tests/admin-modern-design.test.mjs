@@ -67,3 +67,18 @@ test("the loading screen keeps the side menu and top bar in place", () => {
   assert.match(loading, /<aside data-admin-sidebar aria-hidden="true" className="hidden lg:fixed/);
   assert.match(loading, /<header aria-hidden="true" className="sticky top-0/);
 });
+
+test("sale rows and the sale detail only say «Venta N» when there is a number", () => {
+  assert.match(source("app/admin/ventas/page.tsx"), /\{fact\.original\.order_number\?<>Venta \{fact\.original\.order_number\} · <\/>:null\}/);
+  assert.match(source("app/admin/ventas/[id]/page.tsx"), /\{sale\.order_number\?<>Venta \{sale\.order_number\} · <\/>:null\}/);
+});
+
+test("sale detail, historical detail and Compras use the new cards (no 2rem cards, shadows or «Admin» eyebrow)", () => {
+  const ui = source("components/admin/commercial-history-ui.tsx");
+  for (const [name, text] of [["detail", source("app/admin/ventas/[id]/page.tsx")], ["historical", ui], ["compras", source("app/admin/compras/page.tsx")]]) {
+    assert.doesNotMatch(text, /rounded-\[2rem\]|shadow-sm|>Admin</, name);
+    assert.match(text, /rounded-2xl border border-sf-border\/80 bg-sf-surface/, name);
+  }
+  assert.match(source("app/admin/compras/page.tsx"), /<h1 className="text-3xl font-semibold tracking-tight">Compras<\/h1>/);
+  assert.match(source("app/admin/ventas/[id]/page.tsx"), /<AdminIcon name="chevron" className="size-4 rotate-90"\/>Volver a ventas/);
+});
