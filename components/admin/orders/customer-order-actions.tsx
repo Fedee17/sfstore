@@ -20,7 +20,7 @@ const initialState: CustomerOrderActionState = { status: "idle", message: "" };
 
 function Feedback({ state }: { state: CustomerOrderActionState }) {
   if (state.status === "idle") return null;
-  return <p role={state.status === "error" ? "alert" : "status"} className={`text-sm font-semibold ${state.status === "error" ? "text-sf-brown" : "text-sf-olive"}`}>{state.message}</p>;
+  return <p role={state.status === "error" ? "alert" : "status"} className={`text-sm font-semibold ${state.status === "error" ? "text-sf-danger" : "text-sf-success"}`}>{state.message}</p>;
 }
 
 export function CustomerOrderPaymentForm({ orderId, remainingAmount, paymentSequence }: { orderId: string; remainingAmount: number; paymentSequence: number }) {
