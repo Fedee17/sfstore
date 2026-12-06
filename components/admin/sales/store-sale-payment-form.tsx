@@ -7,6 +7,7 @@ import {
   type StoreSaleActionState,
 } from "@/app/admin/ventas/actions";
 import { PendingSubmitButton } from "@/components/admin/pending-submit-button";
+import { moneyInputText } from "@/lib/money-input";
 
 const initialState: StoreSaleActionState = { status: "idle", message: "" };
 
@@ -36,7 +37,7 @@ export function StoreSalePaymentForm({
       </label>
       <label className="grid gap-2 text-sm font-semibold">
         Importe
-        <input name="paymentAmount" inputMode="decimal" required defaultValue={remainingAmount.toFixed(2)} className="h-12 rounded-2xl border border-[#8B5E3C]/20 bg-white px-4 outline-none focus:border-[#556B2F]" />
+        <input name="paymentAmount" inputMode="decimal" required defaultValue={moneyInputText(remainingAmount)} className="h-12 rounded-2xl border border-[#8B5E3C]/20 bg-white px-4 outline-none focus:border-[#556B2F]" />
       </label>
       <PendingSubmitButton pendingLabel="Registrando..." className="h-12 rounded-2xl bg-[#556B2F] px-5 text-sm font-semibold text-[#F7F4ED] transition hover:bg-[#465826] disabled:cursor-not-allowed disabled:opacity-60">
         Agregar pago

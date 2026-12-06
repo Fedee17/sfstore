@@ -3,7 +3,7 @@ import { adminMoney } from "@/lib/admin/money";
 import { getHistoricalCommercialRecord } from "@/services/commercial-history";
 import Link from "next/link";
 import {safeHistoryReturnPath} from "@/lib/admin/history-navigation";
-import {displayDate} from "@/components/admin/commercial-history-ui";
+import {displayDate,paymentLabels} from "@/components/admin/commercial-history-ui";
 import { notFound } from "next/navigation";
 
 import { AdminNav } from "@/components/admin/admin-nav";
@@ -46,7 +46,7 @@ export default async function StoreSaleDetailPage({ params, searchParams }: { pa
             <p className="mt-1 text-sm text-[#1F1F1F]/60">{customerName} · {sale.store_sale_date?`Venta del ${displayDate(sale.store_sale_date)}`:dateFormatter.format(new Date(sale.created_at))}</p>
             {sale.store_sale_date?<p className="mt-2 text-xs text-[#1F1F1F]/60">Cargada el {dateFormatter.format(new Date(sale.created_at))}. {sale.metadata?.store_sale_backdated===true?"El costo histórico no se reconstruyó; el cobro y el movimiento conservan su fecha de registro.":""}</p>:null}
           </div>
-          <span className="rounded-full bg-[#556B2F]/10 px-4 py-2 text-sm font-semibold text-[#556B2F]">{sale.payment_status}</span>
+          <span className="rounded-full bg-[#556B2F]/10 px-4 py-2 text-sm font-semibold text-[#556B2F]">{paymentLabels[sale.payment_status] ?? sale.payment_status}</span>
         </div>
 
         <section className="mt-8 overflow-hidden rounded-[2rem] border border-[#8B5E3C]/15 bg-white/70 shadow-sm">
@@ -79,7 +79,7 @@ export default async function StoreSaleDetailPage({ params, searchParams }: { pa
             <div className="mt-4 grid gap-2">
               {sale.order_payments.map((payment) => (
                 <div key={payment.id} className="flex flex-wrap justify-between gap-3 rounded-2xl bg-[#F7F4ED] px-4 py-3 text-sm">
-                  <span><strong>{methodLabels[payment.store_payment_method ?? payment.method] ?? payment.method}</strong> · {payment.status}</span>
+                  <span><strong>{methodLabels[payment.store_payment_method ?? payment.method] ?? payment.method}</strong> · {paymentLabels[payment.status] ?? payment.status}</span>
                   <strong>{adminMoney(Number(payment.amount))}</strong>
                 </div>
               ))}

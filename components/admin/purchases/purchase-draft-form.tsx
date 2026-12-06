@@ -1,6 +1,7 @@
 "use client";
 import { UnsavedChangesGuard } from "@/components/admin/unsaved-changes-guard";
 import { adminMoney } from "@/lib/admin/money";
+import { commercialDate } from "@/lib/commercial-reporting/periods";
 
 import { useMemo, useRef, useState, useTransition } from "react";
 
@@ -203,7 +204,7 @@ export function PurchaseDraftForm({
             type="date"
             name="purchaseDate"
             required
-            defaultValue={purchase?.purchase_date ?? new Date().toISOString().slice(0, 10)}
+            defaultValue={purchase?.purchase_date ?? commercialDate(new Date().toISOString())}
             className="h-12 min-w-0 rounded-2xl border border-[#8B5E3C]/20 bg-[#F7F4ED] px-4 outline-none focus:border-[#556B2F]"
           />
         </label>

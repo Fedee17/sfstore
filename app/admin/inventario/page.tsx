@@ -90,6 +90,7 @@ export default async function AdminInventoryPage({
     to: to || undefined,
   });
   const movements = result.data ?? [];
+  const totalMovements = result.total ?? movements.length;
   const hasFilters = Boolean(search || product || type || from || to);
   function pageHref(next:number){const query=new URLSearchParams({view:"movements",page:String(next)});for(const [key,value] of Object.entries({search,product,type,from,to}))if(value)query.set(key,value);return `/admin/inventario?${query}`;}
 
@@ -188,7 +189,7 @@ export default async function AdminInventoryPage({
 
         {!result.error ? <div className="mt-6 flex flex-wrap gap-3 text-sm text-[#1F1F1F]/60">
           <span className="rounded-full border border-[#8B5E3C]/15 bg-white/60 px-4 py-2">
-            {movements.length} movimiento{movements.length === 1 ? "" : "s"}
+            {totalMovements} movimiento{totalMovements === 1 ? "" : "s"}
           </span>
           <span className="rounded-full border border-[#8B5E3C]/15 bg-white/60 px-4 py-2">
             Página {page} · hasta 50 movimientos por página

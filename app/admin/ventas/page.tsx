@@ -1,5 +1,5 @@
 import Link from "next/link";
-import {historyDetailHref,historyReadError} from "@/lib/admin/history-navigation";
+import {historyDetailHref,historyReadError,saleDetailPath} from "@/lib/admin/history-navigation";
 import { AdminNav } from "@/components/admin/admin-nav";
 import { requireAdminSession } from "@/lib/admin-session";
 import { getSalesWorkspace } from "@/services/commercial-history";
@@ -22,7 +22,7 @@ export default async function AdminSalesPage({searchParams}:HistoryParams){
   <h2 className="mt-9 text-2xl font-semibold">Historial de ventas</h2>
   <HistoryFilters options={result.options}/><p className="mt-3 text-xs text-[#1F1F1F]/60">Actuales primero; históricos por fecha original. Las pruebas identificadas no aparecen en este listado.</p>
   {!result.sales.length?<p className="mt-8 rounded-[2rem] bg-white/70 p-8 text-center">No hay ventas para este filtro.</p>:<div className="mt-8 grid gap-4">{result.sales.map(fact=>{
-   const path=fact.original.historical_import||fact.original.channel==="store"?`/admin/ventas/${fact.id}`:`/admin/pedidos/${fact.id}`;
+   const path=saleDetailPath(fact);
    const url=historyDetailHref(path,result.options);
    return <article key={fact.id} data-record-id={fact.id} className="grid min-w-0 gap-4 rounded-[2rem] border border-[#8B5E3C]/15 bg-white/70 p-5 shadow-sm md:grid-cols-[minmax(0,1fr)_auto] md:items-center"><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><OriginLabel historical={fact.original.historical_import} excluded={fact.excluded}/><span className="text-xs">{paymentLabels[fact.original.payment_status]??fact.original.payment_status} · {fact.original.historical_import?"Local histórico":fact.original.channel==="store"?"Local":"Web / pedido"} · {displayDate(fact.occurredOn)}</span><DateQualityLabel quality={fact.dateQuality}/></div><h2 className="mt-2 break-words text-xl font-semibold">{getStoreSaleDisplayName(fact.original.order_number??fact.id,fact.lines)}</h2><p className="mt-1 break-words text-xs text-[#1F1F1F]/50">Venta {fact.original.order_number}</p><p className="mt-2 text-sm">{fact.lines.length} productos · Total {displayCents(fact.totalCents)} · Pagos aprobados {displayCents(fact.approvedCents)} · Saldo {displayCents(fact.pendingCents)}</p></div><Link href={url} className="rounded-full border border-[#8B5E3C]/30 px-5 py-3 text-center text-sm font-semibold text-[#8B5E3C]">Ver detalle</Link></article>;
   })}</div>}
