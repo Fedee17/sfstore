@@ -37,6 +37,7 @@ import type { AdminCategory, AdminProduct } from "@/services/admin";
 import { calculateListFromSpecial, parseAdminMoneyCents } from "@/lib/products/admin-price-calculation";
 import { calculatePerfumePricePolicy, supportsPerfumePricePolicy } from "@/lib/products/perfume-price-policy";
 import { getEffectiveCashPrice } from "@/lib/web-transfer-pricing";
+import { productStatusLabel } from "@/lib/products/product-availability";
 import { PriceCalculatorPreview } from "./price-calculator-preview";
 
 type ProductFormProps = {
@@ -194,7 +195,7 @@ function ProductStatusControl({ initialStatus }: { initialStatus: string }) {
       >
         {PRODUCT_STATUSES.map((productStatus) => (
           <option key={productStatus} value={productStatus}>
-            {productStatus}
+            {productStatusLabel(productStatus)}
           </option>
         ))}
       </select>

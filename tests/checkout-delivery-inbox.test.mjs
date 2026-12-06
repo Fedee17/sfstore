@@ -92,5 +92,5 @@ test('page: «Por entregar» opens by default and the transfer tab shows only wi
   assert.match(page, /params\.view as Inbox : "entregas"/);
   assert.match(page, /key !== "payments" \|\| view === "payments" \|\| counts\?\.reports !== 0/);
   assert.match(page, /getCheckoutOrder\(single\)/);
-  assert.match(source('app/admin/page.tsx'), /href="\/admin\/checkout" title="Pedidos web por entregar"/);
+  assert.match(source('lib/admin/home-inbox.ts'), /key: "web-deliveries", tone: "warning", count: deliver, href: "\/admin\/checkout"/);
 });

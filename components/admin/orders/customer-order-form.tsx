@@ -9,7 +9,7 @@ import {
   type CustomerOrderActionState,
 } from "@/app/admin/pedidos/actions";
 import { PendingSubmitButton } from "@/components/admin/pending-submit-button";
-import { parseMoneyInputCents } from "@/lib/money-input";
+import { moneyInputText, parseMoneyInputCents } from "@/lib/money-input";
 import { getEffectiveCashPrice } from "@/lib/web-transfer-pricing";
 import { matchesStoreSaleProduct } from "@/lib/store-sales";
 import type {
@@ -50,7 +50,7 @@ function initialLines(order: CustomerOrder | null, products: CustomerOrderProduc
       categories: item.category_name ? { name: item.category_name } : null,
     },
     quantity: item.quantity,
-    unitPrice: Number(item.unit_price).toFixed(2),
+    unitPrice: moneyInputText(Number(item.unit_price)),
   }));
 }
 
@@ -89,7 +89,7 @@ export function CustomerOrderForm({
           ? { ...line, quantity: line.quantity + 1 }
           : line);
       }
-      return [...current, { product, quantity: 1, unitPrice: defaultPrice(product).toFixed(2) }];
+      return [...current, { product, quantity: 1, unitPrice: moneyInputText(defaultPrice(product)) }];
     });
     requestAnimationFrame(() => quantityRefs.current[product.id]?.focus());
   }

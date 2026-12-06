@@ -5,6 +5,7 @@ import { availabilityRows, LOW_STOCK_LIMIT, stockAdjustmentHref } from "@/lib/ad
 import { coverageDaysLabel, STOCK_RISK_DAYS, type StockCoverage } from "@/lib/admin/stock-health";
 import { GetNavigationForm, GetNavigationSubmitButton } from "@/components/admin/get-navigation-form";
 import { internalInventoryHref } from "@/lib/admin/internal-inventory";
+import { productStatusLabel } from "@/lib/products/product-availability";
 
 function CoverageNote({ coverage, stock }: { coverage?: StockCoverage; stock: number }) {
   if (!coverage) return null;
@@ -33,7 +34,7 @@ export async function InventoryAvailability({ search, stock }: { search: string;
       {!rows.length ? <p className="mt-5">No hay productos con estos filtros. Para abrir una ficha interna, buscá el producto en <Link className="underline" href="/admin/productos?availability=historical">Identidades históricas</Link>.</p> : <div className="mt-5 grid gap-2">{rows.map(product => {
         const internalHref = internalInventoryHref(product);
         return <article key={product.id} className="grid min-w-0 gap-3 rounded-xl border border-[#8B5E3C]/20 bg-white p-4 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-center">
-        <div className="min-w-0"><h2 className="break-words font-semibold">{product.name}</h2><p className="break-words text-xs text-black/60">{product.sku || "Sin SKU"} · {product.status}{product.component_offer ? " · Combo por componentes" : ""}</p></div>
+        <div className="min-w-0"><h2 className="break-words font-semibold">{product.name}</h2><p className="break-words text-xs text-black/60">{product.sku || "Sin SKU"} · {productStatusLabel(product.status)}{product.component_offer ? " · Combo por componentes" : ""}</p></div>
         <div className="grid gap-1"><p className="font-semibold">{product.stock <= 0 ? "Sin stock" : `${product.stock} disponibles`}</p>{product.component_offer ? null : <CoverageNote coverage={coverage?.get(product.id)} stock={product.stock} />}</div>
         <div className="flex flex-wrap gap-3 text-sm font-semibold">
           {internalHref ? <Link className="inline-flex min-h-11 items-center underline" href={internalHref}>Inventario interno</Link> : <>

@@ -27,11 +27,10 @@ export default async function AdminSearchPage({ searchParams }: { searchParams: 
         <p className="text-sm text-black/65" role="status">{result.total ? `${result.total} ${result.total === 1 ? "resultado" : "resultados"} para «${result.term}».` : `No encontramos nada para «${result.term}».`}</p>
         {result.groups.map(group => <section key={group.key} className={panel} aria-labelledby={`search-${group.key}`}>
           <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 id={`search-${group.key}`} className="text-lg font-semibold">{group.label}</h2>
-            {group.error ? null : <Link href={group.allHref} className="text-sm font-semibold text-[#465826] underline">Ver todos en {group.label}</Link>}</div>
+            {!group.error && group.more ? <Link href={group.allHref} className="text-sm font-semibold text-[#465826] underline">Ver los {group.items.length + group.more} en {group.label}</Link> : null}</div>
           {group.error ? <p role="alert" className="mt-3 text-sm text-amber-900">{group.error}</p> : <ul className="mt-3 grid gap-2">{group.items.map(item => <li key={item.id}>
             <Link href={item.href} className="block rounded-xl bg-[#F7F4ED] p-3 hover:bg-[#556B2F]/10 focus-visible:outline-2 focus-visible:outline-offset-2"><span className="block break-words font-semibold">{item.title}</span><span className="mt-1 block break-words text-xs text-black/65">{item.detail}</span></Link>
           </li>)}</ul>}
-          {group.more ? <p className="mt-2 text-xs text-black/60">Y {group.more} más en {group.label}.</p> : null}
         </section>)}
       </div> : null}
     </section>

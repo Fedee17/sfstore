@@ -43,12 +43,6 @@ export default async function AdminPage() {
       <section className="mt-8">
         <h2 className="text-xl font-semibold">Para hacer hoy</h2>
         <Suspense fallback={<InboxFallback/>}><HomeInbox/></Suspense>
-        <h3 className="mt-6 text-sm font-semibold text-[#8B5E3C]">También revisá</h3>
-        <div className="mt-3 grid gap-4 sm:grid-cols-3">
-          <Task href="/admin/checkout" title="Pedidos web por entregar" detail="Despachar y avisar al cliente." />
-          <Task href="/admin/checkout?view=quotes" title="Cotizaciones de envío" detail="Resolver solicitudes pendientes." />
-          <Task href="/admin/pedidos" title="Encargos y entregas" detail="Consultar saldos y próximas entregas." />
-        </div>
       </section>
     </section>
   </main>;
@@ -58,7 +52,4 @@ function InboxFallback() {
 }
 function Metric({label,value,detail}:{label:string;value:string;detail:string}) {
   return <section className={panel}><h2 className="text-sm font-semibold text-[#8B5E3C]">{label}</h2><p className="mt-3 break-words text-2xl font-semibold">{value}</p><p className="mt-2 text-xs text-black/65">{detail}</p></section>;
-}
-function Task({href,title,detail}:{href:string;title:string;detail:string}) {
-  return <Link href={href} className={panel+" block hover:border-[#556B2F] focus-visible:outline-2 focus-visible:outline-offset-2"}><h3 className="font-semibold">{title}</h3><p className="mt-2 text-sm text-black/65">{detail}</p></Link>;
 }

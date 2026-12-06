@@ -58,7 +58,8 @@ test('reads expiring reservations without touching checkout writes, and fails cl
 test('home streams the inbox and keeps web payment shortcuts as links only',()=>{
   const page=source('app/admin/page.tsx');
   assert.match(page,/<Suspense fallback=\{<InboxFallback\/>\}><HomeInbox\/><\/Suspense>/);
-  assert.match(page,/href="\/admin\/checkout" title="Pedidos web por entregar"/);
+  assert.doesNotMatch(page,/title="Pedidos web por entregar"/);
+  assert.match(source('lib/admin/home-inbox.ts'),/key: "web-deliveries", tone: "warning", count: deliver, href: "\/admin\/checkout"/);
   const inbox=source('components/admin/home-inbox.tsx');
   assert.match(inbox,/getStockCoverage\(\)\.catch\(\(\) => null\)/);
   assert.match(inbox,/No pudimos revisar/);

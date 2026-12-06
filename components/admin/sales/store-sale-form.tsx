@@ -12,7 +12,7 @@ import {
   type StoreSaleActionState,
 } from "@/app/admin/ventas/actions";
 import { PendingSubmitButton } from "@/components/admin/pending-submit-button";
-import { parseMoneyInputCents } from "@/lib/money-input";
+import { moneyInputText, parseMoneyInputCents } from "@/lib/money-input";
 import {
   calculateEnteredPayments,
   calculateStoreSalePricing,
@@ -44,10 +44,6 @@ type PaymentLine = {
 
 function parseAmount(value: string) {
   return Number(parseMoneyInputCents(value) ?? BigInt(0)) / 100;
-}
-
-function moneyInputText(value: number) {
-  return value.toFixed(2).replace(".", ",");
 }
 
 function newPayment(): PaymentLine {
@@ -297,7 +293,7 @@ function StoreSaleEntryForm({ products, recipes, onNextSale, initialProductId, i
                     <input type="hidden" name="unitPrice" value={suggested.toFixed(2)} />
                     <input name="saleUnitPrice" inputMode="decimal" required disabled={completed}
                       aria-label={`Precio de venta de ${line.product.name}`}
-                      value={line.saleUnitPrice ?? suggested.toFixed(2)}
+                      value={line.saleUnitPrice ?? moneyInputText(suggested)}
                       onChange={event => {
                         const saleUnitPrice = event.currentTarget.value;
                         setLines(current => current.map(item => saleLineKey(item) === saleLineKey(line) ? { ...item, saleUnitPrice } : item));
@@ -371,7 +367,7 @@ function StoreSaleEntryForm({ products, recipes, onNextSale, initialProductId, i
                   value={payment.amount}
                   disabled={completed}
                   onChange={(event) => updatePayment(payment.key, { amount: event.target.value })}
-                  placeholder="0,00"
+                  placeholder="0"
                   className="h-12 rounded-2xl border border-[#8B5E3C]/20 bg-white px-4 outline-none focus:border-[#556B2F] disabled:opacity-60"
                 />
               </label>

@@ -63,7 +63,7 @@ export default async function PurchaseDetailPage({ params, searchParams }: Purch
               <Link href={`/admin/compras/${purchase.id}/editar`} className="rounded-full border border-[#556B2F]/30 px-5 py-3 text-sm font-semibold text-[#556B2F] transition hover:bg-[#556B2F]/10">Editar</Link>
               <form action={cancelPurchaseDraftAction}>
                 <input type="hidden" name="purchaseId" value={purchase.id} />
-                <PendingSubmitButton pendingLabel="Cancelando..." className="rounded-full border border-[#8B5E3C]/30 px-5 py-3 text-sm font-semibold text-[#8B5E3C] transition hover:bg-[#8B5E3C]/10 disabled:cursor-not-allowed disabled:opacity-60">Cancelar borrador</PendingSubmitButton>
+                <PendingSubmitButton pendingLabel="Cancelando..." confirmMessage="¿Cancelar este borrador de compra?" className="rounded-full border border-[#8B5E3C]/30 px-5 py-3 text-sm font-semibold text-[#8B5E3C] transition hover:bg-[#8B5E3C]/10 disabled:cursor-not-allowed disabled:opacity-60">Cancelar borrador</PendingSubmitButton>
               </form>
               <ConfirmPurchaseForm purchaseId={purchase.id} />
             </div>

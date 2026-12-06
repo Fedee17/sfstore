@@ -5,6 +5,12 @@
 const THOUSANDS = /^(\d{1,3}(?:\.\d{3})+)(?:,(\d{1,2}))?$/;
 const PLAIN = /^(\d+)(?:[.,](\d{1,2}))?$/;
 
+/** Text an amount input is prefilled with: whole pesos without «,00», real cents with a comma ("15000", "15000,50"). */
+export function moneyInputText(value: number): string {
+  const cents = Math.round(value * 100);
+  return cents % 100 === 0 ? String(cents / 100) : (cents / 100).toFixed(2).replace(".", ",");
+}
+
 export function parseMoneyInputCents(value: string): bigint | null {
   const text = value.trim();
   const match = THOUSANDS.exec(text) ?? PLAIN.exec(text);
