@@ -41,14 +41,14 @@ export function AdminLoginForm({ siteKey }: { siteKey: string }) {
     finally { renew(); }
   }
   return (
-    <form action={submit} className="mt-7 grid gap-5">
-      <label className="grid gap-2">
-        <span className="text-sm font-semibold text-sf-heading/75">Email</span>
-        <input name="email" type="email" required autoComplete="email" className="rounded-2xl border border-sf-brown/20 bg-sf-canvas px-4 py-3 outline-none transition focus:border-sf-olive" />
+    <form action={submit} className="mt-6 grid gap-4">
+      <label className="grid min-w-0 gap-2 text-sm font-semibold">
+        <span>Email</span>
+        <input name="email" type="email" required autoComplete="email" className="h-11 min-w-0 rounded-xl border border-sf-border bg-sf-canvas px-3 font-normal outline-none transition focus:border-sf-olive" />
       </label>
-      <label className="grid gap-2">
-        <span className="text-sm font-semibold text-sf-heading/75">Contraseña</span>
-        <input name="password" type="password" required autoComplete="current-password" className="rounded-2xl border border-sf-brown/20 bg-sf-canvas px-4 py-3 outline-none transition focus:border-sf-olive" />
+      <label className="grid min-w-0 gap-2 text-sm font-semibold">
+        <span>Contraseña</span>
+        <input name="password" type="password" required autoComplete="current-password" className="h-11 min-w-0 rounded-xl border border-sf-border bg-sf-canvas px-3 font-normal outline-none transition focus:border-sf-olive" />
       </label>
       <input type="hidden" name="captchaToken" value={token} />
       {siteKey ? (
@@ -67,11 +67,11 @@ export function AdminLoginForm({ siteKey }: { siteKey: string }) {
                 "timeout-callback": () => clearToken("La verificación agotó el tiempo. Renovala para ingresar."),
               });
             }} />
-          <button type="button" onClick={renew} className="text-left text-sm font-semibold text-sf-brown">Renovar verificación</button>
+          <button type="button" onClick={renew} className="inline-flex min-h-11 items-center self-start text-sm font-semibold text-sf-olive hover:underline">Renovar verificación</button>
         </>
-      ) : <p role="alert" className="text-sm text-sf-brown">La verificación de acceso no está configurada. Contactá al administrador.</p>}
-      {message ? <p role="alert" aria-live="polite" className="text-sm text-sf-brown">{message}</p> : null}
-      <PendingSubmitButton disabled={!siteKey || !token} pendingLabel="Ingresando..." className="rounded-full bg-sf-olive px-6 py-3.5 text-sm font-semibold text-sf-on-deep transition hover:bg-sf-olive-strong disabled:cursor-not-allowed disabled:opacity-60">Entrar</PendingSubmitButton>
+      ) : <p role="alert" className="text-sm text-sf-danger">La verificación de acceso no está configurada. Contactá al administrador.</p>}
+      {message ? <p role="alert" aria-live="polite" className="text-sm text-sf-danger">{message}</p> : null}
+      <PendingSubmitButton disabled={!siteKey || !token} pendingLabel="Ingresando..." className="h-11 rounded-xl bg-sf-olive px-5 text-sm font-semibold text-sf-surface transition hover:bg-sf-olive-strong disabled:cursor-not-allowed disabled:opacity-60">Entrar</PendingSubmitButton>
     </form>
   );
 }

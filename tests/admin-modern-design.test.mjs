@@ -218,3 +218,20 @@ test("bulk price, bulk status and family pages use the new cards, fields and hea
   }
   assert.match(source(files.forms), /rounded-2xl border border-sf-border\/80 bg-sf-surface/);
 });
+
+test("search dialog, search page, login and error screen use the new cards, fields and buttons", () => {
+  const files = {
+    shortcut: "components/admin/global-search-shortcut.tsx",
+    search: "app/admin/buscar/page.tsx",
+    login: "app/admin/login/page.tsx",
+    loginForm: "components/admin/admin-login-form.tsx",
+    error: "app/admin/error.tsx",
+  };
+  for (const [name, file] of Object.entries(files)) {
+    assert.doesNotMatch(source(file), /rounded-\[[0-9.]+rem\]|rounded-3xl|rounded-full|shadow-sm|text-4xl|text-sf-heading\/\d|text-sf-ink\/\d|border-sf-brown\/|bg-sf-brown\/|bg-sf-surface\/\d|uppercase|tracking-\[|rounded-lg|text-white|red-\d|amber-\d|bg-sf-olive\/\d|text-sf-on-deep|text-sf-brown\b/, name);
+  }
+  for (const name of ["search", "login"]) assert.match(source(files[name]), /<h1 className="(mt-2 )?text-3xl font-semibold tracking-tight">/, name);
+  for (const name of ["search", "login", "error"]) assert.match(source(files[name]), /rounded-2xl border border-sf-border\/80 bg-sf-surface/, name);
+  for (const name of ["shortcut", "search", "loginForm"]) assert.match(source(files[name]), /h-11 min-w-0 rounded-xl border border-sf-border bg-sf-canvas/, name);
+  assert.match(source(files.search), /role="alert" className="[^"]*text-sf-danger/);
+});
