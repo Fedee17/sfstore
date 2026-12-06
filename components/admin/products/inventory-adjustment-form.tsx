@@ -27,7 +27,7 @@ function AdjustStockButton({ pending }: { pending: boolean }) {
       type="submit"
       disabled={pending}
       aria-disabled={pending}
-      className="h-11 w-full rounded-2xl bg-sf-olive px-4 text-xs font-semibold text-white transition hover:bg-sf-olive-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sf-olive disabled:cursor-not-allowed disabled:bg-[#D7D8D2] disabled:text-sf-ink"
+      className="h-11 w-full rounded-xl bg-sf-olive px-5 text-sm font-semibold text-sf-surface transition hover:bg-sf-olive-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sf-olive disabled:cursor-not-allowed disabled:opacity-60"
     >
       {pending ? "Ajustando..." : "Guardar ajuste"}
     </button>
@@ -65,13 +65,11 @@ export function InventoryAdjustmentForm({
         <input type="hidden" name="slug" value={productSlug} />
 
         <div className="grid gap-3 sm:grid-cols-2">
-          <div className="rounded-2xl border border-sf-brown/15 bg-sf-surface/70 px-4 py-3">
-            <p className="text-xs font-semibold uppercase tracking-[0.08em] text-sf-brown">
-              Stock actual
-            </p>
-            <p className="mt-1 text-lg font-semibold">{displayedStock}</p>
+          <div className="grid gap-2 text-sm font-semibold">
+            Stock actual
+            <p className="flex h-11 items-center rounded-xl border border-sf-border/80 bg-sf-olive-soft/30 px-3 text-base">{displayedStock}</p>
           </div>
-          <label className="grid gap-1 text-xs font-semibold text-sf-heading/70">
+          <label className="grid gap-2 text-sm font-semibold">
             Nuevo stock
             <input
               key={displayedStock}
@@ -82,12 +80,12 @@ export function InventoryAdjustmentForm({
               required
               defaultValue={displayedStock}
               aria-label={`Nuevo stock de ${productName}`}
-              className="h-11 w-full min-w-0 rounded-2xl border border-sf-brown/20 bg-sf-surface/80 px-4 text-sm font-semibold outline-none transition focus:border-sf-olive"
+              className="h-11 w-full min-w-0 rounded-xl border border-sf-border bg-sf-canvas px-3 font-semibold outline-none transition focus:border-sf-olive"
             />
           </label>
         </div>
 
-        <label className="grid gap-1 text-xs font-semibold text-sf-heading/70">
+        <label className="grid gap-2 text-sm font-semibold">
           Motivo del ajuste
           <input
             name="reason"
@@ -95,7 +93,7 @@ export function InventoryAdjustmentForm({
             required
             minLength={2}
             placeholder="Ej: Conteo físico"
-            className="h-11 w-full min-w-0 rounded-2xl border border-sf-brown/20 bg-sf-surface/80 px-4 text-sm font-medium outline-none transition focus:border-sf-olive"
+            className="h-11 w-full min-w-0 rounded-xl border border-sf-border bg-sf-canvas px-3 font-normal outline-none transition focus:border-sf-olive"
           />
           <datalist id={`inventory-reasons-${productId}`}>
             {REASON_SUGGESTIONS.map((reason) => (
@@ -110,8 +108,8 @@ export function InventoryAdjustmentForm({
       {state.message ? (
         <p
           role={state.status === "error" ? "alert" : "status"}
-          className={`text-xs font-semibold ${
-            state.status === "error" ? "text-red-700" : "text-sf-olive"
+          className={`rounded-xl px-3 py-2 text-sm font-semibold ${
+            state.status === "error" ? "bg-sf-danger-soft text-sf-danger" : "bg-sf-success-soft text-sf-success"
           }`}
         >
           {state.message}
@@ -120,7 +118,7 @@ export function InventoryAdjustmentForm({
 
       <Link
         href={`/admin/inventario?product=${productId}`}
-        className="text-center text-xs font-semibold text-sf-brown underline-offset-4 hover:underline"
+        className="text-center text-sm font-semibold text-sf-olive underline-offset-4 hover:underline"
       >
         Ver movimientos
       </Link>

@@ -132,3 +132,21 @@ test("Nuevo pedido, editar pedido and the order form use the new cards and heade
   assert.match(source(files.edit), /<AdminIcon name="chevron" className="size-4 rotate-90"\/>Volver al pedido/);
   assert.match(source("components/admin/orders/customer-order-actions.tsx"), /"text-sf-danger" : "text-sf-success"/);
 });
+
+test("Inventario, inventario interno and the stock adjustment form use the new cards and header", () => {
+  const files = {
+    page: "app/admin/inventario/page.tsx",
+    availability: "components/admin/inventory-availability.tsx",
+    adjustment: "components/admin/products/inventory-adjustment-form.tsx",
+    internal: "app/admin/inventario/interno/[slug]/page.tsx",
+    internalForm: "app/admin/inventario/interno/[slug]/inventory-form.tsx",
+  };
+  for (const [name, file] of Object.entries(files)) {
+    assert.doesNotMatch(source(file), /rounded-\[2rem\]|shadow-sm|text-4xl|rounded-full|text-sf-heading\/\d|text-sf-ink\/\d|border-sf-brown\/|bg-sf-surface\/\d|uppercase|red-\d|amber-\d|text-white/, name);
+  }
+  assert.match(source(files.page), /<h1 className="text-3xl font-semibold tracking-tight">Inventario<\/h1>/);
+  assert.match(source(files.availability), /rounded-2xl border border-sf-border\/80 bg-sf-surface/);
+  assert.match(source(files.availability), /bg-sf-warning-soft/);
+  assert.match(source(files.internal), /<AdminIcon name="chevron" className="size-4 rotate-90"\/>Volver al inventario/);
+  assert.match(source(files.adjustment), /"bg-sf-danger-soft text-sf-danger" : "bg-sf-success-soft text-sf-success"/);
+});
