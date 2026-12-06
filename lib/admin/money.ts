@@ -1,10 +1,11 @@
-// One admin money format: exact pesos with cents (es-AR), so every screen shows the same amount.
-const formatter = new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", minimumFractionDigits: 2 });
+import { formatExactPesos } from "../web-transfer-pricing.ts";
 
+// One admin money format: the store's exact amount rule, cents only when the amount has them and never «,00»
+// (owner review 05/12), so costs and totals with real cents are never rounded away.
 export function adminMoney(value: number | string): string {
-  return formatter.format(Number(value));
+  return formatExactPesos(Number(value));
 }
 
 export function adminMoneyFromCents(cents: number): string {
-  return formatter.format(cents / 100);
+  return formatExactPesos(cents / 100);
 }
