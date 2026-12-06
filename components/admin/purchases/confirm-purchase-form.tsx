@@ -24,7 +24,7 @@ function ConfirmButton() {
       type="submit"
       disabled={pending}
       aria-disabled={pending}
-      className="rounded-full bg-sf-olive px-5 py-3 text-sm font-semibold text-white transition hover:bg-sf-olive-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sf-olive disabled:cursor-not-allowed disabled:bg-[#D7D8D2] disabled:text-sf-ink"
+      className="inline-flex h-11 items-center rounded-xl bg-sf-olive px-5 text-sm font-semibold text-sf-surface transition hover:bg-sf-olive-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sf-olive disabled:cursor-not-allowed disabled:bg-[#D7D8D2] disabled:text-sf-ink"
     >
       {pending ? "Confirmando..." : "Confirmar compra"}
     </button>
