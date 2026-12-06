@@ -198,3 +198,23 @@ test("the product form, its pages, gallery, calculator and history use the new c
   assert.match(source(files.form), /\? "text-sf-danger" : "text-sf-success"/);
   assert.match(source(files.history), /rounded-2xl border border-sf-border\/80 bg-sf-surface/);
 });
+
+test("bulk price, bulk status and family pages use the new cards, fields and header", () => {
+  const files = {
+    prices: "app/admin/productos/precios/page.tsx",
+    familyPrices: "app/admin/productos/familias/precios/page.tsx",
+    bulkStatus: "app/admin/productos/masivo/page.tsx",
+    families: "app/admin/productos/familias/page.tsx",
+    family: "app/admin/productos/familias/[id]/page.tsx",
+    forms: "components/admin/products/family-forms.tsx",
+  };
+  for (const [name, file] of Object.entries(files)) {
+    const text = source(file);
+    assert.doesNotMatch(text, /rounded-\[[0-9.]+rem\]|rounded-3xl|rounded-full border|rounded-full bg-sf-olive|shadow-sm|text-4xl|text-sf-heading\/\d|text-sf-ink\/\d|border-sf-brown\/|bg-sf-brown\/|bg-sf-surface\/\d|uppercase|tracking-\[|rounded-md|rounded-lg|text-white|red-\d|amber-\d|bg-sf-olive\/\d|text-sf-on-deep|<label>/, name);
+    if (name !== "forms") {
+      assert.match(text, /<h1 className="(mt-2 )?text-3xl font-semibold tracking-tight">/, name);
+      assert.match(text, /<AdminIcon name="chevron" className="size-4 rotate-90"\/>Volver a /, name);
+    }
+  }
+  assert.match(source(files.forms), /rounded-2xl border border-sf-border\/80 bg-sf-surface/);
+});
