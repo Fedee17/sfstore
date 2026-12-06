@@ -42,7 +42,7 @@ export default async function SuppliersPage({ searchParams }: SuppliersPageProps
           <span className="min-w-0 flex-1">
             <span className="block break-words font-semibold">{supplier.name}</span>
             {contact ? <span className="mt-0.5 block break-words text-sm text-sf-muted">{contact}</span> : null}
-            <span className="mt-1.5 flex flex-wrap items-center gap-2 text-xs"><SupplierBadge active={supplier.is_active} /><span className="font-semibold text-sf-muted">{supplier.purchaseCount} compras · {supplier.confirmedPurchaseCount} confirmadas</span>{supplier.lastPurchaseDate ? <span className="text-sf-muted">Última {dateFormatter.format(new Date(`${supplier.lastPurchaseDate}T00:00:00Z`))}</span> : null}</span>
+            <span className="mt-1.5 flex flex-wrap items-center gap-2 text-xs"><SupplierBadge active={supplier.is_active} /><span className="font-semibold text-sf-muted">{supplier.purchaseCount} {supplier.purchaseCount === 1 ? "compra" : "compras"} · {supplier.confirmedPurchaseCount} {supplier.confirmedPurchaseCount === 1 ? "confirmada" : "confirmadas"}</span>{supplier.lastPurchaseDate ? <span className="text-sf-muted">Última {dateFormatter.format(new Date(`${supplier.lastPurchaseDate}T00:00:00Z`))}</span> : null}</span>
           </span>
           <span className="shrink-0 text-right"><span className="block font-semibold">{adminMoney(supplier.totalPurchased)}</span><span className="block text-xs text-sf-muted">Confirmado</span></span>
           <AdminIcon name="chevron" className="size-4 shrink-0 -rotate-90 text-sf-muted transition-transform group-hover:translate-x-0.5" />

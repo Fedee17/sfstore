@@ -107,3 +107,17 @@ test("Proveedores (list, detail, new, edit) and their forms use the new cards an
   for (const name of ["detail", "create"]) assert.match(source(files[name]), /<AdminIcon name="chevron" className="size-4 rotate-90"\/>Volver a proveedores/, name);
   assert.match(source(files.edit), /<AdminIcon name="chevron" className="size-4 rotate-90"\/>Volver al proveedor/);
 });
+
+test("Nueva compra, editar borrador and the purchase form use the new cards and header", () => {
+  const files = { create: "app/admin/compras/nueva/page.tsx", edit: "app/admin/compras/[id]/editar/page.tsx", form: "components/admin/purchases/purchase-draft-form.tsx" };
+  for (const [name, file] of Object.entries(files)) {
+    assert.doesNotMatch(source(file), /rounded-\[2rem\]|shadow-sm|text-4xl|rounded-full|text-sf-heading\/\d|border-sf-brown\/|bg-sf-surface\/70|rounded-2xl border border-sf-brown/, name);
+  }
+  assert.match(source(files.form), /rounded-2xl border border-sf-border\/80 bg-sf-surface/);
+  assert.match(source(files.create), /<AdminIcon name="chevron" className="size-4 rotate-90"\/>Volver a compras/);
+  assert.match(source(files.edit), /<AdminIcon name="chevron" className="size-4 rotate-90"\/>Volver a la compra/);
+});
+
+test("supplier rows say «1 compra» in singular", () => {
+  assert.match(source("app/admin/proveedores/page.tsx"), /supplier\.purchaseCount === 1 \? "compra" : "compras"/);
+});
