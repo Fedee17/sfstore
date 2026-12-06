@@ -121,3 +121,14 @@ test("Nueva compra, editar borrador and the purchase form use the new cards and 
 test("supplier rows say «1 compra» in singular", () => {
   assert.match(source("app/admin/proveedores/page.tsx"), /supplier\.purchaseCount === 1 \? "compra" : "compras"/);
 });
+
+test("Nuevo pedido, editar pedido and the order form use the new cards and header", () => {
+  const files = { create: "app/admin/pedidos/nuevo/page.tsx", edit: "app/admin/pedidos/[id]/editar/page.tsx", form: "components/admin/orders/customer-order-form.tsx" };
+  for (const [name, file] of Object.entries(files)) {
+    assert.doesNotMatch(source(file), /rounded-\[2rem\]|shadow-sm|text-4xl|rounded-full|text-sf-heading\/\d|border-sf-brown\/|bg-sf-surface\/70|uppercase/, name);
+  }
+  assert.match(source(files.form), /rounded-2xl border border-sf-border\/80 bg-sf-surface/);
+  assert.match(source(files.create), /<AdminIcon name="chevron" className="size-4 rotate-90"\/>Volver a pedidos/);
+  assert.match(source(files.edit), /<AdminIcon name="chevron" className="size-4 rotate-90"\/>Volver al pedido/);
+  assert.match(source("components/admin/orders/customer-order-actions.tsx"), /"text-sf-danger" : "text-sf-success"/);
+});
