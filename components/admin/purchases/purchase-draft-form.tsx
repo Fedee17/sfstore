@@ -172,18 +172,18 @@ export function PurchaseDraftForm({
   }
 
   return (
-    <form action={savePurchaseDraftAction} className="mt-8 grid gap-6">
+    <form action={savePurchaseDraftAction} className="mt-6 grid gap-6">
       <UnsavedChangesGuard revision={JSON.stringify([lines,shippingCost])}/>
       {purchase ? <input type="hidden" name="purchaseId" value={purchase.id} /> : null}
 
-      <section className="grid gap-4 rounded-[2rem] border border-sf-brown/15 bg-sf-surface/70 p-5 shadow-sm md:grid-cols-2">
+      <section className="grid gap-4 rounded-2xl border border-sf-border/80 bg-sf-surface p-4 sm:p-5 md:grid-cols-2">
         <label className="grid min-w-0 gap-2 text-sm font-semibold">
           Proveedor
           <select
             name="supplierId"
             required
             defaultValue={purchase?.supplier_id ?? ""}
-            className="h-12 min-w-0 rounded-2xl border border-sf-brown/20 bg-sf-canvas px-4 outline-none focus:border-sf-olive"
+            className="h-11 min-w-0 rounded-xl border border-sf-border bg-sf-canvas px-3 font-normal"
           >
             <option value="">Seleccionar proveedor</option>
             {suppliers.map((supplier) => (
@@ -205,7 +205,7 @@ export function PurchaseDraftForm({
             name="purchaseDate"
             required
             defaultValue={purchase?.purchase_date ?? commercialDate(new Date().toISOString())}
-            className="h-12 min-w-0 rounded-2xl border border-sf-brown/20 bg-sf-canvas px-4 outline-none focus:border-sf-olive"
+            className="h-11 min-w-0 rounded-xl border border-sf-border bg-sf-canvas px-3 font-normal"
           />
         </label>
 
@@ -215,29 +215,27 @@ export function PurchaseDraftForm({
             name="notes"
             defaultValue={purchase?.notes ?? ""}
             rows={3}
-            className="min-w-0 rounded-2xl border border-sf-brown/20 bg-sf-canvas p-4 outline-none focus:border-sf-olive"
+            className="min-w-0 rounded-xl border border-sf-border bg-sf-canvas p-3 font-normal"
           />
         </label>
       </section>
 
-      <section className="rounded-[2rem] border border-sf-brown/15 bg-sf-surface/70 p-5 shadow-sm">
+      <section className="rounded-2xl border border-sf-border/80 bg-sf-surface p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-xl font-semibold">Productos</h2>
-            <p className="mt-1 text-sm text-sf-heading/60">
-              El costo efectivo incluye el envio prorrateado por unidad.
-            </p>
+            <h2 className="text-lg font-semibold">Productos</h2>
+            <p className="mt-0.5 text-sm text-sf-muted">El costo efectivo suma el envío prorrateado.</p>
           </div>
           <button
             type="button"
             onClick={() => setLines((current) => [...current, emptyLine()])}
-            className="rounded-full border border-sf-olive/30 px-5 py-3 text-sm font-semibold text-sf-olive transition hover:bg-sf-olive/10"
+            className="inline-flex h-11 items-center justify-center rounded-xl border border-sf-border bg-sf-surface px-4 text-sm font-semibold text-sf-olive transition hover:border-sf-olive/40"
           >
             Agregar producto
           </button>
         </div>
 
-        <div className="mt-5 grid gap-4">
+        <div className="mt-4 grid gap-3">
           {lines.map((line, index) => {
             const previewLine = preview.calculation?.lines[index];
             const normalizedQuery = line.productQuery
@@ -271,7 +269,7 @@ export function PurchaseDraftForm({
             return (
               <div
                 key={line.key}
-                className="grid min-w-0 gap-3 rounded-2xl border border-sf-brown/15 bg-sf-canvas p-4 lg:grid-cols-[minmax(0,2fr)_minmax(7rem,0.6fr)_minmax(9rem,0.8fr)_auto] lg:items-end"
+                className="grid min-w-0 gap-3 rounded-xl border border-sf-border/80 bg-sf-canvas p-3 sm:p-4 lg:grid-cols-[minmax(0,2fr)_minmax(7rem,0.6fr)_minmax(9rem,0.8fr)_auto] lg:items-end"
               >
                 <div className="relative grid min-w-0 gap-2 text-sm font-semibold">
                   Producto
@@ -295,19 +293,19 @@ export function PurchaseDraftForm({
                         unitPurchaseCost: "0.00",
                       });
                     }}
-                    className="h-12 min-w-0 rounded-2xl border border-sf-brown/20 bg-sf-surface px-4 outline-none focus:border-sf-olive"
+                    className="h-11 min-w-0 rounded-xl border border-sf-border bg-sf-surface px-3 font-normal"
                   />
                   {openProductDropdownForLine === line.key &&
                   createForLine !== line.key &&
                   line.productQuery.trim() &&
                   !line.productId ? (
-                    <div className="z-10 grid max-h-64 gap-1 overflow-y-auto rounded-2xl border border-sf-brown/20 bg-sf-surface p-2 shadow-lg lg:absolute lg:top-[4.75rem] lg:w-full">
+                    <div className="z-10 grid max-h-64 gap-1 overflow-y-auto rounded-xl border border-sf-border bg-sf-surface p-2 shadow-lg lg:absolute lg:top-[4.5rem] lg:w-full">
                       {matchingProducts.map((product) => (
                         <button
                           key={product.id}
                           type="button"
                           onClick={() => selectProduct(line.key, product)}
-                          className="min-h-11 rounded-xl px-3 py-2 text-left text-sm font-semibold transition hover:bg-sf-olive/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sf-olive"
+                          className="min-h-11 rounded-xl px-3 py-2 text-left text-sm font-semibold transition hover:bg-sf-olive-soft/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sf-olive"
                         >
                           {product.name}
                           {product.status !== "active" ? (
@@ -318,7 +316,7 @@ export function PurchaseDraftForm({
                             </span>
                           ) : null}
                           {product.sku ? (
-                            <span className="ml-2 text-xs font-normal text-sf-heading/50">
+                            <span className="ml-2 text-xs font-normal text-sf-muted">
                               {product.sku}
                             </span>
                           ) : null}
@@ -328,7 +326,7 @@ export function PurchaseDraftForm({
                         <button
                           type="button"
                           onClick={() => openProductCreate(line)}
-                          className="min-h-11 rounded-xl border border-dashed border-sf-olive/35 px-3 py-2 text-left text-sm font-semibold text-sf-olive transition hover:bg-sf-olive/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sf-olive"
+                          className="min-h-11 rounded-xl border border-dashed border-sf-olive/35 px-3 py-2 text-left text-sm font-semibold text-sf-olive transition hover:bg-sf-olive-soft/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sf-olive"
                         >
                           + Crear producto nuevo
                         </button>
@@ -350,7 +348,7 @@ export function PurchaseDraftForm({
                     required
                     value={line.quantity}
                     onChange={(event) => updateLine(line.key, { quantity: event.target.value })}
-                    className="h-12 min-w-0 rounded-2xl border border-sf-brown/20 bg-sf-surface px-4 outline-none focus:border-sf-olive"
+                    className="h-11 min-w-0 rounded-xl border border-sf-border bg-sf-surface px-3 font-normal"
                   />
                 </label>
 
@@ -364,7 +362,7 @@ export function PurchaseDraftForm({
                     onChange={(event) =>
                       updateLine(line.key, { unitPurchaseCost: event.target.value })
                     }
-                    className="h-12 min-w-0 rounded-2xl border border-sf-brown/20 bg-sf-surface px-4 outline-none focus:border-sf-olive"
+                    className="h-11 min-w-0 rounded-xl border border-sf-border bg-sf-surface px-3 font-normal"
                   />
                 </label>
 
@@ -374,20 +372,20 @@ export function PurchaseDraftForm({
                   onClick={() =>
                     setLines((current) => current.filter((item) => item.key !== line.key))
                   }
-                  className="h-12 rounded-2xl border border-sf-brown/30 px-4 text-sm font-semibold text-sf-brown transition hover:bg-sf-brown/10 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="inline-flex h-11 items-center justify-center rounded-xl border border-sf-border bg-sf-surface px-4 text-sm font-semibold text-sf-olive transition hover:border-sf-olive/40 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   Quitar
                 </button>
 
                 {previewLine ? (
-                  <p className="text-xs text-sf-heading/60 lg:col-span-4">
+                  <p className="text-xs text-sf-muted lg:col-span-4">
                     Subtotal {adminMoney(previewLine.supplierLineTotalCents / 100)} · Envio {adminMoney(previewLine.allocatedShippingTotalCents / 100)} · Costo efectivo unitario {adminMoney(previewLine.effectiveUnitCostCents / 100)} · Total efectivo {adminMoney(previewLine.effectiveLineTotalCents / 100)}
                   </p>
                 ) : null}
 
                 {createForLine === line.key ? (
                   <div
-                    className="grid min-w-0 gap-3 rounded-2xl border border-sf-olive/25 bg-sf-surface p-4 lg:col-span-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,0.8fr)_auto] lg:items-end"
+                    className="grid min-w-0 gap-3 rounded-xl border border-sf-olive/25 bg-sf-surface p-4 lg:col-span-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,0.8fr)_auto] lg:items-end"
                     onKeyDown={(event) => {
                       if (event.key === "Enter") {
                         event.preventDefault();
@@ -402,16 +400,16 @@ export function PurchaseDraftForm({
                         required
                         value={newProductName}
                         onChange={(event) => setNewProductName(event.target.value)}
-                        className="h-12 min-w-0 rounded-2xl border border-sf-brown/20 bg-sf-canvas px-4 outline-none focus:border-sf-olive"
+                        className="h-11 min-w-0 rounded-xl border border-sf-border bg-sf-canvas px-3 font-normal"
                       />
                     </label>
                     <label className="grid min-w-0 gap-2 text-sm font-semibold">
-                      Categoria
+                      Categoría
                       <select
                         required
                         value={newProductCategoryId}
                         onChange={(event) => setNewProductCategoryId(event.target.value)}
-                        className="h-12 min-w-0 rounded-2xl border border-sf-brown/20 bg-sf-canvas px-4 outline-none focus:border-sf-olive"
+                        className="h-11 min-w-0 rounded-xl border border-sf-border bg-sf-canvas px-3 font-normal"
                       >
                         <option value="">Seleccionar categoría</option>
                         {categories.map((category) => (
@@ -426,7 +424,7 @@ export function PurchaseDraftForm({
                       <input
                         value={newProductSku}
                         onChange={(event) => setNewProductSku(event.target.value)}
-                        className="h-12 min-w-0 rounded-2xl border border-sf-brown/20 bg-sf-canvas px-4 outline-none focus:border-sf-olive"
+                        className="h-11 min-w-0 rounded-xl border border-sf-border bg-sf-canvas px-3 font-normal"
                       />
                     </label>
                     <div className="flex flex-wrap gap-2">
@@ -438,7 +436,7 @@ export function PurchaseDraftForm({
                           !newProductCategoryId
                         }
                         onClick={submitProductCreate}
-                        className="h-12 rounded-2xl bg-sf-olive px-5 text-sm font-semibold text-sf-on-deep transition hover:bg-sf-olive-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sf-olive disabled:cursor-not-allowed disabled:bg-sf-heading/20 disabled:text-sf-heading/60"
+                        className="inline-flex h-11 items-center justify-center rounded-xl bg-sf-olive px-5 text-sm font-semibold text-sf-surface transition hover:bg-sf-olive-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sf-olive disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         {isCreating ? "Creando..." : "Crear y agregar"}
                       </button>
@@ -446,13 +444,13 @@ export function PurchaseDraftForm({
                         type="button"
                         disabled={isCreating}
                         onClick={cancelProductCreate}
-                        className="h-12 rounded-2xl border border-sf-brown/30 px-4 text-sm font-semibold text-sf-brown transition hover:bg-sf-brown/10 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="inline-flex h-11 items-center justify-center rounded-xl border border-sf-border bg-sf-surface px-4 text-sm font-semibold text-sf-olive transition hover:border-sf-olive/40 disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         Cancelar
                       </button>
                     </div>
                     {createResult?.status === "error" ? (
-                      <p role="alert" className="text-sm font-semibold text-sf-brown lg:col-span-4">
+                      <p role="alert" className="text-sm font-semibold text-sf-danger lg:col-span-4">
                         {createResult.message}
                       </p>
                     ) : null}
@@ -465,21 +463,21 @@ export function PurchaseDraftForm({
       </section>
 
       {createResult && createResult.status !== "error" ? (
-        <p role="status" className="rounded-2xl border border-sf-olive/20 bg-sf-olive/10 px-4 py-3 text-sm font-semibold text-sf-olive">
+        <p role="status" className="rounded-xl bg-sf-success-soft px-4 py-3 text-sm font-semibold text-sf-success">
           {createResult.message}
         </p>
       ) : null}
 
-      <section className="grid gap-4 rounded-[2rem] border border-sf-olive/20 bg-sf-olive/5 p-5 md:grid-cols-[minmax(0,1fr)_minmax(15rem,0.7fr)] md:items-end">
+      <section className="grid gap-4 rounded-2xl border border-sf-border/80 bg-sf-olive-soft/30 p-4 sm:p-5 md:grid-cols-[minmax(0,1fr)_minmax(15rem,0.7fr)] md:items-end">
         <label className="grid min-w-0 gap-2 text-sm font-semibold">
-          Costo de envio
+          Costo de envío
           <input
             name="shippingCost"
             inputMode="decimal"
             required
             value={shippingCost}
             onChange={(event) => setShippingCost(event.target.value)}
-            className="h-12 min-w-0 rounded-2xl border border-sf-olive/25 bg-sf-surface px-4 outline-none focus:border-sf-olive"
+            className="h-11 min-w-0 rounded-xl border border-sf-border bg-sf-surface px-3 font-normal"
           />
         </label>
 
@@ -491,7 +489,7 @@ export function PurchaseDraftForm({
               <p className="text-lg">Total: <strong>{adminMoney(preview.calculation.totalCostCents / 100)}</strong></p>
             </>
           ) : (
-            <p role="alert" className="text-sf-brown">{preview.error}</p>
+            <p role="alert" className="text-sf-danger">{preview.error}</p>
           )}
         </div>
       </section>
@@ -500,7 +498,7 @@ export function PurchaseDraftForm({
         <PendingSubmitButton
           pendingLabel="Guardando borrador..."
           disabled={!preview.calculation || suppliers.length === 0 || availableProducts.length === 0}
-          className="rounded-full bg-sf-olive px-7 py-3 text-sm font-semibold text-sf-on-deep transition hover:bg-sf-olive-strong disabled:cursor-not-allowed disabled:bg-sf-heading/20 disabled:text-sf-heading/60"
+          className="inline-flex h-11 items-center justify-center rounded-xl bg-sf-olive px-5 text-sm font-semibold text-sf-surface transition hover:bg-sf-olive-strong disabled:cursor-not-allowed disabled:opacity-50"
         >
           Guardar borrador
         </PendingSubmitButton>
