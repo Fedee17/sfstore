@@ -29,21 +29,21 @@ function MultiChoice({
 }) {
   return (
     <fieldset className="min-w-0">
-      <legend className="text-xs font-semibold uppercase text-[#8B5E3C]">
+      <legend className="text-xs font-semibold uppercase text-sf-brown">
         {legend}
       </legend>
       <div className="mt-2 flex min-w-0 flex-wrap gap-2">
         {options.map((option) => (
           <label
             key={option.value}
-            className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-[#8B5E3C]/20 bg-[#F7F4ED] px-3 text-sm font-semibold text-[#1F1F1F]/75 transition has-[:checked]:border-[#556B2F] has-[:checked]:bg-[#556B2F]/10 has-[:checked]:text-[#465826] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#556B2F]"
+            className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-sf-brown/20 bg-sf-canvas px-3 text-sm font-semibold text-sf-heading/75 transition has-[:checked]:border-sf-olive has-[:checked]:bg-sf-olive/10 has-[:checked]:text-sf-olive-strong focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-sf-olive"
           >
             <input
               type="checkbox"
               name={name}
               value={option.value}
               defaultChecked={selected.includes(option.value)}
-              className="size-4 accent-[#556B2F]"
+              className="size-4 accent-sf-olive"
             />
             <span>{option.label}</span>
           </label>
@@ -58,19 +58,19 @@ export function PerfumeRecommendationForm({
 }: PerfumeRecommendationFormProps) {
   return (
     <GetNavigationForm
-      className="mt-6 border border-[#8B5E3C]/15 bg-white/85 p-4 shadow-sm sm:p-5"
+      className="mt-6 border border-sf-brown/15 bg-sf-surface/85 p-4 shadow-sm sm:p-5"
     >
       <input type="hidden" name="mode" value="recommend" />
 
       <div className="grid min-w-0 gap-4 md:grid-cols-3">
         <label className="grid min-w-0 gap-2">
-          <span className="text-xs font-semibold uppercase text-[#8B5E3C]">
+          <span className="text-xs font-semibold uppercase text-sf-brown">
             Género / preferencia
           </span>
           <select
             name="gender"
             defaultValue={preferences.gender ?? ""}
-            className="h-12 min-w-0 rounded-md border border-[#8B5E3C]/20 bg-[#F7F4ED] px-3 outline-none focus:border-[#556B2F] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#556B2F]"
+            className="h-12 min-w-0 rounded-md border border-sf-brown/20 bg-sf-canvas px-3 outline-none focus:border-sf-olive focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sf-olive"
           >
             <option value="">Sin preferencia</option>
             {PERFUME_GENDER_OPTIONS.map((option) => (
@@ -82,13 +82,13 @@ export function PerfumeRecommendationForm({
         </label>
 
         <label className="grid min-w-0 gap-2">
-          <span className="text-xs font-semibold uppercase text-[#8B5E3C]">
+          <span className="text-xs font-semibold uppercase text-sf-brown">
             Intensidad
           </span>
           <select
             name="intensity"
             defaultValue={preferences.intensity ?? ""}
-            className="h-12 min-w-0 rounded-md border border-[#8B5E3C]/20 bg-[#F7F4ED] px-3 outline-none focus:border-[#556B2F] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#556B2F]"
+            className="h-12 min-w-0 rounded-md border border-sf-brown/20 bg-sf-canvas px-3 outline-none focus:border-sf-olive focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sf-olive"
           >
             <option value="">Sin preferencia</option>
             {PERFUME_INTENSITY_OPTIONS.map((option) => (
@@ -100,7 +100,7 @@ export function PerfumeRecommendationForm({
         </label>
 
         <label className="grid min-w-0 gap-2">
-          <span className="text-xs font-semibold uppercase text-[#8B5E3C]">
+          <span className="text-xs font-semibold uppercase text-sf-brown">
             Presupuesto máximo
           </span>
           <input
@@ -111,7 +111,7 @@ export function PerfumeRecommendationForm({
             inputMode="numeric"
             defaultValue={preferences.maxTransferPrice ?? ""}
             placeholder="$60.000"
-            className="h-12 min-w-0 rounded-md border border-[#8B5E3C]/20 bg-[#F7F4ED] px-4 outline-none focus:border-[#556B2F] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#556B2F]"
+            className="h-12 min-w-0 rounded-md border border-sf-brown/20 bg-sf-canvas px-4 outline-none focus:border-sf-olive focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sf-olive"
           />
         </label>
       </div>
@@ -131,20 +131,20 @@ export function PerfumeRecommendationForm({
         />
       </div>
 
-      <div className="mt-5 flex flex-col gap-3 border-t border-[#8B5E3C]/10 pt-4 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-sm text-[#1F1F1F]/55">
+      <div className="mt-5 flex flex-col gap-3 border-t border-sf-brown/10 pt-4 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-sm text-sf-heading/55">
           Elegí solo lo que el cliente ya tenga claro. El resto puede quedar vacío.
         </p>
         <div className="flex flex-wrap gap-2">
           <Link
             href="/admin/consulta?mode=recommend"
-            className="flex min-h-11 items-center justify-center rounded-md border border-[#8B5E3C]/20 px-4 text-sm font-semibold text-[#8B5E3C] hover:bg-[#F7F4ED] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#556B2F]"
+            className="flex min-h-11 items-center justify-center rounded-md border border-sf-brown/20 px-4 text-sm font-semibold text-sf-brown hover:bg-sf-canvas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sf-olive"
           >
             Limpiar
           </Link>
           <GetNavigationSubmitButton
             pendingLabel="Recomendando..."
-            className="min-h-11 rounded-md bg-[#556B2F] px-5 text-sm font-semibold text-white transition hover:bg-[#465826] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#556B2F] disabled:cursor-not-allowed disabled:opacity-60"
+            className="min-h-11 rounded-md bg-sf-olive px-5 text-sm font-semibold text-white transition hover:bg-sf-olive-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sf-olive disabled:cursor-not-allowed disabled:opacity-60"
           >
             Ver recomendaciones
           </GetNavigationSubmitButton>

@@ -6,6 +6,31 @@
   --foreground: #171717;
 }
 
+/* Business palette, one source for store and admin (owner approval 05/12/2026). Utilities: bg-sf-olive, text-sf-heading… */
+@theme static {
+  --color-sf-olive: #444f25;
+  --color-sf-olive-strong: #303919;
+  --color-sf-olive-soft: #e5e8ce;
+  --color-sf-deep: #2f3a17;
+  --color-sf-on-deep: #f7efe4;
+  --color-sf-on-deep-muted: #d9d2bd;
+  --color-sf-highlight: #f4df9a;
+  --color-sf-brown: #8b5e3c;
+  --color-sf-brown-soft: #f3e7da;
+  --color-sf-canvas: #fcf7ef;
+  --color-sf-surface: #fffcf6;
+  --color-sf-border: #e2d6c6;
+  --color-sf-heading: #352416;
+  --color-sf-ink: #3e3125;
+  --color-sf-muted: #685748;
+  --color-sf-danger: #9a3324;
+  --color-sf-danger-soft: #f6e3df;
+  --color-sf-success: #2f6b2f;
+  --color-sf-success-soft: #e2efd5;
+  --color-sf-warning: #7a5a12;
+  --color-sf-warning-soft: #fbf0d0;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -25,6 +50,13 @@
   --background: #ffffff;
   --foreground: #171717;
   color-scheme: light;
+}
+
+/* Admin side menu (owner approval 05/12/2026): pages shift right on desktop so the fixed menu never covers them. */
+@media (width >= 64rem) {
+  body:has([data-admin-sidebar]) {
+    padding-left: 15rem;
+  }
 }
 
 body {

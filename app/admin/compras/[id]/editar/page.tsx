@@ -37,12 +37,12 @@ export default async function EditPurchasePage({ params }: EditPurchasePageProps
   ]);
 
   return (
-    <main className="min-h-screen bg-[#F7F4ED] text-[#1F1F1F]">
+    <main className="min-h-screen bg-sf-canvas text-sf-heading">
       <AdminNav />
       <section className="mx-auto max-w-6xl px-5 py-10 sm:px-8">
-        <Link href={`/admin/compras/${purchase.id}`} className="text-sm font-semibold text-[#8B5E3C]">Volver al detalle</Link>
+        <Link href={`/admin/compras/${purchase.id}`} className="text-sm font-semibold text-sf-brown">Volver al detalle</Link>
         <h1 className="mt-4 text-4xl font-semibold">Editar borrador</h1>
-        <p className="mt-2 text-sm text-[#1F1F1F]/60">Los totales se recalculan en el servidor al guardar.</p>
+        <p className="mt-2 text-sm text-sf-heading/60">Los totales se recalculan en el servidor al guardar.</p>
         <PurchaseDraftForm
           suppliers={suppliers}
           products={products}

@@ -36,7 +36,7 @@ function ModeNavigation({ mode }: { mode: "search" | "recommend" }) {
   return (
     <nav
       aria-label="Modo de consulta"
-      className="mt-6 inline-flex rounded-md border border-[#8B5E3C]/20 bg-white p-1"
+      className="mt-6 inline-flex rounded-md border border-sf-brown/20 bg-sf-surface p-1"
     >
       {links.map((link) => (
         <Link
@@ -45,8 +45,8 @@ function ModeNavigation({ mode }: { mode: "search" | "recommend" }) {
           aria-current={mode === link.value ? "page" : undefined}
           className={
             mode === link.value
-              ? "flex min-h-11 items-center rounded bg-[#556B2F] px-5 text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#556B2F]"
-              : "flex min-h-11 items-center rounded px-5 text-sm font-semibold text-[#1F1F1F]/65 hover:bg-[#F7F4ED] hover:text-[#556B2F] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#556B2F]"
+              ? "flex min-h-11 items-center rounded bg-sf-olive px-5 text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sf-olive"
+              : "flex min-h-11 items-center rounded px-5 text-sm font-semibold text-sf-heading/65 hover:bg-sf-canvas hover:text-sf-olive focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sf-olive"
           }
         >
           {link.label}
@@ -71,9 +71,9 @@ function RecommendationGroup({
 
   return (
     <section className="mt-8">
-      <div className="border-b border-[#8B5E3C]/15 pb-3">
+      <div className="border-b border-sf-brown/15 pb-3">
         <h2 className="text-xl font-semibold sm:text-2xl">{title}</h2>
-        <p className="mt-1 text-sm text-[#1F1F1F]/60">{description}</p>
+        <p className="mt-1 text-sm text-sf-heading/60">{description}</p>
       </div>
       <div className="mt-4 grid min-w-0 gap-4 xl:grid-cols-2">
         {recommendations.map((recommendation) => (
@@ -114,17 +114,17 @@ export default async function AdminQuickCatalogPage({
     : 0;
 
   return (
-    <main className="min-h-screen bg-[#F7F4ED] text-[#1F1F1F]">
+    <main className="min-h-screen bg-sf-canvas text-sf-heading">
       <AdminNav />
       <section className="mx-auto max-w-7xl px-5 py-8 sm:px-8">
         <div className="min-w-0">
-          <p className="text-sm font-semibold uppercase tracking-[0.16em] text-[#8B5E3C]">
+          <p className="text-sm font-semibold uppercase tracking-[0.16em] text-sf-brown">
             Atención en mostrador
           </p>
           <h1 className="mt-2 break-words text-3xl font-semibold sm:text-4xl">
             Consulta rápida
           </h1>
-          <p className="mt-2 max-w-3xl text-sm leading-6 text-[#1F1F1F]/60">
+          <p className="mt-2 max-w-3xl text-sm leading-6 text-sf-heading/60">
             Buscá un producto puntual o guiá una recomendación según lo que busca el cliente.
           </p>
         </div>
@@ -134,7 +134,7 @@ export default async function AdminQuickCatalogPage({
         {catalog.error ? (
           <p
             role="alert"
-            className="mt-6 border border-[#A33A2B]/20 bg-[#A33A2B]/10 p-4 text-sm font-semibold text-[#8B2F24]"
+            className="mt-6 border border-sf-danger/20 bg-sf-danger/10 p-4 text-sm font-semibold text-sf-danger"
           >
             {catalog.error}
           </p>
@@ -147,20 +147,20 @@ export default async function AdminQuickCatalogPage({
             <PerfumeRecommendationForm preferences={preferences} />
 
             {!hasPreferences ? (
-              <div className="mt-6 border border-[#556B2F]/20 bg-white/75 p-6">
+              <div className="mt-6 border border-sf-olive/20 bg-sf-surface/75 p-6">
                 <h2 className="text-xl font-semibold">
                   Empezá por lo que el cliente ya sabe
                 </h2>
-                <p className="mt-2 max-w-3xl text-sm leading-6 text-[#1F1F1F]/60">
+                <p className="mt-2 max-w-3xl text-sm leading-6 text-sf-heading/60">
                   Elegí una preferencia, un estilo, una ocasión o un presupuesto. No hace falta completar todo para encontrar buenas opciones.
                 </p>
               </div>
             ) : recommendationCount === 0 ? (
-              <div className="mt-6 border border-[#8B5E3C]/15 bg-white/75 p-8 text-center">
+              <div className="mt-6 border border-sf-brown/15 bg-sf-surface/75 p-8 text-center">
                 <h2 className="text-xl font-semibold">
                   No encontramos una opción suficientemente cercana
                 </h2>
-                <p className="mt-2 text-sm text-[#1F1F1F]/60">
+                <p className="mt-2 text-sm text-sf-heading/60">
                   Probá quitar un criterio o ampliar el presupuesto para ver más alternativas.
                 </p>
               </div>

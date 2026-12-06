@@ -18,9 +18,9 @@ export default async function InternalInventoryPage({ params }: { params: Promis
   if (!href) notFound();
   if (canonicalHistoricalSlug(slug) !== slug) redirect(href);
   const { product, source } = inventory;
-  const panel = "min-w-0 rounded-2xl border border-[#8B5E3C]/20 bg-white p-5";
+  const panel = "min-w-0 rounded-2xl border border-sf-brown/20 bg-sf-surface p-5";
 
-  return <main className="min-h-screen bg-[#F7F4ED] text-[#1F1F1F]">
+  return <main className="min-h-screen bg-sf-canvas text-sf-heading">
     <AdminNav />
     <section className="mx-auto max-w-4xl px-5 py-8 sm:px-8">
       <Link href={`/admin/inventario?search=${encodeURIComponent(source.name)}`} className="underline">Volver al inventario</Link>

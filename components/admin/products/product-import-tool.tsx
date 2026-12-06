@@ -98,35 +98,35 @@ function StatusBadge({ row }: { row: ProductImportPreviewRow }) {
   } as const;
   if (row.rowState === "warning") {
     return (
-      <span className="rounded-full border border-[#8B5E3C]/25 bg-[#F7F4ED] px-3 py-1 text-xs font-semibold text-[#8B5E3C]">
+      <span className="rounded-full border border-sf-brown/25 bg-sf-canvas px-3 py-1 text-xs font-semibold text-sf-brown">
         Advertencia
       </span>
     );
   }
   if (row.action === "update" || row.action === "create") {
     return (
-      <span className="rounded-full border border-[#556B2F]/25 bg-[#556B2F]/10 px-3 py-1 text-xs font-semibold text-[#556B2F]">
+      <span className="rounded-full border border-sf-olive/25 bg-sf-olive/10 px-3 py-1 text-xs font-semibold text-sf-olive">
         {labels[row.action]}
       </span>
     );
   }
   if (row.action === "unchanged") {
     return (
-      <span className="rounded-full border border-[#1F1F1F]/15 bg-[#1F1F1F]/5 px-3 py-1 text-xs font-semibold text-[#1F1F1F]/65">
+      <span className="rounded-full border border-sf-heading/15 bg-sf-heading/5 px-3 py-1 text-xs font-semibold text-sf-heading/65">
         {labels.unchanged}
       </span>
     );
   }
   if (row.action === "review" || row.action === "duplicate") {
     return (
-      <span className="rounded-full border border-[#B7791F]/30 bg-[#B7791F]/10 px-3 py-1 text-xs font-semibold text-[#8A5A13]">
+      <span className="rounded-full border border-sf-warning/30 bg-sf-warning/10 px-3 py-1 text-xs font-semibold text-sf-warning">
         {labels[row.action]}
       </span>
     );
   }
   if (row.rowState === "blocked") {
     return (
-      <span className="rounded-full border border-[#8B5E3C]/25 bg-[#8B5E3C]/10 px-3 py-1 text-xs font-semibold text-[#8B5E3C]">
+      <span className="rounded-full border border-sf-brown/25 bg-sf-brown/10 px-3 py-1 text-xs font-semibold text-sf-brown">
         {labels.blocked}
       </span>
     );
@@ -134,14 +134,14 @@ function StatusBadge({ row }: { row: ProductImportPreviewRow }) {
 
   if (row.rowState === "error") {
     return (
-      <span className="rounded-full border border-[#8B5E3C]/25 bg-[#8B5E3C]/10 px-3 py-1 text-xs font-semibold text-[#8B5E3C]">
+      <span className="rounded-full border border-sf-brown/25 bg-sf-brown/10 px-3 py-1 text-xs font-semibold text-sf-brown">
         {labels.error}
       </span>
     );
   }
 
   return (
-    <span className="rounded-full border border-[#556B2F]/25 bg-[#556B2F]/10 px-3 py-1 text-xs font-semibold text-[#556B2F]">
+    <span className="rounded-full border border-sf-olive/25 bg-sf-olive/10 px-3 py-1 text-xs font-semibold text-sf-olive">
       Válido
     </span>
   );
@@ -149,11 +149,11 @@ function StatusBadge({ row }: { row: ProductImportPreviewRow }) {
 
 function CountCard({ label, value }: { label: string; value: number }) {
   return (
-    <div className="min-w-0 rounded-2xl border border-[#8B5E3C]/15 bg-[#F7F4ED] p-4">
-      <p className="break-words text-xs font-semibold uppercase tracking-[0.1em] text-[#8B5E3C]">
+    <div className="min-w-0 rounded-2xl border border-sf-brown/15 bg-sf-canvas p-4">
+      <p className="break-words text-xs font-semibold uppercase tracking-[0.1em] text-sf-brown">
         {label}
       </p>
-      <p className="mt-2 text-2xl font-semibold text-[#1F1F1F]">{value}</p>
+      <p className="mt-2 text-2xl font-semibold text-sf-heading">{value}</p>
     </div>
   );
 }
@@ -169,13 +169,13 @@ function SheetSelect({
 }) {
   return (
     <label className="grid min-w-0 gap-2">
-      <span className="break-words text-xs font-semibold uppercase tracking-[0.12em] text-[#8B5E3C]">
+      <span className="break-words text-xs font-semibold uppercase tracking-[0.12em] text-sf-brown">
         {label}
       </span>
       <select
         name={name}
         defaultValue={defaultValue}
-        className="h-12 min-w-0 rounded-2xl border border-[#8B5E3C]/20 bg-[#F7F4ED] px-4 text-sm outline-none transition focus:border-[#556B2F]"
+        className="h-12 min-w-0 rounded-2xl border border-sf-brown/20 bg-sf-canvas px-4 text-sm outline-none transition focus:border-sf-olive"
       >
         {supportedSheets.map((sheet) => (
           <option key={sheet} value={sheet}>
@@ -209,12 +209,12 @@ function ImportConfirmationForm({
   return (
     <form
       action={confirmFormAction}
-      className="flex flex-col gap-3 rounded-[2rem] border border-[#8B5E3C]/15 bg-white/70 p-5 sm:flex-row sm:items-center sm:justify-between"
+      className="flex flex-col gap-3 rounded-[2rem] border border-sf-brown/15 bg-sf-surface/70 p-5 sm:flex-row sm:items-center sm:justify-between"
     >
       <input type="hidden" name="previewPayload" value={previewPayload} />
       <input type="hidden" name="confirmationMode" value={mode} />
       <div className="grid min-w-0 gap-2">
-        <p className="break-words text-sm text-[#1F1F1F]/60">
+        <p className="break-words text-sm text-sf-heading/60">
           {importableRows === 0
             ? "No hay actualizaciones seguras para confirmar. Revisá duplicados, filas nuevas y errores."
             : omittedRows > 0
@@ -229,8 +229,8 @@ function ImportConfirmationForm({
             aria-live="polite"
             className={
               confirmState.status === "error"
-                ? "break-words text-sm font-semibold text-[#8B5E3C]"
-                : "break-words text-sm font-semibold text-[#556B2F]"
+                ? "break-words text-sm font-semibold text-sf-brown"
+                : "break-words text-sm font-semibold text-sf-olive"
             }
           >
             {confirmState.message}
@@ -240,7 +240,7 @@ function ImportConfirmationForm({
       <button
         type="submit"
         disabled={importableRows === 0 || isConfirmPending || completed}
-        className="rounded-full bg-[#1F1F1F] px-6 py-3 text-sm font-semibold text-[#F7F4ED] transition hover:bg-[#556B2F] disabled:cursor-not-allowed disabled:opacity-50"
+        className="rounded-full bg-sf-heading px-6 py-3 text-sm font-semibold text-sf-on-deep transition hover:bg-sf-olive disabled:cursor-not-allowed disabled:opacity-50"
       >
         {isConfirmPending
           ? "Sincronizando..."
@@ -256,7 +256,7 @@ function ImportConfirmationForm({
 
 // Phone layout of the import preview: each row becomes a card and every value carries its column name.
 function MobileLabel({ children }: { children: string }) {
-  return <span className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-[#8B5E3C] md:hidden">{children}</span>;
+  return <span className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-sf-brown md:hidden">{children}</span>;
 }
 
 export function ProductImportTool({
@@ -293,7 +293,7 @@ export function ProductImportTool({
   return (
     <div className="grid gap-8">
       {resultMessage ? (
-        <div className="rounded-3xl border border-[#556B2F]/20 bg-[#556B2F]/10 p-5 text-sm font-semibold text-[#556B2F]">
+        <div className="rounded-3xl border border-sf-olive/20 bg-sf-olive/10 p-5 text-sm font-semibold text-sf-olive">
           {resultMessage}
         </div>
       ) : null}
@@ -304,11 +304,11 @@ export function ProductImportTool({
           try { assertUploadFormData(new FormData(event.currentTarget)); }
           catch(error) { event.preventDefault(); event.currentTarget.querySelector<HTMLInputElement>('input[type="file"]')?.setCustomValidity(error instanceof Error ? error.message : "Archivo demasiado grande."); event.currentTarget.reportValidity(); }
         }}
-        className="overflow-hidden rounded-[2rem] border border-[#8B5E3C]/15 bg-white/70 p-5 shadow-sm sm:p-6"
+        className="overflow-hidden rounded-[2rem] border border-sf-brown/15 bg-sf-surface/70 p-5 shadow-sm sm:p-6"
       >
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(260px,0.5fr)] lg:items-end">
           <label className="grid min-w-0 gap-2">
-            <span className="break-words text-xs font-semibold uppercase tracking-[0.12em] text-[#8B5E3C]">
+            <span className="break-words text-xs font-semibold uppercase tracking-[0.12em] text-sf-brown">
               Archivo Excel o CSV
             </span>
             <input
@@ -317,9 +317,9 @@ export function ProductImportTool({
               accept=".xlsx,.xls,.csv"
               onChange={event => { const file=event.currentTarget.files?.[0]; event.currentTarget.setCustomValidity(file && file.size>MAX_UPLOAD_FILE_BYTES ? "El archivo supera el límite de 3 MiB." : ""); }}
               required
-              className="min-w-0 rounded-2xl border border-[#8B5E3C]/20 bg-[#F7F4ED] px-4 py-3 text-sm outline-none file:mr-4 file:rounded-full file:border-0 file:bg-[#556B2F] file:px-4 file:py-2 file:text-sm file:font-semibold file:text-[#F7F4ED] focus:border-[#556B2F]"
+              className="min-w-0 rounded-2xl border border-sf-brown/20 bg-sf-canvas px-4 py-3 text-sm outline-none file:mr-4 file:rounded-full file:border-0 file:bg-sf-olive file:px-4 file:py-2 file:text-sm file:font-semibold file:text-sf-on-deep focus:border-sf-olive"
             />
-            <span className="break-words text-xs text-[#1F1F1F]/50">
+            <span className="break-words text-xs text-sf-heading/50">
               Máximo 3 MiB; hasta 2000 filas y 64 columnas. No se guarda el archivo, solo se lee para previsualizar.
             </span>
           </label>
@@ -331,13 +331,13 @@ export function ProductImportTool({
         </div>
 
         <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <p className="break-words text-sm text-[#1F1F1F]/60">
+          <p className="break-words text-sm text-sf-heading/60">
             Primero previsualizá el archivo. La importación real se confirma después.
           </p>
           <button
             type="submit"
             disabled={isFilePending}
-            className="rounded-full bg-[#556B2F] px-6 py-3 text-sm font-semibold text-[#F7F4ED] transition hover:bg-[#465826] disabled:cursor-not-allowed disabled:opacity-60"
+            className="rounded-full bg-sf-olive px-6 py-3 text-sm font-semibold text-sf-on-deep transition hover:bg-sf-olive-strong disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isFilePending ? "Leyendo archivo..." : "Previsualizar"}
           </button>
@@ -345,14 +345,14 @@ export function ProductImportTool({
       </form>
 
       <div className="flex items-center gap-4">
-        <div className="h-px flex-1 bg-[#8B5E3C]/15" />
-        <p className="text-center text-xs font-semibold uppercase tracking-[0.14em] text-[#8B5E3C]">
+        <div className="h-px flex-1 bg-sf-brown/15" />
+        <p className="text-center text-xs font-semibold uppercase tracking-[0.14em] text-sf-brown">
           O sincronizar desde Google Sheets
         </p>
-        <div className="h-px flex-1 bg-[#8B5E3C]/15" />
+        <div className="h-px flex-1 bg-sf-brown/15" />
       </div>
 
-      <div className="rounded-3xl border border-[#0066CC]/20 bg-white/80 p-5 shadow-sm">
+      <div className="rounded-3xl border border-[#0066CC]/20 bg-sf-surface/80 p-5 shadow-sm">
         <p className="text-sm font-semibold text-[#003B73]">
           {automaticSyncConfigured
             ? "Sincronización automática configurada"
@@ -365,11 +365,11 @@ export function ProductImportTool({
 
       <form
         action={googleFormAction}
-        className="overflow-hidden rounded-[2rem] border border-[#8B5E3C]/15 bg-white/70 p-5 shadow-sm sm:p-6"
+        className="overflow-hidden rounded-[2rem] border border-sf-brown/15 bg-sf-surface/70 p-5 shadow-sm sm:p-6"
       >
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(260px,0.5fr)] lg:items-end">
           <label className="grid min-w-0 gap-2">
-            <span className="break-words text-xs font-semibold uppercase tracking-[0.12em] text-[#8B5E3C]">
+            <span className="break-words text-xs font-semibold uppercase tracking-[0.12em] text-sf-brown">
               Link público del Google Sheet
             </span>
             <input
@@ -377,9 +377,9 @@ export function ProductImportTool({
               type="url"
               required
               placeholder="https://docs.google.com/spreadsheets/d/ID/edit#gid=123456789"
-              className="h-12 min-w-0 rounded-2xl border border-[#8B5E3C]/20 bg-[#F7F4ED] px-4 text-sm outline-none transition focus:border-[#556B2F]"
+              className="h-12 min-w-0 rounded-2xl border border-sf-brown/20 bg-sf-canvas px-4 text-sm outline-none transition focus:border-sf-olive"
             />
-            <span className="break-words text-xs text-[#1F1F1F]/50">
+            <span className="break-words text-xs text-sf-heading/50">
               Elegí la hoja lógica a la derecha; se leerán sus valores numéricos sin redondear por formato visual.
             </span>
           </label>
@@ -391,38 +391,38 @@ export function ProductImportTool({
         </div>
 
         <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <p className="break-words text-sm text-[#1F1F1F]/60">
+          <p className="break-words text-sm text-sf-heading/60">
             Ejemplo: https://docs.google.com/spreadsheets/d/ID/edit#gid=123456789
           </p>
           <button
             type="submit"
             disabled={isGooglePending}
-            className="rounded-full bg-[#8B5E3C] px-6 py-3 text-sm font-semibold text-[#F7F4ED] transition hover:bg-[#6f4b30] disabled:cursor-not-allowed disabled:opacity-60"
+            className="rounded-full bg-sf-brown px-6 py-3 text-sm font-semibold text-sf-on-deep transition hover:bg-sf-brown disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isGooglePending ? "Trayendo datos..." : "Traer datos"}
           </button>
         </div>
       </form>
 
-      <section className="rounded-[2rem] border border-[#8B5E3C]/15 bg-white/70 p-5 shadow-sm sm:p-6">
-        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#8B5E3C]">
+      <section className="rounded-[2rem] border border-sf-brown/15 bg-sf-surface/70 p-5 shadow-sm sm:p-6">
+        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-sf-brown">
           Columnas opcionales de atributos
         </p>
-        <div className="mt-4 grid gap-4 text-sm leading-6 text-[#1F1F1F]/65 lg:grid-cols-2">
-          <div className="rounded-2xl bg-[#F7F4ED] p-4">
-            <p className="font-semibold text-[#1F1F1F]">Perfumes</p>
+        <div className="mt-4 grid gap-4 text-sm leading-6 text-sf-heading/65 lg:grid-cols-2">
+          <div className="rounded-2xl bg-sf-canvas p-4">
+            <p className="font-semibold text-sf-heading">Perfumes</p>
             <p className="mt-1 break-words">
               Categoría comercial, Familia olfativa, Intensidad, Momento, Género y Disponible como decant.
             </p>
           </div>
-          <div className="rounded-2xl bg-[#F7F4ED] p-4">
-            <p className="font-semibold text-[#1F1F1F]">Mates</p>
+          <div className="rounded-2xl bg-sf-canvas p-4">
+            <p className="font-semibold text-sf-heading">Mates</p>
             <p className="mt-1 break-words">
               Tipo de mate, Material, Color y Uso.
             </p>
           </div>
         </div>
-        <p className="mt-3 text-xs leading-5 text-[#1F1F1F]/50">
+        <p className="mt-3 text-xs leading-5 text-sf-heading/50">
           Separá valores múltiples con coma o punto y coma. Una columna ausente o una celda vacía no modifica atributos existentes.
         </p>
       </section>
@@ -431,8 +431,8 @@ export function ProductImportTool({
         <div
           className={
             previewState.ok
-              ? "rounded-3xl border border-[#556B2F]/20 bg-white/70 p-5 text-sm font-semibold text-[#556B2F]"
-              : "rounded-3xl border border-[#8B5E3C]/20 bg-white/70 p-5 text-sm font-semibold text-[#8B5E3C]"
+              ? "rounded-3xl border border-sf-olive/20 bg-sf-surface/70 p-5 text-sm font-semibold text-sf-olive"
+              : "rounded-3xl border border-sf-brown/20 bg-sf-surface/70 p-5 text-sm font-semibold text-sf-brown"
           }
         >
           <p className="break-words">{previewState.message}</p>
@@ -463,10 +463,10 @@ export function ProductImportTool({
             )}
           </div>
 
-          <div className="overflow-hidden rounded-[2rem] border border-[#8B5E3C]/15 bg-white/70 shadow-sm">
+          <div className="overflow-hidden rounded-[2rem] border border-sf-brown/15 bg-sf-surface/70 shadow-sm">
             <div className="overflow-x-auto">
               <table className="block w-full border-collapse text-left text-sm md:table md:min-w-[1120px]">
-                <thead className="hidden md:table-header-group bg-[#F7F4ED] text-xs uppercase tracking-[0.08em] text-[#8B5E3C]">
+                <thead className="hidden md:table-header-group bg-sf-canvas text-xs uppercase tracking-[0.08em] text-sf-brown">
                   <tr>
                     <th className="px-4 py-4 font-semibold">Estado</th>
                     <th className="px-4 py-4 font-semibold">Producto</th>
@@ -478,43 +478,43 @@ export function ProductImportTool({
                     <th className="px-4 py-4 font-semibold">Avisos</th>
                   </tr>
                 </thead>
-                <tbody className="block md:table-row-group divide-y divide-[#8B5E3C]/10">
+                <tbody className="block md:table-row-group divide-y divide-sf-brown/10">
                   {previewState.rows.map((row) => (
                     <tr key={row.key} className="block space-y-3 p-4 align-top md:table-row md:space-y-0 md:p-0">
                       <td className="block md:table-cell md:px-4 md:py-4">
                         <StatusBadge row={row} />
-                        <p className="mt-2 text-xs text-[#1F1F1F]/45">
+                        <p className="mt-2 text-xs text-sf-heading/45">
                           Fila {row.rowNumber}
                         </p>
                       </td>
                       <td className="block min-w-0 md:table-cell md:px-4 md:py-4">
-                        <p className="max-w-xs break-words font-semibold text-[#1F1F1F]">
+                        <p className="max-w-xs break-words font-semibold text-sf-heading">
                           {row.name}
                         </p>
-                        <p className="mt-1 max-w-xs break-all text-xs text-[#1F1F1F]/45">
+                        <p className="mt-1 max-w-xs break-all text-xs text-sf-heading/45">
                           {row.slug}
                         </p>
                         {!isPricePreview ? (
-                          <p className="mt-1 text-xs text-[#1F1F1F]/45">
+                          <p className="mt-1 text-xs text-sf-heading/45">
                             Stock inicial: {row.stock}
                           </p>
                         ) : null}
                       </td>
                       <td className="block md:table-cell md:px-4 md:py-4"><MobileLabel>Categoría</MobileLabel>
                         <p className="break-words font-semibold">{row.categoryName}</p>
-                        <p className="mt-1 break-all text-xs text-[#1F1F1F]/45">
+                        <p className="mt-1 break-all text-xs text-sf-heading/45">
                           {row.categorySlug}
                         </p>
                       </td>
                       <td className="block md:table-cell md:px-4 md:py-4 font-semibold"><MobileLabel>Precio lista</MobileLabel>
                         {formatMoney(row.price)}
                       </td>
-                      <td className="block md:table-cell md:px-4 md:py-4 font-semibold text-[#556B2F]"><MobileLabel>Efectivo/transferencia</MobileLabel>
+                      <td className="block md:table-cell md:px-4 md:py-4 font-semibold text-sf-olive"><MobileLabel>Efectivo/transferencia</MobileLabel>
                         {formatMoney(row.transferPrice)}
                       </td>
                       <td className="block md:table-cell md:px-4 md:py-4"><MobileLabel>Costo</MobileLabel>{formatMoney(row.cost)}</td>
                       <td className="block md:table-cell md:px-4 md:py-4"><MobileLabel>Cambios efectivos</MobileLabel>
-                        <div className="grid max-w-xs gap-1.5 text-xs text-[#1F1F1F]/65">
+                        <div className="grid max-w-xs gap-1.5 text-xs text-sf-heading/65">
                           {row.diffs.length > 0 ? (
                             row.diffs.map((diff) => (
                               <p key={diff.field} className="break-words">
@@ -528,7 +528,7 @@ export function ProductImportTool({
                               </p>
                             ))
                           ) : (
-                            <p className="text-[#1F1F1F]/40">Sin cambios efectivos</p>
+                            <p className="text-sf-heading/40">Sin cambios efectivos</p>
                           )}
                         </div>
                       </td>
@@ -537,7 +537,7 @@ export function ProductImportTool({
                           {row.errors.map((error) => (
                             <p
                               key={error}
-                              className="break-words rounded-2xl bg-[#8B5E3C]/10 px-3 py-2 text-xs font-semibold text-[#8B5E3C]"
+                              className="break-words rounded-2xl bg-sf-brown/10 px-3 py-2 text-xs font-semibold text-sf-brown"
                             >
                               {error}
                             </p>
@@ -545,13 +545,13 @@ export function ProductImportTool({
                           {row.warnings.map((warning) => (
                             <p
                               key={warning}
-                              className="break-words rounded-2xl bg-[#F7F4ED] px-3 py-2 text-xs text-[#1F1F1F]/65"
+                              className="break-words rounded-2xl bg-sf-canvas px-3 py-2 text-xs text-sf-heading/65"
                             >
                               {warning}
                             </p>
                           ))}
                           {row.errors.length === 0 && row.warnings.length === 0 ? (
-                            <p className="text-xs text-[#1F1F1F]/45">Sin avisos</p>
+                            <p className="text-xs text-sf-heading/45">Sin avisos</p>
                           ) : null}
                         </div>
                       </td>

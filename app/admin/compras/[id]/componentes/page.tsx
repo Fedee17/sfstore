@@ -23,10 +23,10 @@ export default async function ComponentsPage({ params, searchParams }: {
   } catch {
     error = "No se pudo conciliar esta compra con el criterio aprobado de 20 conjuntos y 9 vapers. Revisá la línea seleccionada y sus importes; no se modificó nada.";
   }
-  return <main className="min-h-screen bg-[#F7F4ED] text-[#1F1F1F]"><AdminNav /><section className="mx-auto max-w-6xl space-y-6 px-5 py-10 sm:px-8">
+  return <main className="min-h-screen bg-sf-canvas text-sf-heading"><AdminNav /><section className="mx-auto max-w-6xl space-y-6 px-5 py-10 sm:px-8">
     <Link className="font-semibold underline" href={`/admin/compras/${id}`}>Volver a la compra</Link>
     <h1 className="break-words text-3xl font-semibold">Conciliar costo de componentes</h1>
     <p className="text-sm">Criterio aprobado: 50% del costo proveedor para cabezal y 50% para cable, independiente del conector. El envío se distribuye entre 49 piezas físicas.</p>
-    {error ? <p role="alert" className="rounded-2xl border border-[#8B5E3C]/30 p-4">{error}</p> : plan ? <ChargerComponentsPreview plan={plan} /> : null}
+    {error ? <p role="alert" className="rounded-2xl border border-sf-brown/30 p-4">{error}</p> : plan ? <ChargerComponentsPreview plan={plan} /> : null}
   </section></main>;
 }

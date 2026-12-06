@@ -47,7 +47,7 @@ export function TrendChart({ points, selected }: { points: TrendPoint[]; selecte
         return <g key={p.month} tabIndex={0} role="link" aria-label={`${label}. Abrir el mes.`} className="cursor-pointer outline-none"
           onPointerEnter={() => setActive(i)} onPointerLeave={() => setActive(null)} onFocus={() => setActive(i)} onBlur={() => setActive(null)}
           onClick={() => open(p.month)} onKeyDown={event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); open(p.month); } }}>
-          <rect x={PAD.left + i * group} y={PAD.top} width={group} height={plotH} fill={active === i ? "#556B2F" : "transparent"} fillOpacity={active === i ? 0.06 : 0} />
+          <rect x={PAD.left + i * group} y={PAD.top} width={group} height={plotH} fill={active === i ? CHART_SERIES[0] : "transparent"} fillOpacity={active === i ? 0.06 : 0} />
           {SERIES.map((s, k) => {
             const value = p[s.key] ?? 0, yv = y(value), y0 = y(0);
             return <rect key={s.key} x={x0 + k * (bar + 2)} y={Math.min(yv, y0)} width={bar} height={Math.max(1, Math.abs(y0 - yv))} rx={3} fill={s.color} />;

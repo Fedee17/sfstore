@@ -10,15 +10,15 @@ export default async function NewProductPage() {
   const categories = categoriesResult.data ?? [];
 
   return (
-    <main className="min-h-screen bg-[#F7F4ED] text-[#1F1F1F]">
+    <main className="min-h-screen bg-sf-canvas text-sf-heading">
       <AdminNav />
       <section className="mx-auto max-w-6xl px-5 py-10 sm:px-8">
-        <p className="text-sm font-semibold uppercase tracking-[0.16em] text-[#8B5E3C]">
+        <p className="text-sm font-semibold uppercase tracking-[0.16em] text-sf-brown">
           Productos
         </p>
         <h1 className="mt-3 text-4xl font-semibold">Nuevo producto</h1>
         {categoriesResult.error ? (
-          <div className="mt-8 rounded-3xl border border-[#8B5E3C]/20 bg-white/70 p-5 text-sm font-semibold text-[#8B5E3C]">
+          <div className="mt-8 rounded-3xl border border-sf-brown/20 bg-sf-surface/70 p-5 text-sm font-semibold text-sf-brown">
             {categoriesResult.error}
           </div>
         ) : null}

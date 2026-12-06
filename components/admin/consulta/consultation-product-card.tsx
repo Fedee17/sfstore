@@ -29,9 +29,9 @@ const statusLabels: Record<string, string> = {
 };
 
 const toneClasses: Record<RecommendationTone, string> = {
-  primary: "border-[#556B2F]/35",
-  secondary: "border-[#8B5E3C]/20",
-  unavailable: "border-[#A33A2B]/20 opacity-90",
+  primary: "border-sf-olive/35",
+  secondary: "border-sf-brown/20",
+  unavailable: "border-sf-danger/20 opacity-90",
   decant: "border-[#0066CC]/20",
 };
 
@@ -39,18 +39,18 @@ function getStockLabel(stock: number) {
   if (stock <= 0) {
     return {
       label: "Sin stock",
-      className: "border-[#A33A2B]/20 bg-[#A33A2B]/10 text-[#8B2F24]",
+      className: "border-sf-danger/20 bg-sf-danger/10 text-sf-danger",
     };
   }
   if (stock === 1) {
     return {
       label: "Última unidad",
-      className: "border-[#9A6700]/20 bg-[#F5C451]/15 text-[#7A5200]",
+      className: "border-sf-warning/20 bg-[#F5C451]/15 text-sf-warning",
     };
   }
   return {
     label: "En stock",
-    className: "border-[#556B2F]/20 bg-[#556B2F]/10 text-[#465826]",
+    className: "border-sf-olive/20 bg-sf-olive/10 text-sf-olive-strong",
   };
 }
 
@@ -89,7 +89,7 @@ function ProductImage({ product }: { product: QuickCatalogProduct }) {
   const image = getQuickCatalogPrimaryImage(product);
   if (!image) {
     return (
-      <div className="flex aspect-square w-full items-center justify-center bg-[#EEE8DA] text-2xl font-semibold text-[#8B5E3C]">
+      <div className="flex aspect-square w-full items-center justify-center bg-[#EEE8DA] text-2xl font-semibold text-sf-brown">
         {product.name.slice(0, 1).toUpperCase()}
       </div>
     );
@@ -119,9 +119,9 @@ export function ConsultationProductCard({
 
   return (
     <article
-      className={`grid min-w-0 overflow-hidden rounded-lg border bg-white/85 shadow-sm sm:grid-cols-[128px_minmax(0,1fr)] ${toneClasses[tone]}`}
+      className={`grid min-w-0 overflow-hidden rounded-lg border bg-sf-surface/85 shadow-sm sm:grid-cols-[128px_minmax(0,1fr)] ${toneClasses[tone]}`}
     >
-      <div className="overflow-hidden border-b border-[#8B5E3C]/10 sm:border-b-0 sm:border-r">
+      <div className="overflow-hidden border-b border-sf-brown/10 sm:border-b-0 sm:border-r">
         <ProductImage product={product} />
       </div>
 
@@ -131,14 +131,14 @@ export function ConsultationProductCard({
             <p className="break-words text-lg font-semibold leading-snug">
               {product.name}
             </p>
-            <p className="mt-1 break-words text-xs text-[#1F1F1F]/55">
+            <p className="mt-1 break-words text-xs text-sf-heading/55">
               {product.category?.name ?? "Sin categoría"}
               {product.sku ? ` · SKU ${product.sku}` : ""}
             </p>
           </div>
           <div className="flex flex-wrap justify-end gap-2">
             {recommendation ? (
-              <span className="rounded-full border border-[#556B2F]/25 bg-[#556B2F]/10 px-3 py-1 text-xs font-semibold text-[#465826]">
+              <span className="rounded-full border border-sf-olive/25 bg-sf-olive/10 px-3 py-1 text-xs font-semibold text-sf-olive-strong">
                 {recommendation.matchPercentage}% de coincidencia
               </span>
             ) : null}
@@ -155,7 +155,7 @@ export function ConsultationProductCard({
             {reasons.map((reason) => (
               <span
                 key={reason}
-                className="rounded-full bg-[#F7F4ED] px-3 py-1 text-xs font-semibold text-[#6F4B30]"
+                className="rounded-full bg-sf-canvas px-3 py-1 text-xs font-semibold text-sf-brown"
               >
                 {reason}
               </span>
@@ -164,14 +164,14 @@ export function ConsultationProductCard({
         ) : null}
 
         <div className="mt-4 grid min-w-0 gap-2 sm:grid-cols-2">
-          <div className="min-w-0 bg-[#F7F4ED] px-3 py-2">
-            <p className="text-xs font-semibold text-[#8B5E3C]">Precio lista</p>
+          <div className="min-w-0 bg-sf-canvas px-3 py-2">
+            <p className="text-xs font-semibold text-sf-brown">Precio lista</p>
             <p className="mt-1 break-words font-semibold">
               {formatMoney(product.price)}
             </p>
           </div>
-          <div className="min-w-0 bg-[#556B2F]/10 px-3 py-2">
-            <p className="text-xs font-semibold text-[#556B2F]">
+          <div className="min-w-0 bg-sf-olive/10 px-3 py-2">
+            <p className="text-xs font-semibold text-sf-olive">
               Efectivo / transferencia
             </p>
             <p className="mt-1 break-words font-semibold">
@@ -181,7 +181,7 @@ export function ConsultationProductCard({
         </div>
 
         {perfumeSummary.length > 0 ? (
-          <div className="mt-3 min-w-0 border-l-2 border-[#8B5E3C]/20 pl-3 text-sm text-[#1F1F1F]/70">
+          <div className="mt-3 min-w-0 border-l-2 border-sf-brown/20 pl-3 text-sm text-sf-heading/70">
             {perfumeSummary.map((line) => (
               <p key={line} className="break-words">
                 {line}
@@ -191,21 +191,21 @@ export function ConsultationProductCard({
         ) : null}
 
         <div className="mt-3 flex min-w-0 flex-wrap items-center gap-2 text-xs">
-          <span className="rounded-full border border-[#1F1F1F]/10 px-3 py-1 font-semibold text-[#1F1F1F]/65">
+          <span className="rounded-full border border-sf-heading/10 px-3 py-1 font-semibold text-sf-heading/65">
             {statusLabels[product.status] ?? product.status}
           </span>
-          <span className="rounded-full border border-[#1F1F1F]/10 px-3 py-1 font-semibold text-[#1F1F1F]/65">
+          <span className="rounded-full border border-sf-heading/10 px-3 py-1 font-semibold text-sf-heading/65">
             {product.stock} unidad{product.stock === 1 ? "" : "es"}
           </span>
         </div>
 
         <ProductQuickActions id={product.id} name={product.name} price={product.price} special={product.transfer_price} available={product.status==="active"&&product.stock>0} />
         <div className="mt-4 grid min-w-0 gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
-          <details className="group min-w-0 border border-[#8B5E3C]/15 bg-[#F7F4ED] px-3 py-2">
-            <summary className="cursor-pointer select-none font-semibold text-[#8B5E3C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#556B2F]">
+          <details className="group min-w-0 border border-sf-brown/15 bg-sf-canvas px-3 py-2">
+            <summary className="cursor-pointer select-none font-semibold text-sf-brown focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sf-olive">
               Ver detalle
             </summary>
-            <div className="mt-3 grid min-w-0 gap-2 text-xs text-[#1F1F1F]/70">
+            <div className="mt-3 grid min-w-0 gap-2 text-xs text-sf-heading/70">
               <p className="break-all">Slug: {product.slug}</p>
               {product.attributes.length > 0 ? (
                 product.attributes.map((attribute, index) => (
@@ -224,15 +224,15 @@ export function ConsultationProductCard({
 
           <Link
             href={`/admin/productos/${product.id}/editar`}
-            className="flex min-h-11 items-center justify-center rounded-md border border-[#556B2F]/30 px-4 text-center text-sm font-semibold text-[#465826] transition hover:bg-[#556B2F]/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#556B2F]"
+            className="flex min-h-11 items-center justify-center rounded-md border border-sf-olive/30 px-4 text-center text-sm font-semibold text-sf-olive-strong transition hover:bg-sf-olive/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sf-olive"
           >
             Editar
           </Link>
-          <div className="flex flex-wrap justify-center gap-x-4 text-sm font-semibold text-[#465826]">
-            <Link href={stockAdjustmentHref(product)} className="inline-flex min-h-11 items-center underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#556B2F]">
+          <div className="flex flex-wrap justify-center gap-x-4 text-sm font-semibold text-sf-olive-strong">
+            <Link href={stockAdjustmentHref(product)} className="inline-flex min-h-11 items-center underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sf-olive">
               Ajustar stock
             </Link>
-            <Link href={`/admin/inventario?view=movements&product=${encodeURIComponent(product.id)}`} className="inline-flex min-h-11 items-center underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#556B2F]">
+            <Link href={`/admin/inventario?view=movements&product=${encodeURIComponent(product.id)}`} className="inline-flex min-h-11 items-center underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sf-olive">
               Ver movimientos
             </Link>
           </div>

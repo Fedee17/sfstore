@@ -54,8 +54,8 @@ type ProductFormProps = {
 function ProductFormFields({ collapsed, children }: { collapsed: boolean; children: ReactNode }) {
   if (!collapsed) return children;
   return (
-    <details className="mt-5 border-t border-[#8B5E3C]/15 pt-2">
-      <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold text-[#465826]">Ver otros datos del producto</summary>
+    <details className="mt-5 border-t border-sf-brown/15 pt-2">
+      <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold text-sf-olive-strong">Ver otros datos del producto</summary>
       {children}
     </details>
   );
@@ -111,15 +111,15 @@ function CatalogAttributeControl({
 
   if (field.input === "boolean") {
     return (
-      <label className="flex min-h-12 items-center gap-3 rounded-2xl border border-[#8B5E3C]/20 bg-[#F7F4ED] px-4 py-3">
+      <label className="flex min-h-12 items-center gap-3 rounded-2xl border border-sf-brown/20 bg-sf-canvas px-4 py-3">
         <input
           name={inputName}
           type="checkbox"
           value="true"
           defaultChecked={selectedValues.includes("true")}
-          className="h-4 w-4 accent-[#556B2F]"
+          className="h-4 w-4 accent-sf-olive"
         />
-        <span className="text-sm font-semibold text-[#1F1F1F]/75">
+        <span className="text-sm font-semibold text-sf-heading/75">
           {field.label}
         </span>
       </label>
@@ -129,14 +129,14 @@ function CatalogAttributeControl({
   if (field.input === "select") {
     return (
       <label className="grid content-start gap-2">
-        <span className="text-sm font-semibold text-[#1F1F1F]/75">
+        <span className="text-sm font-semibold text-sf-heading/75">
           {field.label}
         </span>
         {field.key === CATALOG_ATTRIBUTE_KEYS.volume ? <input type="hidden" name={getCatalogAttributeFieldMarker(field.key)} value="1" /> : null}
         <select
           name={inputName}
           defaultValue={selectedValues[0] ?? ""}
-          className="rounded-2xl border border-[#8B5E3C]/20 bg-[#F7F4ED] px-4 py-3 outline-none transition focus:border-[#556B2F]"
+          className="rounded-2xl border border-sf-brown/20 bg-sf-canvas px-4 py-3 outline-none transition focus:border-sf-olive"
         >
           <option value="">Sin especificar</option>
           {field.options.map((item) => (
@@ -150,22 +150,22 @@ function CatalogAttributeControl({
   }
 
   return (
-    <fieldset className="min-w-0 rounded-2xl border border-[#8B5E3C]/20 bg-[#F7F4ED] p-4">
-      <legend className="px-1 text-sm font-semibold text-[#1F1F1F]/75">
+    <fieldset className="min-w-0 rounded-2xl border border-sf-brown/20 bg-sf-canvas p-4">
+      <legend className="px-1 text-sm font-semibold text-sf-heading/75">
         {field.label}
       </legend>
       <div className="mt-2 grid min-w-0 gap-2 sm:grid-cols-2">
         {field.options.map((item) => (
           <label
             key={item.value}
-            className="flex min-w-0 items-start gap-2 rounded-xl bg-white/70 px-3 py-2 text-sm text-[#1F1F1F]/75"
+            className="flex min-w-0 items-start gap-2 rounded-xl bg-sf-surface/70 px-3 py-2 text-sm text-sf-heading/75"
           >
             <input
               name={inputName}
               type="checkbox"
               value={item.value}
               defaultChecked={selectedValues.includes(item.value)}
-              className="mt-0.5 h-4 w-4 shrink-0 accent-[#556B2F]"
+              className="mt-0.5 h-4 w-4 shrink-0 accent-sf-olive"
             />
             <span className="min-w-0 break-words">{item.label}</span>
           </label>
@@ -186,12 +186,12 @@ function ProductStatusControl({ initialStatus }: { initialStatus: string }) {
 
   return (
     <label className="grid gap-2">
-      <span className="text-sm font-semibold text-[#1F1F1F]/75">Estado</span>
+      <span className="text-sm font-semibold text-sf-heading/75">Estado</span>
       <select
         name="status"
         value={status}
         onChange={(event) => setStatus(event.target.value)}
-        className="rounded-2xl border border-[#8B5E3C]/20 bg-[#F7F4ED] px-4 py-3 outline-none transition focus:border-[#556B2F]"
+        className="rounded-2xl border border-sf-brown/20 bg-sf-canvas px-4 py-3 outline-none transition focus:border-sf-olive"
       >
         {PRODUCT_STATUSES.map((productStatus) => (
           <option key={productStatus} value={productStatus}>
@@ -241,7 +241,7 @@ function DeleteProductImageForm({
         pendingLabel="Eliminando..."
         confirmMessage="¿Eliminar esta foto del producto? No se puede deshacer desde el admin."
         disabled={isPending || state.status === "success"}
-        className="w-full rounded-full border border-[#8B5E3C]/35 px-4 py-2 text-sm font-semibold text-[#8B5E3C] transition hover:border-[#8B5E3C] hover:bg-white/80 disabled:cursor-not-allowed disabled:opacity-60"
+        className="w-full rounded-full border border-sf-brown/35 px-4 py-2 text-sm font-semibold text-sf-brown transition hover:border-sf-brown hover:bg-sf-surface/80 disabled:cursor-not-allowed disabled:opacity-60"
       >
         Eliminar
       </PendingSubmitButton>
@@ -249,7 +249,7 @@ function DeleteProductImageForm({
         <p
           role={state.status === "error" ? "alert" : "status"}
           className={`text-xs font-semibold ${
-            state.status === "error" ? "text-red-700" : "text-[#556B2F]"
+            state.status === "error" ? "text-red-700" : "text-sf-olive"
           }`}
         >
           {state.message}
@@ -264,23 +264,23 @@ function ProductImageGalleryAdmin({ product, connector }: { product: AdminProduc
   const returnTo = `/admin/productos/${connector ? `combo-${product.id}-${connector}` : product.id}/editar`;
 
   return (
-    <section className="mt-8 rounded-[2rem] border border-[#8B5E3C]/15 bg-white/70 p-6 shadow-sm">
+    <section className="mt-8 rounded-[2rem] border border-sf-brown/15 bg-sf-surface/70 p-6 shadow-sm">
       <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <p className="text-sm font-semibold uppercase tracking-[0.14em] text-[#8B5E3C]">
+          <p className="text-sm font-semibold uppercase tracking-[0.14em] text-sf-brown">
             Galeria del producto
           </p>
-          <h2 className="mt-2 break-words text-2xl font-semibold text-[#1F1F1F]">
+          <h2 className="mt-2 break-words text-2xl font-semibold text-sf-heading">
             Imágenes actuales
           </h2>
         </div>
-        <p className="max-w-md break-words text-sm text-[#1F1F1F]/60">
+        <p className="max-w-md break-words text-sm text-sf-heading/60">
           La imagen marcada como principal se usa en catalogo, destacados y como primera imagen de la ficha.
         </p>
       </div>
 
       {images.length === 0 ? (
-        <div className="mt-5 rounded-2xl border border-dashed border-[#8B5E3C]/25 bg-[#F7F4ED] p-6 text-sm text-[#1F1F1F]/60">
+        <div className="mt-5 rounded-2xl border border-dashed border-sf-brown/25 bg-sf-canvas p-6 text-sm text-sf-heading/60">
           Este producto todavía no tiene imágenes cargadas.
         </div>
       ) : (
@@ -288,9 +288,9 @@ function ProductImageGalleryAdmin({ product, connector }: { product: AdminProduc
           {images.map((image, index) => (
             <article
               key={image.id}
-              className="min-w-0 overflow-hidden rounded-2xl border border-[#8B5E3C]/15 bg-[#F7F4ED]"
+              className="min-w-0 overflow-hidden rounded-2xl border border-sf-brown/15 bg-sf-canvas"
             >
-              <div className="relative aspect-[4/3] overflow-hidden bg-[#1F1F1F]">
+              <div className="relative aspect-[4/3] overflow-hidden bg-sf-heading">
                 <Image
                   src={image.url}
                   alt={image.alt ?? product.name}
@@ -305,13 +305,13 @@ function ProductImageGalleryAdmin({ product, connector }: { product: AdminProduc
                   <span
                     className={`rounded-full px-3 py-1 text-xs font-semibold ${
                       image.is_primary
-                        ? "bg-[#556B2F] text-[#F7F4ED]"
-                        : "bg-white/80 text-[#1F1F1F]/60"
+                        ? "bg-sf-olive text-sf-on-deep"
+                        : "bg-sf-surface/80 text-sf-heading/60"
                     }`}
                   >
                     {image.is_primary ? "Principal" : "Galeria"}
                   </span>
-                  <span className="text-xs font-semibold text-[#1F1F1F]/45">
+                  <span className="text-xs font-semibold text-sf-heading/45">
                     Orden {image.sort_order}
                   </span>
                 </div>
@@ -326,13 +326,13 @@ function ProductImageGalleryAdmin({ product, connector }: { product: AdminProduc
                       <input type="hidden" name="returnTo" value={returnTo} />
                       <PendingSubmitButton
                         pendingLabel="Guardando..."
-                        className="w-full rounded-full bg-[#556B2F] px-4 py-2 text-sm font-semibold text-[#F7F4ED] transition hover:bg-[#465826] disabled:cursor-not-allowed disabled:opacity-60"
+                        className="w-full rounded-full bg-sf-olive px-4 py-2 text-sm font-semibold text-sf-on-deep transition hover:bg-sf-olive-strong disabled:cursor-not-allowed disabled:opacity-60"
                       >
                         Hacer principal
                       </PendingSubmitButton>
                     </form>
                   ) : (
-                    <div className="rounded-full border border-[#556B2F]/20 px-4 py-2 text-center text-sm font-semibold text-[#556B2F]">
+                    <div className="rounded-full border border-sf-olive/20 px-4 py-2 text-center text-sm font-semibold text-sf-olive">
                       En uso
                     </div>
                   )}
@@ -344,8 +344,8 @@ function ProductImageGalleryAdmin({ product, connector }: { product: AdminProduc
                   />
                 </div>
 
-                <div className="flex items-center justify-between gap-2 border-t border-[#8B5E3C]/15 pt-3">
-                  <span className="text-xs font-semibold text-[#1F1F1F]/55">
+                <div className="flex items-center justify-between gap-2 border-t border-sf-brown/15 pt-3">
+                  <span className="text-xs font-semibold text-sf-heading/55">
                     Ordenar imagen
                   </span>
                   <div className="flex gap-2">
@@ -361,7 +361,7 @@ function ProductImageGalleryAdmin({ product, connector }: { product: AdminProduc
                         disabled={index === 0}
                         title="Mover imagen a la izquierda"
                         aria-label="Mover imagen a la izquierda"
-                        className="h-11 w-11 rounded-full border border-[#8B5E3C]/30 text-lg font-semibold text-[#8B5E3C] transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-35"
+                        className="h-11 w-11 rounded-full border border-sf-brown/30 text-lg font-semibold text-sf-brown transition hover:bg-sf-surface disabled:cursor-not-allowed disabled:opacity-35"
                       >
                         ←
                       </PendingSubmitButton>
@@ -378,7 +378,7 @@ function ProductImageGalleryAdmin({ product, connector }: { product: AdminProduc
                         disabled={index === images.length - 1}
                         title="Mover imagen a la derecha"
                         aria-label="Mover imagen a la derecha"
-                        className="h-11 w-11 rounded-full border border-[#8B5E3C]/30 text-lg font-semibold text-[#8B5E3C] transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-35"
+                        className="h-11 w-11 rounded-full border border-sf-brown/30 text-lg font-semibold text-sf-brown transition hover:bg-sf-surface disabled:cursor-not-allowed disabled:opacity-35"
                       >
                         →
                       </PendingSubmitButton>
@@ -651,8 +651,8 @@ export function ProductForm({
         // A required field inside the collapsed «Ver otros datos del producto» opens it so the browser can show the error.
         onInvalidCapture={(event) => { (event.target as HTMLElement).closest("details")?.setAttribute("open", ""); }}
         // With the calculator the form uses the approved calculator card (Codex, 26/11/2026).
-        className={calculatePriceEnabled ? "mt-4 rounded-2xl bg-white p-4 sm:mt-5 sm:rounded-[2rem] sm:px-8 sm:py-7"
-          : "mt-8 rounded-[2rem] border border-[#8B5E3C]/15 bg-white/70 p-6 shadow-sm"}
+        className={calculatePriceEnabled ? "mt-4 rounded-2xl bg-sf-surface p-4 sm:mt-5 sm:rounded-[2rem] sm:px-8 sm:py-7"
+          : "mt-8 rounded-[2rem] border border-sf-brown/15 bg-sf-surface/70 p-6 shadow-sm"}
       >
         <UnsavedChangesGuard savedRevision={actionState.status === "success" ? actionState.submissionId : undefined} />
         {product ? <input type="hidden" name="productId" value={product.id} /> : null}
@@ -674,13 +674,13 @@ export function ProductForm({
         <fieldset disabled={isSubmitting || actionState.retryMode === "retry" || actionState.retryMode === "reload"} className="grid min-w-0 gap-5 md:grid-cols-2">
           {!connector ? <>
           <label className="grid gap-2">
-            <span className="text-sm font-semibold text-[#1F1F1F]/75">Categoría</span>
+            <span className="text-sm font-semibold text-sf-heading/75">Categoría</span>
             <select
               name="categoryId"
               required
               value={selectedCategoryId}
               onChange={(event) => { setSelectedCategoryId(event.target.value); setPerfumePriceApplied(false); }}
-              className="rounded-2xl border border-[#8B5E3C]/20 bg-[#F7F4ED] px-4 py-3 outline-none transition focus:border-[#556B2F]"
+              className="rounded-2xl border border-sf-brown/20 bg-sf-canvas px-4 py-3 outline-none transition focus:border-sf-olive"
             >
               <option value="">Seleccionar categoría</option>
               {categories.map((category) => (
@@ -702,49 +702,49 @@ export function ProductForm({
           />
 
           <label className="grid gap-2">
-            <span className="text-sm font-semibold text-[#1F1F1F]/75">Nombre</span>
+            <span className="text-sm font-semibold text-sf-heading/75">Nombre</span>
             <input
               name="name"
               onChange={(event) => { setPricingName(event.target.value); setPerfumePriceApplied(false); }}
               required
               defaultValue={product?.name ?? ""}
-              className="rounded-2xl border border-[#8B5E3C]/20 bg-[#F7F4ED] px-4 py-3 outline-none transition focus:border-[#556B2F]"
+              className="rounded-2xl border border-sf-brown/20 bg-sf-canvas px-4 py-3 outline-none transition focus:border-sf-olive"
             />
           </label>
 
           <label className="grid gap-2">
-            <span className="text-sm font-semibold text-[#1F1F1F]/75">Slug</span>
+            <span className="text-sm font-semibold text-sf-heading/75">Slug</span>
             <input
               name="slug"
               defaultValue={product?.slug ?? ""}
               placeholder="Se genera automáticamente si queda vacío"
-              className="rounded-2xl border border-[#8B5E3C]/20 bg-[#F7F4ED] px-4 py-3 outline-none transition focus:border-[#556B2F]"
+              className="rounded-2xl border border-sf-brown/20 bg-sf-canvas px-4 py-3 outline-none transition focus:border-sf-olive"
             />
           </label>
 
           <label className="grid gap-2 md:col-span-2">
-            <span className="text-sm font-semibold text-[#1F1F1F]/75">Descripción corta</span>
+            <span className="text-sm font-semibold text-sf-heading/75">Descripción corta</span>
             <input
               name="shortDescription"
               defaultValue={product?.short_description ?? ""}
               placeholder="Si queda vacía, se genera automáticamente"
-              className="rounded-2xl border border-[#8B5E3C]/20 bg-[#F7F4ED] px-4 py-3 outline-none transition focus:border-[#556B2F]"
+              className="rounded-2xl border border-sf-brown/20 bg-sf-canvas px-4 py-3 outline-none transition focus:border-sf-olive"
             />
           </label>
 
           <label className="grid gap-2 md:col-span-2">
-            <span className="text-sm font-semibold text-[#1F1F1F]/75">Descripción</span>
+            <span className="text-sm font-semibold text-sf-heading/75">Descripción</span>
             <textarea
               name="description"
               defaultValue={product?.description ?? ""}
               placeholder="Si queda vacia, se genera una descripción comercial editable"
               rows={5}
-              className="rounded-2xl border border-[#8B5E3C]/20 bg-[#F7F4ED] px-4 py-3 outline-none transition focus:border-[#556B2F]"
+              className="rounded-2xl border border-sf-brown/20 bg-sf-canvas px-4 py-3 outline-none transition focus:border-sf-olive"
             />
           </label>
 
           <label className="grid gap-2">
-            <span className="text-sm font-semibold text-[#1F1F1F]/75">Precio lista</span>
+            <span className="text-sm font-semibold text-sf-heading/75">Precio lista</span>
             <input
               name="price"
               readOnly={!!product?.family_id}
@@ -754,12 +754,12 @@ export function ProductForm({
               required
               value={listInput}
               onChange={(event) => { setListInput(event.target.value); setListPriceApplied(false); setPerfumePriceApplied(false); }}
-              className="rounded-2xl border border-[#8B5E3C]/20 bg-[#F7F4ED] px-4 py-3 outline-none transition focus:border-[#556B2F]"
+              className="rounded-2xl border border-sf-brown/20 bg-sf-canvas px-4 py-3 outline-none transition focus:border-sf-olive"
             />
           </label>
 
           <label className="grid gap-2">
-            <span className="text-sm font-semibold text-[#1F1F1F]/75">Precio especial transferencia/efectivo</span>
+            <span className="text-sm font-semibold text-sf-heading/75">Precio especial transferencia/efectivo</span>
             <input
               name="transferPrice"
               type="number"
@@ -776,12 +776,12 @@ export function ProductForm({
                   catch { /* Keep the last reviewed list value until a valid amount is entered. */ }
                 }
               }}
-              className="rounded-2xl border border-[#8B5E3C]/20 bg-[#F7F4ED] px-4 py-3 outline-none transition focus:border-[#556B2F]"
+              className="rounded-2xl border border-sf-brown/20 bg-sf-canvas px-4 py-3 outline-none transition focus:border-sf-olive"
             />
           </label>
 
           {calculatePriceEnabled ? (
-            <div className="grid gap-2 rounded-2xl border border-[#8B5E3C]/15 bg-[#F7F4ED] px-4 py-3 md:col-span-2" aria-live="polite">
+            <div className="grid gap-2 rounded-2xl border border-sf-brown/15 bg-sf-canvas px-4 py-3 md:col-span-2" aria-live="polite">
               <input type="hidden" name="perfumePricePolicy" value={perfumePriceApplied ? "applied" : "manual"} />
               <input type="hidden" name="listPriceCalculation" value={listPriceApplied ? "applied" : "manual"} />
               <input type="hidden" name="cashPriceApproval" value="calculator" />
@@ -794,25 +794,25 @@ export function ProductForm({
                   setListInput(perfumeSuggestion.listText);
                   setListPriceApplied(true);
                   setPerfumePriceApplied(true);
-                }} className="min-h-11 justify-self-start rounded-full border border-[#556B2F]/30 px-4 py-2 text-sm font-semibold text-[#556B2F] disabled:opacity-50">Calcular precio sugerido (+40%)</button>
+                }} className="min-h-11 justify-self-start rounded-full border border-sf-olive/30 px-4 py-2 text-sm font-semibold text-sf-olive disabled:opacity-50">Calcular precio sugerido (+40%)</button>
                 <p className="text-xs leading-5">Redondea el especial hacia arriba a $1.000. Revisá ambos importes antes de guardar.</p>
               </> : null}
               {product ? <>
                 <p className="text-xs leading-5">{perfumePolicyEligible ? "Al cambiar el costo, los precios se recalculan con el 40%. Revisalos antes de guardar." : "La lista existente se conserva hasta aplicar el cálculo. Modificar el costo no cambia los precios."}</p>
                 <button type="button" disabled={!proposedList || isSubmitting} onClick={() => {
                   if (proposedList) { setListInput(proposedList.listText); setListPriceApplied(true); setPerfumePriceApplied(false); }
-                }} className="min-h-11 justify-self-start rounded-full border border-[#556B2F]/30 px-4 py-2 text-sm font-semibold text-[#556B2F] disabled:opacity-50">Aplicar precio de lista</button>
+                }} className="min-h-11 justify-self-start rounded-full border border-sf-olive/30 px-4 py-2 text-sm font-semibold text-sf-olive disabled:opacity-50">Aplicar precio de lista</button>
               </> : null}
               {listPriceApplied ? <p role="status" className="text-sm">Cálculo aplicado al formulario. Revisá los importes antes de guardar.</p> : null}
             </div>
           ) : null}
 
-          <div className="grid gap-2 rounded-2xl border border-[#8B5E3C]/15 bg-[#F7F4ED] px-4 py-3">
-            <span className="text-sm font-semibold text-[#1F1F1F]/75">
+          <div className="grid gap-2 rounded-2xl border border-sf-brown/15 bg-sf-canvas px-4 py-3">
+            <span className="text-sm font-semibold text-sf-heading/75">
               Stock actual
             </span>
             <span className="font-semibold">{product?.stock ?? 0}</span>
-            <span className="text-xs leading-5 text-[#1F1F1F]/55">
+            <span className="text-xs leading-5 text-sf-heading/55">
               {product
                 ? "El saldo se modifica mediante un ajuste auditable."
                 : "El producto se creará con stock inicial 0."}
@@ -820,7 +820,7 @@ export function ProductForm({
             {product ? (
               <Link
                 href={`/admin/inventario?product=${product.id}`}
-                className="text-xs font-semibold text-[#556B2F] underline-offset-4 hover:underline"
+                className="text-xs font-semibold text-sf-olive underline-offset-4 hover:underline"
               >
                 Ver movimientos
               </Link>
@@ -828,7 +828,7 @@ export function ProductForm({
           </div>
 
           <label className="grid gap-2">
-            <span className="text-sm font-semibold text-[#1F1F1F]/75">Costo</span>
+            <span className="text-sm font-semibold text-sf-heading/75">Costo</span>
             <input
               name="cost"
               type="number"
@@ -836,38 +836,38 @@ export function ProductForm({
               step="0.01"
               value={costInput}
               onChange={(event) => changeCost(event.target.value)}
-              className="rounded-2xl border border-[#8B5E3C]/20 bg-[#F7F4ED] px-4 py-3 outline-none transition focus:border-[#556B2F]"
+              className="rounded-2xl border border-sf-brown/20 bg-sf-canvas px-4 py-3 outline-none transition focus:border-sf-olive"
             />
           </label>
 
           <label className="grid gap-2">
-            <span className="text-sm font-semibold text-[#1F1F1F]/75">SKU</span>
+            <span className="text-sm font-semibold text-sf-heading/75">SKU</span>
             <input
               name="sku"
               readOnly={!!product?.family_id}
               defaultValue={product?.sku ?? ""}
-              className="rounded-2xl border border-[#8B5E3C]/20 bg-[#F7F4ED] px-4 py-3 outline-none transition focus:border-[#556B2F]"
+              className="rounded-2xl border border-sf-brown/20 bg-sf-canvas px-4 py-3 outline-none transition focus:border-sf-olive"
             />
           </label>
 
           <label className="grid gap-2">
-            <span className="text-sm font-semibold text-[#1F1F1F]/75">Marca</span>
+            <span className="text-sm font-semibold text-sf-heading/75">Marca</span>
             <input
               name="brand"
               defaultValue={getAttribute(product, PRODUCT_ATTRIBUTE_NAMES.brand)}
-              className="rounded-2xl border border-[#8B5E3C]/20 bg-[#F7F4ED] px-4 py-3 outline-none transition focus:border-[#556B2F]"
+              className="rounded-2xl border border-sf-brown/20 bg-sf-canvas px-4 py-3 outline-none transition focus:border-sf-olive"
             />
           </label>
 
           <label className="grid gap-2">
-            <span className="text-sm font-semibold text-[#1F1F1F]/75">Tipo</span>
+            <span className="text-sm font-semibold text-sf-heading/75">Tipo</span>
             <input
               name="type"
               list="mate-product-types"
               value={pricingType}
               onChange={(event) => { setPricingType(event.target.value); setPerfumePriceApplied(false); }}
               placeholder="Ej: Mate, Termo, Bombilla"
-              className="rounded-2xl border border-[#8B5E3C]/20 bg-[#F7F4ED] px-4 py-3 outline-none transition focus:border-[#556B2F]"
+              className="rounded-2xl border border-sf-brown/20 bg-sf-canvas px-4 py-3 outline-none transition focus:border-sf-olive"
             />
             <datalist id="mate-product-types">
               {MATE_PRODUCT_TYPES.map((type) => (
@@ -879,20 +879,20 @@ export function ProductForm({
           {catalogAttributeFields.length > 0 ? (
             <section
               key={selectedCategory?.slug}
-              className="grid min-w-0 gap-5 rounded-2xl border border-[#556B2F]/20 bg-white/65 p-5 md:col-span-2 md:grid-cols-2"
+              className="grid min-w-0 gap-5 rounded-2xl border border-sf-olive/20 bg-sf-surface/65 p-5 md:col-span-2 md:grid-cols-2"
             >
               <div className="min-w-0 md:col-span-2">
-                <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#556B2F]">
+                <p className="text-xs font-bold uppercase tracking-[0.12em] text-sf-olive">
                   Atributos del catálogo
                 </p>
-                <h2 className="mt-1 break-words text-xl font-semibold text-[#1F1F1F]">
+                <h2 className="mt-1 break-words text-xl font-semibold text-sf-heading">
                   {selectedCategory?.slug === "perfumes"
                     ? "Características del perfume"
                     : selectedCategory?.slug === "accesorios-materos"
                       ? "Características del accesorio"
                       : "Características del mate"}
                 </h2>
-                <p className="mt-2 text-sm leading-6 text-[#1F1F1F]/60">
+                <p className="mt-2 text-sm leading-6 text-sf-heading/60">
                   Estos datos alimentan los filtros públicos. Podés seleccionar más de una opción cuando corresponda.
                 </p>
               </div>
@@ -906,18 +906,18 @@ export function ProductForm({
             </section>
           ) : null}
 
-          <label className="flex items-center gap-3 rounded-2xl border border-[#8B5E3C]/20 bg-[#F7F4ED] px-4 py-3">
+          <label className="flex items-center gap-3 rounded-2xl border border-sf-brown/20 bg-sf-canvas px-4 py-3">
             <input
               name="featured"
               type="checkbox"
               defaultChecked={product?.featured ?? false}
             />
-            <span className="text-sm font-semibold text-[#1F1F1F]/75">Destacado</span>
+            <span className="text-sm font-semibold text-sf-heading/75">Destacado</span>
           </label>
 
           </> : null}
           <div className="grid min-w-0 gap-3 md:col-span-2">
-            <span className="text-sm font-semibold text-[#1F1F1F]/75">Agregar imágenes</span>
+            <span className="text-sm font-semibold text-sf-heading/75">Agregar imágenes</span>
             <input
               ref={imageInputRef}
               name="productImages"
@@ -926,36 +926,36 @@ export function ProductForm({
               multiple
               disabled={isOptimizingImage}
               onChange={handleProductImagesChange}
-              className="min-w-0 w-full max-w-full rounded-2xl border border-[#8B5E3C]/20 bg-[#F7F4ED] px-4 py-3 text-sm outline-none transition file:mr-4 file:rounded-full file:border-0 file:bg-[#556B2F] file:px-4 file:py-2 file:text-sm file:font-semibold file:text-[#F7F4ED] focus:border-[#556B2F]"
+              className="min-w-0 w-full max-w-full rounded-2xl border border-sf-brown/20 bg-sf-canvas px-4 py-3 text-sm outline-none transition file:mr-4 file:rounded-full file:border-0 file:bg-sf-olive file:px-4 file:py-2 file:text-sm file:font-semibold file:text-sf-on-deep focus:border-sf-olive"
             />
             {imageStatus ? (
-              <span role="status" aria-live="polite" aria-atomic="true" className="text-xs font-semibold text-[#556B2F]">
+              <span role="status" aria-live="polite" aria-atomic="true" className="text-xs font-semibold text-sf-olive">
                 {imageStatus}
               </span>
             ) : null}
-            <span className="text-xs text-[#1F1F1F]/55">
+            <span className="text-xs text-sf-heading/55">
               Sube JPG, PNG, WebP, HEIC o HEIF. Las fotos de iPhone se convierten y todas las imagenes se optimizan antes de guardar.
             </span>
             {pendingImages.length > 0 ? (
-              <section className="grid min-w-0 gap-3 rounded-2xl border border-[#556B2F]/20 bg-[#F7F4ED] p-4">
+              <section className="grid min-w-0 gap-3 rounded-2xl border border-sf-olive/20 bg-sf-canvas p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-sm font-semibold text-[#1F1F1F]">Nuevas imágenes</h3>
-                  <span className="text-xs font-semibold text-[#556B2F]">
+                  <h3 className="text-sm font-semibold text-sf-heading">Nuevas imágenes</h3>
+                  <span className="text-xs font-semibold text-sf-olive">
                     {pendingImages.length} imagen{pendingImages.length === 1 ? "" : "es"} seleccionada{pendingImages.length === 1 ? "" : "s"}
                   </span>
                 </div>
                 <div className="grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
                   {pendingImages.map((image, index) => (
-                    <article key={image.id} className="min-w-0 overflow-hidden rounded-xl border border-[#8B5E3C]/15 bg-white">
-                      <div className="relative aspect-square overflow-hidden bg-[#1F1F1F]">
+                    <article key={image.id} className="min-w-0 overflow-hidden rounded-xl border border-sf-brown/15 bg-sf-surface">
+                      <div className="relative aspect-square overflow-hidden bg-sf-heading">
                         <Image src={image.previewUrl} alt={`Vista previa ${index + 1}`} fill unoptimized sizes="(min-width: 1024px) 25vw, 50vw" className="h-full w-full object-cover" />
                       </div>
                       <div className="grid gap-2 p-3">
-                        <p className="truncate text-xs font-semibold text-[#1F1F1F]/70" title={image.file.name}>{image.file.name}</p>
+                        <p className="truncate text-xs font-semibold text-sf-heading/70" title={image.file.name}>{image.file.name}</p>
                         <button
                           type="button"
                           onClick={() => removePendingImage(image.id)}
-                          className="min-h-11 rounded-full border border-[#8B5E3C]/30 px-3 text-xs font-semibold text-[#8B5E3C] transition hover:bg-[#8B5E3C]/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#556B2F]"
+                          className="min-h-11 rounded-full border border-sf-brown/30 px-3 text-xs font-semibold text-sf-brown transition hover:bg-sf-brown/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sf-olive"
                         >
                           Quitar
                         </button>
@@ -973,7 +973,7 @@ export function ProductForm({
             type="submit"
             disabled={isOptimizingImage || isSubmitting || actionState.retryMode === "reload"}
             aria-disabled={isOptimizingImage || isSubmitting || actionState.retryMode === "reload"}
-            className="rounded-full bg-[#556B2F] px-6 py-3 text-sm font-semibold text-[#F7F4ED] transition hover:bg-[#465826] disabled:cursor-not-allowed disabled:opacity-60"
+            className="rounded-full bg-sf-olive px-6 py-3 text-sm font-semibold text-sf-on-deep transition hover:bg-sf-olive-strong disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isOptimizingImage
               ? "Optimizando imágenes..."
@@ -985,7 +985,7 @@ export function ProductForm({
           </button>
           <Link
             href="/admin/productos"
-            className="rounded-full border border-[#8B5E3C]/35 px-6 py-3 text-center text-sm font-semibold text-[#8B5E3C] transition hover:border-[#8B5E3C] hover:bg-[#F7F4ED]"
+            className="rounded-full border border-sf-brown/35 px-6 py-3 text-center text-sm font-semibold text-sf-brown transition hover:border-sf-brown hover:bg-sf-canvas"
           >
             Cancelar
           </Link>
@@ -996,14 +996,14 @@ export function ProductForm({
             key={actionState.submissionId ?? actionState.status}
             role={actionState.status === "error" ? "alert" : "status"}
             className={`mt-4 text-sm font-semibold ${
-              actionState.status === "error" ? "text-red-700" : "text-[#556B2F]"
+              actionState.status === "error" ? "text-red-700" : "text-sf-olive"
             }`}
           >
             {actionState.message}
           </p>
         ) : null}
         {actionState.retryMode === "reload" ? (
-          <button type="button" onClick={() => window.location.reload()} className="mt-3 text-sm font-semibold text-[#8B5E3C] underline">
+          <button type="button" onClick={() => window.location.reload()} className="mt-3 text-sm font-semibold text-sf-brown underline">
             Recargar producto
           </button>
         ) : null}

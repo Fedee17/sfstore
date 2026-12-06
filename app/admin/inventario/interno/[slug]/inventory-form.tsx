@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useActionState, useState } from "react";
 import { saveCompletedSale, saveInternalInventory } from "./actions";
 
-const inputStyle = "h-11 w-full min-w-0 rounded-xl border border-[#8B5E3C]/25 bg-white px-3";
+const inputStyle = "h-11 w-full min-w-0 rounded-xl border border-sf-brown/25 bg-sf-surface px-3";
 
 export function InternalInventoryForm({ slug, request, href }: { slug: string; request?: string; href: string }) {
   const [quantity, setQuantity] = useState("1");
@@ -30,7 +30,7 @@ export function InternalInventoryForm({ slug, request, href }: { slug: string; r
       <label className="grid gap-1">Importe total en pesos<input className={inputStyle} name="total" inputMode="decimal" required value={total} onChange={event => setTotal(event.target.value)} /></label>
     </> : <label className="grid gap-1">Unidades contadas<input className={inputStyle} name="stock" type="number" min="0" step="1" required value={stock} onChange={event => setStock(event.target.value)} /></label>}
     {result.error ? <p role="alert" className="text-red-800">{result.error}</p> : null}
-    <button type="submit" disabled={pending} className="min-h-11 rounded-2xl bg-[#556B2F] px-4 font-semibold text-white disabled:opacity-60">
+    <button type="submit" disabled={pending} className="min-h-11 rounded-2xl bg-sf-olive px-4 font-semibold text-white disabled:opacity-60">
       {pending ? "Guardando…" : request ? "Guardar venta realizada" : "Guardar stock inicial"}
     </button>
   </form>;

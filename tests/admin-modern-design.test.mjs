@@ -1,0 +1,51 @@
+// Owner approval 05/12/2026: the admin takes the store palette (one olive) and a modern chrome with a side menu.
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { test } from "node:test";
+
+const root = new URL("../", import.meta.url);
+const source = path => readFileSync(new URL(path, root), "utf8");
+const files = dir => readdirSync(new URL(dir, root)).flatMap(name => {
+  const path = join(dir, name).replaceAll("\\", "/");
+  return statSync(new URL(path, root)).isDirectory() ? files(path) : /\.(tsx?|css)$/.test(name) ? [path] : [];
+});
+
+test("the business palette is defined once and the store reads it", () => {
+  const css = source("app/globals.css");
+  assert.match(css, /@theme static \{[^}]*--color-sf-olive: #444f25;[^}]*--color-sf-canvas: #fcf7ef;/s);
+  const store = source("app/storefront-theme.css");
+  for (const [name, token] of [["olive", "olive"], ["canvas", "canvas"], ["danger", "danger"], ["heading", "heading"], ["badge", "olive-soft"], ["savings", "success"]]) {
+    assert.match(store, new RegExp(`--boutique-${name}: var\\(--color-sf-${token}\\);`), name);
+  }
+});
+
+test("admin screens use the palette tokens, not the old loose colors", () => {
+  for (const file of [...files("app/admin"), ...files("components/admin")]) {
+    const text = source(file);
+    assert.doesNotMatch(text, /#556B2F|#465826|#F7F4ED|#1F1F1F|-\[#8B5E3C\]/i, file);
+    assert.doesNotMatch(text, /(?<![\w-])bg-white(?![\w-])/, file);
+  }
+  assert.match(source("components/admin/analytics/chart-parts.tsx"), /CHART_SERIES = \["#444f25", "#8b5e3c", "#c9a227"\]/);
+});
+
+test("the admin chrome is a side menu on desktop with a phone menu button, search and «Nueva venta» on top", () => {
+  const nav = source("components/admin/admin-nav.tsx");
+  assert.match(nav, /<aside data-admin-sidebar/);
+  assert.match(nav, /aria-label="Abrir menú" aria-expanded=\{open\}/);
+  assert.match(nav, /aria-label="Cerrar menú"/);
+  assert.match(nav, /event\.key==="Escape"\)setOpen\(false\)/);
+  assert.match(nav, /useEffect\(\(\)=>setOpen\(false\),\[pathname\]\)/);
+  assert.match(nav, /<details key=\{group\.label\} open=\{here\|\|undefined\}/);
+  assert.match(nav, /href="\/admin\/ventas\/nueva"[^>]*>.*Nueva venta<\/Link>/);
+  assert.match(source("app/globals.css"), /@media \(width >= 64rem\) \{\s*body:has\(\[data-admin-sidebar\]\) \{\s*padding-left: 15rem;/);
+});
+
+test("home: one «Nueva venta» entry (top bar), greeting, metric cards and an actionable task list", () => {
+  const page = source("app/admin/page.tsx");
+  assert.doesNotMatch(page, /Registrar venta/);
+  assert.match(page, /"Hola, buen "\+/);
+  assert.match(page, /function Metric\(/);
+  const inbox = source("components/admin/home-inbox.tsx");
+  assert.match(inbox, /<span className="sr-only">Prioridad: <\/span>\{toneLabel\[item\.tone\]\}/);
+});
