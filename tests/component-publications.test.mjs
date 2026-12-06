@@ -161,7 +161,7 @@ test('counter search exposes both virtual presentations without redundant fixed 
  const html=renderToStaticMarkup(React.createElement(StoreSaleForm,{products:physical,recipes:[recipe]}));
  assert.doesNotMatch(html,/<legend[^>]*>Cargadores completos/);
  assert.match(html,/<span class="block font-semibold">Cargador completo USB-C a USB-C/);assert.match(html,/<span class="block font-semibold">Cargador completo USB-C a Lightning/);
- assert.match(html,/Stock 2/);assert.match(html,/23.000,00/);assert.doesNotMatch(html,/name="productId"/);
+ assert.match(html,/Stock 2/);assert.match(html,/Stock 2 · \$\s23\.000</);assert.doesNotMatch(html,/23\.000,00|name="productId"/);
 });
 
 test('combo enquiry retains exact connector without unrelated mate/thermo recommendations',()=>{

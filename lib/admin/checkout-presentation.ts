@@ -2,12 +2,12 @@ import { brand } from "../brand.ts";
 import { carrierTrackingPage } from "../checkout/shipment.ts";
 import { getWhatsAppUrl } from "../orders/workflow.ts";
 import type { AdminCheckoutRow } from "../../services/checkout-manual-admin.ts";
+import { adminMoney } from "./money.ts";
 
-const currency = new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", minimumFractionDigits: 2 });
 const dateTime = new Intl.DateTimeFormat("es-AR", { timeZone: "America/Argentina/Buenos_Aires", dateStyle: "short", timeStyle: "short" });
 const argentineDay = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Buenos_Aires" });
 export function checkoutMoney(value: number | null | undefined) {
-  return value != null && Number.isFinite(value) ? currency.format(value) : "Importe no disponible";
+  return value != null && Number.isFinite(value) ? adminMoney(value) : "Importe no disponible";
 }
 export function checkoutDate(value: string | null | undefined) {
   return value && Number.isFinite(Date.parse(value)) ? dateTime.format(new Date(value)) : "Sin fecha registrada";

@@ -8,6 +8,7 @@ import { test } from 'node:test';
 import { createRequire } from 'node:module';
 import ts from 'typescript';
 import * as moneyInput from '../lib/money-input.ts';
+import * as adminMoneyModule from '../lib/admin/money.ts';
 import * as deliveryChoice from '../lib/checkout/delivery-choice.ts';
 import * as carriersModule from '../lib/checkout/carriers.ts';
 
@@ -20,7 +21,7 @@ function load(file, modules = {}) {
 }
 const contract = load('lib/checkout/contract.ts',{'../orders/workflow.ts':whatsAppWorkflow});
 const argentina = load('lib/checkout/argentina.ts', { './contract': contract });
-const rates = load('lib/checkout/shipping-rates-admin.ts', { '../money-input.ts': moneyInput, './argentina.ts': argentina, './carriers.ts': carriersModule });
+const rates = load('lib/checkout/shipping-rates-admin.ts', { '../admin/money.ts': adminMoneyModule, '../money-input.ts': moneyInput, './argentina.ts': argentina, './carriers.ts': carriersModule });
 const feedback = load('lib/checkout/feedback.ts');
 
 const root = resolve(import.meta.dirname, '..');
@@ -91,8 +92,8 @@ test('duplicates, past validity on active rates and invalid amounts are rejected
 
 test('every change is described for the history in the owner words', () => {
   assert.equal(rates.describeShippingRateChange([andreani], { kind: 'carrier', carrier: 'Andreani', enabled: false }), 'Andreani: transporte desactivado.');
-  assert.match(rates.describeShippingRateChange([andreani], { kind: 'rate', carrier: 'Andreani', index: 0, rate: { ...andreani.destinationRates[0], fee: 14000 } }), /^Andreani: tarifa de Córdoba, Córdoba \(CP 5000\) editada \(\$\s?12,50 → \$\s?14\.000,00\)\.$/);
-  assert.match(rates.describeShippingRateChange([], { kind: 'rate', carrier: 'Andreani', index: null, rate: { province: 'Salta', fee: 9000, enabled: true } }), /^Andreani: tarifa nueva para Salta, \$\s?9\.000,00\.$/);
+  assert.match(rates.describeShippingRateChange([andreani], { kind: 'rate', carrier: 'Andreani', index: 0, rate: { ...andreani.destinationRates[0], fee: 14000 } }), /^Andreani: tarifa de Córdoba, Córdoba \(CP 5000\) editada \(\$\s?12,50 → \$\s?14\.000\)\.$/);
+  assert.match(rates.describeShippingRateChange([], { kind: 'rate', carrier: 'Andreani', index: null, rate: { province: 'Salta', fee: 9000, enabled: true } }), /^Andreani: tarifa nueva para Salta, \$\s?9\.000\.$/);
   assert.equal(rates.describeShippingRateChange([andreani], { kind: 'rateEnabled', carrier: 'Andreani', index: 0, enabled: false }), 'Andreani: tarifa de Córdoba, Córdoba (CP 5000) desactivada.');
 });
 
@@ -157,7 +158,7 @@ test('the screen lists each carrier with its rates, a disabled carrier warning a
   const styles = new Proxy({}, { get: (_, key) => String(key) });
   const modules = { react: React, 'react/jsx-runtime': jsx, './checkout-admin.module.css': { default: styles }, '@/app/admin/checkout/actions': { updateShippingRates: () => {} },
     '@/components/admin/checkout-manual-forms': { ActionStatus: () => null, ActionField: ({ label, defaultValue, ...props }) => React.createElement('label', null, label, React.createElement('input', { ...props, defaultValue })) },
-    '@/lib/admin/checkout-presentation': load('lib/admin/checkout-presentation.ts', { '../orders/workflow.ts': load('lib/orders/workflow.ts'), '../brand.ts': load('lib/brand.ts'), '../checkout/shipment.ts': load('lib/checkout/shipment.ts', { './carriers.ts': carriersModule }) }), '@/lib/checkout/argentina': argentina, '@/lib/checkout/carriers': carriersModule, '@/lib/checkout/shipping-rates-admin': rates };
+    '@/lib/admin/checkout-presentation': load('lib/admin/checkout-presentation.ts', { './money.ts': adminMoneyModule, '../orders/workflow.ts': load('lib/orders/workflow.ts'), '../brand.ts': load('lib/brand.ts'), '../checkout/shipment.ts': load('lib/checkout/shipment.ts', { './carriers.ts': carriersModule }) }), '@/lib/checkout/argentina': argentina, '@/lib/checkout/carriers': carriersModule, '@/lib/checkout/shipping-rates-admin': rates };
   new Function('require', 'exports', js)(id => modules[id] ?? require(id), out);
   const version = 'a'.repeat(64);
   const html = renderToStaticMarkup(React.createElement(out.ShippingRatesEditor, { version, unsupported: null, checkedAt: future, history: [{ created_at: '2026-11-30T15:00:00Z', summary: 'Andreani: tarifa nueva para Córdoba' }],

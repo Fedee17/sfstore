@@ -34,7 +34,7 @@ test('partial refund: warning only, the order stays active', () => {
   assert.deepEqual(view.badges, [{ label: 'Reintegro parcial', tone: 'warning' }, { label: 'Pago acreditado', tone: 'success' }]);
   assert.deepEqual([view.tone, view.title, view.body], ['warning', `Mercado Pago devolvió ${checkoutMoney(5000)} de ${checkoutMoney(48900)}.`, 'El pedido sigue activo; no se cambia nada solo.']);
   assert.equal(view.fact, `Parcial · ${checkoutMoney(5000)}`);
-  assert.match(text(view.whatsappUrl), /Te devolvimos .*5\.000,00 del pedido/);
+  assert.match(text(view.whatsappUrl), /Te devolvimos \$\s5\.000 del pedido/);
 });
 
 test('without a phone there is no WhatsApp button; without a name the greeting is generic', () => {

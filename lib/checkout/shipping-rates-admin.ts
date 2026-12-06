@@ -4,6 +4,7 @@
 // postalCode?, fee, enabled, validUntil?}]}, exactly what get_checkout_shipping_quote reads. Anything else (unknown
 // keys, legacy shipping options without destinationRates, repeated carriers) is reported and the screen refuses to
 // save, so a save can never drop data it does not understand. The database re-validates everything on save.
+import { adminMoney } from "../admin/money.ts";
 import { parseMoneyInputCents } from "../money-input.ts";
 import { ARGENTINA_PROVINCES } from "./argentina.ts";
 import { SHIPPING_CARRIERS, type ShippingCarrier } from "./carriers.ts";
@@ -142,7 +143,6 @@ export function applyShippingRateChange(carriers: CarrierOption[], change: Shipp
   return { carriers: next };
 }
 
-const money = new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", minimumFractionDigits: 2 });
 /** One line for the change history, in the owner's words. */
 export function describeShippingRateChange(carriers: CarrierOption[], change: ShippingRateChange) {
   if (change.kind === "carrier") return `${change.carrier}: transporte ${change.enabled ? "activado" : "desactivado"}.`;
@@ -150,6 +150,6 @@ export function describeShippingRateChange(carriers: CarrierOption[], change: Sh
   const rate = change.kind === "rate" ? change.rate : previous;
   const place = rate ? [rate.city, rate.province].filter(Boolean).join(", ") + (rate.postalCode ? ` (CP ${rate.postalCode})` : "") : "tarifa";
   if (change.kind === "rateEnabled") return `${change.carrier}: tarifa de ${place} ${change.enabled ? "activada" : "desactivada"}.`;
-  if (change.index === null) return `${change.carrier}: tarifa nueva para ${place}, ${money.format(change.rate.fee)}.`;
-  return `${change.carrier}: tarifa de ${place} editada${previous && previous.fee !== change.rate.fee ? ` (${money.format(previous.fee)} → ${money.format(change.rate.fee)})` : ""}.`;
+  if (change.index === null) return `${change.carrier}: tarifa nueva para ${place}, ${adminMoney(change.rate.fee)}.`;
+  return `${change.carrier}: tarifa de ${place} editada${previous && previous.fee !== change.rate.fee ? ` (${adminMoney(previous.fee)} → ${adminMoney(change.rate.fee)})` : ""}.`;
 }
