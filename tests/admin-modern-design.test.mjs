@@ -235,3 +235,22 @@ test("search dialog, search page, login and error screen use the new cards, fiel
   for (const name of ["shortcut", "search", "loginForm"]) assert.match(source(files[name]), /h-11 min-w-0 rounded-xl border border-sf-border bg-sf-canvas/, name);
   assert.match(source(files.search), /role="alert" className="[^"]*text-sf-danger/);
 });
+
+test("store settings, banners and featured order use the new cards, fields and header", () => {
+  const files = {
+    settings: "app/admin/configuracion/page.tsx",
+    banners: "app/admin/configuracion/banners/page.tsx",
+    newBanner: "app/admin/configuracion/banners/nuevo/page.tsx",
+    editBanner: "app/admin/configuracion/banners/[id]/page.tsx",
+    form: "components/admin/banners/banner-form.tsx",
+    featured: "app/admin/configuracion/destacados/page.tsx",
+  };
+  for (const [name, file] of Object.entries(files)) {
+    const text = source(file);
+    assert.doesNotMatch(text, /rounded-\[[0-9.]+rem\]|rounded-3xl|rounded-full border|rounded-full bg-sf-olive(?!-soft)|shadow-sm|text-4xl|text-sf-heading\/\d|text-sf-ink\/\d|border-sf-ink\/|border-sf-brown\/|bg-sf-brown\/|bg-sf-surface\/\d|bg-black\/|uppercase|tracking-\[|text-white|amber-\d|bg-sf-olive\/\d|bg-sf-heading|text-sf-brown\b|← /, name);
+    if (name !== "form") assert.match(text, /<h1 className="(mt-2 )?(mb-6 )?(mt-2 )?text-3xl font-semibold tracking-tight">/, name);
+    if (!["settings", "form"].includes(name)) assert.match(text, /<AdminIcon name="chevron" className="size-4 rotate-90"\/>Volver a /, name);
+    if (!["newBanner", "editBanner"].includes(name)) assert.match(text, /rounded-2xl border border-sf-border\/80 bg-sf-surface/, name);
+  }
+  assert.match(source(files.form), /h-11 min-w-0 rounded-xl border border-sf-border bg-sf-canvas/);
+});
