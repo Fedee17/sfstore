@@ -178,3 +178,23 @@ test("Productos uses the new header, filter panel, list rows and detail cards", 
   assert.match(page, /"bg-sf-success-soft text-sf-success"/);
   assert.match(page, /border-sf-olive bg-sf-olive text-sf-surface/);
 });
+
+test("the product form, its pages, gallery, calculator and history use the new cards and header", () => {
+  const files = {
+    form: "components/admin/products/product-form.tsx",
+    fields: "components/admin/products/price-preview-fields.tsx",
+    calculator: "components/admin/products/price-calculator-preview.tsx",
+    history: "components/admin/products/product-history.tsx",
+    create: "app/admin/productos/nuevo/page.tsx",
+    edit: "app/admin/productos/[id]/editar/page.tsx",
+  };
+  for (const [name, file] of Object.entries(files)) {
+    assert.doesNotMatch(source(file), /rounded-\[[0-9.]+rem\]|rounded-3xl|rounded-full border|rounded-full bg-sf-olive(?!-soft)|shadow-sm|text-4xl|text-sf-heading\/\d|text-sf-ink\/\d|border-sf-brown\/|bg-sf-brown\/|bg-sf-surface\/\d|uppercase|tracking-\[|rounded-md|rounded-lg|text-white|red-\d|amber-\d|bg-sf-olive\/\d|text-sf-on-deep/, name);
+  }
+  assert.match(source(files.create), /<h1 className="mt-2 text-3xl font-semibold tracking-tight">Nuevo producto<\/h1>/);
+  assert.match(source(files.edit), /<h1 className="mt-2 text-3xl font-semibold tracking-tight">Editar producto<\/h1>/);
+  for (const name of ["create", "edit"]) assert.match(source(files[name]), /<AdminIcon name="chevron" className="size-4 rotate-90"\/>Volver a productos/, name);
+  assert.match(source(files.form), /rounded-2xl border border-sf-border\/80 bg-sf-surface/);
+  assert.match(source(files.form), /\? "text-sf-danger" : "text-sf-success"/);
+  assert.match(source(files.history), /rounded-2xl border border-sf-border\/80 bg-sf-surface/);
+});

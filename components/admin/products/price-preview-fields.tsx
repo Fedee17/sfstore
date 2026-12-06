@@ -3,7 +3,7 @@ import { adminMoneyText } from "@/lib/products/admin-price-calculation";
 import { MAX_INSTALLMENTS } from "@/lib/products/commercial-pricing";
 import { money, percent, type PricePair, type PricePreview } from "./price-preview-model";
 
-export const secondaryButton = "min-h-11 rounded-full border border-sf-brown/30 px-4 py-2 text-sm font-semibold text-sf-olive-strong hover:bg-sf-olive/5 focus-visible:outline-2 focus-visible:outline-offset-2";
+export const secondaryButton = "inline-flex min-h-11 items-center justify-center rounded-xl border border-sf-border bg-sf-surface px-4 text-sm font-semibold text-sf-olive transition hover:border-sf-olive/40 focus-visible:outline-2 focus-visible:outline-offset-2";
 
 export function AmountField({ label, value, onChange, unit = "$", placeholder, invalid, hideLabel }: {
   label: string;
@@ -17,9 +17,9 @@ export function AmountField({ label, value, onChange, unit = "$", placeholder, i
   const id = useId();
   return (
     <div className="grid min-w-0 content-start gap-1.5">
-      <label htmlFor={id} className={hideLabel ? "sr-only" : "text-sm font-medium leading-5 text-sf-heading/75"}>{label}</label>
-      <div className="flex min-w-0 items-center gap-2 rounded-xl border border-sf-brown/25 bg-sf-surface px-3 focus-within:border-sf-olive focus-within:ring-1 focus-within:ring-sf-olive">
-        {unit === "$" && <span aria-hidden="true" className="text-sm text-sf-heading/65">$</span>}
+      <label htmlFor={id} className={hideLabel ? "sr-only" : "text-sm font-medium leading-5 text-sf-muted"}>{label}</label>
+      <div className="flex min-w-0 items-center gap-2 rounded-xl border border-sf-border bg-sf-surface px-3 focus-within:border-sf-olive focus-within:ring-1 focus-within:ring-sf-olive">
+        {unit === "$" && <span aria-hidden="true" className="text-sm text-sf-muted">$</span>}
         <input
           id={id}
           inputMode="decimal"
@@ -29,9 +29,9 @@ export function AmountField({ label, value, onChange, unit = "$", placeholder, i
           aria-invalid={invalid}
           onChange={event => onChange(event.target.value)}
           onKeyDown={event => { if (event.key === "Enter") event.preventDefault(); }}
-          className="min-h-12 w-full min-w-0 bg-transparent text-base font-semibold tabular-nums outline-none placeholder:font-normal placeholder:text-sf-heading/55"
+          className="min-h-12 w-full min-w-0 bg-transparent text-base font-semibold tabular-nums outline-none placeholder:font-normal placeholder:text-sf-muted"
         />
-        {unit === "%" && <span aria-hidden="true" className="text-sm text-sf-heading/65">%</span>}
+        {unit === "%" && <span aria-hidden="true" className="text-sm text-sf-muted">%</span>}
       </div>
     </div>
   );
@@ -57,8 +57,8 @@ function priceDifference(current: bigint, proposed: bigint) {
 
 export function PriceDisclosure({ title, children, initiallyOpen }: { title: string; children: ReactNode; initiallyOpen?: boolean }) {
   return (
-    <details open={initiallyOpen || undefined} className="group border-t border-sf-brown/15">
-      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-md text-sm font-semibold text-sf-olive-strong focus-visible:outline-2 focus-visible:outline-offset-2 [&::-webkit-details-marker]:hidden">
+    <details open={initiallyOpen || undefined} className="group border-t border-sf-border">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-xl text-sm font-semibold text-sf-olive-strong focus-visible:outline-2 focus-visible:outline-offset-2 [&::-webkit-details-marker]:hidden">
         {title}
         <span aria-hidden="true" className="text-lg font-normal group-open:hidden">+</span>
         <span aria-hidden="true" className="hidden text-lg font-normal group-open:inline">−</span>
@@ -77,11 +77,11 @@ export function PriceSummary({ kind, price, saving }: {
   return (
     <article className="min-w-0 rounded-2xl bg-sf-canvas px-3.5 py-3.5 sm:px-5 sm:py-5">
       <h4 className="text-sm font-semibold sm:text-base">{list ? "Precio de lista" : "Precio de contado"}</h4>
-      <p className="mt-1 text-[clamp(1.25rem,6vw,1.75rem)] font-semibold leading-tight tracking-tight text-sf-olive-strong tabular-nums sm:text-4xl [overflow-wrap:anywhere]">
+      <p className="mt-1 text-[clamp(1.25rem,6vw,1.75rem)] font-semibold leading-tight tracking-tight text-sf-olive-strong tabular-nums sm:text-3xl [overflow-wrap:anywhere]">
         {price == null ? "—" : money(price)}
       </p>
       {price != null && (list || saving) && (
-        <p className="mt-1.5 text-xs leading-5 text-sf-heading/75 sm:text-sm">
+        <p className="mt-1.5 text-xs leading-5 text-sf-muted sm:text-sm">
           {list ? <>Hasta {MAX_INSTALLMENTS} cuotas<br className="sm:hidden" /> <span className="hidden sm:inline">· </span>{installmentText(price)}</>
             : saving && <>Ahorrás {money(saving.cents)} <span className="block sm:inline">({percent(saving.percentage)})</span></>}
         </p>
@@ -106,7 +106,7 @@ export function PriceAdjustment({ kind, group, current, override, onOverride, ta
   return (
     <div className="grid min-w-0 content-start gap-2">
       <AmountField label={`${title} a usar`} value={override ?? (group ? adminMoneyText(group.suggestion).replace(/\.00$/, "") : "")} onChange={onOverride} invalid={override !== undefined && price === null} />
-      {current !== undefined && <p className="text-xs text-sf-heading/75">Actual <strong>{money(current)}</strong>{group && <> · Sugerido {money(group.suggestion)} ({priceDifference(current, group.suggestion)})</>}</p>}
+      {current !== undefined && <p className="text-xs text-sf-muted">Actual <strong>{money(current)}</strong>{group && <> · Sugerido {money(group.suggestion)} ({priceDifference(current, group.suggestion)})</>}</p>}
       {override !== undefined && <button type="button" className="justify-self-start text-sm font-semibold text-sf-olive-strong underline underline-offset-4" onClick={() => onOverride()}>Volver al sugerido</button>}
       <div aria-live="polite" className="grid gap-2 text-sm empty:hidden">
         {price === null && <p className="text-sf-danger">Ingresá un precio mayor a cero y con hasta dos decimales.</p>}
