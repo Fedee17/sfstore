@@ -82,3 +82,16 @@ test("sale detail, historical detail and Compras use the new cards (no 2rem card
   assert.match(source("app/admin/compras/page.tsx"), /<h1 className="text-3xl font-semibold tracking-tight">Compras<\/h1>/);
   assert.match(source("app/admin/ventas/[id]/page.tsx"), /<AdminIcon name="chevron" className="size-4 rotate-90"\/>Volver a ventas/);
 });
+
+test("Encargos (list and detail) and the purchase detail use the new cards and header", () => {
+  const files = { list: "app/admin/pedidos/page.tsx", detail: "app/admin/pedidos/[id]/page.tsx", purchase: "app/admin/compras/[id]/page.tsx" };
+  for (const [name, file] of Object.entries(files)) {
+    const text = source(file);
+    assert.doesNotMatch(text, /rounded-\[2rem\]|shadow-sm|>Admin<|text-4xl|rounded-full border|text-sf-heading\/\d/, name);
+    assert.match(text, /rounded-2xl border border-sf-border\/80 bg-sf-surface/, name);
+  }
+  assert.match(source(files.list), /<h1 className="text-3xl font-semibold tracking-tight">Pedidos<\/h1>/);
+  assert.match(source(files.list), /<ul className="mt-3 overflow-hidden rounded-2xl border border-sf-border\/80 bg-sf-surface">/);
+  assert.match(source(files.detail), /<AdminIcon name="chevron" className="size-4 rotate-90"\/>Volver a pedidos/);
+  assert.match(source(files.purchase), /<AdminIcon name="chevron" className="size-4 rotate-90"\/>Volver a compras/);
+});
