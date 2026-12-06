@@ -1,7 +1,10 @@
 import Link from "next/link";
+import { AdminIcon } from "@/components/admin/admin-icons";
 import { AdminNav } from "@/components/admin/admin-nav";
 import { brand } from "@/lib/brand";
 import { requireAdminSession } from "@/lib/admin-session";
+
+const panel = "rounded-2xl border border-sf-border/80 bg-sf-surface p-4 sm:p-5";
 
 export default async function AdminConfigPage() {
   await requireAdminSession();
@@ -9,32 +12,22 @@ export default async function AdminConfigPage() {
   return (
     <main className="min-h-screen bg-sf-canvas text-sf-heading">
       <AdminNav />
-      <section className="mx-auto max-w-6xl px-5 py-10 sm:px-8">
-        <p className="text-sm font-semibold uppercase tracking-[0.16em] text-sf-brown">
-          Admin
-        </p>
-        <h1 className="mt-3 text-4xl font-semibold">Datos de la tienda</h1>
+      <section className="mx-auto max-w-6xl px-4 py-8 sm:px-8">
+        <h1 className="text-3xl font-semibold tracking-tight">Datos de la tienda</h1>
+        <p className="mt-1 text-sm text-sf-muted">Contacto que muestra la tienda. Solo consulta.</p>
 
-        <div className="mt-8 grid gap-4 md:grid-cols-2">
+        <div className="mt-6 grid gap-3 md:grid-cols-2">
           <ConfigCard label="WhatsApp" value={brand.whatsapp} />
           <ConfigCard label="Instagram" value={brand.instagram} />
           <ConfigCard label="Dirección" value={brand.address} />
           <ConfigCard label="Horario" value={brand.hours} />
         </div>
 
-        <div className="mt-8 rounded-3xl border border-sf-olive/20 bg-sf-olive/10 p-5 text-sm leading-6 text-sf-heading/70">
-          Datos de contacto que utiliza la tienda. Esta pantalla es de consulta.
+        <h2 className="mt-8 text-xl font-semibold">Portada</h2>
+        <div className="mt-3 grid gap-3 md:grid-cols-2">
+          <SettingsLink href="/admin/configuracion/banners" title="Banners de portada" detail="Imágenes y textos que rotan arriba de la portada." />
+          <SettingsLink href="/admin/configuracion/destacados" title="Destacados de portada" detail="Orden de «Los más elegidos» en la portada." />
         </div>
-
-        <Link href="/admin/configuracion/banners" className="mt-8 flex flex-col gap-1 rounded-3xl border border-sf-brown/15 bg-sf-surface/70 p-5 shadow-sm hover:border-sf-olive/40">
-          <span className="text-xl font-semibold">Banners de portada →</span>
-          <span className="text-sm text-sf-heading/70">Cambiá las imágenes y textos que rotan arriba de todo en la página de inicio, con fechas de inicio y fin.</span>
-        </Link>
-
-        <Link href="/admin/configuracion/destacados" className="mt-4 flex flex-col gap-1 rounded-3xl border border-sf-brown/15 bg-sf-surface/70 p-5 shadow-sm hover:border-sf-olive/40">
-          <span className="text-xl font-semibold">Destacados de portada →</span>
-          <span className="text-sm text-sf-heading/70">Elegí en qué orden aparecen los productos de «Los más elegidos» en la página de inicio.</span>
-        </Link>
       </section>
     </main>
   );
@@ -42,9 +35,21 @@ export default async function AdminConfigPage() {
 
 function ConfigCard({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-3xl border border-sf-brown/15 bg-sf-surface/70 p-5 shadow-sm">
-      <p className="text-sm font-semibold text-sf-brown">{label}</p>
-      <p className="mt-3 text-xl font-semibold">{value}</p>
+    <div className={panel}>
+      <p className="text-sm text-sf-muted">{label}</p>
+      <p className="mt-1 break-words text-lg font-semibold">{value}</p>
     </div>
+  );
+}
+
+function SettingsLink({ href, title, detail }: { href: string; title: string; detail: string }) {
+  return (
+    <Link href={href} className={`${panel} flex items-center gap-3 transition hover:border-sf-olive/40`}>
+      <span className="grid min-w-0 flex-1 gap-1">
+        <span className="font-semibold">{title}</span>
+        <span className="text-sm text-sf-muted">{detail}</span>
+      </span>
+      <AdminIcon name="chevron" className="size-4 shrink-0 -rotate-90 text-sf-olive" />
+    </Link>
   );
 }
