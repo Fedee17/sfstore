@@ -95,3 +95,15 @@ test("Encargos (list and detail) and the purchase detail use the new cards and h
   assert.match(source(files.detail), /<AdminIcon name="chevron" className="size-4 rotate-90"\/>Volver a pedidos/);
   assert.match(source(files.purchase), /<AdminIcon name="chevron" className="size-4 rotate-90"\/>Volver a compras/);
 });
+
+test("Proveedores (list, detail, new, edit) and their forms use the new cards and header", () => {
+  const files = { list: "app/admin/proveedores/page.tsx", detail: "app/admin/proveedores/[id]/page.tsx", create: "app/admin/proveedores/nuevo/page.tsx", edit: "app/admin/proveedores/[id]/editar/page.tsx", form: "components/admin/suppliers/supplier-form.tsx", status: "components/admin/suppliers/supplier-status-form.tsx" };
+  for (const [name, file] of Object.entries(files)) {
+    assert.doesNotMatch(source(file), /rounded-\[2rem\]|shadow-sm|>Admin<|text-4xl|rounded-full border|rounded-full bg-sf-olive(?!-soft)|text-sf-heading\/\d|uppercase tracking/, name);
+  }
+  for (const name of ["list", "detail", "form"]) assert.match(source(files[name]), /rounded-2xl border border-sf-border\/80 bg-sf-surface/, name);
+  assert.match(source(files.list), /<h1 className="text-3xl font-semibold tracking-tight">Proveedores<\/h1>/);
+  assert.match(source(files.list), /<ul className="mt-3 overflow-hidden rounded-2xl border border-sf-border\/80 bg-sf-surface">/);
+  for (const name of ["detail", "create"]) assert.match(source(files[name]), /<AdminIcon name="chevron" className="size-4 rotate-90"\/>Volver a proveedores/, name);
+  assert.match(source(files.edit), /<AdminIcon name="chevron" className="size-4 rotate-90"\/>Volver al proveedor/);
+});
