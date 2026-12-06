@@ -254,3 +254,23 @@ test("store settings, banners and featured order use the new cards, fields and h
   }
   assert.match(source(files.form), /h-11 min-w-0 rounded-xl border border-sf-border bg-sf-canvas/);
 });
+
+test("product import page and tool use the new cards, fields, badges and header", () => {
+  const files = {
+    page: "app/admin/productos/importar/page.tsx",
+    tool: "components/admin/products/product-import-tool.tsx",
+  };
+  for (const [name, file] of Object.entries(files)) {
+    const text = source(file);
+    assert.doesNotMatch(text, /rounded-\[[0-9.]+rem\]|rounded-3xl|rounded-full border|rounded-full bg-sf-(olive|brown|heading)\b|shadow-sm|text-4xl|text-sf-heading\/\d|border-sf-brown\/|bg-sf-brown|bg-sf-heading|bg-sf-surface\/\d|bg-sf-olive\/\d|uppercase|tracking-\[|#[0-9A-Fa-f]{6}|text-sf-on-deep|text-sf-brown\b|divide-sf-brown/, name);
+  }
+  const page = source(files.page);
+  assert.match(page, /<h1 className="mt-2 text-3xl font-semibold tracking-tight">Importar productos<\/h1>/);
+  assert.match(page, /<AdminIcon name="chevron" className="size-4 rotate-90"\/>Volver a productos/);
+  assert.match(page, /mx-auto max-w-6xl px-4 py-8 sm:px-8/);
+  const tool = source(files.tool);
+  assert.match(tool, /rounded-2xl border border-sf-border\/80 bg-sf-surface/);
+  assert.match(tool, /h-11 min-w-0 rounded-xl border border-sf-border bg-sf-canvas/);
+  assert.match(tool, /bg-sf-danger-soft text-sf-danger/);
+  assert.match(tool, /bg-sf-success-soft text-sf-success/);
+});
