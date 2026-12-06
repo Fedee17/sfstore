@@ -98,7 +98,7 @@ export function createCommercialScopedReader(client:Pick<SupabaseClient,"from">)
   }
   return async <K extends ReadTable>(key:K,scope:Scope)=>{
     const def=READ_TABLES[key];
-    const columns=def.columns+(key==="orders"?",order_number":key==="purchases"?",supplier_name_snapshot,total_units":"");
+    const columns=def.columns+(key==="purchases"?",supplier_name_snapshot,total_units":"");
     let query=client.from(def.target).select(columns,{count:"exact"});
     if(scope.ids){
       if(!["id","order_id","purchase_id","target_id"].includes(scope.idColumn??""))throw new Error("COMMERCIAL_INVALID_SCOPE");
