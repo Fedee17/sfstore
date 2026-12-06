@@ -19,12 +19,12 @@ export default async function EditSupplierPage({ params }: EditSupplierPageProps
   }
 
   return (
-    <main className="min-h-screen bg-[#F7F4ED] text-[#1F1F1F]">
+    <main className="min-h-screen bg-sf-canvas text-sf-heading">
       <AdminNav />
       <section className="mx-auto max-w-4xl px-5 py-10 sm:px-8">
-        <Link href={`/admin/proveedores/${supplier.id}`} className="text-sm font-semibold text-[#8B5E3C]">Volver al proveedor</Link>
+        <Link href={`/admin/proveedores/${supplier.id}`} className="text-sm font-semibold text-sf-brown">Volver al proveedor</Link>
         <h1 className="mt-4 text-4xl font-semibold">Editar proveedor</h1>
-        <p className="mt-2 text-sm text-[#1F1F1F]/60">Los cambios de nombre no modifican los snapshots de compras anteriores.</p>
+        <p className="mt-2 text-sm text-sf-heading/60">Los cambios de nombre no modifican los snapshots de compras anteriores.</p>
         <SupplierForm action={updateSupplierAdminAction} supplier={supplier} />
       </section>
     </main>

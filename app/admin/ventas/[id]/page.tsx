@@ -35,26 +35,26 @@ export default async function StoreSaleDetailPage({ params, searchParams }: { pa
   );
 
   return (
-    <main className="min-h-screen bg-[#F7F4ED] text-[#1F1F1F]">
+    <main className="min-h-screen bg-sf-canvas text-sf-heading">
       <AdminNav />
       <section className="mx-auto max-w-6xl px-5 py-10 sm:px-8">
-        <Link href={returnTo} className="text-sm font-semibold text-[#8B5E3C]">Volver a ventas</Link>
+        <Link href={returnTo} className="text-sm font-semibold text-sf-brown">Volver a ventas</Link>
         <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
           <div>
             <h1 className="text-4xl font-semibold">{displayName}</h1>
-            <p className="mt-2 text-sm text-[#1F1F1F]/60">Venta {sale.order_number}</p>
-            <p className="mt-1 text-sm text-[#1F1F1F]/60">{customerName} · {sale.store_sale_date?`Venta del ${displayDate(sale.store_sale_date)}`:dateFormatter.format(new Date(sale.created_at))}</p>
-            {sale.store_sale_date?<p className="mt-2 text-xs text-[#1F1F1F]/60">Cargada el {dateFormatter.format(new Date(sale.created_at))}. {sale.metadata?.store_sale_backdated===true?"El costo histórico no se reconstruyó; el cobro y el movimiento conservan su fecha de registro.":""}</p>:null}
+            <p className="mt-2 text-sm text-sf-heading/60">Venta {sale.order_number}</p>
+            <p className="mt-1 text-sm text-sf-heading/60">{customerName} · {sale.store_sale_date?`Venta del ${displayDate(sale.store_sale_date)}`:dateFormatter.format(new Date(sale.created_at))}</p>
+            {sale.store_sale_date?<p className="mt-2 text-xs text-sf-heading/60">Cargada el {dateFormatter.format(new Date(sale.created_at))}. {sale.metadata?.store_sale_backdated===true?"El costo histórico no se reconstruyó; el cobro y el movimiento conservan su fecha de registro.":""}</p>:null}
           </div>
-          <span className="rounded-full bg-[#556B2F]/10 px-4 py-2 text-sm font-semibold text-[#556B2F]">{paymentLabels[sale.payment_status] ?? sale.payment_status}</span>
+          <span className="rounded-full bg-sf-olive/10 px-4 py-2 text-sm font-semibold text-sf-olive">{paymentLabels[sale.payment_status] ?? sale.payment_status}</span>
         </div>
 
-        <section className="mt-8 overflow-hidden rounded-[2rem] border border-[#8B5E3C]/15 bg-white/70 shadow-sm">
-          <div className="hidden sm:grid sm:grid-cols-[minmax(0,1fr)_5rem_8rem_9rem] gap-3 border-b border-[#8B5E3C]/15 px-5 py-3 text-xs font-semibold uppercase text-[#1F1F1F]/55">
+        <section className="mt-8 overflow-hidden rounded-[2rem] border border-sf-brown/15 bg-sf-surface/70 shadow-sm">
+          <div className="hidden sm:grid sm:grid-cols-[minmax(0,1fr)_5rem_8rem_9rem] gap-3 border-b border-sf-brown/15 px-5 py-3 text-xs font-semibold uppercase text-sf-heading/55">
             <span>Producto</span><span>Cant.</span><span>Precio</span><span>Subtotal</span>
           </div>
           {sale.order_items.map((item) => (
-            <div key={item.id} className="grid min-w-0 grid-cols-1 sm:grid-cols-[minmax(0,1fr)_5rem_8rem_9rem] gap-3 border-b border-[#8B5E3C]/10 px-5 py-4 text-sm last:border-0">
+            <div key={item.id} className="grid min-w-0 grid-cols-1 sm:grid-cols-[minmax(0,1fr)_5rem_8rem_9rem] gap-3 border-b border-sf-brown/10 px-5 py-4 text-sm last:border-0">
               <span className="min-w-0 break-words font-semibold">{item.product_name}<span className="mt-1 block text-xs font-normal">Costo unitario al vender: {item.unit_cost_snapshot == null ? "Sin costo registrado" : adminMoney(Number(item.unit_cost_snapshot))}</span></span>
               <span><span className="sm:sr-only">Cantidad: </span>{item.quantity}</span>
               <span><span className="sm:sr-only">Precio: </span>{adminMoney(Number(item.unit_price))}</span>
@@ -65,38 +65,38 @@ export default async function StoreSaleDetailPage({ params, searchParams }: { pa
 
         <p className="mt-5 text-sm">Subtotal de lista: {adminMoney(Number(sale.subtotal))} · Descuento: {adminMoney(Number(sale.discount))}</p>
         {sale.order_items.some(item => item.combo_price_snapshot) ? <p className="mt-3 text-sm">Los importes de cada componente son partes del precio especial del combo, no sus precios individuales. El descuento del medio de pago ya está aplicado una vez.</p> : null}
-        <section className="mt-6 grid gap-4 rounded-[2rem] border border-[#556B2F]/20 bg-[#556B2F]/5 p-5 sm:grid-cols-3">
-          <div><span className="text-xs uppercase text-[#1F1F1F]/55">Total</span><strong className="mt-1 block text-xl">{adminMoney(Number(sale.total))}</strong></div>
-          <div><span className="text-xs uppercase text-[#1F1F1F]/55">Pagado</span><strong className="mt-1 block text-xl">{adminMoney(sale.totalPaid)}</strong></div>
-          <div><span className="text-xs uppercase text-[#1F1F1F]/55">Saldo</span><strong className="mt-1 block text-xl">{adminMoney(sale.remainingAmount)}</strong></div>
-          {sale.payment_status === "partial" ? <p className="text-sm font-semibold text-[#8B5E3C] sm:col-span-3">Pago parcial: el stock no fue descontado ni reservado.</p> : null}
-          {paidWithoutInventory ? <p role="alert" className="text-sm font-semibold text-[#8B5E3C] sm:col-span-3">El pago esta completo, pero el stock no fue descontado. La venta requiere revision manual.</p> : null}
+        <section className="mt-6 grid gap-4 rounded-[2rem] border border-sf-olive/20 bg-sf-olive/5 p-5 sm:grid-cols-3">
+          <div><span className="text-xs uppercase text-sf-heading/55">Total</span><strong className="mt-1 block text-xl">{adminMoney(Number(sale.total))}</strong></div>
+          <div><span className="text-xs uppercase text-sf-heading/55">Pagado</span><strong className="mt-1 block text-xl">{adminMoney(sale.totalPaid)}</strong></div>
+          <div><span className="text-xs uppercase text-sf-heading/55">Saldo</span><strong className="mt-1 block text-xl">{adminMoney(sale.remainingAmount)}</strong></div>
+          {sale.payment_status === "partial" ? <p className="text-sm font-semibold text-sf-brown sm:col-span-3">Pago parcial: el stock no fue descontado ni reservado.</p> : null}
+          {paidWithoutInventory ? <p role="alert" className="text-sm font-semibold text-sf-brown sm:col-span-3">El pago esta completo, pero el stock no fue descontado. La venta requiere revision manual.</p> : null}
         </section>
 
-        <section className="mt-6 rounded-[2rem] border border-[#8B5E3C]/15 bg-white/70 p-5 shadow-sm">
+        <section className="mt-6 rounded-[2rem] border border-sf-brown/15 bg-sf-surface/70 p-5 shadow-sm">
           <h2 className="text-xl font-semibold">Pagos</h2>
           {sale.order_payments.length ? (
             <div className="mt-4 grid gap-2">
               {sale.order_payments.map((payment) => (
-                <div key={payment.id} className="flex flex-wrap justify-between gap-3 rounded-2xl bg-[#F7F4ED] px-4 py-3 text-sm">
+                <div key={payment.id} className="flex flex-wrap justify-between gap-3 rounded-2xl bg-sf-canvas px-4 py-3 text-sm">
                   <span><strong>{methodLabels[payment.store_payment_method ?? payment.method] ?? payment.method}</strong> · {paymentLabels[payment.status] ?? payment.status}</span>
                   <strong>{adminMoney(Number(payment.amount))}</strong>
                 </div>
               ))}
             </div>
-          ) : <p className="mt-3 text-sm text-[#1F1F1F]/60">Todavía no hay pagos registrados.</p>}
-          {canAddPayment ? <StoreSalePaymentForm orderId={sale.id} remainingAmount={sale.remainingAmount} paymentSequence={sale.order_payments.length + 1} /> : <p className={`mt-4 text-sm font-semibold ${paidWithoutInventory ? "text-[#8B5E3C]" : "text-[#556B2F]"}`}>Venta pagada. Los pagos quedan en modo consulta.</p>}
+          ) : <p className="mt-3 text-sm text-sf-heading/60">Todavía no hay pagos registrados.</p>}
+          {canAddPayment ? <StoreSalePaymentForm orderId={sale.id} remainingAmount={sale.remainingAmount} paymentSequence={sale.order_payments.length + 1} /> : <p className={`mt-4 text-sm font-semibold ${paidWithoutInventory ? "text-sf-brown" : "text-sf-olive"}`}>Venta pagada. Los pagos quedan en modo consulta.</p>}
         </section>
 
-        <section className="mt-6 rounded-[2rem] border border-[#8B5E3C]/15 bg-white/70 p-5 shadow-sm">
+        <section className="mt-6 rounded-[2rem] border border-sf-brown/15 bg-sf-surface/70 p-5 shadow-sm">
           <h2 className="text-xl font-semibold">Movimientos de inventario</h2>
           {sale.inventory_movements?.length ? (
             <div className="mt-4 grid gap-2">
               {sale.inventory_movements.map((movement) => (
-                <div key={movement.id} className="rounded-2xl bg-[#F7F4ED] px-4 py-3 text-sm">Cantidad {movement.quantity} · Stock {movement.previous_stock} → {movement.new_stock}</div>
+                <div key={movement.id} className="rounded-2xl bg-sf-canvas px-4 py-3 text-sm">Cantidad {movement.quantity} · Stock {movement.previous_stock} → {movement.new_stock}</div>
               ))}
             </div>
-          ) : <p className="mt-3 text-sm text-[#1F1F1F]/60">Sin movimientos. El stock solo se actualiza al completar el pago.</p>}
+          ) : <p className="mt-3 text-sm text-sf-heading/60">Sin movimientos. El stock solo se actualiza al completar el pago.</p>}
         </section>
       </section>
     </main>

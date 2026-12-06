@@ -45,7 +45,7 @@ function MovementReference({ movement }: { movement: InventoryMovement }) {
     return (
       <Link
         href={`/admin/compras/${movement.purchase_id}`}
-        className="font-semibold text-[#556B2F] underline-offset-4 hover:underline"
+        className="font-semibold text-sf-olive underline-offset-4 hover:underline"
       >
         {movement.purchases?.supplier_name_snapshot ?? "Ver compra"}
       </Link>
@@ -77,8 +77,8 @@ export default async function AdminInventoryPage({
   const to = getParam(params, "to").trim();
   const type = isMovementType(typeParam) ? typeParam : undefined;
   const view = getParam(params, "view") === "movements" || Boolean(product || type || from || to) ? "movements" : "availability";
-  const tabs = <nav aria-label="Inventario" className="mt-6 flex flex-wrap gap-3">{[["availability","Disponibilidad y reposición"],["movements","Movimientos"]].map(([key,label])=><Link key={key} href={key==="movements"?"/admin/inventario?view=movements":"/admin/inventario"} aria-current={view===key?"page":undefined} className={`inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold ${view===key?"bg-[#556B2F] text-white":"bg-white"}`}>{label}</Link>)}</nav>;
-  if (view === "availability") return <main className="min-h-screen bg-[#F7F4ED] text-[#1F1F1F]"><AdminNav/><section className="mx-auto max-w-7xl px-5 py-10 sm:px-8"><h1 className="text-3xl font-semibold sm:text-4xl">Inventario</h1>{tabs}<InventoryAvailability search={search} stock={getParam(params,"stock")}/></section></main>;
+  const tabs = <nav aria-label="Inventario" className="mt-6 flex flex-wrap gap-3">{[["availability","Disponibilidad y reposición"],["movements","Movimientos"]].map(([key,label])=><Link key={key} href={key==="movements"?"/admin/inventario?view=movements":"/admin/inventario"} aria-current={view===key?"page":undefined} className={`inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold ${view===key?"bg-sf-olive text-white":"bg-sf-surface"}`}>{label}</Link>)}</nav>;
+  if (view === "availability") return <main className="min-h-screen bg-sf-canvas text-sf-heading"><AdminNav/><section className="mx-auto max-w-7xl px-5 py-10 sm:px-8"><h1 className="text-3xl font-semibold sm:text-4xl">Inventario</h1>{tabs}<InventoryAvailability search={search} stock={getParam(params,"stock")}/></section></main>;
   const rawPage=Number(getParam(params,"page")||1);
   const page=Number.isSafeInteger(rawPage)&&rawPage>0&&rawPage<=1000000?rawPage:1;
   const result = await listInventoryMovements({
@@ -95,42 +95,42 @@ export default async function AdminInventoryPage({
   function pageHref(next:number){const query=new URLSearchParams({view:"movements",page:String(next)});for(const [key,value] of Object.entries({search,product,type,from,to}))if(value)query.set(key,value);return `/admin/inventario?${query}`;}
 
   return (
-    <main className="min-h-screen bg-[#F7F4ED] text-[#1F1F1F]">
+    <main className="min-h-screen bg-sf-canvas text-sf-heading">
       <AdminNav />
       <section className="mx-auto max-w-7xl px-5 py-10 sm:px-8">
-        <p className="text-sm font-semibold uppercase tracking-[0.16em] text-[#8B5E3C]">
+        <p className="text-sm font-semibold uppercase tracking-[0.16em] text-sf-brown">
           Admin
         </p>
         <h1 className="mt-3 text-4xl font-semibold">Inventario</h1>
         {tabs}
-        <p className="mt-2 max-w-3xl text-sm leading-6 text-[#1F1F1F]/60">
+        <p className="mt-2 max-w-3xl text-sm leading-6 text-sf-heading/60">
           El stock del producto es el saldo operativo actual. Este historial refleja
           los movimientos realmente registrados; no reconstruye cambios anteriores.
         </p>
 
-        <GetNavigationForm className="mt-8 rounded-[2rem] border border-[#8B5E3C]/15 bg-white/70 p-5 shadow-sm">
+        <GetNavigationForm className="mt-8 rounded-[2rem] border border-sf-brown/15 bg-sf-surface/70 p-5 shadow-sm">
           <input type="hidden" name="view" value="movements" />
           {product ? <input type="hidden" name="product" value={product} /> : null}
           <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-5 xl:items-end">
             <label className="grid gap-2 xl:col-span-2">
-              <span className="text-xs font-semibold uppercase tracking-[0.12em] text-[#8B5E3C]">
+              <span className="text-xs font-semibold uppercase tracking-[0.12em] text-sf-brown">
                 Buscar producto
               </span>
               <input
                 name="search"
                 defaultValue={search}
                 placeholder="Nombre, slug o SKU"
-                className="h-12 rounded-2xl border border-[#8B5E3C]/20 bg-[#F7F4ED] px-4 text-sm outline-none transition focus:border-[#556B2F]"
+                className="h-12 rounded-2xl border border-sf-brown/20 bg-sf-canvas px-4 text-sm outline-none transition focus:border-sf-olive"
               />
             </label>
             <label className="grid gap-2">
-              <span className="text-xs font-semibold uppercase tracking-[0.12em] text-[#8B5E3C]">
+              <span className="text-xs font-semibold uppercase tracking-[0.12em] text-sf-brown">
                 Tipo
               </span>
               <select
                 name="type"
                 defaultValue={type ?? ""}
-                className="h-12 rounded-2xl border border-[#8B5E3C]/20 bg-[#F7F4ED] px-4 text-sm outline-none transition focus:border-[#556B2F]"
+                className="h-12 rounded-2xl border border-sf-brown/20 bg-sf-canvas px-4 text-sm outline-none transition focus:border-sf-olive"
               >
                 <option value="">Todos</option>
                 {INVENTORY_MOVEMENT_TYPES.map((movementType) => (
@@ -141,39 +141,39 @@ export default async function AdminInventoryPage({
               </select>
             </label>
             <label className="grid gap-2">
-              <span className="text-xs font-semibold uppercase tracking-[0.12em] text-[#8B5E3C]">
+              <span className="text-xs font-semibold uppercase tracking-[0.12em] text-sf-brown">
                 Desde
               </span>
               <input
                 name="from"
                 type="date"
                 defaultValue={from}
-                className="h-12 rounded-2xl border border-[#8B5E3C]/20 bg-[#F7F4ED] px-4 text-sm outline-none transition focus:border-[#556B2F]"
+                className="h-12 rounded-2xl border border-sf-brown/20 bg-sf-canvas px-4 text-sm outline-none transition focus:border-sf-olive"
               />
             </label>
             <label className="grid gap-2">
-              <span className="text-xs font-semibold uppercase tracking-[0.12em] text-[#8B5E3C]">
+              <span className="text-xs font-semibold uppercase tracking-[0.12em] text-sf-brown">
                 Hasta
               </span>
               <input
                 name="to"
                 type="date"
                 defaultValue={to}
-                className="h-12 rounded-2xl border border-[#8B5E3C]/20 bg-[#F7F4ED] px-4 text-sm outline-none transition focus:border-[#556B2F]"
+                className="h-12 rounded-2xl border border-sf-brown/20 bg-sf-canvas px-4 text-sm outline-none transition focus:border-sf-olive"
               />
             </label>
           </div>
           <div className="mt-4 flex flex-wrap gap-3">
             <GetNavigationSubmitButton
               pendingLabel="Filtrando..."
-              className="h-12 rounded-2xl bg-[#556B2F] px-6 text-sm font-semibold text-white transition hover:bg-[#465826] disabled:cursor-not-allowed disabled:opacity-60"
+              className="h-12 rounded-2xl bg-sf-olive px-6 text-sm font-semibold text-white transition hover:bg-sf-olive-strong disabled:cursor-not-allowed disabled:opacity-60"
             >
               Aplicar filtros
             </GetNavigationSubmitButton>
             {hasFilters ? (
               <Link
                 href="/admin/inventario?view=movements"
-                className="flex h-12 items-center rounded-2xl border border-[#8B5E3C]/30 px-6 text-sm font-semibold text-[#8B5E3C] transition hover:border-[#8B5E3C]"
+                className="flex h-12 items-center rounded-2xl border border-sf-brown/30 px-6 text-sm font-semibold text-sf-brown transition hover:border-sf-brown"
               >
                 Limpiar
               </Link>
@@ -187,19 +187,19 @@ export default async function AdminInventoryPage({
           </p>
         ) : null}
 
-        {!result.error ? <div className="mt-6 flex flex-wrap gap-3 text-sm text-[#1F1F1F]/60">
-          <span className="rounded-full border border-[#8B5E3C]/15 bg-white/60 px-4 py-2">
+        {!result.error ? <div className="mt-6 flex flex-wrap gap-3 text-sm text-sf-heading/60">
+          <span className="rounded-full border border-sf-brown/15 bg-sf-surface/60 px-4 py-2">
             {totalMovements} movimiento{totalMovements === 1 ? "" : "s"}
           </span>
-          <span className="rounded-full border border-[#8B5E3C]/15 bg-white/60 px-4 py-2">
+          <span className="rounded-full border border-sf-brown/15 bg-sf-surface/60 px-4 py-2">
             Página {page} · hasta 50 movimientos por página
           </span>
         </div> : null}
 
         {!result.error && movements.length === 0 ? (
-          <div className="mt-8 rounded-[2rem] border border-[#8B5E3C]/15 bg-white/70 p-8 text-center shadow-sm">
+          <div className="mt-8 rounded-[2rem] border border-sf-brown/15 bg-sf-surface/70 p-8 text-center shadow-sm">
             <h2 className="text-2xl font-semibold">Sin movimientos</h2>
-            <p className="mt-3 text-sm text-[#1F1F1F]/60">
+            <p className="mt-3 text-sm text-sf-heading/60">
               No hay movimientos registrados con estos filtros.
             </p>
           </div>
@@ -208,38 +208,38 @@ export default async function AdminInventoryPage({
             {movements.map((movement) => (
               <article
                 key={movement.id}
-                className="grid gap-4 rounded-3xl border border-[#8B5E3C]/15 bg-white/70 p-5 shadow-sm lg:grid-cols-[1.15fr_0.55fr_0.55fr_0.8fr_1.2fr] lg:items-center"
+                className="grid gap-4 rounded-3xl border border-sf-brown/15 bg-sf-surface/70 p-5 shadow-sm lg:grid-cols-[1.15fr_0.55fr_0.55fr_0.8fr_1.2fr] lg:items-center"
               >
                 <div className="min-w-0">
                   <p className="break-words font-semibold">
                     {movement.products?.name ?? "Producto no disponible"}
                   </p>
-                  <p className="mt-1 text-xs text-[#1F1F1F]/50">
+                  <p className="mt-1 text-xs text-sf-heading/50">
                     {dateFormatter.format(new Date(movement.created_at))}
                   </p>
                 </div>
                 <div>
-                  <p className="text-xs uppercase tracking-[0.08em] text-[#1F1F1F]/45">Tipo</p>
-                  <p className="mt-1 font-semibold text-[#8B5E3C]">
+                  <p className="text-xs uppercase tracking-[0.08em] text-sf-heading/45">Tipo</p>
+                  <p className="mt-1 font-semibold text-sf-brown">
                     {movementLabels[movement.movement_type]}
                   </p>
                 </div>
                 <div>
-                  <p className="text-xs uppercase tracking-[0.08em] text-[#1F1F1F]/45">Cantidad</p>
+                  <p className="text-xs uppercase tracking-[0.08em] text-sf-heading/45">Cantidad</p>
                   <p className="mt-1 font-semibold">{movement.quantity}</p>
                 </div>
                 <div>
-                  <p className="text-xs uppercase tracking-[0.08em] text-[#1F1F1F]/45">Saldo</p>
+                  <p className="text-xs uppercase tracking-[0.08em] text-sf-heading/45">Saldo</p>
                   <p className="mt-1 font-semibold">
                     {movement.previous_stock} → {movement.new_stock}
                   </p>
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs uppercase tracking-[0.08em] text-[#1F1F1F]/45">Motivo / referencia</p>
+                  <p className="text-xs uppercase tracking-[0.08em] text-sf-heading/45">Motivo / referencia</p>
                   <p className="mt-1 break-words text-sm">
                     {movement.reason || "Sin motivo"}
                   </p>
-                  <p className="mt-1 break-words text-xs text-[#1F1F1F]/55">
+                  <p className="mt-1 break-words text-xs text-sf-heading/55">
                     <MovementReference movement={movement} />
                   </p>
                 </div>

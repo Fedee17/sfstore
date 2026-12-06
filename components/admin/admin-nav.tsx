@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import {usePathname} from "next/navigation";
+import {useEffect, useState} from "react";
 import {logoutAdmin} from "@/app/admin/login/actions";
 import {PendingSubmitButton} from "@/components/admin/pending-submit-button";
 import {GlobalSearchShortcut} from "@/components/admin/global-search-shortcut";
+import {AdminIcon, type AdminIconName} from "@/components/admin/admin-icons";
 
 const groups=[
   {label:"Vender",links:[["/admin/ventas","Ventas"],["/admin/checkout","Pedidos de la web"],["/admin/pedidos","Encargos y entregas"]]},
@@ -13,33 +15,54 @@ const groups=[
   {label:"Tienda",links:[["/admin/configuracion/banners","Banners de portada"],["/admin/configuracion/destacados","Destacados de portada"],["/admin/configuracion","Datos de la tienda"]]},
   {label:"Informes",links:[["/admin/analytics","Resumen mensual"],["/admin/analytics#ultimos-dias","Rotación, horarios y embudo"]]},
 ];
-const item="inline-flex min-h-11 items-center rounded-xl px-3 py-2 text-sm font-semibold hover:bg-[#556B2F]/10 focus-visible:outline-2 focus-visible:outline-offset-2";
+const icons:Record<string,AdminIconName>={"Vender":"receipt","Catálogo":"package","Stock y compras":"box","Tienda":"store","Informes":"chart"};
+const item="flex min-h-10 w-full items-center gap-3 rounded-xl px-3 text-sm font-medium text-sf-muted transition-colors hover:bg-sf-olive-soft/60 hover:text-sf-heading focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sf-olive";
+const current=" bg-sf-olive-soft font-semibold text-sf-deep";
+
+/** Admin chrome (owner approval 05/12/2026): side menu on desktop, a menu button on the phone, and a top bar with search and «Nueva venta». */
 export function AdminNav(){
   const pathname=usePathname();
+  const [open,setOpen]=useState(false);
+  useEffect(()=>setOpen(false),[pathname]);
+  useEffect(()=>{
+    if(!open)return;
+    const onKey=(event:KeyboardEvent)=>{if(event.key==="Escape")setOpen(false);};
+    window.addEventListener("keydown",onKey);
+    return ()=>window.removeEventListener("keydown",onKey);
+  },[open]);
   function active(href:string){
     if(href.includes("?")||href.includes("#"))return false;
     const matches=groups.flatMap(group=>group.links).map(([path])=>path).filter(path=>!/[?#]/.test(path)&&(pathname===path||pathname?.startsWith(path+"/")));
     return href===matches.sort((a,b)=>b.length-a.length)[0];
   }
-  return <header className="border-b border-[#8B5E3C]/15 bg-[#F7F4ED]">
-    <div className="mx-auto max-w-6xl px-4 py-3 sm:px-8">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link href="/admin" className="font-semibold text-[#1F1F1F]">SFSTORE Admin</Link>
-        <div className="flex flex-wrap items-center gap-3">
-          <GlobalSearchShortcut/>
-          <Link href="/admin/ventas/nueva" className="inline-flex min-h-11 items-center rounded-full bg-[#556B2F] px-4 text-sm font-semibold text-white hover:bg-[#465826]">Nueva venta</Link>
-          <form action={logoutAdmin}><PendingSubmitButton pendingLabel="Cerrando..." className="min-h-11 px-2 text-sm font-semibold text-black/65">Cerrar sesión</PendingSubmitButton></form>
+  return <>
+    <aside data-admin-sidebar className={(open?"fixed inset-0 z-50 flex bg-sf-heading/30":"hidden")+" lg:fixed lg:inset-y-0 lg:right-auto lg:left-0 lg:z-40 lg:flex lg:bg-transparent"} onClick={event=>{if(event.target===event.currentTarget)setOpen(false);}}>
+      <div className="flex h-full w-72 max-w-[85vw] flex-col gap-5 overflow-y-auto border-r border-sf-border bg-sf-surface px-3 py-5 lg:w-60">
+        <div className="flex items-center justify-between gap-2 px-2">
+          <Link href="/admin" className="flex items-center gap-2.5 font-semibold tracking-tight text-sf-heading"><span aria-hidden="true" className="grid size-8 place-items-center rounded-xl bg-sf-olive text-xs font-bold text-sf-surface">SF</span>SFSTORE</Link>
+          <button type="button" aria-label="Cerrar menú" onClick={()=>setOpen(false)} className="grid size-10 place-items-center rounded-xl text-sf-muted hover:bg-sf-olive-soft/60 lg:hidden"><AdminIcon name="close"/></button>
         </div>
+        <nav aria-label="Administración" className="grid gap-1">
+          <Link href="/admin" aria-current={pathname==="/admin"?"page":undefined} className={item+(pathname==="/admin"?current:"")}><AdminIcon name="home"/>Inicio</Link>
+          {groups.map(group=>{
+            const here=group.links.some(([href])=>active(href));
+            return <details key={group.label} open={here||undefined} className="group">
+              <summary className={item+" cursor-pointer list-none [&::-webkit-details-marker]:hidden"+(here?" text-sf-heading":"")}><AdminIcon name={icons[group.label]}/><span className="flex-1">{group.label}</span><AdminIcon name="chevron" className="size-4 transition-transform group-open:rotate-180"/></summary>
+              <div className="mt-1 mb-1 ml-5 grid gap-0.5 border-l border-sf-border pl-2.5">
+                {group.links.map(([href,label])=><Link key={href} href={href} aria-current={active(href)?"page":undefined} className={item+" min-h-9"+(active(href)?current:"")}>{label}</Link>)}
+              </div>
+            </details>;
+          })}
+        </nav>
+        <form action={logoutAdmin} className="mt-auto border-t border-sf-border pt-3"><PendingSubmitButton pendingLabel="Cerrando..." className={item}><AdminIcon name="logout"/>Cerrar sesión</PendingSubmitButton></form>
       </div>
-      <nav aria-label="Administración" className="mt-2 flex flex-wrap items-start gap-1">
-        <Link href="/admin" aria-current={pathname==="/admin"?"page":undefined} className={item+(pathname==="/admin"?" bg-[#556B2F]/10 text-[#465826]":"")}>Inicio</Link>
-        {groups.map(group=><details key={group.label} name="admin-navigation" className="relative max-w-full" onKeyDown={event=>{if(event.key==="Escape"){event.currentTarget.removeAttribute("open");event.currentTarget.querySelector("summary")?.focus();}}}>
-          <summary className={"min-h-11 cursor-pointer rounded-xl px-3 py-3 text-sm font-semibold hover:bg-[#556B2F]/10 focus-visible:outline-2 focus-visible:outline-offset-2"+(group.links.some(([href])=>active(href))?" bg-[#556B2F]/10 text-[#465826]":"")}>{group.label}</summary>
-          <div className="z-50 mt-1 grid w-64 max-w-full gap-1 rounded-xl border border-[#8B5E3C]/20 bg-white p-2 shadow-lg lg:absolute lg:left-0">
-            {group.links.map(([href,label])=><Link key={href} href={href} onClick={event=>event.currentTarget.closest("details")?.removeAttribute("open")} aria-current={active(href)?"page":undefined} className={item+(active(href)?" bg-[#556B2F]/10 text-[#465826]":"")}>{label}</Link>)}
-          </div>
-        </details>)}
-      </nav>
-    </div>
-  </header>;
+    </aside>
+    <header className="sticky top-0 z-30 border-b border-sf-border/70 bg-sf-canvas/90 backdrop-blur">
+      <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 sm:px-8">
+        <button type="button" aria-label="Abrir menú" aria-expanded={open} onClick={()=>setOpen(true)} className="grid size-11 shrink-0 place-items-center rounded-xl border border-sf-border bg-sf-surface text-sf-heading lg:hidden"><AdminIcon name="menu"/></button>
+        <GlobalSearchShortcut/>
+        <Link href="/admin/ventas/nueva" className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl bg-sf-olive px-4 text-sm font-semibold text-sf-surface transition-colors hover:bg-sf-olive-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sf-olive"><AdminIcon name="plus" className="size-4"/>Nueva venta</Link>
+      </div>
+    </header>
+  </>;
 }

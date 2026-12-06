@@ -12,33 +12,33 @@
 
 [data-storefront-theme="boutique"],
 [data-storefront-chrome] {
-  --boutique-canvas: #fcf7ef;
-  --boutique-surface: #fffcf6;
+  --boutique-canvas: var(--color-sf-canvas);
+  --boutique-surface: var(--color-sf-surface);
   --boutique-soft: #eee9d9;
-  --boutique-badge: #e5e8ce;
-  --boutique-olive: #444f25;
+  --boutique-badge: var(--color-sf-olive-soft);
+  --boutique-olive: var(--color-sf-olive);
   --boutique-action: var(--boutique-olive);
   --boutique-price: var(--boutique-olive);
   --boutique-focus: #637134;
   /* Owner decision 21/11: errors get their own muted brick tone, distinct from olive links and notices. */
-  --boutique-danger: #9a3324;
-  --boutique-heading: #352416;
-  --boutique-ink: #3e3125;
-  --boutique-muted: #685748;
+  --boutique-danger: var(--color-sf-danger);
+  --boutique-heading: var(--color-sf-heading);
+  --boutique-ink: var(--color-sf-ink);
+  --boutique-muted: var(--color-sf-muted);
   --boutique-disabled: #756b5e;
-  --boutique-border: #e2d6c6;
+  --boutique-border: var(--color-sf-border);
   /* Owner request 03/12: deep olive offer surface of the paid receipt (combo), with its own text, highlight and savings tones. */
-  --boutique-deep: #2f3a17;
+  --boutique-deep: var(--color-sf-deep);
   --boutique-deep-hover: #3d4b1f;
   --boutique-deep-shadow: 0 4px 12px #2f3a1740;
-  --boutique-on-deep: #f7efe4;
-  --boutique-on-deep-muted: #d9d2bd;
+  --boutique-on-deep: var(--color-sf-on-deep);
+  --boutique-on-deep-muted: var(--color-sf-on-deep-muted);
   --boutique-highlight: #e9c46a;
-  --boutique-savings: #2f6b2f;
-  --boutique-savings-surface: #e2efd5;
+  --boutique-savings: var(--color-sf-success);
+  --boutique-savings-surface: var(--color-sf-success-soft);
   --boutique-photo: #f3ece0;
   --boutique-shadow: 0 1px 2px #61432613, 0 7px 19px #61432612;
-  --boutique-action-hover: #303919;
+  --boutique-action-hover: var(--color-sf-olive-strong);
   --boutique-title-size: clamp(2.125rem, 4vw, 3rem);
   --boutique-perfume-title-size: clamp(2.125rem, 3vw, 2.75rem);
   --boutique-title-line: #7a8a48;
@@ -69,7 +69,7 @@
   --boutique-header-foliage: var(--sf-foliage);
   --boutique-header-foliage-shadow: drop-shadow(0 5px 5px #1b211485);
   --boutique-nav-line: #ded0a846;
-  --boutique-nav-active: #f4df9a;
+  --boutique-nav-active: var(--color-sf-highlight);
   --boutique-nav-shadow: 0 2px 4px #49361f14, 0 7px 18px #49361f30;
   --boutique-header-control: linear-gradient(165deg, var(--boutique-surface), #eee6d3);
   --boutique-header-control-line: #fff8e4bb;

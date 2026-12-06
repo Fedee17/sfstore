@@ -28,40 +28,40 @@ export default async function NewPurchasePage({ searchParams }: NewPurchasePageP
   );
 
   return (
-    <main className="min-h-screen bg-[#F7F4ED] text-[#1F1F1F]">
+    <main className="min-h-screen bg-sf-canvas text-sf-heading">
       <AdminNav />
       <section className="mx-auto max-w-6xl px-5 py-10 sm:px-8">
-        <Link href="/admin/compras" className="text-sm font-semibold text-[#8B5E3C]">
+        <Link href="/admin/compras" className="text-sm font-semibold text-sf-brown">
           Volver a compras
         </Link>
         <h1 className="mt-4 text-4xl font-semibold">Nueva compra</h1>
-        <p className="mt-2 text-sm text-[#1F1F1F]/60">
+        <p className="mt-2 text-sm text-sf-heading/60">
           Se guardara como borrador, sin modificar stock ni costos del catalogo.
         </p>
 
         <details
           open={suppliers.length === 0}
-          className="mt-8 rounded-[2rem] border border-[#8B5E3C]/15 bg-white/70 p-5 shadow-sm"
+          className="mt-8 rounded-[2rem] border border-sf-brown/15 bg-sf-surface/70 p-5 shadow-sm"
         >
-          <summary className="cursor-pointer font-semibold text-[#8B5E3C]">Agregar proveedor</summary>
+          <summary className="cursor-pointer font-semibold text-sf-brown">Agregar proveedor</summary>
           {params.supplierCreated ? (
-            <p role="status" className="mt-3 text-sm font-semibold text-[#556B2F]">Proveedor creado.</p>
+            <p role="status" className="mt-3 text-sm font-semibold text-sf-olive">Proveedor creado.</p>
           ) : null}
           {params.supplierExisting ? (
-            <p role="status" className="mt-3 text-sm font-semibold text-[#556B2F]">Ese proveedor ya existia y fue reutilizado.</p>
+            <p role="status" className="mt-3 text-sm font-semibold text-sf-olive">Ese proveedor ya existia y fue reutilizado.</p>
           ) : null}
           <form action={createSupplierAction} className="mt-4 grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] md:items-end">
             <label className="grid min-w-0 gap-2 text-sm font-semibold">
               Nombre
-              <input name="name" required className="h-12 min-w-0 rounded-2xl border border-[#8B5E3C]/20 bg-[#F7F4ED] px-4 outline-none focus:border-[#556B2F]" />
+              <input name="name" required className="h-12 min-w-0 rounded-2xl border border-sf-brown/20 bg-sf-canvas px-4 outline-none focus:border-sf-olive" />
             </label>
             <label className="grid min-w-0 gap-2 text-sm font-semibold">
               Notas
-              <input name="notes" className="h-12 min-w-0 rounded-2xl border border-[#8B5E3C]/20 bg-[#F7F4ED] px-4 outline-none focus:border-[#556B2F]" />
+              <input name="notes" className="h-12 min-w-0 rounded-2xl border border-sf-brown/20 bg-sf-canvas px-4 outline-none focus:border-sf-olive" />
             </label>
             <PendingSubmitButton
               pendingLabel="Creando..."
-              className="h-12 rounded-2xl border border-[#556B2F]/30 px-5 text-sm font-semibold text-[#556B2F] transition hover:bg-[#556B2F]/10 disabled:cursor-not-allowed disabled:opacity-60"
+              className="h-12 rounded-2xl border border-sf-olive/30 px-5 text-sm font-semibold text-sf-olive transition hover:bg-sf-olive/10 disabled:cursor-not-allowed disabled:opacity-60"
             >
               Crear proveedor
             </PendingSubmitButton>

@@ -11,8 +11,8 @@ import { applyBulkStatus } from "./actions";
 
 type Params = Record<string, string | string[] | undefined>;
 const one = (params: Params, key: string) => { const value = params[key]; return typeof value === "string" ? value.trim() : ""; };
-const panel = "mt-6 min-w-0 rounded-3xl border border-[#8B5E3C]/15 bg-white/80 p-5 shadow-sm";
-const field = "h-11 min-w-0 rounded-xl border border-[#8B5E3C]/30 bg-white px-3";
+const panel = "mt-6 min-w-0 rounded-3xl border border-sf-brown/15 bg-sf-surface/80 p-5 shadow-sm";
+const field = "h-11 min-w-0 rounded-xl border border-sf-brown/30 bg-sf-surface px-3";
 const ERRORS: Record<string, string> = {
   invalid: "La selección no es válida. No se cambió nada.",
   read: "No pudimos leer los productos. No se cambió nada.",
@@ -40,13 +40,13 @@ export default async function BulkStatusPage({ searchParams }: { searchParams: P
   }
   const done = Number(one(params, "done")), of = Number(one(params, "of")), error = ERRORS[one(params, "error")];
 
-  return <main className="min-h-screen bg-[#F7F4ED] text-[#1F1F1F]">
+  return <main className="min-h-screen bg-sf-canvas text-sf-heading">
     <AdminNav />
     <section className="mx-auto max-w-5xl px-5 py-8 sm:px-8">
-      <Link href="/admin/productos" className="text-sm font-semibold text-[#465826] underline">Volver a Productos</Link>
+      <Link href="/admin/productos" className="text-sm font-semibold text-sf-olive-strong underline">Volver a Productos</Link>
       <h1 className="mt-3 text-3xl font-semibold">Cambiar estado en lote</h1>
-      <p className="mt-2 text-sm text-black/65">Elegí qué productos y a qué estado pasan. Primero ves la lista; nada cambia hasta que confirmes. Cada cambio queda en el historial de la ficha.</p>
-      {one(params, "done") && Number.isInteger(done) ? <p role="status" className="mt-4 rounded-xl bg-[#556B2F]/10 p-3 text-sm font-semibold text-[#465826]">
+      <p className="mt-2 text-sm text-sf-ink/65">Elegí qué productos y a qué estado pasan. Primero ves la lista; nada cambia hasta que confirmes. Cada cambio queda en el historial de la ficha.</p>
+      {one(params, "done") && Number.isInteger(done) ? <p role="status" className="mt-4 rounded-xl bg-sf-olive/10 p-3 text-sm font-semibold text-sf-olive-strong">
         {`Se ${done === 1 ? "cambió" : "cambiaron"} ${done} de ${of} ${of === 1 ? "producto" : "productos"}.`}{done < of ? " Los demás cambiaron mientras tanto: revisalos en la lista." : ""}</p> : null}
       {error ? <p role="alert" className="mt-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{error}</p> : null}
 
@@ -58,7 +58,7 @@ export default async function BulkStatusPage({ searchParams }: { searchParams: P
           <option value="">Cualquiera</option>{PRODUCT_STATUSES.map(s => <option key={s} value={s}>{productStatusLabel(s)}</option>)}</select></label>
         <label className="grid gap-1 text-sm font-semibold">Pasar a<select name="target" defaultValue={target ?? ""} required className={field}>
           <option value="" disabled>Elegí un estado</option>{PRODUCT_STATUSES.map(s => <option key={s} value={s}>{productStatusLabel(s)}</option>)}</select></label>
-        <button type="submit" className="min-h-11 rounded-xl bg-[#556B2F] px-5 font-semibold text-white sm:col-span-2 sm:justify-self-start">Ver vista previa</button>
+        <button type="submit" className="min-h-11 rounded-xl bg-sf-olive px-5 font-semibold text-white sm:col-span-2 sm:justify-self-start">Ver vista previa</button>
       </form>
 
       {readError ? <p role="alert" className="mt-6 text-sm text-amber-900">{readError}</p> : null}
@@ -68,16 +68,16 @@ export default async function BulkStatusPage({ searchParams }: { searchParams: P
           {plan.tooMany ? <p role="alert" className="mt-2 text-sm text-amber-900">{`Son más de ${BULK_STATUS_LIMIT}. Acotá la búsqueda o la categoría; no se cambia una parte sola.`}</p>
             : plan.change.length ? <form action={applyBulkStatus} className="mt-3 grid gap-3">
               <input type="hidden" name="target" value={target} /><input type="hidden" name="returnQuery" value={query} />
-              <ul className="grid gap-1">{plan.change.map(row => <li key={row.id}><label className="flex min-h-11 items-center gap-3 rounded-xl bg-[#F7F4ED] px-3 text-sm">
+              <ul className="grid gap-1">{plan.change.map(row => <li key={row.id}><label className="flex min-h-11 items-center gap-3 rounded-xl bg-sf-canvas px-3 text-sm">
                 <input type="checkbox" name="productId" value={row.id} defaultChecked className="h-5 w-5" />
-                <span className="min-w-0 break-words"><strong>{row.name}</strong> <span className="text-black/60">· {row.sku || "Sin SKU"} · {productStatusLabel(row.status)} → {productStatusLabel(target)}</span></span></label></li>)}</ul>
-              <p className="text-xs text-black/60">Destildá los que no quieras cambiar.</p>
-              <button type="submit" className="min-h-11 justify-self-start rounded-xl bg-[#556B2F] px-5 font-semibold text-white">Confirmar cambio de estado</button>
-            </form> : <p className="mt-2 text-sm text-black/65">Ningún producto de esta búsqueda necesita el cambio.</p>}
+                <span className="min-w-0 break-words"><strong>{row.name}</strong> <span className="text-sf-ink/60">· {row.sku || "Sin SKU"} · {productStatusLabel(row.status)} → {productStatusLabel(target)}</span></span></label></li>)}</ul>
+              <p className="text-xs text-sf-ink/60">Destildá los que no quieras cambiar.</p>
+              <button type="submit" className="min-h-11 justify-self-start rounded-xl bg-sf-olive px-5 font-semibold text-white">Confirmar cambio de estado</button>
+            </form> : <p className="mt-2 text-sm text-sf-ink/65">Ningún producto de esta búsqueda necesita el cambio.</p>}
         </section>
         {plan.skip.length ? <section className={panel} aria-labelledby="bulk-skip">
           <h2 id="bulk-skip" className="text-lg font-semibold">No se cambian: {plan.skip.length}</h2>
-          <ul className="mt-3 grid gap-1 text-sm">{plan.skip.map(({ row, reason }) => <li key={row.id} className="break-words"><strong>{row.name}</strong> <span className="text-black/60">· {reason}</span></li>)}</ul>
+          <ul className="mt-3 grid gap-1 text-sm">{plan.skip.map(({ row, reason }) => <li key={row.id} className="break-words"><strong>{row.name}</strong> <span className="text-sf-ink/60">· {reason}</span></li>)}</ul>
         </section> : null}
       </> : null}
     </section>

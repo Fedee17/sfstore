@@ -24,7 +24,7 @@ function ConfirmButton() {
       type="submit"
       disabled={pending}
       aria-disabled={pending}
-      className="rounded-full bg-[#556B2F] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#465826] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#556B2F] disabled:cursor-not-allowed disabled:bg-[#D7D8D2] disabled:text-[#4A4A46]"
+      className="rounded-full bg-sf-olive px-5 py-3 text-sm font-semibold text-white transition hover:bg-sf-olive-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sf-olive disabled:cursor-not-allowed disabled:bg-[#D7D8D2] disabled:text-sf-ink"
     >
       {pending ? "Confirmando..." : "Confirmar compra"}
     </button>
@@ -60,7 +60,7 @@ export function ConfirmPurchaseForm({ purchaseId }: { purchaseId: string }) {
         <p
           role={state.status === "error" ? "alert" : "status"}
           className={`max-w-sm text-sm ${
-            state.status === "error" ? "text-red-700" : "text-[#556B2F]"
+            state.status === "error" ? "text-red-700" : "text-sf-olive"
           }`}
         >
           {state.message}

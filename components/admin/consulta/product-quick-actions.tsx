@@ -14,8 +14,8 @@ export function ProductQuickActions({id,name,price,special,available}:{id:string
     } catch {setMessage("No se pudo copiar. Podés seleccionar el precio que aparece en la ficha.");}
   }
   return <div className="mt-4 flex flex-wrap gap-2">
-    {valid&&available&&<Link href={`/admin/ventas/nueva?product=${encodeURIComponent(id)}`} className="inline-flex min-h-11 items-center rounded-md bg-[#556B2F] px-4 font-semibold text-white hover:bg-[#465826]">Vender este producto</Link>}
-    <button type="button" disabled={!valid} onClick={copy} className="min-h-11 rounded-md border border-[#556B2F]/30 px-4 font-semibold text-[#465826] disabled:opacity-50">Copiar precio</button>
-    {message&&<p role="status" className="w-full text-xs text-black/65">{message}</p>}
+    {valid&&available&&<Link href={`/admin/ventas/nueva?product=${encodeURIComponent(id)}`} className="inline-flex min-h-11 items-center rounded-md bg-sf-olive px-4 font-semibold text-white hover:bg-sf-olive-strong">Vender este producto</Link>}
+    <button type="button" disabled={!valid} onClick={copy} className="min-h-11 rounded-md border border-sf-olive/30 px-4 font-semibold text-sf-olive-strong disabled:opacity-50">Copiar precio</button>
+    {message&&<p role="status" className="w-full text-xs text-sf-ink/65">{message}</p>}
   </div>;
 }

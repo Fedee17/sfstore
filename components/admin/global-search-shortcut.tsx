@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { AdminIcon } from "@/components/admin/admin-icons";
 
 function typingTarget(target: EventTarget | null) {
   return target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
@@ -22,16 +23,16 @@ export function GlobalSearchShortcut() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
   return <>
-    <button type="button" onClick={() => { dialog.current?.showModal(); input.current?.focus(); }} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#8B5E3C]/25 bg-white px-4 text-sm font-semibold text-[#465826] hover:bg-[#556B2F]/10 focus-visible:outline-2 focus-visible:outline-offset-2">
-      Buscar <kbd className="hidden rounded border border-black/15 px-1.5 text-xs font-normal text-black/60 sm:inline">Ctrl K</kbd>
+    <button type="button" onClick={() => { dialog.current?.showModal(); input.current?.focus(); }} className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-xl border border-sf-border bg-sf-surface px-3.5 text-left text-sm text-sf-muted transition-colors hover:border-sf-olive/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sf-olive">
+      <AdminIcon name="search" className="size-4" /><span className="truncate">Buscar<span className="hidden sm:inline"> producto, venta o cliente</span></span><kbd className="ml-auto hidden rounded-md border border-sf-border px-1.5 text-xs font-normal sm:inline">Ctrl K</kbd>
     </button>
-    <dialog ref={dialog} aria-labelledby="global-search-title" className="mx-auto mt-[12vh] w-[min(36rem,calc(100%-2rem))] rounded-2xl border border-[#8B5E3C]/20 bg-white p-5 shadow-xl backdrop:bg-black/30" onClick={event => { if (event.target === event.currentTarget) event.currentTarget.close(); }}>
+    <dialog ref={dialog} aria-labelledby="global-search-title" className="mx-auto mt-[12vh] w-[min(36rem,calc(100%-2rem))] rounded-2xl border border-sf-brown/20 bg-sf-surface p-5 shadow-xl backdrop:bg-black/30" onClick={event => { if (event.target === event.currentTarget) event.currentTarget.close(); }}>
       <form action="/admin/buscar" method="get" role="search" className="grid gap-3">
         <label id="global-search-title" htmlFor="global-search-input" className="font-semibold">Buscar en el admin</label>
-        <input ref={input} id="global-search-input" name="q" type="search" minLength={2} maxLength={80} required placeholder="Producto, SKU, cliente, número de venta o proveedor" className="h-12 min-w-0 rounded-xl border border-[#8B5E3C]/30 px-4" />
+        <input ref={input} id="global-search-input" name="q" type="search" minLength={2} maxLength={80} required placeholder="Producto, SKU, cliente, número de venta o proveedor" className="h-12 min-w-0 rounded-xl border border-sf-brown/30 px-4" />
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-xs text-black/60">Enter para buscar · Esc para cerrar</p>
-          <button type="submit" className="min-h-11 rounded-xl bg-[#556B2F] px-5 font-semibold text-white">Buscar</button>
+          <p className="text-xs text-sf-ink/60">Enter para buscar · Esc para cerrar</p>
+          <button type="submit" className="min-h-11 rounded-xl bg-sf-olive px-5 font-semibold text-white">Buscar</button>
         </div>
       </form>
     </dialog>

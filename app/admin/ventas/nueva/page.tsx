@@ -14,13 +14,13 @@ export default async function NewStoreSalePage({searchParams}:{searchParams?:Pro
   const initialProductId = products.find(product => product.id === requested && product.stock > 0 && Number(product.price) > 0)?.id;
 
   return (
-    <main className="min-h-screen bg-[#F7F4ED] text-[#1F1F1F]">
+    <main className="min-h-screen bg-sf-canvas text-sf-heading">
       <AdminNav />
       <section className="mx-auto max-w-6xl px-5 py-10 sm:px-8">
-        <Link href="/admin/ventas" className="text-sm font-semibold text-[#8B5E3C]">Volver a ventas</Link>
+        <Link href="/admin/ventas" className="text-sm font-semibold text-sf-brown">Volver a ventas</Link>
         <h1 className="mt-4 text-4xl font-semibold">Nueva venta local</h1>
-        <p className="mt-2 text-sm text-[#1F1F1F]/60">El stock se descuenta recién cuando el pago queda completo.</p>
-        {requested && !initialProductId ? <p role="alert" className="mt-4 text-sm text-[#8B5E3C]">Ese producto no está disponible para vender. Revisá el catálogo actualizado.</p> : null}
+        <p className="mt-2 text-sm text-sf-heading/60">El stock se descuenta recién cuando el pago queda completo.</p>
+        {requested && !initialProductId ? <p role="alert" className="mt-4 text-sm text-sf-brown">Ese producto no está disponible para vender. Revisá el catálogo actualizado.</p> : null}
         <StoreSaleForm products={products} recipes={recipes} initialProductId={initialProductId} initialSaleDate={commercialDate(new Date().toISOString())} />
       </section>
     </main>

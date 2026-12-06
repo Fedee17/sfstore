@@ -5,8 +5,8 @@ function Line({ label, ok, state, reasons }: { label: string; ok: boolean; state
   return (
     <p className="break-words">
       <span className="font-semibold">{label}:</span>{" "}
-      <span className={ok ? "font-semibold text-[#556B2F]" : "font-semibold text-[#8B5E3C]"}>{state}</span>
-      {reasons.length ? <span className="text-[#1F1F1F]/60"> · {reasons.join(" · ")}</span> : null}
+      <span className={ok ? "font-semibold text-sf-olive" : "font-semibold text-sf-brown"}>{state}</span>
+      {reasons.length ? <span className="text-sf-heading/60"> · {reasons.join(" · ")}</span> : null}
     </p>
   );
 }

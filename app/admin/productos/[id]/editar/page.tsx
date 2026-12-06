@@ -49,39 +49,39 @@ export default async function EditProductPage({
   const showStockShortcut = Boolean(product && !connector && !product.family_id && !adminProductAvailability(product).historical);
 
   return (
-    <main className="min-h-screen bg-[#F7F4ED] text-[#1F1F1F]">
+    <main className="min-h-screen bg-sf-canvas text-sf-heading">
       <AdminNav />
       <section className="mx-auto max-w-6xl px-5 py-10 sm:px-8">
-        <p className="text-sm font-semibold uppercase tracking-[0.16em] text-[#8B5E3C]">
+        <p className="text-sm font-semibold uppercase tracking-[0.16em] text-sf-brown">
           Productos
         </p>
         <h1 className="mt-3 text-4xl font-semibold">Editar producto</h1>
         {categoriesResult.error || productResult.error ? (
-          <div className="mt-8 rounded-3xl border border-[#8B5E3C]/20 bg-white/70 p-5 text-sm font-semibold text-[#8B5E3C]">
+          <div className="mt-8 rounded-3xl border border-sf-brown/20 bg-sf-surface/70 p-5 text-sm font-semibold text-sf-brown">
             {categoriesResult.error ?? productResult.error}
           </div>
         ) : null}
         {connector ? <p className="mt-4 text-xl font-semibold">{product?.name}</p> : null}
-        {product && !connector ? <ProductAvailabilitySummary availability={adminProductAvailability(product)} className="mt-5 rounded-xl border border-[#8B5E3C]/20 bg-white/70 p-4 text-sm">
+        {product && !connector ? <ProductAvailabilitySummary availability={adminProductAvailability(product)} className="mt-5 rounded-xl border border-sf-brown/20 bg-sf-surface/70 p-4 text-sm">
           {showStockShortcut && product ? (
-            <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-[#8B5E3C]/15 pt-3 text-sm">
+            <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-sf-brown/15 pt-3 text-sm">
               <p><span className="font-semibold">Stock:</span> {product.stock} {product.stock === 1 ? "unidad" : "unidades"}</p>
               <Link
                 href={stockAdjustmentHref(product)}
-                className="inline-flex min-h-11 items-center rounded-full bg-[#556B2F] px-5 text-sm font-semibold text-[#F7F4ED] transition hover:bg-[#465826]"
+                className="inline-flex min-h-11 items-center rounded-full bg-sf-olive px-5 text-sm font-semibold text-sf-on-deep transition hover:bg-sf-olive-strong"
               >
                 Ajustar stock
               </Link>
               <Link
                 href={`/admin/inventario?view=movements&product=${encodeURIComponent(product.id)}`}
-                className="inline-flex min-h-11 items-center rounded-full border border-[#556B2F]/30 px-5 text-sm font-semibold text-[#465826] transition hover:bg-[#556B2F]/10"
+                className="inline-flex min-h-11 items-center rounded-full border border-sf-olive/30 px-5 text-sm font-semibold text-sf-olive-strong transition hover:bg-sf-olive/10"
               >
                 Ver movimientos
               </Link>
             </div>
           ) : null}
         </ProductAvailabilitySummary> : null}
-        {product?.family_id ? <p className="mt-5 rounded-xl border border-[#8B5E3C]/20 p-4">El precio y la combinación se administran en <Link className="underline" href={`/admin/productos/familias/${product.family_id}`}>la familia del SKU</Link>. El precio y SKU no se editan aquí; podés administrar sus fotografías y otros datos.</p> : null}
+        {product?.family_id ? <p className="mt-5 rounded-xl border border-sf-brown/20 p-4">El precio y la combinación se administran en <Link className="underline" href={`/admin/productos/familias/${product.family_id}`}>la familia del SKU</Link>. El precio y SKU no se editan aquí; podés administrar sus fotografías y otros datos.</p> : null}
         {product ? (
           <ProductForm
             key={`${id}:${connector ?? "simple"}`}

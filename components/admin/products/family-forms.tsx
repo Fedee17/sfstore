@@ -7,10 +7,10 @@ import { initialVariantState,variantAvailability,type Family,type FamilyOption,t
 import { PendingSubmitButton } from "@/components/admin/pending-submit-button";
 import { stockAdjustmentHref } from "@/lib/admin/catalog-review";
 import { productStatusLabel } from "@/lib/products/product-availability";
-const input="w-full rounded-xl border border-[#8B5E3C]/25 bg-white p-3 text-sm";
-const box="grid gap-4 rounded-3xl border border-[#8B5E3C]/20 bg-white/70 p-5";
+const input="w-full rounded-xl border border-sf-brown/25 bg-sf-surface p-3 text-sm";
+const box="grid gap-4 rounded-3xl border border-sf-brown/20 bg-sf-surface/70 p-5";
 function Feedback({state}:{state:typeof initialVariantState}) {return state.message?<p role={state.ok?"status":"alert"} className="text-sm font-semibold">{state.message}{state.ok&&state.familyId?<> <Link className="underline" href={`/admin/productos/familias/${state.familyId}`}>Ver familia actualizada</Link></>:null}</p>:null;}
-function Save(){return <PendingSubmitButton pendingLabel="Guardando…" className="rounded-xl bg-[#556B2F] px-5 py-3 font-semibold text-white disabled:opacity-50">Guardar</PendingSubmitButton>;}
+function Save(){return <PendingSubmitButton pendingLabel="Guardando…" className="rounded-xl bg-sf-olive px-5 py-3 font-semibold text-white disabled:opacity-50">Guardar</PendingSubmitButton>;}
 export function FamilyForm({family,id,categories}:{family?:Family;id:string;categories:{id:string;name:string}[]}) {
  const [state,action]=useActionState(saveFamily,initialVariantState);
  return <form key={family?.revision??id} action={action} className={box}><h2 className="text-xl font-semibold">{family?"Editar familia":"Crear familia"}</h2>
