@@ -42,3 +42,8 @@ test("invalid month is rejected before reading history", () => {
 test("Nueva venta loads products and charger recipes at the same time", () => {
   assert.match(source("app/admin/ventas/nueva/page.tsx"), /Promise\.all\(\[listStoreSaleProducts\(\), listComponentRecipes\(\)\]\)/);
 });
+
+test("the shared sales read brings the sale number once, so Ventas shows it and can search by it", () => {
+  assert.match(READ_TABLES.orders.columns, /(?:^|,)order_number(?:,|$)/);
+  assert.doesNotMatch(readFileSync(new URL("../lib/commercial-reporting/list-reader.ts", import.meta.url), "utf8"), /",order_number"/);
+});
