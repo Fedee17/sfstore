@@ -49,3 +49,21 @@ test("home: one «Nueva venta» entry (top bar), greeting, metric cards and an a
   const inbox = source("components/admin/home-inbox.tsx");
   assert.match(inbox, /<span className="sr-only">Prioridad: <\/span>\{toneLabel\[item\.tone\]\}/);
 });
+
+test("Ventas: header like the home, no second «Nueva venta», sales as rows in one card", () => {
+  const page = source("app/admin/ventas/page.tsx");
+  assert.doesNotMatch(page, /Nueva venta/);
+  assert.doesNotMatch(page, />Admin</);
+  assert.match(page, /<h1 className="text-3xl font-semibold tracking-tight">Ventas<\/h1>/);
+  assert.match(page, /<ul className="mt-3 overflow-hidden rounded-2xl border border-sf-border\/80 bg-sf-surface">/);
+  assert.doesNotMatch(page, /rounded-\[2rem\]/);
+  const ui = source("components/admin/commercial-history-ui.tsx");
+  const listHelpers = ui.slice(ui.indexOf("export function HistoryFilters"), ui.indexOf("export function HistoricalDetail"));
+  assert.doesNotMatch(listHelpers, /rounded-\[2rem\]|shadow-sm|rounded-full border/);
+});
+
+test("the loading screen keeps the side menu and top bar in place", () => {
+  const loading = source("app/admin/loading.tsx");
+  assert.match(loading, /<aside data-admin-sidebar aria-hidden="true" className="hidden lg:fixed/);
+  assert.match(loading, /<header aria-hidden="true" className="sticky top-0/);
+});
