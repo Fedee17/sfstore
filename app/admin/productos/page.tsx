@@ -89,23 +89,14 @@ function buildProductsUrl(params: {
 
 function getStockState(stock: number) {
   if (stock <= 0) {
-    return {
-      label: "Sin stock",
-      className: "border-sf-brown/25 bg-sf-brown/10 text-sf-brown",
-    };
+    return { label: "Sin stock", className: "bg-sf-danger-soft text-sf-danger" };
   }
 
   if (stock <= LOW_STOCK_LIMIT) {
-    return {
-      label: "Stock bajo",
-      className: "border-sf-brown/25 bg-sf-canvas text-sf-brown",
-    };
+    return { label: "Stock bajo", className: "bg-sf-warning-soft text-sf-warning" };
   }
 
-  return {
-    label: "Disponible",
-    className: "border-sf-olive/25 bg-sf-olive/10 text-sf-olive",
-  };
+  return { label: "Disponible", className: "bg-sf-success-soft text-sf-success" };
 }
 
 function formatMoney(value: number | null | undefined) {
@@ -135,7 +126,7 @@ function formatMargin(
 function ListingQualityNote({ product }: { product: Parameters<typeof listingQuality>[0] }) {
   const quality = listingQuality(product);
   if (!quality || quality.score === 100) return null;
-  return <p className="mt-1 text-xs text-sf-ink/60">Ficha {quality.score} % · falta: {quality.missing.join(", ")}</p>;
+  return <p className="mt-1 text-xs text-sf-muted">Ficha {quality.score} % · falta: {quality.missing.join(", ")}</p>;
 }
 
 function hasActiveFilters(filters: AdminProductFilters) {
@@ -169,14 +160,14 @@ function ProductThumbnail({ product }: { product: AdminProduct }) {
 
   if (!image) {
     return (
-      <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-sf-brown/15 bg-sf-canvas text-center text-[10px] font-semibold uppercase tracking-[0.08em] text-sf-brown/70 sm:h-16 sm:w-16">
-        Sin imagen
+      <div className="grid size-14 shrink-0 place-items-center rounded-xl bg-sf-brown-soft text-center text-xs text-sf-muted">
+        Sin foto
       </div>
     );
   }
 
   return (
-    <div className="h-14 w-14 shrink-0 overflow-hidden rounded-2xl border border-sf-brown/15 bg-sf-canvas sm:h-16 sm:w-16">
+    <div className="size-14 shrink-0 overflow-hidden rounded-xl border border-sf-border/80 bg-sf-canvas">
       <img
         src={image.url}
         alt={image.alt ?? product.name}
@@ -199,26 +190,10 @@ function PriceBlock({
   note?: string;
 }) {
   return (
-    <div
-      className={
-        variant === "highlight"
-          ? "min-w-0 overflow-hidden rounded-2xl border border-sf-olive/15 bg-sf-olive/5 p-4"
-          : "min-w-0 overflow-hidden rounded-2xl border border-sf-brown/10 bg-sf-canvas p-4"
-      }
-    >
-      <p
-        className={
-          variant === "highlight"
-            ? "break-words text-xs font-semibold uppercase tracking-[0.08em] text-sf-olive"
-            : "break-words text-xs font-semibold uppercase tracking-[0.08em] text-sf-brown"
-        }
-      >
-        {label}
-      </p>
-      <p className="mt-2 break-words font-semibold">{value}</p>
-      {note ? (
-        <p className="mt-1 break-words text-xs text-sf-heading/45">{note}</p>
-      ) : null}
+    <div className={`min-w-0 rounded-xl p-3 ${variant === "highlight" ? "bg-sf-olive-soft" : "bg-sf-canvas"}`}>
+      <p className="break-words text-xs text-sf-muted">{label}</p>
+      <p className="mt-1 break-words font-semibold">{value}</p>
+      {note ? <p className="mt-0.5 break-words text-xs text-sf-muted">{note}</p> : null}
     </div>
   );
 }
@@ -274,102 +249,61 @@ export default async function AdminProductsPage({
   const categories = (categoriesResult.data ?? []).filter((category) => !isKnownFixture("category", category.id));
   const isFiltered = hasActiveFilters(productsFilters) || Boolean(selectedFilters.review || selectedFilters.quality || selectedFilters.availability);
 
+  const field = "grid min-w-0 gap-2 text-sm font-semibold";
+  const input = "h-11 min-w-0 rounded-xl border border-sf-border bg-sf-canvas px-3 font-normal";
+  const secondary = "inline-flex h-11 items-center justify-center rounded-xl border border-sf-border bg-sf-surface px-4 text-sm font-semibold text-sf-olive transition hover:border-sf-olive/40";
+  const lowStockCount = products.filter((product) => product.stock > 0 && product.stock <= LOW_STOCK_LIMIT).length;
+  const outOfStockCount = products.filter((product) => product.stock <= 0).length;
+
   return (
     <main className="min-h-screen bg-sf-canvas text-sf-heading">
       <AdminNav />
-      <div className="mx-auto flex max-w-6xl flex-wrap gap-4 px-5 pt-6"><Link href="/admin/productos/familias" className="font-semibold underline">Administrar familias y variantes</Link><Link href="/admin/productos/componentes" className="font-semibold underline">Cargadores por componentes</Link></div>
-      <section className="mx-auto max-w-7xl px-5 py-10 sm:px-8">
-        <div className="flex min-w-0 flex-col justify-between gap-4 md:flex-row md:items-end">
+      <section className="mx-auto max-w-6xl px-4 py-8 sm:px-8">
+        <div className="flex min-w-0 flex-col justify-between gap-4 lg:flex-row lg:items-end">
           <div className="min-w-0">
-            <p className="text-sm font-semibold uppercase tracking-[0.16em] text-sf-brown">
-              Admin
-            </p>
-            <h1 className="mt-3 break-words text-4xl font-semibold">
-              Productos
-            </h1>
-            <p className="mt-2 break-words text-sm text-sf-heading/60">
-              Gestión del catálogo, ajustes auditables de stock y productos destacados.
-            </p>
+            <h1 className="text-3xl font-semibold tracking-tight">Productos</h1>
+            <p className="mt-1 text-sm text-sf-muted">Catálogo, stock y destacados.</p>
+            <div className="mt-2 flex flex-wrap gap-x-4 text-sm font-semibold text-sf-olive">
+              <Link href="/admin/productos/familias" className="inline-flex min-h-11 items-center hover:underline">Familias y variantes</Link>
+              <Link href="/admin/productos/componentes" className="inline-flex min-h-11 items-center hover:underline">Cargadores por componentes</Link>
+            </div>
           </div>
-          <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-            <Link
-              href="/admin/productos/importar"
-              className="w-full rounded-full border border-sf-brown/30 px-6 py-3 text-center text-sm font-semibold text-sf-brown transition hover:border-sf-olive hover:text-sf-olive sm:w-auto"
-            >
-              Importar productos
-            </Link>
-            <Link
-              href="/admin/productos/masivo"
-              className="w-full rounded-full border border-sf-brown/30 px-6 py-3 text-center text-sm font-semibold text-sf-brown transition hover:border-sf-olive hover:text-sf-olive sm:w-auto"
-            >
-              Cambiar estado en lote
-            </Link>
-            <Link
-              href="/admin/productos/precios"
-              className="w-full rounded-full border border-sf-brown/30 px-6 py-3 text-center text-sm font-semibold text-sf-brown transition hover:border-sf-olive hover:text-sf-olive sm:w-auto"
-            >
-              Ajustar precios
-            </Link>
-            <Link
-              href="/admin/productos/nuevo"
-              className="w-full rounded-full bg-sf-olive px-6 py-3 text-center text-sm font-semibold text-sf-on-deep transition hover:bg-sf-olive-strong sm:w-auto"
-            >
-              Nuevo producto
-            </Link>
+          <div className="flex flex-wrap gap-2">
+            <Link href="/admin/productos/importar" className={secondary}>Importar</Link>
+            <Link href="/admin/productos/masivo" className={secondary}>Cambiar estado en lote</Link>
+            <Link href="/admin/productos/precios" className={secondary}>Ajustar precios</Link>
+            <Link href="/admin/productos/nuevo" className="inline-flex h-11 items-center justify-center rounded-xl bg-sf-olive px-5 text-sm font-semibold text-sf-surface transition hover:bg-sf-olive-strong">Nuevo producto</Link>
           </div>
         </div>
 
         {productsResult.error || categoriesResult.error ? (
-          <div className="mt-8 overflow-hidden rounded-3xl border border-sf-brown/20 bg-sf-surface/70 p-5 text-sm font-semibold text-sf-brown">
-            <p className="break-words">
-              {productsResult.error ?? categoriesResult.error}
-            </p>
-          </div>
+          <p className="mt-6 break-words rounded-2xl bg-sf-danger-soft p-4 text-sm text-sf-danger">
+            {productsResult.error ?? categoriesResult.error}
+          </p>
         ) : null}
 
-        <GetNavigationForm className="mt-8 overflow-hidden rounded-[2rem] border border-sf-brown/15 bg-sf-surface/70 p-5 shadow-sm">
+        <GetNavigationForm className="mt-6 rounded-2xl border border-sf-border/80 bg-sf-surface p-4">
           {selectedFilters.view?<input type="hidden" name="view" value="details"/>:null}
           <div className="grid min-w-0 gap-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
-            <label className="grid min-w-0 gap-2">
-              <span className="break-words text-xs font-semibold uppercase tracking-[0.12em] text-sf-brown">
-                Buscar producto
-              </span>
-              <input
-                name="search"
-                defaultValue={selectedFilters.search}
-                placeholder="Nombre, slug o SKU"
-                className="h-12 min-w-0 rounded-2xl border border-sf-brown/20 bg-sf-canvas px-4 text-sm outline-none transition focus:border-sf-olive"
-              />
+            <label className={field}>
+              Buscar
+              <input name="search" defaultValue={selectedFilters.search} placeholder="Nombre, slug o SKU" className={input} />
             </label>
-
-            <div className="grid min-w-0 gap-2 sm:grid-cols-2">
+            <div className="flex gap-2">
               <GetNavigationSubmitButton
                 pendingLabel="Buscando..."
-                className="h-12 min-w-0 rounded-2xl bg-sf-olive px-5 text-sm font-semibold text-sf-on-deep transition hover:bg-sf-olive-strong disabled:cursor-not-allowed disabled:opacity-60"
+                className="h-11 rounded-xl bg-sf-olive px-5 text-sm font-semibold text-sf-surface transition hover:bg-sf-olive-strong disabled:cursor-not-allowed disabled:opacity-60"
               >
                 Aplicar filtros
               </GetNavigationSubmitButton>
-              {isFiltered ? (
-                <Link
-                  href="/admin/productos"
-                  className="flex h-12 min-w-0 items-center justify-center rounded-2xl border border-sf-brown/30 px-5 text-center text-sm font-semibold text-sf-brown transition hover:border-sf-brown hover:bg-sf-canvas"
-                >
-                  Limpiar
-                </Link>
-              ) : null}
+              {isFiltered ? <Link href="/admin/productos" className={secondary}>Limpiar</Link> : null}
             </div>
           </div>
 
-          <div className="mt-4 grid min-w-0 gap-3 md:grid-cols-2 xl:grid-cols-5">
-            <label className="grid min-w-0 gap-2">
-              <span className="break-words text-xs font-semibold uppercase tracking-[0.12em] text-sf-brown">
-                Categoría
-              </span>
-              <select
-                name="category"
-                defaultValue={selectedFilters.category}
-                className="h-12 min-w-0 rounded-2xl border border-sf-brown/20 bg-sf-canvas px-4 text-sm outline-none transition focus:border-sf-olive"
-              >
+          <div className="mt-3 grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-5">
+            <label className={field}>
+              Categoría
+              <select name="category" defaultValue={selectedFilters.category} className={input}>
                 <option value="">Todas</option>
                 {categories.map((category) => (
                   <option key={category.id} value={category.id}>
@@ -378,16 +312,9 @@ export default async function AdminProductsPage({
                 ))}
               </select>
             </label>
-
-            <label className="grid min-w-0 gap-2">
-              <span className="break-words text-xs font-semibold uppercase tracking-[0.12em] text-sf-brown">
-                Estado
-              </span>
-              <select
-                name="status"
-                defaultValue={selectedFilters.status}
-                className="h-12 min-w-0 rounded-2xl border border-sf-brown/20 bg-sf-canvas px-4 text-sm outline-none transition focus:border-sf-olive"
-              >
+            <label className={field}>
+              Estado
+              <select name="status" defaultValue={selectedFilters.status} className={input}>
                 <option value="">Activos y borradores</option>
                 <option value="all">Todos (incluye archivados)</option>
                 {PRODUCT_STATUSES.map((status) => (
@@ -397,16 +324,9 @@ export default async function AdminProductsPage({
                 ))}
               </select>
             </label>
-
-            <label className="grid min-w-0 gap-2">
-              <span className="break-words text-xs font-semibold uppercase tracking-[0.12em] text-sf-brown">
-                Venta y web
-              </span>
-              <select
-                name="availability"
-                defaultValue={selectedFilters.availability}
-                className="h-12 min-w-0 rounded-2xl border border-sf-brown/20 bg-sf-canvas px-4 text-sm outline-none transition focus:border-sf-olive"
-              >
+            <label className={field}>
+              Venta y web
+              <select name="availability" defaultValue={selectedFilters.availability} className={input}>
                 <option value="">Todos</option>
                 {AVAILABILITY_FILTERS.map(([value, label]) => (
                   <option key={value} value={value}>
@@ -415,77 +335,46 @@ export default async function AdminProductsPage({
                 ))}
               </select>
             </label>
-
-            <label className="grid min-w-0 gap-2">
-              <span className="break-words text-xs font-semibold uppercase tracking-[0.12em] text-sf-brown">
-                Stock
-              </span>
-              <select
-                name="stock"
-                defaultValue={selectedFilters.stock}
-                className="h-12 min-w-0 rounded-2xl border border-sf-brown/20 bg-sf-canvas px-4 text-sm outline-none transition focus:border-sf-olive"
-              >
+            <label className={field}>
+              Stock
+              <select name="stock" defaultValue={selectedFilters.stock} className={input}>
                 <option value="">Todos</option>
                 <option value="low">Stock bajo</option>
                 <option value="out">Sin stock</option>
               </select>
             </label>
-
-            <label className="grid min-w-0 gap-2">
-              <span className="break-words text-xs font-semibold uppercase tracking-[0.12em] text-sf-brown">
-                Destacados
-              </span>
-              <select
-                name="featured"
-                defaultValue={selectedFilters.featured}
-                className="h-12 min-w-0 rounded-2xl border border-sf-brown/20 bg-sf-canvas px-4 text-sm outline-none transition focus:border-sf-olive"
-              >
+            <label className={field}>
+              Destacados
+              <select name="featured" defaultValue={selectedFilters.featured} className={input}>
                 <option value="">Todos</option>
                 <option value="true">Solo destacados</option>
               </select>
             </label>
           </div>
-          <label className="mt-4 flex min-h-11 items-center gap-2 text-sm font-semibold"><input type="checkbox" name="review" value="incomplete" defaultChecked={Boolean(selectedFilters.review)}/> Sólo productos con foto, precio o costo pendientes</label>
-          <label className="flex min-h-11 items-center gap-2 text-sm font-semibold"><input type="checkbox" name="quality" value="low" defaultChecked={Boolean(selectedFilters.quality)}/> Sólo fichas con presentación por completar (foto, texto alternativo, descripción o atributos)</label>
+          <div className="mt-2 flex flex-wrap gap-x-6 text-sm">
+            <label className="flex min-h-11 items-center gap-2"><input type="checkbox" name="review" value="incomplete" className="size-4 accent-sf-olive" defaultChecked={Boolean(selectedFilters.review)}/> Foto, precio o costo pendientes</label>
+            <label className="flex min-h-11 items-center gap-2"><input type="checkbox" name="quality" value="low" className="size-4 accent-sf-olive" defaultChecked={Boolean(selectedFilters.quality)}/> Fichas por completar</label>
+          </div>
         </GetNavigationForm>
 
-        <nav aria-label="Presentación del catálogo" className="mt-5 flex flex-wrap gap-4 text-sm font-semibold">{[["","Lista compacta"],["details","Detalle y ajustes"]].map(([view,label])=><Link key={view} aria-current={selectedFilters.view===view?"page":undefined} className="inline-flex min-h-11 items-center rounded-full border border-sf-brown/25 px-4" href={buildProductsUrl({...selectedFilters,view})}>{label}</Link>)}</nav>
-
-        {!productsResult.error ? <div className="mt-5 flex min-w-0 flex-wrap gap-3 text-sm text-sf-heading/60">
-          <span className="break-words rounded-full border border-sf-brown/15 bg-sf-surface/60 px-4 py-2">
-            {products.length} producto{products.length === 1 ? "" : "s"}
-          </span>
-          <span className="break-words rounded-full border border-sf-olive/15 bg-sf-surface/60 px-4 py-2">
-            Stock bajo:{" "}
-            {
-              products.filter(
-                (product) =>
-                  product.stock > 0 && product.stock <= LOW_STOCK_LIMIT,
-              ).length
-            }
-          </span>
-          <span className="break-words rounded-full border border-sf-brown/15 bg-sf-surface/60 px-4 py-2">
-            Sin stock: {products.filter((product) => product.stock <= 0).length}
-          </span>
-        </div> : null}
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+          <nav aria-label="Presentación del catálogo" className="flex flex-wrap gap-2">{[["","Lista compacta"],["details","Detalle y ajustes"]].map(([view,label])=><Link key={view} aria-current={selectedFilters.view===view?"page":undefined} className={`inline-flex min-h-11 items-center rounded-xl border px-4 text-sm font-semibold transition ${selectedFilters.view===view?"border-sf-olive bg-sf-olive text-sf-surface":"border-sf-border bg-sf-surface text-sf-olive hover:border-sf-olive/40"}`} href={buildProductsUrl({...selectedFilters,view})}>{label}</Link>)}</nav>
+          {!productsResult.error ? <p className="text-sm text-sf-muted">
+            {products.length} producto{products.length === 1 ? "" : "s"} · Stock bajo: {lowStockCount} · Sin stock: {outOfStockCount}
+          </p> : null}
+        </div>
 
         {productsResult.error ? null : products.length === 0 ? (
-          <div className="mt-8 overflow-hidden rounded-[2rem] border border-sf-brown/15 bg-sf-surface/70 p-8 text-center shadow-sm">
-            <h2 className="break-words text-2xl font-semibold">
-              {isFiltered ? "Sin resultados" : "Sin productos"}
-            </h2>
-            <p className="mx-auto mt-3 max-w-xl break-words text-sm leading-6 text-sf-heading/60">
-              {isFiltered
-                ? "No encontramos productos con esos filtros. Proba ajustar la busqueda."
-                : "Todavía no hay productos disponibles en este listado."}
-            </p>
+          <div className="mt-3 rounded-2xl border border-sf-border/80 bg-sf-surface p-8 text-center text-sm text-sf-muted">
+            <p className="font-semibold text-sf-heading">{isFiltered ? "Sin resultados" : "Sin productos"}</p>
+            <p className="mt-1">{isFiltered ? "Probá con otros filtros." : "Todavía no hay productos en este listado."}</p>
           </div>
-        ) : selectedFilters.view!=="details" ? <div className="mt-6 grid gap-2">{pageProducts.map(product=>{const availability=product.component_offer?null:adminProductAvailability(product);const readOnly=availability?.historical===true;const internalHref=internalInventoryHref(product);return <article key={product.id} className="grid min-w-0 gap-3 rounded-2xl border border-sf-brown/15 bg-sf-surface p-4 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-center">
-          <div className="flex min-w-0 items-center gap-3"><ProductThumbnail product={product}/><div className="min-w-0"><h2 className="break-words font-semibold">{product.name}</h2><p className="break-words text-xs text-sf-ink/60">{product.sku||"Sin SKU"}{product.component_offer?" · Combo":""}</p>{availability?<ProductAvailabilitySummary availability={availability} className="mt-1"/>:null}{catalogIssues(product).length?<p className="mt-1 text-xs font-semibold text-sf-brown">{catalogIssues(product).join(" · ")}</p>:null}<ListingQualityNote product={product}/></div></div>
-          <div className="text-sm"><p>Lista: <strong>{formatMoney(product.price)}</strong></p><p>{product.component_offer?"Disponible":"Stock"}: <strong>{product.stock}</strong></p></div>
-          {internalHref ? <Link href={internalHref} className="inline-flex min-h-11 items-center justify-center px-4 text-sm font-semibold text-sf-olive-strong underline">Inventario interno</Link> : readOnly?<span className="inline-flex min-h-11 items-center justify-center px-4 text-sm font-semibold text-sf-heading/60">Sólo lectura</span>:<Link href={`/admin/productos/${product.id}/editar`} className="inline-flex min-h-11 items-center justify-center rounded-full border border-sf-olive/30 px-4 text-sm font-semibold text-sf-olive-strong">Editar</Link>}
+        ) : selectedFilters.view!=="details" ? <div className="mt-3 overflow-hidden rounded-2xl border border-sf-border/80 bg-sf-surface">{pageProducts.map(product=>{const availability=product.component_offer?null:adminProductAvailability(product);const readOnly=availability?.historical===true;const internalHref=internalInventoryHref(product);return <article key={product.id} className="grid min-w-0 gap-3 border-t border-sf-border/70 p-4 first:border-t-0 sm:grid-cols-[minmax(0,1fr)_9rem_10rem] sm:items-center">
+          <div className="flex min-w-0 items-center gap-3"><ProductThumbnail product={product}/><div className="min-w-0"><h2 className="break-words font-semibold">{product.name}</h2><p className="break-words text-xs text-sf-muted">{product.sku||"Sin SKU"}{product.component_offer?" · Combo":""}</p>{availability?<ProductAvailabilitySummary availability={availability} className="mt-1"/>:null}{catalogIssues(product).length?<p className="mt-1 text-xs font-semibold text-sf-warning">{catalogIssues(product).join(" · ")}</p>:null}<ListingQualityNote product={product}/></div></div>
+          <div className="text-sm"><p><span className="text-sf-muted">Lista</span> <strong>{formatMoney(product.price)}</strong></p><p><span className="text-sf-muted">{product.component_offer?"Disponible":"Stock"}</span> <strong>{product.stock}</strong></p></div>
+          {internalHref ? <Link href={internalHref} className={secondary}>Inventario interno</Link> : readOnly?<span className="inline-flex min-h-11 items-center justify-center px-4 text-sm text-sf-muted">Sólo lectura</span>:<Link href={`/admin/productos/${product.id}/editar`} className={secondary}>Editar</Link>}
         </article>})}</div> : (
-          <div className="mt-8 grid min-w-0 gap-4">
+          <div className="mt-3 grid min-w-0 gap-3">
             {pageProducts.map((product) => {
               const stockState = getStockState(product.stock);
               const chargedCash = getEffectiveCashPrice({ price: product.price, transfer_price: product.transfer_price ?? null, cash_price_approved_at: product.cash_price_approved_at });
@@ -498,7 +387,7 @@ export default async function AdminProductsPage({
                 <article
                   key={product.id}
                   id={`producto-${product.id}`}
-                  className="min-w-0 scroll-mt-4 overflow-hidden rounded-[1.75rem] border border-sf-brown/15 bg-sf-surface/70 p-5 text-sm shadow-sm"
+                  className="min-w-0 scroll-mt-4 rounded-2xl border border-sf-border/80 bg-sf-surface p-4 text-sm"
                 >
                   <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(280px,0.9fr)] xl:items-start">
                     <div className="min-w-0">
@@ -506,110 +395,54 @@ export default async function AdminProductsPage({
                         <div className="flex min-w-0 gap-3">
                           <ProductThumbnail product={product} />
                           <div className="min-w-0">
-                            <p className="max-w-full break-words text-lg font-semibold leading-snug">
-                              {product.name}
-                            </p>
-                            <p
-                              className="mt-1 break-words text-xs text-sf-heading/55"
-                              title={`${product.categories?.name ?? "Sin categoría"} - ${product.slug}`}
-                            >
-                              <span className="break-words">
-                                {product.categories?.name ?? "Sin categoría"}
-                              </span>{" "}
-                              - <span className="break-all">{product.slug}</span>
-                            </p>
-                            <p
-                              className="mt-1 break-all text-xs text-sf-heading/45"
-                              title={product.sku ?? undefined}
-                            >
-                              SKU: {product.sku || "-"}
+                            <h2 className="break-words text-lg font-semibold leading-snug">{product.name}</h2>
+                            <p className="mt-0.5 break-words text-xs text-sf-muted" title={`${product.categories?.name ?? "Sin categoría"} - ${product.slug}`}>
+                              {product.categories?.name ?? "Sin categoría"} · <span className="break-all">{product.slug}</span> · SKU {product.sku || "-"}
                             </p>
                             {availability ? <ProductAvailabilitySummary availability={availability} className="mt-2" /> : null}
                           </div>
                         </div>
-
                         <div className="flex min-w-0 flex-wrap gap-2 sm:justify-end">
-                          <span className="max-w-full break-words rounded-full border border-sf-brown/20 px-3 py-1 text-xs font-semibold text-sf-heading/70">
+                          <span className="rounded-full bg-sf-canvas px-2.5 py-0.5 text-xs font-semibold text-sf-muted">
                             {availability?.statusLabel ?? STATUS_LABELS[product.status as keyof typeof STATUS_LABELS] ?? product.status}
                           </span>
-                          {product.featured ? (
-                            <span className="max-w-full break-words rounded-full bg-sf-olive px-3 py-1 text-xs font-semibold text-sf-on-deep">
-                              Destacado
-                            </span>
-                          ) : null}
+                          {product.featured ? <span className="rounded-full bg-sf-olive-soft px-2.5 py-0.5 text-xs font-semibold text-sf-deep">Destacado</span> : null}
                         </div>
                       </div>
 
-                      <div className="mt-5 grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                        <PriceBlock
-                          label="Precio lista"
-                          value={formatMoney(product.price)}
-                        />
-                        <PriceBlock
-                          label="Transferencia/efectivo"
-                          value={formatMoney(chargedCash)}
-                          variant="highlight"
-                        />
-                        <PriceBlock
-                          label="Costo"
-                          value={formatMoney(product.cost)}
-                        />
-                        <PriceBlock
-                          label="Margen"
-                          value={formatMargin(product.cost, marginBasePrice)}
-                          note={
-                            "sobre precio de contado"
-                          }
-                        />
+                      <div className="mt-4 grid min-w-0 grid-cols-2 gap-2">
+                        <PriceBlock label="Precio lista" value={formatMoney(product.price)} />
+                        <PriceBlock label="Transferencia/efectivo" value={formatMoney(chargedCash)} variant="highlight" />
+                        <PriceBlock label="Costo" value={formatMoney(product.cost)} />
+                        <PriceBlock label="Margen" value={formatMargin(product.cost, marginBasePrice)} note="sobre precio de contado" />
                       </div>
                     </div>
 
-                    <div className="grid min-w-0 gap-3 overflow-hidden rounded-3xl border border-sf-brown/10 bg-sf-canvas/70 p-4">
+                    <div className="grid min-w-0 gap-2 rounded-xl bg-sf-canvas p-4">
                       <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
                         <div className="min-w-0">
-                          <p className="text-xs font-semibold uppercase tracking-[0.08em] text-sf-brown">
-                            {product.component_offer ? "Disponible" : "Stock"}
-                          </p>
-                          <p className="mt-1 break-words text-lg font-semibold">
-                            {product.stock} unidad
-                            {product.stock === 1 ? "" : "es"}
+                          <p className="text-xs text-sf-muted">{product.component_offer ? "Disponible" : "Stock"}</p>
+                          <p className="break-words text-lg font-semibold">
+                            {product.stock} unidad{product.stock === 1 ? "" : "es"}
                           </p>
                         </div>
-                        <span
-                          className={`max-w-full break-words rounded-full border px-3 py-1 text-xs font-semibold ${stockState.className}`}
-                        >
+                        <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${stockState.className}`}>
                           {stockState.label}
                         </span>
                       </div>
 
-                      {internalHref ? <Link href={internalHref} className="inline-flex min-h-11 items-center font-semibold text-sf-olive-strong underline">Inventario interno</Link> : null}
-                      {readOnly ? <p className="break-words text-xs text-sf-heading/60">Identidad histórica: se conserva para pedidos, compras y movimientos; no admite edición, ajustes ni ventas nuevas.</p> : <div className="grid min-w-0 gap-2">
-                        <p className="text-xs font-semibold uppercase tracking-[0.08em] text-sf-brown">
-                          Acciones
-                        </p>
-                        <Link
-                          href={`/admin/productos/${product.id}/editar`}
-                          className="flex h-11 min-w-0 items-center justify-center rounded-2xl border border-sf-brown/25 px-4 text-center text-xs font-semibold text-sf-brown transition hover:border-sf-olive hover:text-sf-olive"
-                        >
-                          Editar
-                        </Link>
+                      {internalHref ? <Link href={internalHref} className={secondary}>Inventario interno</Link> : null}
+                      {readOnly ? <p className="break-words text-xs text-sf-muted">Identidad histórica: sólo consulta, sin edición, ajustes ni ventas nuevas.</p> : <div className="grid min-w-0 gap-2">
+                        <Link href={`/admin/productos/${product.id}/editar`} className={secondary}>Editar</Link>
                         {!product.component_offer ? <>
                         <form action={toggleProductFeatured} className="min-w-0">
                           <input type="hidden" name="productId" value={product.id} />
                           <input type="hidden" name="slug" value={product.slug} />
-                          <input
-                            type="hidden"
-                            name="featured"
-                            value={product.featured ? "false" : "true"}
-                          />
+                          <input type="hidden" name="featured" value={product.featured ? "false" : "true"} />
                           <input type="hidden" name="returnTo" value={`${productsPath}#producto-${product.id}`} />
                           <PendingSubmitButton
                             pendingLabel="Procesando..."
-                            className={
-                              product.featured
-                                ? "h-11 w-full min-w-0 rounded-2xl bg-sf-olive px-4 text-xs font-semibold text-sf-on-deep transition hover:bg-sf-olive-strong disabled:cursor-not-allowed disabled:opacity-60"
-                                : "h-11 w-full min-w-0 rounded-2xl border border-sf-olive/25 px-4 text-xs font-semibold text-sf-olive transition hover:border-sf-olive hover:bg-sf-olive/10 disabled:cursor-not-allowed disabled:opacity-60"
-                            }
+                            className={`h-11 w-full min-w-0 rounded-xl border px-4 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-60 ${product.featured ? "border-sf-olive bg-sf-olive-soft text-sf-deep" : "border-sf-border bg-sf-surface text-sf-olive hover:border-sf-olive/40"}`}
                           >
                             {product.featured ? "Quitar destacado" : "Destacar"}
                           </PendingSubmitButton>
@@ -622,21 +455,13 @@ export default async function AdminProductsPage({
                         />
                         {product.status !== "archived" ? (
                           <form action={archiveProduct} className="min-w-0">
-                            <input
-                              type="hidden"
-                              name="productId"
-                              value={product.id}
-                            />
+                            <input type="hidden" name="productId" value={product.id} />
                             <input type="hidden" name="slug" value={product.slug} />
-                            <input
-                              type="hidden"
-                              name="returnTo"
-                              value={`${productsPath}#producto-${product.id}`}
-                            />
+                            <input type="hidden" name="returnTo" value={`${productsPath}#producto-${product.id}`} />
                             <PendingSubmitButton
                               pendingLabel="Archivando..."
                               confirmMessage={`¿Archivar «${product.name}»? Deja de verse en la web y en la venta nueva.`}
-                              className="h-11 w-full min-w-0 rounded-2xl border border-sf-heading/15 px-4 text-xs font-semibold text-sf-heading/65 transition hover:border-sf-brown hover:text-sf-brown disabled:cursor-not-allowed disabled:opacity-60"
+                              className="h-11 w-full min-w-0 rounded-xl border border-sf-border bg-sf-surface px-4 text-sm font-semibold text-sf-muted transition hover:border-sf-danger/40 hover:text-sf-danger disabled:cursor-not-allowed disabled:opacity-60"
                             >
                               Archivar
                             </PendingSubmitButton>
@@ -651,9 +476,8 @@ export default async function AdminProductsPage({
             })}
           </div>
         )}
-        {!productsResult.error ? <nav aria-label="Paginación de productos" className="mt-6 flex flex-wrap gap-4 text-sm font-semibold">{page>1?<Link className="inline-flex min-h-11 items-center underline" href={buildProductsUrl({...selectedFilters,page:String(page-1)})}>Anterior</Link>:null}{page*40<products.length?<Link className="inline-flex min-h-11 items-center underline" href={buildProductsUrl({...selectedFilters,page:String(page+1)})}>Siguiente</Link>:null}</nav>:null}
+        {!productsResult.error ? <nav aria-label="Paginación de productos" className="mt-4 flex flex-wrap gap-2">{page>1?<Link className={secondary} href={buildProductsUrl({...selectedFilters,page:String(page-1)})}>Anterior</Link>:null}{page*40<products.length?<Link className={secondary} href={buildProductsUrl({...selectedFilters,page:String(page+1)})}>Siguiente</Link>:null}</nav>:null}
       </section>
     </main>
   );
 }
-
