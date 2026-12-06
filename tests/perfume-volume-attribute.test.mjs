@@ -104,20 +104,6 @@ test("the perfumes page filters by ?contenido and builds its filters from the lo
   assert.doesNotMatch(page, /filtersByCategory=\{PERFUME_FILTERS_BY_CATEGORY\}/);
 });
 
-const importCore = load("lib/product-import/core.ts", {
-  "@/lib/product-import/price-import": { isRestrictedPriceImportProduct: () => false },
-});
-
-test("perfume imports read the volume column into the managed attribute", () => {
-  const row = { Producto: "Synthetic Perfume", "Precio de venta": 1000, Contenido: "100ML" };
-  const parsed = importCore.normalizeProductImportRow("Producto Perfumes", row, 2);
-  assert.deepEqual(parsed.catalogAttributeUpdates.find((update) => update.key === KEYS.volume), { key: "contenido", label: "Contenido", values: ["100-ml"] });
-  assert.ok(importCore.isRelevantEditedColumn("Producto Perfumes", "Contenido"));
-  const unknown = importCore.normalizeProductImportRow("Producto Perfumes", { ...row, Contenido: "un frasco" }, 3);
-  assert.equal(unknown.catalogAttributeUpdates.some((update) => update.key === KEYS.volume), false);
-  assert.ok(unknown.warnings.some((warning) => warning.startsWith("Contenido")));
-});
-
 // Source of truth: the managed "contenido" row wins; contradictory legacy rows never produce a volume.
 test("a managed volume takes precedence over legacy rows, which never contradict it", () => {
   const rows = [attr("contenido", "100-ml"), attr("Volumen", "50 ml"), attr("Capacidad", "100 ml + 20 ml")];
@@ -143,31 +129,6 @@ test("variants with different volumes are filtered by their own SKU", () => {
   assert.equal(filters.publicationHasCatalogAttribute(family, KEYS.volume, "50-ml"), true);
   assert.equal(filters.publicationHasCatalogAttribute(family, KEYS.volume, "100-ml"), true);
   assert.equal(filters.publicationHasCatalogAttribute(family.variants[1], KEYS.volume, "50-ml"), false);
-});
-
-const perfumeImport = load("lib/product-import/perfume-import.ts");
-test("imports keep an existing volume unless the row brings a valid, different one", () => {
-  const existing = { id: "p", name: "Synthetic Perfume", slug: "synthetic-perfume", price: 1000, transfer_price: null, cost: null,
-    categories: { slug: "perfumes" }, product_attributes: [attr("contenido", "100-ml")] };
-  const row = (extra) => importCore.normalizeProductImportRow("Producto Perfumes", { Producto: "Synthetic Perfume", "Precio de venta": 2000, ...extra }, 2);
-  const volumeDiff = (r) => perfumeImport.buildPerfumeImportDecision(r, existing).diffs.find((diff) => diff.field === `attribute:${KEYS.volume}`);
-  // No volume column, or only a price change: the volume is not touched.
-  assert.equal(volumeDiff(row({})), undefined);
-  assert.equal(row({}).catalogAttributeUpdates.some((update) => update.key === KEYS.volume), false);
-  // An invalid value never replaces a valid one.
-  assert.equal(volumeDiff(row({ Contenido: "frasco grande" })), undefined);
-  // The same value written differently is unchanged; a valid different one is an explicit diff.
-  assert.equal(volumeDiff(row({ Contenido: "100ML" })), undefined);
-  assert.deepEqual(volumeDiff(row({ Volumen: "50 ml" })).nextValue, ["50-ml"]);
-});
-
-test("the import writer only replaces the attributes present in the row", () => {
-  const service = read("services/product-import.ts");
-  const writer = service.slice(service.indexOf("async function replaceCatalogAttributes"), service.indexOf("async function replaceNamedAttributes"));
-  assert.match(writer, /sanitizeAttributeUpdates\(categorySlug, updates\)\.entries\(\)/);
-  assert.match(writer, /\.in\("name", names\)/);
-  // Stock and price paths never delete attributes: only these two writers do, and only the save RPC in SQL.
-  assert.equal([...service.matchAll(/from\("product_attributes"\)\.delete\(\)/g)].length, 2);
 });
 
 // Admin save: the atomic RPC is the only admin writer. An older admin build (no volume field) must keep the volume.

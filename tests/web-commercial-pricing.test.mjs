@@ -114,16 +114,6 @@ test("actual catalog cards never use a legacy 80% transfer field", async () => {
 });
 
 
-test("import preview may retain a source discount without becoming web price authority", async () => {
-  const { buildSafePriceImportDecision } = await import("../lib/product-import/price-import.ts");
-  const existing = { id: "synthetic", price: 100, transfer_price: 70 };
-  const before = structuredClone(existing);
-  const decision = buildSafePriceImportDecision({ price: 100, transferPrice: 80, priceProvided: true, transferPriceProvided: true }, existing);
-  assert.equal(decision.patch.transfer_price, 80);
-  assert.equal(getWebTransferPrice(100), 75);
-  assert.deepEqual(existing, before);
-});
-
 test("an approved cash price from the database is shown exactly; an invalid one offers no cash price", async () => {
   globalThis.__commercialCatalogClient = client([row], null, { synthetic: 87.5 });
   assert.equal((await service.getProductBySlug("synthetic")).transferPrice, 87.5);

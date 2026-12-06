@@ -21,9 +21,6 @@ const confirmationForm = source(
   "purchases",
   "confirm-purchase-form.tsx",
 );
-const priceImport = source("lib", "product-import", "price-import.ts");
-const productImportCore = source("lib", "product-import", "core.ts");
-const productImportService = source("services", "product-import.ts");
 
 test("confirmation migration extends purchase audit references", () => {
   assert.match(migration, /purchase_id uuid references purchases\(id\)/i);
@@ -110,17 +107,6 @@ test("confirmation UI warns, reports pending and prevents duplicate submission",
   assert.match(confirmationForm, /Confirmando\.\.\./);
   assert.match(confirmationForm, /disabled=\{pending\}/);
   assert.match(confirmationForm, /role=\{state\.status === "error" \? "alert" : "status"\}/);
-});
-
-test("Precios Productos no owns cost but still updates both selling prices", () => {
-  assert.match(priceImport, /export type PriceImportField = "price" \| "transfer_price"/);
-  assert.doesNotMatch(priceImport, /field: "cost"/);
-  assert.match(priceImport, /field: "price"/);
-  assert.match(priceImport, /field: "transfer_price"/);
-  assert.match(productImportService, /buildSafePriceImportDecision\(getPriceImportSource\(normalized\), existing\)/);
-  assert.match(productImportService, /buildSafePriceImportDecision\(getPriceImportSource\(row\), existing\)/);
-  assert.match(productImportService, /\.update\(decision\.patch\)/);
-  assert.match(productImportCore, /sheet !== "Precios Productos"[\s\S]+costCell\.nonBlank/);
 });
 
 test("the migration does not impose a global positive quantity check on legacy movement types", () => {

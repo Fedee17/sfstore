@@ -23,9 +23,9 @@ Next.js 16.2.7 App Router, React 19.2.4, TypeScript, Tailwind CSS 4 y ESLint 9. 
 
 Públicas: `/`, `/perfumes`, `/mates`, `/producto/[slug]`, `/carrito`, `/checkout`, `/checkout/exito`, `/checkout/pendiente`, `/checkout/fallo`; metadata `/robots.txt` y `/sitemap.xml`.
 
-Admin: `/admin`, `/admin/login`, `/admin/consulta`, `/admin/configuracion`, `/admin/analytics`, `/admin/inventario`; productos (listado, nuevo, `[id]/editar`, importar), proveedores (listado, nuevo, `[id]`, `[id]/editar`), compras (listado, nueva, `[id]`, `[id]/editar`), pedidos (listado, nuevo, `[id]`, `[id]/editar`) y ventas (listado, nueva, `[id]`). No hay editor de ventas en la lista de rutas.
+Admin: `/admin`, `/admin/login`, `/admin/consulta`, `/admin/configuracion`, `/admin/analytics`, `/admin/inventario`; productos (listado, nuevo, `[id]/editar`), proveedores (listado, nuevo, `[id]`, `[id]/editar`), compras (listado, nueva, `[id]`, `[id]/editar`), pedidos (listado, nuevo, `[id]`, `[id]/editar`) y ventas (listado, nueva, `[id]`). No hay editor de ventas en la lista de rutas.
 
-APIs POST: `/api/mercadopago/create-preference`, `/api/mercadopago/webhook`, `/api/integrations/google-sheets/product-sync`. El webhook rechaza GET con 405. No inferir autorización de estas APIs a partir del login admin.
+APIs POST: `/api/mercadopago/create-preference`, `/api/mercadopago/webhook`. El webhook rechaza GET con 405. No inferir autorización de estas APIs a partir del login admin.
 
 ## Límites de confianza
 

@@ -10,7 +10,7 @@ import {AdminIcon, type AdminIconName} from "@/components/admin/admin-icons";
 
 const groups=[
   {label:"Vender",links:[["/admin/ventas","Ventas"],["/admin/checkout","Pedidos de la web"],["/admin/pedidos","Encargos y entregas"]]},
-  {label:"Catálogo",links:[["/admin/productos","Productos"],["/admin/productos/familias","Familias y variantes"],["/admin/productos/componentes","Cargadores"],["/admin/productos/precios","Ajustar precios"],["/admin/productos/masivo","Cambiar estado en lote"],["/admin/productos/importar","Importar productos"]]},
+  {label:"Catálogo",links:[["/admin/productos","Productos"],["/admin/productos/familias","Familias y variantes"],["/admin/productos/componentes","Cargadores"],["/admin/productos/precios","Ajustar precios"],["/admin/productos/masivo","Cambiar estado en lote"]]},
   {label:"Stock y compras",links:[["/admin/consulta","Consulta rápida"],["/admin/inventario","Disponibilidad y reposición"],["/admin/inventario?view=movements","Movimientos"],["/admin/compras","Compras"],["/admin/proveedores","Proveedores"]]},
   {label:"Tienda",links:[["/admin/configuracion/banners","Banners de portada"],["/admin/configuracion/destacados","Destacados de portada"],["/admin/configuracion","Datos de la tienda"]]},
   {label:"Informes",links:[["/admin/analytics","Resumen mensual"],["/admin/analytics#ultimos-dias","Rotación, horarios y embudo"]]},

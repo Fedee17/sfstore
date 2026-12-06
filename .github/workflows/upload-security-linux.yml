@@ -43,9 +43,7 @@ jobs:
         run: npm run build
       - name: TypeScript including generated types
         run: npx --no-install tsc --noEmit
-      - name: Compiled Worker and traced dependencies, safe synthetic files
-        run: node scripts/validate-upload-compiled-worker.mjs
       - name: Summary
         run: |
-          echo 'Ubuntu: locked install, regressions, lint, build, TypeScript and emitted Worker passed.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Ubuntu: locked install, regressions, lint, build, and TypeScript passed.' >> "$GITHUB_STEP_SUMMARY"
           echo 'No real services, migrations, deployment, schedules or ClickUp integration were used.' >> "$GITHUB_STEP_SUMMARY"

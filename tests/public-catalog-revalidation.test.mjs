@@ -106,59 +106,6 @@ test('suggestion and cart caches carry the public catalog tag and keep their 60 
  restore();
 });
 
-const importActions=apply=>load('app/admin/productos/importar/actions.ts',{
- '@/lib/admin-session':{requireAdminActionSession:async()=>({id:'admin'})},
- '@/services/product-import':{applyConfirmedProductImportRows:apply},
- '@/lib/supabase/server':{getSupabaseAdminClient:()=>{throw new Error('no database in this test');}},
-});
-const preview=rows=>{const form=new FormData();form.set('previewPayload',JSON.stringify(rows));return form;};
-const importRow=(slug,categorySlug,extra={})=>({rowNumber:2,slug,name:slug,categorySlug,categoryName:categorySlug,canImport:true,excludedFromImport:false,action:'create',rowState:'valid',...extra});
-const counts=list=>list.reduce((all,item)=>({...all,[item]:(all[item]??0)+1}),{});
-
-test('confirming an import revalidates the whole batch once: each path and the tag a single time',async()=>{
- reset();
- const {confirmProductImport}=importActions(async()=>({created:2,updated:1,unchanged:0,review:0,omittedErrors:0,omittedDuplicates:0}));
- const state=await confirmProductImport({status:'idle'},preview([importRow('perfume-importado','perfumes'),importRow('mate-importado','mates',{action:'update'}),importRow('termo-importado','mates'),importRow('en-revision','mates',{action:'review'})]));
- assert.equal(state.status,'success');
- for(const path of ['/producto/perfume-importado','/producto/mate-importado','/producto/termo-importado','/perfumes','/mates','/sitemap.xml'])assert.ok(paths().includes(path),path);
- assert.ok(!paths().includes('/producto/en-revision'));
- assert.deepEqual(Object.entries(counts(paths())).filter(([,n])=>n>1),[],'no path revalidated twice');
- assert.equal(tagCalls().length,1);
- restore();
-});
-
-test('a failed import still refreshes what may already be written (fail-closed)',async()=>{
- reset();
- const {confirmProductImport}=importActions(async()=>{throw new Error('fila 3 rechazada');});
- const state=await confirmProductImport({status:'idle'},preview([importRow('mate-parcial','mates')]));
- assert.equal(state.status,'error');
- assert.ok(paths().includes('/producto/mate-parcial'));
- assert.equal(tagCalls().length,1);
- restore();
-});
-
-test('Google Sheets sync revalidates the products it wrote in one batch',async()=>{
- reset();
- process.env.GOOGLE_SHEETS_SYNC_SECRET='synthetic-secret';
- const route=load('app/api/integrations/google-sheets/product-sync/route.ts',{
-  '@/lib/product-import/core':{isSupportedProductSheet:()=>true},
-  '@/services/product-import':{syncImportedProductRows:async()=>({created:1,updated:1,unchanged:0,review:0,blocked:0,invalid:1,errors:0,results:[
-   {rowNumber:2,slug:'termo-planilla',status:'created',message:''},{rowNumber:3,slug:'perfume-planilla',status:'updated',message:''},{rowNumber:4,slug:'fila-invalida',status:'invalid',message:''}]})},
- });
- const body=JSON.stringify({sheet:'Mates',rows:[{rowNumber:2,row:{Producto:'Termo planilla'}}]});
- const request=()=>new Request('http://localhost/api/integrations/google-sheets/product-sync',{method:'POST',body,headers:{authorization:'Bearer synthetic-secret','content-type':'application/json'}});
- const response=await route.POST(request());
- assert.equal(response.status,200);
- for(const path of ['/producto/termo-planilla','/producto/perfume-planilla','/perfumes','/mates','/accesorios','/sitemap.xml'])assert.ok(paths().includes(path),path);
- assert.ok(!paths().includes('/producto/fila-invalida'));
- assert.deepEqual(Object.entries(counts(paths())).filter(([,n])=>n>1),[]);
- assert.equal(tagCalls().length,1);
- failing=true;
- assert.equal((await route.POST(request())).status,200,'a cache failure does not fail a processed sync');
- delete process.env.GOOGLE_SHEETS_SYNC_SECRET;
- restore();
-});
-
 test('the sitemap lists new public products and never caches an empty list after a failed read',async()=>{
  const product=slug=>({slug});
  // Rendered per request: no build-time catalog read (previews have no catalog) and no stale prerendered copy.
@@ -170,7 +117,7 @@ test('the sitemap lists new public products and never caches an empty list after
 });
 
 test('admin writes invalidate only through the shared, failure-safe helper',()=>{
- for(const file of ['app/admin/productos/actions.ts','app/admin/productos/familias/actions.ts','app/admin/compras/actions.ts','app/admin/pedidos/actions.ts','app/admin/ventas/actions.ts','app/admin/productos/importar/actions.ts','app/api/integrations/google-sheets/product-sync/route.ts']){
+ for(const file of ['app/admin/productos/actions.ts','app/admin/productos/familias/actions.ts','app/admin/compras/actions.ts','app/admin/pedidos/actions.ts','app/admin/ventas/actions.ts']){
   const source=readFileSync(resolve(root,file),'utf8');
   assert.match(source,/public-catalog-revalidation/,file);
   assert.doesNotMatch(source,/from "next\/cache"/,`${file} must not call revalidatePath/revalidateTag directly`);

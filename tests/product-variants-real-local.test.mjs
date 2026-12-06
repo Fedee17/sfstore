@@ -74,7 +74,6 @@ test('variant admin: actual UI, admin Auth, PostgREST and isolated PostgreSQL17.
   for(const route of ['mates','producto/[slug]','carrito','checkout','checkout/exito']){const dir=join(harness,'app',route);mkdirSync(dir,{recursive:true});writeFileSync(join(dir,'page.tsx'),`export const dynamic='force-dynamic';export {default} from '@/app/${route}/page';`);}
   for(const route of ['checkout','checkout/session']){const dir=join(harness,'app/api',route);mkdirSync(dir,{recursive:true});writeFileSync(join(dir,'route.ts'),`export {POST} from '@/app/api/${route}/route';`);}
   mkdirSync(join(harness,'public'),{recursive:true});for(const [color,fill] of [['black','black'],['green','green']])writeFileSync(join(harness,'public',color+'.svg'),`<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300"><rect width="300" height="300" fill="${fill}"/><text x="20" y="150" fill="white">SYNTHETIC ${color}</text></svg>`);
-  mkdirSync(join(harness,'app/import-probe'),{recursive:true});writeFileSync(join(harness,'app/import-probe/route.ts'),'import {requireAdminActionSession} from "@/lib/admin-session";import {syncImportedProductRows} from "@/services/product-import";export async function POST(req:Request){await requireAdminActionSession();const input=await req.json();return Response.json(await syncImportedProductRows("Precios Productos",[{rowNumber:1,row:{Producto:input.name,"PRECIO LISTA":999,"PRECIO EFECTIVO":1}}]));}');
   // Actual administrative action in a local probe, to test denied calls before any RPC.
   mkdirSync(join(harness,'app/denied'),{recursive:true});writeFileSync(join(harness,'app/denied/route.ts'),'import {saveFamily} from "@/app/admin/productos/familias/actions";export async function POST(){try{await saveFamily({ok:false,message:""},new FormData());return Response.json({denied:false})}catch{return Response.json({denied:true},{status:403})}}');
   const env=Object.fromEntries(['PATH','Path','SystemRoot','COMSPEC','PATHEXT','TEMP','TMP','USERPROFILE','LOCALAPPDATA','APPDATA'].filter(k=>process.env[k]).map(k=>[k,process.env[k]]));
@@ -171,10 +170,7 @@ test('variant admin: actual UI, admin Auth, PostgREST and isolated PostgreSQL17.
    const retried=await buyer.request.post(base+'/api/checkout',{headers:{origin:base},data:response.request().postDataJSON()});assert.equal(retried.status(),200);assert.equal((await retried.json()).id,order);
    assert.deepEqual(await q('select id,stock from products where id=any($1::uuid[]) order by id',[[black.id,green.id]]),beforeRetry);
   });
-  await t.test('real import service rejects variant/family overwrites and Analytics groups only frozen family snapshots',async()=>{
-   const before=await q('select id,price,stock,cost from products where id=any($1::uuid[]) order by id',[[black.id,green.id]]);
-   for(const name of ['SYNTHETIC Stanley Negro',family.name]){const r=await context.request.post(base+'/import-probe',{data:{name}});assert.equal(r.status(),200);const data=await r.json();assert.equal(data.review,1);assert.equal(data.updated,0);assert.equal(data.created,0);}
-   assert.deepEqual(await q('select id,price,stock,cost from products where id=any($1::uuid[]) order by id',[[black.id,green.id]]),before);
+  await t.test('Analytics groups only frozen family snapshots',async()=>{
    await page.goto(base+'/admin/analytics?month=2026-10');await ready(page);await page.getByRole('heading',{name:'Familias',exact:true}).waitFor();assert.ok(await page.getByText(family.name,{exact:true}).count());
   });
   await buyer.close();

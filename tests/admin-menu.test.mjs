@@ -13,7 +13,7 @@ test('the menu is grouped by task in a fixed order', () => {
 test('each group holds the screens of its task', () => {
   const hrefs = Object.fromEntries(groups.map(([label, links]) => [label, links.map(([href]) => href)]));
   assert.deepEqual(hrefs['Vender'], ['/admin/ventas', '/admin/checkout', '/admin/pedidos']);
-  assert.deepEqual(hrefs['Catálogo'], ['/admin/productos', '/admin/productos/familias', '/admin/productos/componentes', '/admin/productos/precios', '/admin/productos/masivo', '/admin/productos/importar']);
+  assert.deepEqual(hrefs['Catálogo'], ['/admin/productos', '/admin/productos/familias', '/admin/productos/componentes', '/admin/productos/precios', '/admin/productos/masivo']);
   assert.deepEqual(hrefs['Stock y compras'], ['/admin/consulta', '/admin/inventario', '/admin/inventario?view=movements', '/admin/compras', '/admin/proveedores']);
   assert.deepEqual(hrefs['Tienda'], ['/admin/configuracion/banners', '/admin/configuracion/destacados', '/admin/configuracion']);
   assert.deepEqual(hrefs['Informes'], ['/admin/analytics', '/admin/analytics#ultimos-dias']);

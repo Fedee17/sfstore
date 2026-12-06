@@ -18,14 +18,3 @@ test("marking the main photo never leaves the product without one", () => {
   assert.ok(markNew < clearOthers, "the chosen photo is marked before the others are cleared");
   assert.match(action.slice(clearOthers), /\.neq\("id", imageId\)/);
 });
-
-test("the import preview reads as cards on the phone and as a table from tablet up", () => {
-  const tool = source("components/admin/products/product-import-tool.tsx");
-  assert.doesNotMatch(tool, /className="min-w-\[1120px\]/);
-  assert.match(tool, /md:min-w-\[1120px\]/);
-  assert.match(tool, /<thead className="hidden md:table-header-group/);
-  assert.match(tool, /<tr key=\{row\.key\} className="block[^"]*md:table-row/);
-  for (const label of ["Categoría", "Precio lista", "Efectivo/transferencia", "Costo", "Cambios efectivos", "Avisos"]) {
-    assert.match(tool, new RegExp(`<MobileLabel>${label}</MobileLabel>`), label);
-  }
-});

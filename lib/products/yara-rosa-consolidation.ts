@@ -5,12 +5,6 @@ export const YARA_ROSA = Object.freeze({
   archivedSlug: "perfume-yara-rosa",
 });
 
-export function getYaraRosaCanonicalId(slug: string) {
-  return slug === YARA_ROSA.canonicalSlug || slug === YARA_ROSA.archivedSlug
-    ? YARA_ROSA.canonicalId
-    : null;
-}
-
 export function isSupersededYaraRosa(product: { id?: string; slug?: string }) {
   return product.id === YARA_ROSA.archivedId || product.slug === YARA_ROSA.archivedSlug;
 }

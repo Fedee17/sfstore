@@ -6,9 +6,8 @@ import {createRequire} from 'node:module';
 import {Client} from 'pg';
 import {createClient} from '@supabase/supabase-js';
 import {createServerClient} from '@supabase/ssr';
-import XLSX from 'xlsx';
 const require=createRequire(import.meta.url);
-test('real local bounded uploads, protected proofs and administrative Excel previews', {skip:process.env.SFSTORE_UPLOAD_REAL_LOCAL!=='true',timeout:150000}, async t=>{
+test('real local bounded uploads and protected proofs', {skip:process.env.SFSTORE_UPLOAD_REAL_LOCAL!=='true',timeout:150000}, async t=>{
  const docker='C:/Users/feder/AppData/Local/Programs/DockerDesktop/resources/bin/docker.exe';
  const inspect=name=>{const c=JSON.parse(execFileSync(docker,['inspect',name],{encoding:'utf8',stdio:['ignore','pipe','pipe']}))[0];assert.ok(c.Name==='/'+name&&c.State.Running,'LOCAL_CONTAINER_REQUIRED');return Object.fromEntries(c.Config.Env.map(x=>{const i=x.indexOf('=');return[x.slice(0,i),x.slice(i+1)]}));};
  const dbEnv=inspect('supabase_db_sfstore-checkout-synthetic-staging'),authEnv=inspect('supabase_auth_sfstore-checkout-synthetic-staging');
@@ -26,19 +25,9 @@ test('real local bounded uploads, protected proofs and administrative Excel prev
   let ready=false;for(let i=0;i<40;i++){try{const r=await fetch(base+'/checkout/fallo');if(r.ok){ready=true;break;}}catch{}await new Promise(r=>setTimeout(r,250));}assert.ok(ready,'LOCAL_NEXT_START_FAILED');
   const {chromium}=require('C:/Users/feder/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');browser=await chromium.launch({channel:'msedge',headless:true});
   const adminContext=await browser.newContext(),guest=await browser.newContext(),other=await browser.newContext();
-  await t.test('unauthorized administrative preview page remains inaccessible',async()=>{const p=await other.newPage();await p.goto(base+'/admin/productos/importar');await p.waitForURL('**/admin/login**');});
+  await t.test('unauthorized administrative page remains inaccessible',async()=>{const p=await other.newPage();await p.goto(base+'/admin/productos');await p.waitForURL('**/admin/login**');});
   const cookies=[];const auth=createServerClient(url,anon,{cookies:{getAll:()=>[],setAll:values=>cookies.push(...values)}});const login=await auth.auth.signInWithPassword({email,password,options:{captchaToken:'synthetic-local-always-pass'}});assert.ok(!login.error,'LOCAL_AUTH_LOGIN_FAILED');
   await adminContext.addCookies(cookies.map(c=>({name:c.name,value:c.value,url:base,httpOnly:c.options.httpOnly??false,sameSite:'Lax'})));
-  const snapshot=async()=> (await db.query("select md5(coalesce(jsonb_agg(to_jsonb(x) order by x.id)::text,'[]')) fingerprint from (select id,price,transfer_price,cost,stock,updated_at from products) x")).rows[0].fingerprint;
-  const beforePreview=await snapshot();
-  const page=await adminContext.newPage();
-  const book=XLSX.utils.book_new();XLSX.utils.book_append_sheet(book,XLSX.utils.aoa_to_sheet([['Producto','Precio de venta','Precio final con descuento','Costo unitario'],['Synthetic Upload Preview Ñ',100,75,50]]),'Producto Perfumes');
-  for(const [format,extension,mime]of [['xlsx','xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],['biff8','xls','application/vnd.ms-excel'],['csv','csv','text/csv']])await t.test(extension+' preview through actual authenticated Server Action and worker',async()=>{
-   await page.goto(base+'/admin/productos/importar');await page.waitForLoadState('networkidle');await page.locator('input[name=file]').setInputFiles({name:'synthetic.'+extension,mimeType:mime,buffer:XLSX.write(book,{type:'buffer',bookType:format})});await page.getByRole('button',{name:'Previsualizar',exact:true}).click();try{await page.getByText('Se previsualizaron 1 filas de Producto Perfumes.',{exact:true}).waitFor({timeout:5000});}catch{const errors=await page.getByText(/^(El archivo|El Excel|No se pudo procesar|La previsualización|Ya se está)/).allTextContents();throw Error('PREVIEW_FAILED: '+errors.join(' | '));}assert.ok(await page.getByText('Synthetic Upload Preview Ñ',{exact:true}).count()>0);
-  });
-  await t.test('oversize file gives a clear client validation error',async()=>{await page.goto(base+'/admin/productos/importar');await page.waitForLoadState('networkidle');await page.locator('input[name=file]').setInputFiles({name:'large.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:Buffer.alloc(3*1024*1024+1)});assert.match(await page.locator('input[name=file]').evaluate(x=>x.validationMessage),/3 MiB/);});
-  await t.test('corrupt Excel produces a safe visible server error',async()=>{await page.goto(base+'/admin/productos/importar');await page.waitForLoadState('networkidle');await page.locator('input[name=file]').setInputFiles({name:'bad.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:Buffer.from('PK\x03\x04invalid')});await page.getByRole('button',{name:'Previsualizar',exact:true}).click();await page.getByText('El archivo está corrupto o su contenido no coincide con el formato.',{exact:true}).waitFor();});
-  await t.test('previews never change product prices, costs, stock or timestamps',async()=>{assert.ok(await snapshot()===beforePreview,'PREVIEW_MUST_NOT_MODIFY_CATALOG');});
   const api=async(context,path,{method='POST',json,bytes,mime,key}={})=>{let p=context.pages()[0];if(!p){p=await context.newPage();await p.goto(base+'/checkout/fallo');}return p.evaluate(async({path,method,json,body,mime,key})=>{const headers={};if(json)headers['content-type']='application/json';if(mime)headers['content-type']=mime;if(key)headers['x-checkout-operation-key']=key;const b=body?Uint8Array.from(atob(body),c=>c.charCodeAt(0)):json?JSON.stringify(json):undefined;const r=await fetch(path,{method,headers,body:b});const text=r.headers.get('content-type')?.includes('application/json')?await r.text():'';return{status:r.status,json:text?JSON.parse(text):null};},{path,method,json,body:bytes?.toString('base64'),mime,key});};
   function syntheticPdf(target) {
    let padding=target-500;
