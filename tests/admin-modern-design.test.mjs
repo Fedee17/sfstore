@@ -150,3 +150,19 @@ test("Inventario, inventario interno and the stock adjustment form use the new c
   assert.match(source(files.internal), /<AdminIcon name="chevron" className="size-4 rotate-90"\/>Volver al inventario/);
   assert.match(source(files.adjustment), /"bg-sf-danger-soft text-sf-danger" : "bg-sf-success-soft text-sf-success"/);
 });
+
+test("Consulta rápida, the recommendation form and the product card use the new cards and header", () => {
+  const files = {
+    page: "app/admin/consulta/page.tsx",
+    view: "components/admin/consulta/quick-catalog-view.tsx",
+    form: "components/admin/consulta/perfume-recommendation-form.tsx",
+    card: "components/admin/consulta/consultation-product-card.tsx",
+    actions: "components/admin/consulta/product-quick-actions.tsx",
+  };
+  for (const [name, file] of Object.entries(files)) {
+    assert.doesNotMatch(source(file), /shadow-sm|text-4xl|text-sf-heading\/\d|text-sf-ink\/\d|border-sf-brown\/|bg-sf-surface\/\d|uppercase|rounded-md|rounded-lg|text-white|#[0-9A-Fa-f]{6}|bg-sf-danger\/|bg-sf-olive\/10/, name);
+  }
+  assert.match(source(files.page), /<h1 className="text-3xl font-semibold tracking-tight">Consulta rápida<\/h1>/);
+  for (const name of ["view", "form"]) assert.match(source(files[name]), /rounded-2xl border border-sf-border\/80 bg-sf-surface/, name);
+  assert.match(source(files.card), /rounded-2xl border bg-sf-surface/);
+});

@@ -93,10 +93,10 @@ export function QuickCatalogView({
 
   return (
     <>
-      <GetNavigationForm className="mt-6 border border-sf-brown/15 bg-sf-surface/80 p-4 shadow-sm">
+      <GetNavigationForm className="mt-5 rounded-2xl border border-sf-border/80 bg-sf-surface p-4">
         <div className="grid min-w-0 gap-3 lg:grid-cols-[minmax(280px,1fr)_repeat(3,minmax(150px,0.35fr))_auto] lg:items-end">
           <label className="grid min-w-0 gap-2">
-            <span className="text-xs font-semibold uppercase text-sf-brown">
+            <span className="text-sm font-semibold">
               Buscar
             </span>
             <input
@@ -104,18 +104,18 @@ export function QuickCatalogView({
               defaultValue={filters.search}
               placeholder="Asad, perfume dulce, mate imperial..."
               autoFocus
-              className="h-12 min-w-0 rounded-md border border-sf-brown/20 bg-sf-canvas px-4 outline-none focus:border-sf-olive focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sf-olive"
+              className="h-11 min-w-0 rounded-xl border border-sf-border bg-sf-canvas px-3 font-normal outline-none focus:border-sf-olive"
             />
           </label>
 
           <label className="grid min-w-0 gap-2">
-            <span className="text-xs font-semibold uppercase text-sf-brown">
+            <span className="text-sm font-semibold">
               Categoría
             </span>
             <select
               name="category"
               defaultValue={filters.categoryId}
-              className="h-12 min-w-0 rounded-md border border-sf-brown/20 bg-sf-canvas px-3 outline-none focus:border-sf-olive focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sf-olive"
+              className="h-11 min-w-0 rounded-xl border border-sf-border bg-sf-canvas px-3 font-normal outline-none focus:border-sf-olive"
             >
               <option value="">Todas</option>
               {categories.map((category) => (
@@ -127,13 +127,13 @@ export function QuickCatalogView({
           </label>
 
           <label className="grid min-w-0 gap-2">
-            <span className="text-xs font-semibold uppercase text-sf-brown">
+            <span className="text-sm font-semibold">
               Estado
             </span>
             <select
               name="status"
               defaultValue={filters.status}
-              className="h-12 min-w-0 rounded-md border border-sf-brown/20 bg-sf-canvas px-3 outline-none focus:border-sf-olive focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sf-olive"
+              className="h-11 min-w-0 rounded-xl border border-sf-border bg-sf-canvas px-3 font-normal outline-none focus:border-sf-olive"
             >
               <option value="">Todos</option>
               <option value="active">Activo</option>
@@ -143,13 +143,13 @@ export function QuickCatalogView({
           </label>
 
           <label className="grid min-w-0 gap-2">
-            <span className="text-xs font-semibold uppercase text-sf-brown">
+            <span className="text-sm font-semibold">
               Stock
             </span>
             <select
               name="stock"
               defaultValue={filters.stock}
-              className="h-12 min-w-0 rounded-md border border-sf-brown/20 bg-sf-canvas px-3 outline-none focus:border-sf-olive focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sf-olive"
+              className="h-11 min-w-0 rounded-xl border border-sf-border bg-sf-canvas px-3 font-normal outline-none focus:border-sf-olive"
             >
               <option value="">Todos</option>
               <option value="in">Con stock</option>
@@ -159,7 +159,7 @@ export function QuickCatalogView({
 
           <GetNavigationSubmitButton
             pendingLabel="Buscando..."
-            className="h-12 rounded-md bg-sf-olive px-5 font-semibold text-white transition hover:bg-sf-olive-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sf-olive disabled:cursor-not-allowed disabled:opacity-60"
+            className="h-11 rounded-xl bg-sf-olive px-5 text-sm font-semibold text-sf-surface transition hover:bg-sf-olive-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sf-olive disabled:cursor-not-allowed disabled:opacity-60"
           >
             Buscar
           </GetNavigationSubmitButton>
@@ -169,13 +169,13 @@ export function QuickCatalogView({
           <div className="mt-3 grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
             {availableAttributeFilters.map((field) => (
               <label key={field.key} className="grid min-w-0 gap-2">
-                <span className="text-xs font-semibold uppercase text-sf-brown">
+                <span className="text-sm font-semibold">
                   {field.label}
                 </span>
                 <select
                   name={`attribute_${field.key}`}
                   defaultValue={attributes[field.key]}
-                  className="h-11 min-w-0 rounded-md border border-sf-brown/20 bg-sf-canvas px-3 text-sm outline-none focus:border-sf-olive focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sf-olive"
+                  className="h-11 min-w-0 rounded-xl border border-sf-border bg-sf-canvas px-3 font-normal outline-none focus:border-sf-olive"
                 >
                   <option value="">Todos</option>
                   {field.values.map((value) => (
@@ -192,28 +192,28 @@ export function QuickCatalogView({
         ) : null}
       </GetNavigationForm>
 
-      <div className="mt-5 flex min-w-0 flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-sf-heading/60">
+      <div className="mt-2 flex min-w-0 flex-wrap items-center justify-between gap-3">
+        <p className="text-xs text-sf-muted">
           {filteredProducts.length} resultado
           {filteredProducts.length === 1 ? "" : "s"}
         </p>
         <Link
           href="/admin/consulta"
-          className="text-sm font-semibold text-sf-brown hover:text-sf-olive"
+          className="inline-flex min-h-11 items-center text-sm font-semibold text-sf-olive hover:underline"
         >
           Limpiar filtros
         </Link>
       </div>
 
       {filteredProducts.length === 0 ? (
-        <div className="mt-6 border border-sf-brown/15 bg-sf-surface/75 p-8 text-center">
-          <h2 className="text-xl font-semibold">Sin resultados</h2>
-          <p className="mt-2 text-sm text-sf-heading/60">
+        <div className="mt-1 rounded-2xl border border-sf-border/80 bg-sf-surface p-8 text-center">
+          <h2 className="text-lg font-semibold">Sin resultados</h2>
+          <p className="mt-1 text-sm text-sf-muted">
             Probá otro nombre o ampliá los filtros.
           </p>
         </div>
       ) : (
-        <div className="mt-6 grid min-w-0 gap-4 xl:grid-cols-2">
+        <div className="mt-1 grid min-w-0 gap-3 xl:grid-cols-2">
           {filteredProducts.map((product) => (
             <ConsultationProductCard key={product.id} product={product} />
           ))}
