@@ -8,7 +8,7 @@ import { buildHomeInbox, RESERVATION_WARNING_HOURS, type InboxTone } from "@/lib
 import { commercialDate } from "@/lib/commercial-reporting/periods";
 
 const panel = "min-w-0 rounded-2xl border border-sf-border/80 bg-sf-surface p-5";
-const dot: Record<InboxTone, string> = { critical: "bg-sf-danger", warning: "bg-amber-500", info: "bg-sf-brown/50" };
+const dot: Record<InboxTone, string> = { critical: "bg-sf-danger", warning: "bg-sf-warning", info: "bg-sf-muted/50" };
 const badge: Record<InboxTone, string> = { critical: "bg-sf-danger-soft text-sf-danger", warning: "bg-sf-warning-soft text-sf-warning", info: "bg-sf-olive-soft text-sf-deep" };
 const toneLabel: Record<InboxTone, string> = { critical: "Urgente", warning: "Hoy", info: "Cuando puedas" };
 

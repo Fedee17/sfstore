@@ -30,11 +30,11 @@ export function SalesBreakdownChart({ views }: { views: BreakdownView[] }) {
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div role="tablist" aria-label="Agrupar por" className="flex flex-wrap gap-2">
         {views.map(v => <button key={v.id} type="button" role="tab" aria-selected={v.id === view.id} onClick={() => { setViewId(v.id); setActive(null); }}
-          className={`${tab} ${v.id === view.id ? "bg-sf-heading text-white" : "border border-sf-ink/15 bg-sf-surface"}`}>{v.label}</button>)}
+          className={`${tab} ${v.id === view.id ? "bg-sf-olive text-sf-surface" : "border border-sf-border bg-sf-surface text-sf-olive hover:bg-sf-olive-soft/40"}`}>{v.label}</button>)}
       </div>
-      <div role="group" aria-label="Ordenar por" className="flex gap-1 rounded-full border border-sf-ink/15 bg-sf-surface p-1">
+      <div role="group" aria-label="Ordenar por" className="flex gap-1 rounded-full border border-sf-border bg-sf-surface p-1">
         {(["revenue", "count"] as const).map(m => <button key={m} type="button" aria-pressed={metric === m} onClick={() => setMetric(m)}
-          className={`min-h-8 rounded-full px-3 text-sm ${metric === m ? "bg-sf-olive-soft font-semibold text-sf-olive-strong" : "text-sf-ink/70"}`}>{m === "revenue" ? "Facturación" : view.countName[1].charAt(0).toUpperCase() + view.countName[1].slice(1)}</button>)}
+          className={`min-h-8 rounded-full px-3 text-sm ${metric === m ? "bg-sf-olive-soft font-semibold text-sf-olive-strong" : "text-sf-muted"}`}>{m === "revenue" ? "Facturación" : view.countName[1].charAt(0).toUpperCase() + view.countName[1].slice(1)}</button>)}
       </div>
     </div>
     {rows.length ? <div className="relative">
@@ -53,7 +53,7 @@ export function SalesBreakdownChart({ views }: { views: BreakdownView[] }) {
         <TooltipRow name={view.countName[1].charAt(0).toUpperCase() + view.countName[1].slice(1)} value={`${counted(shown.count, view.countName)} · ${share(shown.count, totalCount)}`} />
         {shown.unpricedCount ? <TooltipRow name="Sin importe por producto" value={counted(shown.unpricedCount, view.countName)} /> : null}
       </ChartTooltip> : null}
-    </div> : <p className="text-sm text-sf-ink/65">No hay ventas en este mes.</p>}
-    <p className="text-xs text-sf-ink/60">{sorted.length > TOP ? `Se muestran ${TOP} de ${sorted.length}. ` : ""}{view.note} Pasá el mouse o tocá una fila para ver su parte del total.</p>
+    </div> : <p className="text-sm text-sf-muted">No hay ventas en este mes.</p>}
+    <p className="text-xs text-sf-muted">{sorted.length > TOP ? `Se muestran ${TOP} de ${sorted.length}. ` : ""}{view.note} Pasá el mouse o tocá una fila para ver su parte del total.</p>
   </div>;
 }

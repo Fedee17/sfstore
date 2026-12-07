@@ -254,3 +254,17 @@ test("store settings, banners and featured order use the new cards, fields and h
   }
   assert.match(source(files.form), /h-11 min-w-0 rounded-xl border border-sf-border bg-sf-canvas/);
 });
+
+test("Análisis: report panels, month filter and charts in the store palette", () => {
+  const files = ["app/admin/analytics/page.tsx", "components/admin/purchase-funnel.tsx", "components/admin/search-demand.tsx",
+    "components/admin/analytics/chart-parts.tsx", "components/admin/analytics/sales-breakdown-chart.tsx", "components/admin/analytics/sales-heatmap-view.tsx", "components/admin/analytics/trend-chart.tsx"];
+  for (const file of files) {
+    const text = source(file);
+    assert.doesNotMatch(text, /rounded-3xl|shadow-sm|text-4xl|text-sf-ink\/\d|border-sf-ink\/|border-sf-brown\/|bg-sf-brown|text-sf-brown|bg-sf-surface\/\d|amber-|red-\d|text-white|fill-black|bg-sf-heading/, file);
+  }
+  const page = source("app/admin/analytics/page.tsx");
+  assert.match(page, /<h1 className="text-3xl font-semibold tracking-tight">Resumen del mes<\/h1>/);
+  assert.match(page, /const panel = "min-w-0 rounded-2xl border border-sf-border\/80 bg-sf-surface p-4 sm:p-5"/);
+  assert.match(page, /h-11 min-w-0 rounded-xl border border-sf-border bg-sf-canvas px-3 font-normal/);
+  assert.match(page, /h-11 rounded-xl bg-sf-olive px-5 text-sm font-semibold text-sf-surface hover:bg-sf-olive-strong">Ver mes/);
+});

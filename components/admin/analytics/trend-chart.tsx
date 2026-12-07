@@ -39,7 +39,7 @@ export function TrendChart({ points, selected }: { points: TrendPoint[]; selecte
     <svg viewBox={`0 0 ${W} ${H}`} className="mt-3 h-auto w-full" role="group" aria-label="Ventas, compras y margen bruto por mes">
       {ticks.map(t => <g key={t}>
         <line x1={PAD.left} x2={W - PAD.right} y1={y(t)} y2={y(t)} stroke="currentColor" strokeOpacity={t === 0 ? 0.35 : 0.1} />
-        <text x={PAD.left - 8} y={y(t)} dy="0.32em" textAnchor="end" className="fill-black/60 text-[11px] tabular-nums">{compactMoney(t)}</text>
+        <text x={PAD.left - 8} y={y(t)} dy="0.32em" textAnchor="end" className="fill-sf-muted text-[11px] tabular-nums">{compactMoney(t)}</text>
       </g>)}
       {points.map((p, i) => {
         const x0 = PAD.left + i * group + (group - bar * 3 - 4) / 2;
@@ -52,7 +52,7 @@ export function TrendChart({ points, selected }: { points: TrendPoint[]; selecte
             const value = p[s.key] ?? 0, yv = y(value), y0 = y(0);
             return <rect key={s.key} x={x0 + k * (bar + 2)} y={Math.min(yv, y0)} width={bar} height={Math.max(1, Math.abs(y0 - yv))} rx={3} fill={s.color} />;
           })}
-          <text x={PAD.left + i * group + group / 2} y={H - 10} textAnchor="middle" className={`text-[12px] ${p.month === selected ? "fill-black font-semibold" : "fill-black/65"}`}>{p.label}</text>
+          <text x={PAD.left + i * group + group / 2} y={H - 10} textAnchor="middle" className={`text-[12px] ${p.month === selected ? "fill-sf-heading font-semibold" : "fill-sf-muted"}`}>{p.label}</text>
         </g>;
       })}
     </svg>
