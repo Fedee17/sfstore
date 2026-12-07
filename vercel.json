@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "regions": ["gru1"],
   "git": {
     "deploymentEnabled": {
       "codex/sec01-pay01-staging-preparation": false,
