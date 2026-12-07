@@ -160,7 +160,7 @@ function ProductThumbnail({ product }: { product: AdminProduct }) {
 
   if (!image) {
     return (
-      <div className="grid size-14 shrink-0 place-items-center rounded-xl bg-sf-brown-soft text-center text-xs text-sf-muted">
+      <div className="grid size-14 shrink-0 place-items-center rounded-xl bg-sf-canvas text-center text-xs text-sf-muted">
         Sin foto
       </div>
     );

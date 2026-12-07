@@ -9,7 +9,7 @@ export function roundingLabel(cents: number) {
 
 export function PriceMoveLine({ label, move }: { label: string; move: PriceMove }) {
   return <span className="block">{label}: {adminMoneyFromCents(move.fromCents)} → <strong>{adminMoneyFromCents(move.toCents)}</strong>{" "}
-    <span className="text-sf-ink/60">(exacto {adminMoneyFromCents(move.exactCents)} · {roundingLabel(move.roundingCents)})</span></span>;
+    <span className="text-sf-muted">(exacto {adminMoneyFromCents(move.exactCents)} · {roundingLabel(move.roundingCents)})</span></span>;
 }
 
 export function AutomaticCashLine({ fromCents, toCents }: { fromCents: number; toCents: number }) {

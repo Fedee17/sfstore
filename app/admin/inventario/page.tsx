@@ -169,7 +169,7 @@ export default async function AdminInventoryPage({
                     {dateFormatter.format(new Date(movement.created_at))}
                   </p>
                 </div>
-                <p className="text-sm font-semibold text-sf-brown"><span className="sr-only">Tipo: </span>{movementLabels[movement.movement_type]}</p>
+                <p className="text-sm font-semibold text-sf-olive"><span className="sr-only">Tipo: </span>{movementLabels[movement.movement_type]}</p>
                 <p className="text-sm"><span className="text-sf-muted">Cant. </span><span className="font-semibold">{movement.quantity}</span></p>
                 <p className="text-sm"><span className="text-sf-muted">Saldo </span><span className="font-semibold">{movement.previous_stock} → {movement.new_stock}</span></p>
                 <div className="min-w-0 text-sm">

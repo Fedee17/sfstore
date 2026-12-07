@@ -15,6 +15,6 @@ export function ComponentCompositionForm({ purchaseId, recipeId, quantity, cc = 
     </div>
     <PendingSubmitButton pendingLabel="Guardando composición…" className="min-h-11 rounded-full bg-sf-olive px-5 py-3 font-semibold text-white disabled:opacity-50">Guardar composición</PendingSubmitButton>
     <p aria-live="polite" role={state.success ? "status" : "alert"} className="text-sm">{state.message}</p>
-    <p className="text-xs text-sf-heading/70">Esta acción no confirma la compra ni modifica stock. Si falta la composición, el servidor impide confirmar.</p>
+    <p className="text-xs text-sf-muted">Esta acción no confirma la compra ni modifica stock. Si falta la composición, el servidor impide confirmar.</p>
   </form>;
 }

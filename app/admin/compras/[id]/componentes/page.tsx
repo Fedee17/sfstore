@@ -27,6 +27,6 @@ export default async function ComponentsPage({ params, searchParams }: {
     <Link className="font-semibold underline" href={`/admin/compras/${id}`}>Volver a la compra</Link>
     <h1 className="break-words text-3xl font-semibold">Conciliar costo de componentes</h1>
     <p className="text-sm">Criterio aprobado: 50% del costo proveedor para cabezal y 50% para cable, independiente del conector. El envío se distribuye entre 49 piezas físicas.</p>
-    {error ? <p role="alert" className="rounded-2xl border border-sf-brown/30 p-4">{error}</p> : plan ? <ChargerComponentsPreview plan={plan} /> : null}
+    {error ? <p role="alert" className="rounded-xl bg-sf-danger-soft p-4 text-sm font-semibold text-sf-danger">{error}</p> : plan ? <ChargerComponentsPreview plan={plan} /> : null}
   </section></main>;
 }

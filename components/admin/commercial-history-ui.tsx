@@ -12,7 +12,7 @@ export function displayDate(value:string){return new Intl.DateTimeFormat("es-AR"
 export const paymentLabels:Record<string,string>={pending:"Pendiente",partial:"Pago parcial",paid:"Pagada",approved:"Aprobado",refunded:"Reintegrada",rejected:"Rechazado"};
 const methodLabels:Record<string,string>={cash:"Efectivo",transfer:"Transferencia",card:"Tarjeta (sin especificar)",debit:"Débito",credit:"Crédito",qr:"QR",other:"Otro",mercadopago:"Mercado Pago"};
 export function DateQualityLabel({quality}:{quality:DateQuality}){
-  return quality==="imputed"?<span className="font-semibold text-sf-brown">Fecha imputada</span>:quality==="unknown"?<span>Procedencia de fecha no verificada</span>:null;
+  return quality==="imputed"?<span className="font-semibold text-sf-warning">Fecha imputada</span>:quality==="unknown"?<span>Procedencia de fecha no verificada</span>:null;
 }
 export function OriginLabel({historical,excluded=false}:{historical:boolean;excluded?:boolean}){
  return <span className="rounded-full bg-sf-olive-soft px-2.5 py-0.5 text-xs font-semibold text-sf-deep">{historical?"Histórico · Excel":"Actual"}{excluded?" · Prueba excluida de métricas":""}</span>;
