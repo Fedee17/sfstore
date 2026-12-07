@@ -31,7 +31,7 @@ const modules = {
   ...catalogFrameStubs,
   '@/lib/whatsapp': { buildWhatsAppUrl: message => `https://wa.me/5490000000000?text=${encodeURIComponent(message)}` },
   '@/lib/web-transfer-pricing': { getWebTransferPrice: () => { throw Error('No prices needed for this content test'); } },
-  '@/services/products': { getCatalogPublications: async () => [] },
+  '@/services/cached-public-catalog': { getPublicCatalog: async () => [] },
   '@/services/home-banners': { getHomeSlides: async () => [] },
   '@/services/home-featured-order': { getHomeFeaturedOrder: async () => [] },
   '@/lib/catalog/perfume-card-notes': { withPerfumeCardNotes: products => products },

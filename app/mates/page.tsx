@@ -17,7 +17,7 @@ import {
 import { publicationHasCatalogAttribute } from "@/lib/catalog/perfume-filters";
 import { MATERO_ACCESSORIES_CATEGORY } from "@/lib/catalog/matero-taxonomy";
 import { publicCategoryLabels } from "@/lib/catalog/public-product-visibility";
-import { getProductsByCategorySlug } from "@/services/products";
+import { getPublicProductsByCategory } from "@/services/cached-public-catalog";
 import { orderCatalog, parseCatalogOrder } from "@/lib/catalog/availability-order";
 import { CatalogSortControl } from "@/components/catalog/catalog-sort-control";
 
@@ -58,7 +58,7 @@ export default async function MatesPage({ searchParams }: MatesPageProps) {
   const selectedCategoryItem = MATE_CATALOG_CATEGORIES.find(
     (category) => category.matchValue === selectedCategory,
   );
-  const products = await getProductsByCategorySlug("mates");
+  const products = await getPublicProductsByCategory("mates");
   const categories = mateCategoriesWithProducts(products);
   const filtersByCategory = mateFiltersByCategory(products);
   // Owner decision 01/12: Accesorios materos shows its subcategories as chips instead of the sidebar/mobile sheet.

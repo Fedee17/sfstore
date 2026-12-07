@@ -7,7 +7,7 @@ import { ProductGrid } from "@/components/product-grid";
 import { withPerfumeCardNotes } from "@/lib/catalog/perfume-card-notes";
 import { CatalogFrame, catalogStyles } from "@/components/catalog/catalog-frame";
 import { searchProductsWithRecovery } from "@/lib/catalog/search";
-import { getCatalogPublications } from "@/services/products";
+import { getPublicCatalog } from "@/services/cached-public-catalog";
 import { AnalyticsView } from "@/components/analytics-view";
 import { availableFirst, availableWithPhoto } from "@/lib/catalog/availability-order";
 import { pageMetadata } from "@/lib/seo/metadata";
@@ -27,7 +27,7 @@ export default async function SearchPage({ searchParams }: {
 }) {
   const params = await searchParams;
   const query = (Array.isArray(params.buscar) ? params.buscar[0] : params.buscar ?? "").trim();
-  const catalog = await getCatalogPublications();
+  const catalog = await getPublicCatalog();
   const { products, recovered } = searchProductsWithRecovery(catalog, query);
   // CONV-02: a search with no results still offers a way on: available products with a photo, featured first.
   const alternatives = products.length ? [] : availableWithPhoto(catalog, alternativesLimit);

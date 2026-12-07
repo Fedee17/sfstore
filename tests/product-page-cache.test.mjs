@@ -37,7 +37,7 @@ test('product and catalog reads share the public catalog tag and the 60 s fallba
  for(const {options} of caches)assert.deepEqual(options,{tags:['public-catalog'],revalidate:60});
  assert.deepEqual(caches.map(({fn})=>fn),[getCatalogPublicationsOrThrow,getProductBySlug]);
  assert.equal(new Set(caches.map(({keys})=>keys.join())).size,2,'distinct cache keys');
- assert.equal(deduped.length,3,'product, related and Mates menu reads are deduplicated per request');
+ assert.equal(deduped.length,5,'product, related, Mates menu, catalog and section reads are deduplicated per request');
 });
 
 test('the Mates menu lists the subcategories with products from the cached catalog; a failed read keeps the full menu',async()=>{
@@ -90,4 +90,24 @@ test('the product page reads through the deduplicated cached layer only',()=>{
  assert.doesNotMatch(page,/@\/services\/products"/);
  assert.equal(page.match(/getPublicProductBySlug\(slug\)/g)?.length,2,'generateMetadata and the page share one per-request read');
  assert.doesNotMatch(source('services/products.ts'),/export async function getRelatedProducts/,'the uncached related read is gone');
+});
+
+// Mobile review 07/12: /perfumes and /mates took 6-12 s because they read the database on every visit.
+test('home, sections and search read the cached catalog; a failed cache read keeps the uncached read and its fallback',async()=>{
+ const catalog=[{id:'p',category:'perfumes'},{id:'m',category:'mates'}];
+ const uncached={getProductBySlug:async()=>null,getCatalogPublications:async()=>['uncached'],getProductsByCategorySlug:async c=>['uncached '+c]};
+ const ok=cachedModule({...uncached,getCatalogPublicationsOrThrow:async()=>catalog}).mod;
+ assert.deepEqual(await ok.getPublicCatalog(),catalog);
+ assert.deepEqual(await ok.getPublicProductsByCategory('mates'),[{id:'m',category:'mates'}]);
+ const failing=cachedModule({...uncached,getCatalogPublicationsOrThrow:async()=>{throw new Error('PUBLIC_CATALOG_READ_FAILED');}}).mod;
+ assert.deepEqual(await failing.getPublicCatalog(),['uncached']);
+ assert.deepEqual(await failing.getPublicProductsByCategory('perfumes'),['uncached perfumes']);
+});
+
+test('public catalog pages read through the cached layer only',()=>{
+ for(const file of ['app/page.tsx','app/perfumes/page.tsx','app/mates/page.tsx','app/accesorios/page.tsx','app/buscar/page.tsx']){
+  const page=source(file);
+  assert.match(page,/from "@\/services\/cached-public-catalog"/,file);
+  assert.doesNotMatch(page,/@\/services\/products"/,file);
+ }
 });
