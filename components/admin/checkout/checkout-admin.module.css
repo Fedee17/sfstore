@@ -13,6 +13,10 @@
 .tab[aria-current="page"]:hover, .button:hover { background: var(--color-sf-olive-strong); }
 .count { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: var(--color-sf-olive-soft); color: var(--color-sf-olive-strong); font-size: 12px; }
 .tab[aria-current="page"] .count { background: var(--color-sf-surface); }
+/* Instant answer to a click: the next inbox is read on the server and can take a few seconds. */
+.tab:has([data-link-pending]) { cursor: progress; border-color: var(--color-sf-olive); background: var(--color-sf-olive-soft); animation: tabPending 1s ease-in-out 100ms infinite; }
+@keyframes tabPending { 50% { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .tab:has([data-link-pending]) { animation: none; } }
 .secondary { background: var(--color-sf-surface); color: var(--color-sf-olive-strong); border-color: var(--color-sf-border); }
 .danger { color: var(--color-sf-danger); background: var(--color-sf-surface); border-color: #dfbbb6; }
 .button:disabled, .danger:disabled, .secondary:disabled { opacity: .55; cursor: not-allowed; }
