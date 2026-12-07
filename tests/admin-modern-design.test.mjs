@@ -268,3 +268,17 @@ test("Análisis: report panels, month filter and charts in the store palette", (
   assert.match(page, /h-11 min-w-0 rounded-xl border border-sf-border bg-sf-canvas px-3 font-normal/);
   assert.match(page, /h-11 rounded-xl bg-sf-olive px-5 text-sm font-semibold text-sf-surface hover:bg-sf-olive-strong">Ver mes/);
 });
+
+test("Nueva venta: page header, sale form and payment form in the store palette", () => {
+  for (const file of ["app/admin/ventas/nueva/page.tsx", "components/admin/sales/store-sale-form.tsx", "components/admin/sales/store-sale-payment-form.tsx"]) {
+    const text = source(file);
+    assert.doesNotMatch(text, /rounded-\[[0-9.]+rem\]|rounded-full|shadow-sm|text-4xl|h-12|text-sf-heading\/\d|sf-ink|sf-brown|sf-on-deep|bg-sf-surface\/\d/, file);
+  }
+  const page = source("app/admin/ventas/nueva/page.tsx");
+  assert.match(page, /<AdminIcon name="chevron" className="size-4 rotate-90"\/>Volver a ventas/);
+  assert.match(page, /<h1 className="mt-2 text-3xl font-semibold tracking-tight">Nueva venta local<\/h1>/);
+  const form = source("components/admin/sales/store-sale-form.tsx");
+  assert.match(form, /rounded-2xl border border-sf-border\/80 bg-sf-surface p-4 sm:p-5/);
+  assert.match(form, /h-11 min-w-0 w-full rounded-xl border border-sf-border bg-sf-surface px-3 font-normal/);
+  assert.match(form, /bg-sf-olive-soft\/30/);
+});
