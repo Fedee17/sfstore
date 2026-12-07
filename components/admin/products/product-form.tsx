@@ -303,7 +303,7 @@ function ProductImageGalleryAdmin({ product, connector }: { product: AdminProduc
                     className={`rounded-full px-3 py-1 text-xs font-semibold ${
                       image.is_primary
                         ? "bg-sf-olive-soft text-sf-olive"
-                        : "bg-sf-brown-soft text-sf-brown"
+                        : "bg-sf-canvas text-sf-muted"
                     }`}
                   >
                     {image.is_primary ? "Principal" : "Galería"}
@@ -993,7 +993,7 @@ export function ProductForm({
           </p>
         ) : null}
         {actionState.retryMode === "reload" ? (
-          <button type="button" onClick={() => window.location.reload()} className="mt-3 text-sm font-semibold text-sf-brown underline">
+          <button type="button" onClick={() => window.location.reload()} className="mt-3 text-sm font-semibold text-sf-olive underline">
             Recargar producto
           </button>
         ) : null}

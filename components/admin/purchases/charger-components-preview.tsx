@@ -4,12 +4,12 @@ const labels: Record<string, string> = { head: "Cabezales nuevos", "cable-c-c": 
 
 export function ChargerComponentsPreview({ plan }: { plan: ChargerComponentPlan }) {
   return <section className="space-y-5" aria-label="Conciliación de componentes">
-    <p className="rounded-2xl border border-sf-brown/30 p-4 text-sm font-semibold">Simulación de solo lectura. Compra, inventario y costos vigentes intactos. Precios de venta pendientes de aprobación.</p>
+    <p className="rounded-xl bg-sf-warning-soft p-4 text-sm font-semibold text-sf-warning">Simulación de solo lectura. Compra, inventario y costos vigentes intactos. Precios de venta pendientes de aprobación.</p>
     <p className="text-sm">La compra conserva sus 29 unidades comerciales. Las 49 piezas se usan únicamente para conciliar el envío: 20 cabezales, 20 cables y 9 vapers.</p>
     <div className="grid gap-3 sm:grid-cols-3">
       {[ ["Piezas para distribuir envío", String(plan.physicalPieces)], ["Envío total, una sola vez", adminMoneyFromCents(plan.original.shipping)], ["Adquisición conservada", adminMoneyFromCents(plan.original.total)] ].map(([label, value]) => <div key={label} className="min-w-0 rounded-2xl bg-sf-surface/80 p-4"><p className="text-xs">{label}</p><p className="mt-2 break-words text-lg font-semibold">{value}</p></div>)}
     </div>
-    <div className="grid gap-4 lg:grid-cols-2">{plan.lines.map(line => <article key={line.key} className="min-w-0 rounded-2xl border border-sf-brown/20 bg-sf-surface/70 p-4">
+    <div className="grid gap-4 lg:grid-cols-2">{plan.lines.map(line => <article key={line.key} className="min-w-0 rounded-2xl border border-sf-border/80 bg-sf-surface p-4">
       <h2 className="font-semibold">{labels[line.key]}</h2>
       <dl className="mt-3 grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
         {[["Unidades", String(line.quantity)], ["Costo proveedor asignado", adminMoneyFromCents(line.supplier)], ["Envío propuesto", adminMoneyFromCents(line.shipping)], ["Total exacto del lote", adminMoneyFromCents(line.total)], ["Costo unitario redondeado del lote", adminMoneyFromCents(line.unit)], ["Residual a conservar", adminMoneyFromCents(line.residual)]].map(([label, value]) => <div key={label} className="min-w-0"><dt>{label}</dt><dd className="break-words font-semibold tabular-nums">{value}</dd></div>)}
@@ -28,6 +28,6 @@ export function ChargerComponentsPreview({ plan }: { plan: ChargerComponentPlan 
       <p>Antes de una conversión futura se verificarán movimientos, reservas, costo fuente y si las nueve unidades de vapers siguen disponibles. Si hubo ventas o cambió el lote, se detiene la ejecución y se concilia la diferencia; no se reescriben costos históricos ni se aplica un costo nuevo a ciegas.</p>
       <p>La conversión y su reclasificación necesitan registro transaccional, autorización específica y clave idempotente. Esta pantalla no ejecuta ni prepara escrituras en Supabase.</p>
     </div></details>
-    <p className="break-all text-xs text-sf-heading/70">Huella de la propuesta: {plan.fingerprint}</p>
+    <p className="break-all text-xs text-sf-muted">Huella de la propuesta: {plan.fingerprint}</p>
   </section>;
 }

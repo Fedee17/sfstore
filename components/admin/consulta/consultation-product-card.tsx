@@ -32,7 +32,7 @@ const toneClasses: Record<RecommendationTone, string> = {
   primary: "border-sf-olive/40",
   secondary: "border-sf-border/80",
   unavailable: "border-sf-danger/30",
-  decant: "border-sf-brown",
+  decant: "border-sf-warning/40",
 };
 
 function getStockLabel(stock: number) {
@@ -89,7 +89,7 @@ function ProductImage({ product }: { product: QuickCatalogProduct }) {
   const image = getQuickCatalogPrimaryImage(product);
   if (!image) {
     return (
-      <div className="flex aspect-square w-full items-center justify-center bg-sf-brown-soft text-2xl font-semibold text-sf-brown">
+      <div className="flex aspect-square w-full items-center justify-center bg-sf-olive-soft/40 text-2xl font-semibold text-sf-olive">
         {product.name.slice(0, 1).toUpperCase()}
       </div>
     );
@@ -155,7 +155,7 @@ export function ConsultationProductCard({
             {reasons.map((reason) => (
               <span
                 key={reason}
-                className="rounded-full px-2.5 py-0.5 text-xs font-semibold bg-sf-brown-soft text-sf-brown"
+                className="rounded-full px-2.5 py-0.5 text-xs font-semibold bg-sf-warning-soft text-sf-warning"
               >
                 {reason}
               </span>

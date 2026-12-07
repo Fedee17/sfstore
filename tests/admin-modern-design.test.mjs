@@ -282,3 +282,14 @@ test("Nueva venta: page header, sale form and payment form in the store palette"
   assert.match(form, /h-11 min-w-0 w-full rounded-xl border border-sf-border bg-sf-surface px-3 font-normal/);
   assert.match(form, /bg-sf-olive-soft\/30/);
 });
+
+test("Admin: no legacy palette left outside the home tile and the balance-due cards", () => {
+  const intentional = new Set(["app/admin/page.tsx"]);
+  const deepCards = new Set(["app/admin/page.tsx", "app/admin/ventas/[id]/page.tsx", "app/admin/pedidos/[id]/page.tsx"]);
+  for (const file of [...files("app/admin"), ...files("components/admin")]) {
+    const text = source(file);
+    if (!intentional.has(file)) assert.doesNotMatch(text, /rounded-3xl|rounded-\[2rem\]|shadow-sm|text-4xl|text-sf-heading\/\d|sf-ink|sf-brown|disabled:bg-\[#/, file);
+    if (!deepCards.has(file)) assert.doesNotMatch(text, /sf-on-deep/, file);
+  }
+  assert.match(source("components/admin/access-denied.tsx"), /<h1 className="mt-2 text-3xl font-semibold tracking-tight">Acceso denegado<\/h1>/);
+});

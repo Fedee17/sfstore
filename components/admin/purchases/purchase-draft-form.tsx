@@ -309,7 +309,7 @@ export function PurchaseDraftForm({
                         >
                           {product.name}
                           {product.status !== "active" ? (
-                            <span className="ml-2 text-xs font-normal text-sf-brown">
+                            <span className="ml-2 text-xs font-normal text-sf-warning">
                               {product.status === "draft"
                                 ? "borrador"
                                 : "archivado en este borrador"}
