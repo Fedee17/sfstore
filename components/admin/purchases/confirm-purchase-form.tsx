@@ -60,7 +60,7 @@ export function ConfirmPurchaseForm({ purchaseId }: { purchaseId: string }) {
         <p
           role={state.status === "error" ? "alert" : "status"}
           className={`max-w-sm text-sm ${
-            state.status === "error" ? "text-red-700" : "text-sf-olive"
+            state.status === "error" ? "text-sf-danger" : "text-sf-olive"
           }`}
         >
           {state.message}
