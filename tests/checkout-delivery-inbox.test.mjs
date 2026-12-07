@@ -94,3 +94,13 @@ test('page: «Por entregar» opens by default and the transfer tab shows only wi
   assert.match(page, /getCheckoutOrder\(single\)/);
   assert.match(source('lib/admin/home-inbox.ts'), /key: "web-deliveries", tone: "warning", count: deliver, href: "\/admin\/checkout"/);
 });
+
+test('page: a clicked inbox tab shows it is loading while the next inbox is read', () => {
+  const page = source('app/admin/checkout/page.tsx');
+  const hint = source('components/admin/link-pending.tsx');
+  const css = source('components/admin/checkout/checkout-admin.module.css');
+  assert.match(page, /className=\{styles\.tab\}>\{value\.label\}[^<]*<LinkPending\/>/);
+  assert.match(hint, /^"use client";/);
+  assert.match(hint, /useLinkStatus\(\)/);
+  assert.match(css, /\.tab:has\(\[data-link-pending\]\)/);
+});

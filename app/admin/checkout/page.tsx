@@ -8,6 +8,7 @@ import { MercadoPagoReviewCard } from "@/components/admin/checkout/mercadopago-r
 import { MercadoPagoRecheckForm } from "@/components/admin/checkout-manual-forms";
 import { ReservationMonitor } from "@/components/admin/checkout/reservation-monitor";
 import { CheckoutRefreshButton } from "@/components/admin/checkout/refresh-button";
+import { LinkPending } from "@/components/admin/link-pending";
 import { ShippingRatesEditor } from "@/components/admin/checkout/shipping-rates-editor";
 import { getCheckoutShippingRatesAdmin, ShippingRatesError, type CheckoutShippingRatesAdmin } from "@/services/checkout-shipping-rates-admin";
 import styles from "@/components/admin/checkout/checkout-admin.module.css";
@@ -56,7 +57,7 @@ export default async function CheckoutAdministrationPage({ searchParams }: { sea
   const emptyTitle = single ? "No encontramos ese pedido web" : inbox.empty;
   return <main className={styles.page}><AdminNav/><section className={styles.shell}>
     <header className={styles.heading}><div><p className={styles.eyebrow}>Tienda online</p><h1 className={styles.title}>Pedidos web</h1><p className={styles.muted}>Entregá lo pagado, resolvé envíos y seguí cada pedido.</p></div><CheckoutRefreshButton/></header>
-    <nav aria-label="Bandejas de pedidos web" className={styles.tabs}>{tabs.map(([key,value])=><Link key={key} href={`/admin/checkout?view=${key}`} aria-current={view===key?"page":undefined} className={styles.tab}>{value.label}{tabCount[key]?<span className={styles.count}>{tabCount[key]}</span>:null}</Link>)}</nav>
+    <nav aria-label="Bandejas de pedidos web" className={styles.tabs}>{tabs.map(([key,value])=><Link key={key} href={`/admin/checkout?view=${key}`} aria-current={view===key?"page":undefined} className={styles.tab}>{value.label}<LinkPending/>{tabCount[key]?<span className={styles.count}>{tabCount[key]}</span>:null}</Link>)}</nav>
     {view!=="mercadopago"&&openReviews!==0?<p role="alert" className={styles.notice} data-tone="warning">{openReviews===null?"No se pudieron consultar los pagos de Mercado Pago a revisar.":`${openReviews} ${openReviews===1?"pago de Mercado Pago requiere":"pagos de Mercado Pago requieren"} devolución o revisión.`} <Link href="/admin/checkout?view=mercadopago" className="font-semibold underline">Revisar pagos</Link></p>:null}
     {view!=="monitor"&&attention?<p role="alert" className={styles.notice} data-tone="warning">{health?"El control de reservas requiere revisión.":"No se pudo consultar el control de reservas."} <Link href="/admin/checkout?view=monitor" className="font-semibold underline">Revisar reservas</Link></p>:null}
     <div className={styles.sectionHead}><div><h2>{single ? "Pedido buscado" : inbox.label}</h2><p className={styles.muted}>{single ? "Resultado del buscador del panel." : inbox.description}</p></div>{view!=="monitor"&&view!=="envios"&&!readError&&!single?<p className={styles.muted}>{count} en esta {view==="quotes"?"consulta":view==="entregas"?"bandeja":"página"}</p>:null}</div>
