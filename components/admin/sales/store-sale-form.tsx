@@ -190,16 +190,16 @@ function StoreSaleEntryForm({ products, recipes, onNextSale, initialProductId, i
   }
 
   return (
-    <form action={action} className="mt-8 grid gap-6">
+    <form action={action} className="mt-6 grid gap-6">
       <UnsavedChangesGuard enabled={!completed} dirty={lines.length>0 || payments.some(payment=>Boolean(payment.amount))}/>
       <input type="hidden" name="idempotencyKey" value={idempotencyKey} />
 
-      <section className="rounded-[2rem] border border-sf-brown/15 bg-sf-surface/70 p-5 shadow-sm">
-        <label className="grid max-w-xs gap-2 text-sm font-semibold">Fecha de venta<input type="date" name="saleDate" value={saleDate} onChange={event=>setSaleDate(event.target.value)} min="1900-01-01" max={today} required disabled={completed} className="h-12 min-w-0 rounded-2xl border border-sf-brown/20 bg-sf-surface px-4"/></label>
-        {saleDate<today?<p role="note" className="mt-3 text-sm font-semibold text-sf-brown">Venta anterior. Confirmá que no esté registrada: se descontará del stock actual.</p>:null}
+      <section className="rounded-2xl border border-sf-border/80 bg-sf-surface p-4 sm:p-5">
+        <label className="grid max-w-xs gap-2 text-sm font-semibold">Fecha de venta<input type="date" name="saleDate" value={saleDate} onChange={event=>setSaleDate(event.target.value)} min="1900-01-01" max={today} required disabled={completed} className="h-11 min-w-0 rounded-xl border border-sf-border bg-sf-canvas px-3 font-normal"/></label>
+        {saleDate<today?<p role="note" className="mt-3 text-sm font-semibold text-sf-warning">Venta anterior. Confirmá que no esté registrada: se descontará del stock actual.</p>:null}
       </section>
 
-      <section className="rounded-[2rem] border border-sf-brown/15 bg-sf-surface/70 p-5 shadow-sm">
+      <section className="rounded-2xl border border-sf-border/80 bg-sf-surface p-4 sm:p-5">
         <h2 className="text-xl font-semibold">Productos</h2>
         {componentError ? <p role="alert" className="mt-3 text-sm">{componentError}</p> : null}
         <div className="relative mt-5">
@@ -215,11 +215,11 @@ function StoreSaleEntryForm({ products, recipes, onNextSale, initialProductId, i
                 setSearchOpen(true);
               }}
               placeholder="Escribí para buscar"
-              className="h-12 min-w-0 rounded-2xl border border-sf-brown/20 bg-sf-canvas px-4 outline-none focus:border-sf-olive disabled:opacity-60"
+              className="h-11 min-w-0 rounded-xl border border-sf-border bg-sf-canvas px-3 font-normal outline-none focus:border-sf-olive disabled:opacity-60"
             />
           </label>
           {searchOpen && query.trim() ? (
-            <div className="absolute z-20 mt-2 grid max-h-72 w-full gap-1 overflow-y-auto rounded-2xl border border-sf-brown/20 bg-sf-surface p-2 shadow-lg">
+            <div className="absolute z-20 mt-2 grid max-h-72 w-full gap-1 overflow-y-auto rounded-xl border border-sf-border bg-sf-surface p-2 shadow-lg">
               {matches.length ? (
                 matches.map((product) => (
                   <button
@@ -227,17 +227,17 @@ function StoreSaleEntryForm({ products, recipes, onNextSale, initialProductId, i
                     type="button"
                     disabled={product.unavailableReason !== null}
                     onClick={() => selectProduct(product)}
-                    className="min-h-12 rounded-xl px-3 py-2 text-left transition hover:bg-sf-olive/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sf-olive disabled:cursor-not-allowed disabled:opacity-45"
+                    className="min-h-11 rounded-xl px-3 py-2 text-left transition hover:bg-sf-olive-soft/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sf-olive disabled:cursor-not-allowed disabled:opacity-45"
                   >
                     <span className="block font-semibold">{product.name}</span>
-                    <span className="text-xs text-sf-heading/55">
+                    <span className="text-xs text-sf-muted">
                       {product.sku ? `SKU ${product.sku} · ` : ""}
                       Stock {product.stock} · {product.unavailableReason ?? adminMoney(previewPrices.get(product.id)!)}
                     </span>
                   </button>
                 ))
               ) : (
-                <p className="px-3 py-3 text-sm text-sf-heading/60">
+                <p className="px-3 py-3 text-sm text-sf-muted">
                   No se encontraron productos. En esta pantalla no se crean productos nuevos.
                 </p>
               )}
@@ -247,7 +247,7 @@ function StoreSaleEntryForm({ products, recipes, onNextSale, initialProductId, i
 
         <div className="mt-5 grid gap-3">
           {lines.length === 0 ? (
-            <p className="rounded-2xl border border-dashed border-sf-brown/25 p-5 text-center text-sm text-sf-heading/55">
+            <p className="rounded-xl border border-dashed border-sf-border p-5 text-center text-sm text-sf-muted">
               Agregá al menos un producto para registrar la venta.
             </p>
           ) : (
@@ -257,12 +257,12 @@ function StoreSaleEntryForm({ products, recipes, onNextSale, initialProductId, i
               return (
                 <article
                   key={saleLineKey(line)}
-                  className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] items-end gap-3 rounded-2xl border border-sf-brown/15 bg-sf-canvas p-4 md:grid-cols-[minmax(0,1.7fr)_minmax(4.5rem,8rem)_minmax(7.5rem,11rem)_minmax(6rem,9rem)_auto]"
+                  className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] items-end gap-3 rounded-xl border border-sf-border/80 bg-sf-canvas p-3 sm:p-4 md:grid-cols-[minmax(0,1.7fr)_minmax(4.5rem,8rem)_minmax(7.5rem,11rem)_minmax(6rem,9rem)_auto]"
                 >
                   <div className="col-span-2 min-w-0 md:col-span-1">
                     <input type="hidden" name="productId" value={line.product.id} /><input type="hidden" name="comboConnector" value={line.comboConnector ?? ""}/>
                     <p className="break-words font-semibold">{line.product.name}</p>
-                    <p className="mt-1 text-xs text-sf-heading/55">
+                    <p className="mt-1 text-xs text-sf-muted">
                       Stock disponible: {line.product.stock}
                       {line.product.sku ? ` · SKU ${line.product.sku}` : ""}
                     </p>
@@ -282,13 +282,13 @@ function StoreSaleEntryForm({ products, recipes, onNextSale, initialProductId, i
                       disabled={completed}
                       value={line.quantity}
                       onChange={(event) => updateQuantity(saleLineKey(line), Number(event.target.value))}
-                      className="h-12 min-w-0 w-full rounded-xl border border-sf-brown/20 bg-sf-surface px-3 outline-none focus:border-sf-olive disabled:opacity-60"
+                      className="h-11 min-w-0 w-full rounded-xl border border-sf-border bg-sf-surface px-3 font-normal outline-none focus:border-sf-olive disabled:opacity-60"
                     />
                   </label>
                   <label className="grid gap-2 text-sm font-semibold">
                     <span>
                       Precio unitario
-                      <span className="block text-xs font-normal text-sf-heading/60">Sugerido {adminMoney(suggested)}</span>
+                      <span className="block text-xs font-normal text-sf-muted">Sugerido {adminMoney(suggested)}</span>
                     </span>
                     <input type="hidden" name="unitPrice" value={suggested.toFixed(2)} />
                     <input name="saleUnitPrice" inputMode="decimal" required disabled={completed}
@@ -298,11 +298,11 @@ function StoreSaleEntryForm({ products, recipes, onNextSale, initialProductId, i
                         const saleUnitPrice = event.currentTarget.value;
                         setLines(current => current.map(item => saleLineKey(item) === saleLineKey(line) ? { ...item, saleUnitPrice } : item));
                       }}
-                      className="h-12 min-w-0 w-full rounded-xl border border-sf-brown/20 bg-sf-surface px-3 outline-none focus:border-sf-olive disabled:opacity-60" />
+                      className="h-11 min-w-0 w-full rounded-xl border border-sf-border bg-sf-surface px-3 font-normal outline-none focus:border-sf-olive disabled:opacity-60" />
                   </label>
                   <div className="grid gap-2 text-sm font-semibold">
                     <span>Subtotal</span>
-                    <output aria-label={`Subtotal de ${line.product.name}`} className="flex min-h-12 items-center">
+                    <output aria-label={`Subtotal de ${line.product.name}`} className="flex h-11 items-center">
                       {priced ? adminMoney(priced.subtotal) : "—"}
                     </output>
                   </div>
@@ -314,7 +314,7 @@ function StoreSaleEntryForm({ products, recipes, onNextSale, initialProductId, i
                         current.filter((item) => saleLineKey(item) !== saleLineKey(line)),
                       )
                     }
-                    className="h-12 justify-self-end rounded-xl border border-sf-brown/30 px-4 text-sm font-semibold text-sf-brown transition hover:bg-sf-brown/10 disabled:opacity-50"
+                    className="inline-flex h-11 items-center justify-center justify-self-end rounded-xl border border-sf-border bg-sf-surface px-4 text-sm font-semibold text-sf-olive transition hover:border-sf-olive/40 disabled:opacity-50"
                   >
                     Quitar
                   </button>
@@ -325,14 +325,14 @@ function StoreSaleEntryForm({ products, recipes, onNextSale, initialProductId, i
         </div>
       </section>
 
-      <section className="rounded-[2rem] border border-sf-brown/15 bg-sf-surface/70 p-5 shadow-sm">
+      <section className="rounded-2xl border border-sf-border/80 bg-sf-surface p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-xl font-semibold">Pagos</h2>
           <button
             type="button"
             disabled={completed}
             onClick={addPayment}
-            className="rounded-full border border-sf-olive/30 px-5 py-3 text-sm font-semibold text-sf-olive transition hover:bg-sf-olive/10 disabled:opacity-50"
+            className="inline-flex h-11 items-center justify-center rounded-xl border border-sf-border bg-sf-surface px-4 text-sm font-semibold text-sf-olive transition hover:border-sf-olive/40 disabled:opacity-50"
           >
             Agregar otro medio
           </button>
@@ -340,7 +340,7 @@ function StoreSaleEntryForm({ products, recipes, onNextSale, initialProductId, i
 
         <div className="mt-5 grid gap-3">
           {payments.map((payment) => (
-            <div key={payment.key} className="grid gap-3 rounded-2xl bg-sf-canvas p-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
+            <div key={payment.key} className="grid gap-3 rounded-xl border border-sf-border/80 bg-sf-canvas p-3 sm:p-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
               <label className="grid gap-2 text-sm font-semibold">
                 Medio
                 <select
@@ -348,7 +348,7 @@ function StoreSaleEntryForm({ products, recipes, onNextSale, initialProductId, i
                   value={payment.method}
                   disabled={completed}
                   onChange={(event) => updatePayment(payment.key, { method: event.target.value as PaymentLine["method"] })}
-                  className="h-12 rounded-2xl border border-sf-brown/20 bg-sf-surface px-4 outline-none focus:border-sf-olive disabled:opacity-60"
+                  className="h-11 min-w-0 rounded-xl border border-sf-border bg-sf-surface px-3 font-normal outline-none focus:border-sf-olive disabled:opacity-60"
                 >
                   <option value="cash">Efectivo</option>
                   <option value="transfer">Transferencia</option>
@@ -359,7 +359,7 @@ function StoreSaleEntryForm({ products, recipes, onNextSale, initialProductId, i
                 </select>
               </label>
               <label className="grid min-w-0 gap-2 text-sm font-semibold">
-                <span>Importe{!manualPayments ? <span className="ml-2 text-xs font-normal text-sf-heading/60">Automático</span> : null}</span>
+                <span>Importe{!manualPayments ? <span className="ml-2 text-xs font-normal text-sf-muted">Automático</span> : null}</span>
                 <input
                   name="paymentAmount"
                   required
@@ -368,7 +368,7 @@ function StoreSaleEntryForm({ products, recipes, onNextSale, initialProductId, i
                   disabled={completed}
                   onChange={(event) => updatePayment(payment.key, { amount: event.target.value })}
                   placeholder="0"
-                  className="h-12 rounded-2xl border border-sf-brown/20 bg-sf-surface px-4 outline-none focus:border-sf-olive disabled:opacity-60"
+                  className="h-11 min-w-0 rounded-xl border border-sf-border bg-sf-surface px-3 font-normal outline-none focus:border-sf-olive disabled:opacity-60"
                 />
               </label>
               {payments.length > 1 ? (
@@ -376,7 +376,7 @@ function StoreSaleEntryForm({ products, recipes, onNextSale, initialProductId, i
                   type="button"
                   disabled={completed}
                   onClick={() => removePayment(payment.key)}
-                  className="h-12 rounded-2xl border border-sf-brown/30 px-4 text-sm font-semibold text-sf-brown transition hover:bg-sf-brown/10 disabled:opacity-40"
+                  className="inline-flex h-11 items-center justify-center rounded-xl border border-sf-border bg-sf-surface px-4 text-sm font-semibold text-sf-olive transition hover:border-sf-olive/40 disabled:opacity-40"
                 >
                   Quitar
                 </button>
@@ -385,7 +385,7 @@ function StoreSaleEntryForm({ products, recipes, onNextSale, initialProductId, i
                   <button
                     type="button"
                     onClick={() => fillRemaining(payment.key)}
-                    className="min-h-11 justify-self-end rounded-full border border-sf-olive/30 px-4 text-xs font-semibold text-sf-olive transition hover:bg-sf-olive/10 sm:col-span-full"
+                    className="inline-flex min-h-11 items-center justify-self-end rounded-xl px-3 text-sm font-semibold text-sf-olive transition hover:bg-sf-olive-soft/40 sm:col-span-full"
                   >
                     Completar con el saldo ({adminMoney(remaining)})
                   </button>
@@ -395,33 +395,33 @@ function StoreSaleEntryForm({ products, recipes, onNextSale, initialProductId, i
         </div>
       </section>
 
-      <section className="grid gap-4 rounded-[2rem] border border-sf-olive/20 bg-sf-olive/5 p-5 sm:grid-cols-3">
-        <div><span className="text-xs uppercase text-sf-heading/55">Subtotal</span><strong className="mt-1 block text-xl">{pricing ? adminMoney(pricing.subtotal) : "—"}</strong></div>
-        <div><span className="text-xs uppercase text-sf-heading/55">Descuento</span><output aria-label="Descuento aplicado" className="mt-1 block text-xl font-bold">{pricing ? adminMoney(pricing.discount) : "—"}</output></div>
-        <div><span className="text-xs uppercase text-sf-heading/55">Total</span><output aria-label="Total de la venta" className="mt-1 block text-xl font-bold">{pricing ? adminMoney(total) : "—"}</output></div>
+      <section className="grid gap-4 rounded-2xl border border-sf-border/80 bg-sf-olive-soft/30 p-4 sm:p-5 sm:grid-cols-3">
+        <div><span className="text-sm text-sf-muted">Subtotal</span><strong className="mt-0.5 block text-2xl font-semibold tracking-tight">{pricing ? adminMoney(pricing.subtotal) : "—"}</strong></div>
+        <div><span className="text-sm text-sf-muted">Descuento</span><output aria-label="Descuento aplicado" className="mt-0.5 block text-2xl font-semibold tracking-tight">{pricing ? adminMoney(pricing.discount) : "—"}</output></div>
+        <div><span className="text-sm text-sf-muted">Total</span><output aria-label="Total de la venta" className="mt-0.5 block text-2xl font-semibold tracking-tight">{pricing ? adminMoney(total) : "—"}</output></div>
         {manualPayments ? <>
-          <div><span className="text-xs uppercase text-sf-heading/55">Pagado</span><strong className="mt-1 block text-xl">{adminMoney(paid)}</strong></div>
-          <div><span className="text-xs uppercase text-sf-heading/55">Saldo</span><output aria-label="Saldo pendiente" className="mt-1 block text-xl font-bold">{pricing ? adminMoney(remaining) : "—"}</output></div>
+          <div><span className="text-sm text-sf-muted">Pagado</span><strong className="mt-0.5 block text-2xl font-semibold tracking-tight">{adminMoney(paid)}</strong></div>
+          <div><span className="text-sm text-sf-muted">Saldo</span><output aria-label="Saldo pendiente" className="mt-0.5 block text-2xl font-semibold tracking-tight">{pricing ? adminMoney(remaining) : "—"}</output></div>
         </> : null}
-        {paid > 0 && remaining > 0 ? <p className="text-sm font-semibold text-sf-brown sm:col-span-3">Falta completar el pago. No se registrará la venta ni se descontará stock.</p> : null}
-        {invalidPayment ? <p role="alert" className="text-sm font-semibold text-sf-brown sm:col-span-3">Escribí el importe como 15000 o 15.000,50.</p> : null}
-        {priceError ? <p role="alert" className="text-sm font-semibold text-sf-brown sm:col-span-3">{priceError}</p> : null}
-        {overpayment ? <p role="alert" className="text-sm font-semibold text-sf-brown sm:col-span-3">El importe cobrado supera el total.</p> : null}
+        {paid > 0 && remaining > 0 ? <p className="text-sm font-semibold text-sf-warning sm:col-span-3">Falta completar el pago. No se registrará la venta ni se descontará stock.</p> : null}
+        {invalidPayment ? <p role="alert" className="text-sm font-semibold text-sf-danger sm:col-span-3">Escribí el importe como 15000 o 15.000,50.</p> : null}
+        {priceError ? <p role="alert" className="text-sm font-semibold text-sf-danger sm:col-span-3">{priceError}</p> : null}
+        {overpayment ? <p role="alert" className="text-sm font-semibold text-sf-danger sm:col-span-3">El importe cobrado supera el total.</p> : null}
       </section>
 
       {state.status !== "idle" ? (
-        <div role={state.status === "error" ? "alert" : "status"} className={`rounded-2xl border px-4 py-3 text-sm font-semibold ${state.status === "error" ? "border-sf-brown/25 bg-sf-brown/10 text-sf-brown" : "border-sf-olive/25 bg-sf-olive/10 text-sf-olive"}`}>
+        <div role={state.status === "error" ? "alert" : "status"} className={`rounded-xl border px-4 py-3 text-sm font-semibold ${state.status === "error" ? "border-sf-danger/30 bg-sf-danger-soft text-sf-danger" : "border-sf-success/30 bg-sf-success-soft text-sf-success"}`}>
           {state.message}
           {state.orderId ? <Link href={`/admin/ventas/${state.orderId}`} className="ml-2 underline">Ver venta</Link> : null}
         </div>
       ) : null}
 
-      <div className="flex justify-end">
-        {completed ? <button type="button" onClick={onNextSale} className="rounded-full bg-sf-olive px-7 py-3 font-semibold text-sf-on-deep">Registrar otra venta</button> : null}
+      <div className="flex flex-wrap justify-end gap-3">
+        {completed ? <button type="button" onClick={onNextSale} className="inline-flex h-11 items-center justify-center rounded-xl bg-sf-olive px-5 text-sm font-semibold text-sf-surface transition hover:bg-sf-olive-strong">Registrar otra venta</button> : null}
         <PendingSubmitButton
           pendingLabel="Registrando..."
           disabled={completed || invalidPayment || Boolean(priceError) || lines.length === 0 || total <= 0 || overpayment || remaining > 0 || payments.some((payment) => parseAmount(payment.amount) <= 0)}
-          className="rounded-full bg-sf-olive px-7 py-3 text-sm font-semibold text-sf-on-deep transition hover:bg-sf-olive-strong disabled:cursor-not-allowed disabled:bg-sf-heading/20 disabled:text-sf-heading/60"
+          className="inline-flex h-11 items-center justify-center rounded-xl bg-sf-olive px-5 text-sm font-semibold text-sf-surface transition hover:bg-sf-olive-strong disabled:cursor-not-allowed disabled:opacity-50"
         >
           Registrar venta
         </PendingSubmitButton>
