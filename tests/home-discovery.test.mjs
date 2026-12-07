@@ -154,7 +154,7 @@ async function renderHome(products = [], featuredSelection = selection, hero, is
     '@/lib/products/commercial-information': { getProductCommercialInformation: product => ({ slug: product.slug }) },
     '@/components/product-information': { getPerfumeHighlights: () => ({ notes: [{ label: 'Vainilla', asset: 'chip-vainilla' }] }) },
     '@/lib/whatsapp': { buildWhatsAppUrl: message => 'https://wa.me/000?text=' + encodeURIComponent(message) },
-    '@/services/products': { getCatalogPublications: async () => products },
+    '@/services/cached-public-catalog': { getPublicCatalog: async () => products },
     // The seeded banners equal the built-in ones, so the home renders the same slides either way.
     '@/services/home-banners': { getHomeSlides: async () => DEFAULT_HOME_SLIDES },
     '@/services/home-featured-order': { getHomeFeaturedOrder: async () => [] },

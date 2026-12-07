@@ -96,7 +96,7 @@ function loadPage(file, products) {
     '@/lib/catalog/matero-taxonomy': materoTaxonomy,
     '@/lib/catalog/public-product-visibility': publicVisibility,
     '@/lib/catalog/search': search,
-    '@/services/products': { getProductsByCategorySlug: async () => products, getCatalogPublications: async () => products },
+    '@/services/cached-public-catalog': { getPublicProductsByCategory: async () => products, getPublicCatalog: async () => products },
     '@/components/product-grid': { ProductGrid: ({ products }) => {
       result = products;
       return React.createElement('div', null, ...products.map(p => React.createElement('a', { key: p.id, href: '/producto/' + p.slug }, p.name)));

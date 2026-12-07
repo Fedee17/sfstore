@@ -13,7 +13,7 @@ import { getHomeFeaturedProducts, getHomeEligibleProducts, sortFeaturedForDispla
 import { getHomeFeaturedOrder } from "@/services/home-featured-order";
 import { withPerfumeCardNotes } from "@/lib/catalog/perfume-card-notes";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
-import { getCatalogPublications } from "@/services/products";
+import { getPublicCatalog } from "@/services/cached-public-catalog";
 import { RitualMatero } from "./ritual-matero";
 import { availableFirst } from "@/lib/catalog/availability-order";
 import { buildLocalBusinessJsonLd, serializeJsonLd } from "@/lib/seo/local-business";
@@ -136,7 +136,7 @@ function CategoryCard({ href, title, description, imageSrc }: {
 
 const readHomeCatalog = cache(async () => {
   await connection();
-  return getCatalogPublications();
+  return getPublicCatalog();
 });
 
 async function FeaturedProducts() {

@@ -1,6 +1,6 @@
 import { CatalogFrame, catalogStyles } from "@/components/catalog/catalog-frame";
 import { ProductGrid } from "@/components/product-grid";
-import { getProductsByCategorySlug } from "@/services/products";
+import { getPublicProductsByCategory } from "@/services/cached-public-catalog";
 import { connection } from "next/server";
 import { availableFirst } from "@/lib/catalog/availability-order";
 import { pageMetadata } from "@/lib/seo/metadata";
@@ -13,7 +13,7 @@ export const metadata = pageMetadata({
 
 export default async function AccessoriesPage() {
   await connection(); // Read current stock/catalog at request time, never freeze a build snapshot.
-  const products = await getProductsByCategorySlug("accesorios");
+  const products = await getPublicProductsByCategory("accesorios");
   return <CatalogFrame>
     <section className="storefront-catalog mx-auto max-w-6xl px-5 py-8 sm:px-8">
       <h1 className={`${catalogStyles.title} catalog-title`}>Accesorios</h1>

@@ -17,7 +17,7 @@ import {
   CATALOG_ATTRIBUTE_KEYS,
   type CatalogAttributeKey,
 } from "@/lib/catalog/attribute-config";
-import { getProductsByCategorySlug } from "@/services/products";
+import { getPublicProductsByCategory } from "@/services/cached-public-catalog";
 import { orderCatalog, parseCatalogOrder } from "@/lib/catalog/availability-order";
 import { CatalogSortControl } from "@/components/catalog/catalog-sort-control";
 
@@ -73,7 +73,7 @@ export default async function PerfumesPage({ searchParams }: PerfumesPageProps) 
     (category) => category.matchValue === selectedCategory,
   );
   const isArabicCatalog = selectedCategoryItem?.hrefValue === "arabe";
-  const products = await getProductsByCategorySlug("perfumes");
+  const products = await getPublicProductsByCategory("perfumes");
   const candidateAttributeFilters: [CatalogAttributeKey, string | undefined][] = [
     [CATALOG_ATTRIBUTE_KEYS.commercialCategory, selectedCategory],
     [CATALOG_ATTRIBUTE_KEYS.olfactoryFamily, params.familia],
