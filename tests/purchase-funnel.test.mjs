@@ -82,7 +82,7 @@ test('the table keeps only daily totals, is capped and only the server can write
 // skips them with the same reviewed registry the reports use.
 test('known test orders never count as orders or payments', async () => {
   const { COMMERCIAL_EVIDENCE } = await import('../lib/commercial-reporting/evidence.ts');
-  const real = { id: 'c87ad085-0fff-47e5-a877-ba105792e339', payment_status: 'pending', order_items: [{ product_id: 'real-product', products: { category_id: 'real-category' } }] };
+  const real = { id: 'real-pending', payment_status: 'pending', order_items: [{ product_id: 'real-product', products: { category_id: 'real-category' } }] };
   const orders = [
     real,
     { id: 'real-paid', payment_status: 'paid', order_items: [] },
@@ -93,7 +93,7 @@ test('known test orders never count as orders or payments', async () => {
   ];
   const counts = summarizeFunnel([], orders).steps.map(s => [s.key, s.count]);
   assert.deepEqual(counts.slice(3), [['order', 2], ['paid', 1]]);
-  for (const id of ['f78dd2db-94eb-446e-b997-3c3fca025bdb', '3ab8672e-68dd-40d1-99ab-4ddb9e300c88', '61d90046-7737-4e84-8441-78bf19ca594e', '32fe1716-ca06-41c4-8892-99ac1776522d', 'c7b40ba8-a12b-4454-81b7-e472021387b7', 'bc09989c-532b-45c2-b2cb-a1e6ac9f65ca'])
+  for (const id of ['f78dd2db-94eb-446e-b997-3c3fca025bdb', '3ab8672e-68dd-40d1-99ab-4ddb9e300c88', '61d90046-7737-4e84-8441-78bf19ca594e', '32fe1716-ca06-41c4-8892-99ac1776522d', 'c7b40ba8-a12b-4454-81b7-e472021387b7', 'bc09989c-532b-45c2-b2cb-a1e6ac9f65ca', 'c87ad085-0fff-47e5-a877-ba105792e339'])
     assert.ok(COMMERCIAL_EVIDENCE.excludedOrderIds.includes(id), id);
   const service = read('services/purchase-funnel.ts');
   assert.ok(service.includes('.select("id,payment_status,order_items(product_id,products(category_id))")'));
