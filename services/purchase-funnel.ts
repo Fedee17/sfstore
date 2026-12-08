@@ -29,10 +29,10 @@ export async function getPurchaseFunnel() {
   if (error) throw new Error("PURCHASE_FUNNEL_READ_FAILED");
   const orders: FunnelOrder[] = [];
   for (let from = 0; ; from += PAGE) {
-    const page = await client.from("orders").select("payment_status").eq("channel", "web")
+    const page = await client.from("orders").select("id,payment_status,order_items(product_id,products(category_id))").eq("channel", "web")
       .gte("created_at", `${since}T00:00:00-03:00`).order("created_at").order("id").range(from, from + PAGE - 1);
     if (page.error) throw new Error("PURCHASE_FUNNEL_ORDERS_READ_FAILED");
-    orders.push(...((page.data ?? []) as FunnelOrder[]));
+    orders.push(...((page.data ?? []) as unknown as FunnelOrder[]));
     if ((page.data ?? []).length < PAGE) break;
     if (orders.length > MAX_ORDERS) throw new Error("PURCHASE_FUNNEL_TOO_MANY_ORDERS");
   }

@@ -2,9 +2,17 @@ import type { EvidencePolicy } from "./contracts.ts";
 
 /** Reviewed identifiers only: no customers, auth users, credentials or private reports. */
 export const COMMERCIAL_EVIDENCE: EvidencePolicy = {
-  version: "2026-10-17-phase2a-v1",
+  version: "2026-12-08-mp-checks-v2",
   // Registry from the authorized 2026-10-16 acceptance, not name-based matching.
-  excludedOrderIds: ["349d9f2a-d7dc-4ea8-bb11-75499cb59e18"],
+  excludedOrderIds: [
+    "349d9f2a-d7dc-4ea8-bb11-75499cb59e18",
+    // Owner request 08/12: the $100 «Prueba Mercado Pago - no comprar» checks of 02/12–04/12 (expired or refunded).
+    "f78dd2db-94eb-446e-b997-3c3fca025bdb",
+    "3ab8672e-68dd-40d1-99ab-4ddb9e300c88",
+    "61d90046-7737-4e84-8441-78bf19ca594e",
+    "32fe1716-ca06-41c4-8892-99ac1776522d",
+    "c7b40ba8-a12b-4454-81b7-e472021387b7",
+  ],
   excludedPurchaseIds: [],
   excludedProductIds: [
     "9f8334ac-4a0d-42c9-975e-f580c564a0d5",
@@ -28,6 +36,7 @@ export const COMMERCIAL_EVIDENCE: EvidencePolicy = {
 
 const FIXTURE_IDS = {
   order: new Set(COMMERCIAL_EVIDENCE.excludedOrderIds),
+  product: new Set(COMMERCIAL_EVIDENCE.excludedProductIds),
   category: new Set(COMMERCIAL_EVIDENCE.excludedCategoryIds),
 };
 /** Admin inboxes and filters hide the same reviewed fixtures the reports exclude. */

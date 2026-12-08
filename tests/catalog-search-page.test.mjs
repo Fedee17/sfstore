@@ -17,7 +17,7 @@ import * as yara from '../lib/products/yara-rosa-consolidation.ts';
 import * as availability from '../lib/catalog/availability-order.ts';
 import * as related from '../lib/catalog/related-products.ts';
 import { analyticsRenderStubs } from './fixtures/analytics-render-stubs.mjs';
-import { recordedSearchDemand, searchDemandStubs } from './fixtures/search-demand-stubs.mjs';
+import { recordedSearchDemand, searchDemandStubs, visitor } from './fixtures/search-demand-stubs.mjs';
 import { catalogFrameStubs } from './fixtures/catalog-frame-stubs.mjs';
 import { pageMetadataStubs } from './fixtures/page-render-stubs.mjs';
 import { publicRows, publicOffers, invalidRows, filterFixtureRows, fixtureCashPrice } from './fixtures/search-public-catalog.mjs';
@@ -184,4 +184,12 @@ test("only unmet searches are recorded, normalized and without personal data", a
   await harness().query("xyzqwerty");
   await harness().query("juan@mail.com");
   assert.deepEqual(recordedSearchDemand, [["imperail", "approximate"], ["xyzqwerty", "none"]]);
+});
+
+// Owner request 08/12: the owner's own searches (admin session open) are not demand.
+test("searches made with an admin session open are not recorded", async () => {
+  recordedSearchDemand.length = 0;
+  visitor.admin = true;
+  try { await harness().query("xyzqwerty"); } finally { visitor.admin = false; }
+  assert.deepEqual(recordedSearchDemand, []);
 });

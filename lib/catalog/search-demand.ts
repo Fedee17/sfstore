@@ -32,13 +32,16 @@ export function isLikelyBot(userAgent: string | null | undefined) {
   return !userAgent || /bot|crawl|spider|slurp|preview|externalhit|headless|lighthouse|monitor/i.test(userAgent);
 }
 
+/** Terms typed while testing the store (owner request 08/12): never demand. */
+const TEST_TERMS = new Set(["prueba", "prueba-mp-100", "xyzxyz"]);
+
 /** Totals per term over the window, most searched first, one list per outcome. */
 export function summarizeSearchDemand(rows: SearchDemandRow[]) {
   const lists: Record<SearchDemandOutcome, Map<string, SearchDemandItem>> = { none: new Map(), approximate: new Map() };
   let total = 0;
   for (const row of rows) {
     const list = lists[row.outcome as SearchDemandOutcome];
-    if (!list) continue;
+    if (!list || TEST_TERMS.has(row.term)) continue;
     const item = list.get(row.term) ?? { term: row.term, searches: 0, days: 0 };
     item.searches += row.searches;
     item.days += 1;
