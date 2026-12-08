@@ -1,14 +1,24 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
+import { browserYieldEnvironment, watchBuyActionsUnder } from "@/lib/floating-button-yield";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
 import styles from "./whatsapp-floating-button.module.css";
 
 export function WhatsAppFloatingButton() {
   const pathname = usePathname();
-  if (pathname === "/admin" || pathname?.startsWith("/admin/")) return null;
+  const ref = useRef<HTMLAnchorElement>(null);
+  // Mobile review 07/12: it steps aside while a buy action (a card's «Agregar al carrito») sits under it.
+  const [covering, setCovering] = useState(false);
+  const admin = pathname === "/admin" || pathname?.startsWith("/admin/");
   const purchaseFlow = pathname === "/carrito" || pathname === "/checkout" || pathname?.startsWith("/checkout/");
-  if (purchaseFlow) return null;
+  const absent = admin || purchaseFlow;
+  useEffect(() => {
+    if (absent || !ref.current) return;
+    return watchBuyActionsUnder(ref.current, setCovering, browserYieldEnvironment());
+  }, [absent, pathname]);
+  if (absent) return null;
   // Product pages and the home keep their own WhatsApp CTA, so the floating button only shows from md up there.
   const productDetail = pathname?.startsWith("/producto/") || pathname === "/";
   const href = buildWhatsAppUrl(
@@ -21,6 +31,8 @@ export function WhatsAppFloatingButton() {
     <a
       data-storefront-chrome=""
       href={href}
+      ref={ref}
+      data-covering={covering ? "" : undefined}
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Consultar por WhatsApp"
