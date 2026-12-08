@@ -17,7 +17,8 @@ export type YieldEnvironment = {
   MutationObserver: typeof MutationObserver;
   root: ParentNode;
   viewport: () => Size;
-  onResize: (listener: () => void) => () => void;
+  /** Scroll and resize: the button can move without a resize (the cookie notice lifts it with CSS). */
+  onLayoutChange: (listener: () => void) => () => void;
 };
 
 export function browserYieldEnvironment(): YieldEnvironment {
@@ -26,9 +27,13 @@ export function browserYieldEnvironment(): YieldEnvironment {
     MutationObserver: window.MutationObserver,
     root: document.body,
     viewport: () => ({ width: window.innerWidth, height: window.innerHeight }),
-    onResize: (listener) => {
+    onLayoutChange: (listener) => {
       window.addEventListener("resize", listener);
-      return () => window.removeEventListener("resize", listener);
+      window.addEventListener("scroll", listener, { passive: true });
+      return () => {
+        window.removeEventListener("resize", listener);
+        window.removeEventListener("scroll", listener);
+      };
     },
   };
 }
@@ -37,14 +42,20 @@ export function browserYieldEnvironment(): YieldEnvironment {
 export function watchBuyActionsUnder(button: Element, onCovering: (covering: boolean) => void, env: YieldEnvironment) {
   const covered = new Set<Element>();
   let observer: IntersectionObserver | undefined;
+  let measuredZone: string | undefined;
   const report = () => onCovering(covered.size > 0);
   const observeActions = () => env.root.querySelectorAll(BUY_ACTION_SELECTOR).forEach((action) => observer?.observe(action));
 
+  // Rebuilds the observed zone only when the button or the viewport changed; otherwise the current one stays.
   const measure = () => {
+    const rect = button.getBoundingClientRect();
+    const viewport = env.viewport();
+    const zone = [rect.top, rect.right, rect.bottom, rect.left, rect.width, rect.height, viewport.width, viewport.height].join();
+    if (zone === measuredZone) return;
+    measuredZone = zone;
     observer?.disconnect();
     observer = undefined;
     covered.clear();
-    const rect = button.getBoundingClientRect();
     if (rect.width > 0 && rect.height > 0) {
       observer = new env.IntersectionObserver((entries) => {
         for (const entry of entries) {
@@ -52,7 +63,7 @@ export function watchBuyActionsUnder(button: Element, onCovering: (covering: boo
           else covered.delete(entry.target);
         }
         report();
-      }, { rootMargin: coverZoneMargin(rect, env.viewport()) });
+      }, { rootMargin: coverZoneMargin(rect, viewport) });
       observeActions();
     }
     report();
@@ -62,14 +73,15 @@ export function watchBuyActionsUnder(button: Element, onCovering: (covering: boo
     for (const action of covered) if (!action.isConnected) covered.delete(action);
     observeActions();
     report();
+    measure();
   });
   mutations.observe(env.root as Node, { childList: true, subtree: true });
-  const stopResize = env.onResize(measure);
+  const stopLayout = env.onLayoutChange(measure);
   measure();
 
   return () => {
     mutations.disconnect();
-    stopResize();
+    stopLayout();
     observer?.disconnect();
   };
 }

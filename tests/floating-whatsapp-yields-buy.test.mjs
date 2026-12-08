@@ -20,11 +20,13 @@ function fakeEnv(){
  class IO{constructor(cb,options){this.cb=cb;this.options=options;this.targets=new Set();this.closed=false;observers.push(this);}observe(t){this.targets.add(t);}disconnect(){this.closed=true;this.targets.clear();}}
  class MO{constructor(cb){this.cb=cb;this.closed=false;mutations.push(this);}observe(){}disconnect(){this.closed=true;}}
  const env={IntersectionObserver:IO,MutationObserver:MO,root:{querySelectorAll:selector=>{assert.equal(selector,'[data-buy-action]');return actions.filter(a=>a.isConnected);}},
-  viewport:()=>({width:390,height:844}),onResize:fn=>{resizes.add(fn);return()=>resizes.delete(fn);}};
+  viewport:()=>({width:390,height:844}),onLayoutChange:fn=>{resizes.add(fn);return()=>resizes.delete(fn);}};
  return {env,observers,mutations,resizes,actions};
 }
-const button=rect=>({getBoundingClientRect:()=>rect});
+const button=rect=>({rect,getBoundingClientRect(){return this.rect;}});
 const shown={top:760,right:378,bottom:812,left:326,width:52,height:52};
+// The cookie notice lifts the button with CSS after load: no resize fires, so the zone must follow the button itself.
+const lifted={top:555,right:378,bottom:607,left:326,width:52,height:52};
 
 test('a buy action under the button hides it; it comes back when nothing is covered',()=>{
  const {env,observers,actions}=fakeEnv(),calls=[];
@@ -42,9 +44,10 @@ test('a buy action under the button hides it; it comes back when nothing is cove
  assert.equal(io.closed,true);
 });
 
-test('new buy actions are watched, removed ones stop hiding the button, and a resize measures again',()=>{
+test('new buy actions are watched, removed ones stop hiding the button, and the zone follows the button when it moves',()=>{
  const {env,observers,mutations,resizes,actions}=fakeEnv(),calls=[];
- const stop=yieldLib.watchBuyActionsUnder(button(shown),value=>calls.push(value),env);
+ const floating=button(shown);
+ const stop=yieldLib.watchBuyActionsUnder(floating,value=>calls.push(value),env);
  const io=observers.at(-1);
  io.cb([{target:actions[0],isIntersecting:true}]);
  actions[0].isConnected=false;actions.push({id:'c',isConnected:true});
@@ -52,8 +55,16 @@ test('new buy actions are watched, removed ones stop hiding the button, and a re
  assert.equal(calls.at(-1),false,'a buy action that left the page no longer hides it');
  assert.ok(io.targets.has(actions[2]));
  [...resizes][0]();
+ assert.equal(io.closed,false,'a scroll or resize that leaves the button in place keeps the same zone');
+ assert.equal(observers.length,1);
+ floating.rect=lifted;
+ [...resizes][0]();
  assert.equal(io.closed,true);
- assert.notEqual(observers.at(-1),io);
+ assert.equal(observers.at(-1).options.rootMargin,'-547px -4px -229px -318px');
+ floating.rect=shown;
+ mutations[0].cb([]);
+ assert.equal(observers.length,3,'the notice leaving the page brings the zone back down');
+ assert.equal(observers.at(-1).options.rootMargin,'-752px -4px -24px -318px');
  stop();
  assert.equal(mutations[0].closed,true);
  assert.equal(observers.at(-1).closed,true);
