@@ -18,7 +18,8 @@ test('a late sale belongs to its commercial month while dated receipts keep the 
   const before=structuredClone(snapshot),october=buildCommercialAnalytics(snapshot,'2026-10',policy),november=buildCommercialAnalytics(snapshot,'2026-11',policy);
   assert.equal(october.report.sales[0].occurredOn,'2026-10-15');assert.equal(october.counts.confirmed,1);assert.equal(october.products[0].quantity,1);assert.equal(october.report.totals.confirmedSalesCents,7500);
   assert.equal(october.report.totals.datedReceiptsCents,0);assert.equal(november.report.totals.datedReceiptsCents,7500);assert.equal(november.counts.confirmed,0);
-  assert.equal(october.margin.grossMarginCents,null);assert.equal(october.margin.unknownCostLines,1);assert.deepEqual(snapshot,before);
+  // Owner 08/12: the cost in force when a late sale is recorded is the right one; it counts toward the margin.
+  assert.equal(october.margin.grossMarginCents,3500);assert.equal(october.margin.unknownCostLines,0);assert.equal(october.margin.coveragePercent,100);assert.deepEqual(snapshot,before);
 });
 
 function load(file,modules){
