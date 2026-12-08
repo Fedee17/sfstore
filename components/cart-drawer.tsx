@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { cartAddedEvent } from "@/store/cart-store";
+import { useBuyActionYield } from "@/components/use-buy-action-yield";
 import CartContent, { refreshCartCatalog } from "./cart-content";
 import styles from "./cart-drawer.module.css";
 
@@ -12,13 +13,16 @@ function showCart(dialog: HTMLDialogElement | null) {
   if (dialog && !dialog.open) dialog.showModal();
 }
 
-export function CartDrawer({ children, className, label, hidden }: {
+export function CartDrawer({ children, className, label, hidden, yieldToBuyActions }: {
   children: ReactNode;
   className: string;
   label: string;
   hidden?: boolean;
+  /** Floating trigger only: it steps aside while a buy action sits under it (mobile review 07/12). */
+  yieldToBuyActions?: boolean;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const { ref: trigger, covering } = useBuyActionYield<HTMLButtonElement>(Boolean(yieldToBuyActions) && !hidden, hidden);
   const titleId = useId();
   const dialogId = useId();
   // Owner review 04/12: the drawer renders on <body>, so the page it opens from (e.g. the paid receipt) never restyles it.
@@ -34,7 +38,7 @@ export function CartDrawer({ children, className, label, hidden }: {
 
   return (
     <>
-      <button type="button" data-storefront-theme="boutique" hidden={hidden} className={className} aria-label={label} aria-haspopup="dialog" aria-controls={dialogId}
+      <button type="button" ref={trigger} data-covering={covering ? "" : undefined} data-storefront-theme="boutique" hidden={hidden} className={className} aria-label={label} aria-haspopup="dialog" aria-controls={dialogId}
         onClick={() => showCart(dialog.current)}>
         {children}
       </button>

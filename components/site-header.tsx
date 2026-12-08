@@ -194,7 +194,7 @@ export function SiteHeader({ searchQuery = "" }: { searchQuery?: string }) {
 
       {/* Owner decision 21/11: no floating cart over the delivery/checkout forms either. */}
       {pathname !== "/carrito" && !pathname.startsWith("/checkout") && (
-        <CartDrawer label={cartLabel} hidden={headerVisible || (!isProductPage && totalItems === 0)}
+        <CartDrawer yieldToBuyActions label={cartLabel} hidden={headerVisible || (!isProductPage && totalItems === 0)}
           className={`${floatingStyles.cart} ${isProductPage ? floatingStyles.productCart : ""} fixed grid min-h-11 min-w-11 place-items-center rounded-full shadow-xl`}>
           <CartIcon />
           {totalItems > 0 ? <span aria-hidden="true" className="absolute -right-1 -top-1 min-w-5 rounded-full bg-[#E52620] px-1.5 py-0.5 text-center text-xs font-semibold text-white">{totalItems}</span> : null}
