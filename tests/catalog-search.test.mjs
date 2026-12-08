@@ -73,3 +73,13 @@ test("every word still has to match after recovery", () => {
   assert.deepEqual(names(searchProductsWithRecovery(catalog, "stanly mujer")), []);
   assert.deepEqual(searchProductsWithRecovery(catalog, "   "), { products: catalog, recovered: false });
 });
+test("numbers glued to letters match with or without a space («9pm» ↔ «9 PM»)", () => {
+  const perfumes = [
+    { name: "Afnan 9 PM Elixir", shortDescription: "" },
+    { name: "Decant 9pm rebel", shortDescription: "" },
+    { name: "Afnan 9 AM", shortDescription: "" },
+  ];
+  assert.deepEqual(searchProducts(perfumes, "9pm"), [perfumes[0], perfumes[1]]);
+  assert.deepEqual(searchProducts(perfumes, "9 pm"), [perfumes[0], perfumes[1]]);
+  assert.deepEqual(searchProducts(perfumes, "9pm elixir"), [perfumes[0]]);
+});

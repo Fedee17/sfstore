@@ -13,8 +13,11 @@ export function normalizeSearch(value: string) {
   return value.normalize("NFD").replace(/[̀-ͯ]/g, "").toLocaleLowerCase("es-AR").trim();
 }
 
+// «9pm» and «9 PM», «100ml» and «100 ml»: a number glued to letters reads as two words on both sides.
+const splitDigitsFromLetters = (text: string) => text.replace(/(\d)(?=[a-z])|([a-z])(?=\d)/g, "$1$2 ");
+
 function searchTerms(query: string): SearchTerm[] {
-  return normalizeSearch(query).split(/\s+/).filter(Boolean).map((word) => {
+  return splitDigitsFromLetters(normalizeSearch(query)).split(/\s+/).filter(Boolean).map((word) => {
     const term = word.replace(/s{2,}$/, "s");
     const singular = term.length >= 5 ? term.replace(/([aeiou])s$/, "$1") : term;
     return { word, term, singular };
@@ -22,14 +25,14 @@ function searchTerms(query: string): SearchTerm[] {
 }
 
 function searchContent(product: SearchableProduct) {
-  return normalizeSearch([
+  return splitDigitsFromLetters(normalizeSearch([
     product.name,
     product.shortDescription,
     product.categoryName ?? "",
     product.categorySlug ?? "",
     ...(product.variants??[]).map(p=>`${p.name} ${p.variantLabel??""}`),
     ...(product.attributes ?? []).map((attribute) => attribute.value),
-  ].join(" "));
+  ].join(" ")));
 }
 
 const exactMatch = (content: string, { term, singular }: SearchTerm) => content.includes(term) || content.includes(singular);
