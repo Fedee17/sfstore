@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { headers } from "next/headers";
 import { after } from "next/server";
+import { isAdminVisitor } from "@/lib/admin-session";
 import { isLikelyBot, searchDemandOutcome, searchDemandTerm } from "@/lib/catalog/search-demand";
 import { recordSearchDemand } from "@/services/search-demand";
 import { ProductGrid } from "@/components/product-grid";
@@ -37,7 +38,7 @@ export default async function SearchPage({ searchParams }: {
   if (demandTerm && outcome) {
     const request = await headers();
     const prefetch = request.get("next-router-prefetch") !== null || request.get("purpose") === "prefetch";
-    if (!prefetch && !isLikelyBot(request.get("user-agent"))) after(() => recordSearchDemand(demandTerm, outcome));
+    if (!prefetch && !isLikelyBot(request.get("user-agent")) && !(await isAdminVisitor())) after(() => recordSearchDemand(demandTerm, outcome));
   }
 
   return (

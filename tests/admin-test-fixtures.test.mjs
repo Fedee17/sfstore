@@ -9,7 +9,7 @@ const source = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf
 test('fixture registry: same reviewed ids the reports exclude, nothing else', () => {
   for (const id of COMMERCIAL_EVIDENCE.excludedOrderIds) assert.equal(isKnownFixture('order', id), true);
   for (const id of COMMERCIAL_EVIDENCE.excludedCategoryIds) assert.equal(isKnownFixture('category', id), true);
-  assert.equal(isKnownFixture('order', '32fe1716-ca06-41c4-8892-99ac1776522d'), false);
+  assert.equal(isKnownFixture('order', 'c87ad085-0fff-47e5-a877-ba105792e339'), false);
   // An id is only a fixture for its own kind.
   assert.equal(isKnownFixture('category', COMMERCIAL_EVIDENCE.excludedOrderIds[0]), false);
 });

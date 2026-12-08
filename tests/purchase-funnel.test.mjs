@@ -77,3 +77,34 @@ test('the table keeps only daily totals, is capped and only the server can write
   assert.ok(entry); assert.equal(bytes.includes(13), false);
   assert.equal(createHash('sha256').update(bytes).digest('hex'), entry.sourceSha256);
 });
+
+// Owner request 08/12: test orders (the $100 Mercado Pago checks, the ZZZ fixtures) are noise, not demand. The funnel
+// skips them with the same reviewed registry the reports use.
+test('known test orders never count as orders or payments', async () => {
+  const { COMMERCIAL_EVIDENCE } = await import('../lib/commercial-reporting/evidence.ts');
+  const real = { id: 'c87ad085-0fff-47e5-a877-ba105792e339', payment_status: 'pending', order_items: [{ product_id: 'real-product', products: { category_id: 'real-category' } }] };
+  const orders = [
+    real,
+    { id: 'real-paid', payment_status: 'paid', order_items: [] },
+    { id: '61d90046-7737-4e84-8441-78bf19ca594e', payment_status: 'pending', order_items: [] },
+    { id: COMMERCIAL_EVIDENCE.excludedOrderIds[0], payment_status: 'paid', order_items: [] },
+    { id: 'other', payment_status: 'paid', order_items: [{ product_id: COMMERCIAL_EVIDENCE.excludedProductIds[0], products: null }] },
+    { id: 'another', payment_status: 'paid', order_items: [{ product_id: 'p', products: { category_id: COMMERCIAL_EVIDENCE.excludedCategoryIds[0] } }] },
+  ];
+  const counts = summarizeFunnel([], orders).steps.map(s => [s.key, s.count]);
+  assert.deepEqual(counts.slice(3), [['order', 2], ['paid', 1]]);
+  for (const id of ['f78dd2db-94eb-446e-b997-3c3fca025bdb', '3ab8672e-68dd-40d1-99ab-4ddb9e300c88', '61d90046-7737-4e84-8441-78bf19ca594e', '32fe1716-ca06-41c4-8892-99ac1776522d', 'c7b40ba8-a12b-4454-81b7-e472021387b7'])
+    assert.ok(COMMERCIAL_EVIDENCE.excludedOrderIds.includes(id), id);
+  const service = read('services/purchase-funnel.ts');
+  assert.ok(service.includes('.select("id,payment_status,order_items(product_id,products(category_id))")'));
+});
+
+// Owner request 08/12: automated browsers (tests, previews) and the owner's own admin session do not count.
+test('automated browsers and admin sessions never add funnel steps', () => {
+  const client = read('lib/catalog/purchase-funnel-client.ts');
+  assert.ok(client.includes('if (navigator.webdriver) return;'));
+  const route = read('app/api/embudo/route.ts');
+  assert.ok(route.includes('|| await isAdminVisitor()) return noContent();'));
+  const session = read('lib/admin-session.ts');
+  assert.ok(session.includes('export async function isAdminVisitor()'));
+});

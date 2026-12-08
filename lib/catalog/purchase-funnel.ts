@@ -3,11 +3,24 @@
  * identifier, no consent needed); the database keeps only a total per day and step. Orders come from `orders`.
  * Same steps as the table check in 202611290008_purchase_funnel.sql.
  */
+import { isKnownFixture } from "../commercial-reporting/evidence.ts";
+
 export const FUNNEL_STEPS = ["product", "cart", "checkout"] as const;
 export const FUNNEL_WINDOW_DAYS = 30;
 export type FunnelStep = (typeof FUNNEL_STEPS)[number];
 export type FunnelRow = { day: string; step: string; sessions: number };
-export type FunnelOrder = { payment_status: string | null };
+export type FunnelOrder = {
+  id: string;
+  payment_status: string | null;
+  order_items?: { product_id: string | null; products: { category_id: string | null } | null }[] | null;
+};
+
+/** Reviewed test orders (by id, product or category) are left out, same registry as the reports. */
+function isTestOrder(order: FunnelOrder) {
+  return isKnownFixture("order", order.id) || (order.order_items ?? []).some(item =>
+    (item.product_id !== null && isKnownFixture("product", item.product_id))
+    || (item.products?.category_id != null && isKnownFixture("category", item.products.category_id)));
+}
 
 export function parseFunnelStep(raw: unknown): FunnelStep | null {
   return typeof raw === "string" && (FUNNEL_STEPS as readonly string[]).includes(raw) ? raw as FunnelStep : null;
@@ -33,7 +46,8 @@ export type FunnelSummaryStep = { key: keyof typeof STEP_LABELS; label: string; 
 
 const percent = (part: number, whole: number) => whole > 0 ? Math.round((part / whole) * 1000) / 10 : null;
 
-export function summarizeFunnel(rows: FunnelRow[], orders: FunnelOrder[]) {
+export function summarizeFunnel(rows: FunnelRow[], allOrders: FunnelOrder[]) {
+  const orders = allOrders.filter(order => !isTestOrder(order));
   const totals: Record<FunnelStep, number> = { product: 0, cart: 0, checkout: 0 };
   const days = new Set<string>();
   for (const row of rows) {

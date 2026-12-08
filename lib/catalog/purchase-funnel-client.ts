@@ -8,6 +8,8 @@ const KEY = "sfstore-funnel-v1:";
  */
 export function countFunnelStep(step: FunnelStep) {
   try {
+    // Automated browsers (tests, previews) are not shoppers.
+    if (navigator.webdriver) return;
     if (window.sessionStorage.getItem(KEY + step)) return;
     if (!navigator.sendBeacon("/api/embudo", step)) return;
     window.sessionStorage.setItem(KEY + step, "1");

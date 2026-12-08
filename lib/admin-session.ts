@@ -36,6 +36,15 @@ export async function getAdminUser() {
   return user;
 }
 
+/** Store-side counters skip the owner's own visits. Any doubt (auth unreachable) counts as admin: nothing is recorded. */
+export async function isAdminVisitor() {
+  try {
+    return (await getAdminUser()) !== null;
+  } catch {
+    return true;
+  }
+}
+
 export async function requireAdminSession() {
   const user = await getAdminUser();
 

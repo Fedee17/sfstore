@@ -82,3 +82,18 @@ test('the store records after the response and never blocks the search', () => {
   assert.match(report, /^export async function getSearchDemand[^]*?await requireAdminSession\(\);\s*const client = getSupabaseAdminClient\(\);/);
   assert.match(read('app/admin/analytics/page.tsx'), /<SearchDemand \/>/);
 });
+
+// Owner request 08/12: searches made while testing the store are not demand.
+test('test searches and the owner\'s own searches are left out', () => {
+  const rows = [
+    { day: '2026-12-01', term: 'prueba-mp-100', outcome: 'none', searches: 3 },
+    { day: '2026-12-01', term: 'prueba', outcome: 'none', searches: 1 },
+    { day: '2026-12-02', term: 'xyzxyz', outcome: 'none', searches: 2 },
+    { day: '2026-12-02', term: 'lattafa yara', outcome: 'none', searches: 4 },
+  ];
+  const summary = summarizeSearchDemand(rows);
+  assert.deepEqual(summary.none.map(i => i.term), ['lattafa yara']);
+  assert.equal(summary.total, 4);
+  const page = read('app/buscar/page.tsx');
+  assert.ok(page.includes('!isLikelyBot(request.get("user-agent")) && !(await isAdminVisitor())'));
+});
