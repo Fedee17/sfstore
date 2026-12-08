@@ -2,7 +2,7 @@ import type { EvidencePolicy } from "./contracts.ts";
 
 /** Reviewed identifiers only: no customers, auth users, credentials or private reports. */
 export const COMMERCIAL_EVIDENCE: EvidencePolicy = {
-  version: "2026-12-08-mp-checks-v2",
+  version: "2026-12-08-mp-checks-v3",
   // Registry from the authorized 2026-10-16 acceptance, not name-based matching.
   excludedOrderIds: [
     "349d9f2a-d7dc-4ea8-bb11-75499cb59e18",
@@ -12,6 +12,8 @@ export const COMMERCIAL_EVIDENCE: EvidencePolicy = {
     "61d90046-7737-4e84-8441-78bf19ca594e",
     "32fe1716-ca06-41c4-8892-99ac1776522d",
     "c7b40ba8-a12b-4454-81b7-e472021387b7",
+    // Owner confirmation 08/12: the «pepito» order SF-bc09989c was a test.
+    "bc09989c-532b-45c2-b2cb-a1e6ac9f65ca",
   ],
   excludedPurchaseIds: [],
   excludedProductIds: [
