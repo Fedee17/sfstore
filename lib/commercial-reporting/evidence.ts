@@ -14,6 +14,8 @@ export const COMMERCIAL_EVIDENCE: EvidencePolicy = {
     "c7b40ba8-a12b-4454-81b7-e472021387b7",
     // Owner confirmation 08/12: the «pepito» order SF-bc09989c was a test.
     "bc09989c-532b-45c2-b2cb-a1e6ac9f65ca",
+    // Owner confirmation 08/12: the «pepito» Afnan 9 PM Elixir order SF-c87ad085 was a test.
+    "c87ad085-0fff-47e5-a877-ba105792e339",
   ],
   excludedPurchaseIds: [],
   excludedProductIds: [
