@@ -82,9 +82,22 @@ test('a button that is not displayed watches nothing and stays as it is',()=>{
 test('card buy buttons are marked; the floating button hides while covering, but not while it has keyboard focus',()=>{
  const card=read('components/add-to-cart-button.tsx');
  assert.equal(card.match(/data-buy-action=""/g)?.length,2,'the add button and the «Consultar precio» link');
+ const hook=read('components/use-buy-action-yield.ts');
+ assert.ok(hook.includes('return watchBuyActionsUnder(ref.current, setCovering, browserYieldEnvironment());'));
  const component=read('components/whatsapp-floating-button.tsx');
- assert.match(component,/watchBuyActionsUnder\(/);
- assert.match(component,/data-covering=\{covering \? "" : undefined\}/);
+ assert.ok(component.includes('useBuyActionYield<HTMLAnchorElement>(!absent, pathname)'));
+ assert.ok(component.includes('data-covering={covering ? "" : undefined}'));
+ assert.doesNotMatch(component,/watchBuyActionsUnder/,'one shared hook, no second copy of the wiring');
  const css=read('components/whatsapp-floating-button.module.css');
- assert.match(css,/\.floating\[data-covering\]:not\(:focus-visible\)\s*\{[^}]*opacity: 0;[^}]*visibility: hidden;[^}]*\}/);
+ assert.match(css,/\.cart\[data-covering\]:not\(:focus-visible\),\s*\.floating\[data-covering\]:not\(:focus-visible\)\s*\{[^}]*opacity: 0;[^}]*visibility: hidden;[^}]*\}/);
+});
+
+// Mobile review 07/12: with items in the cart, the floating cart covered «Agregar al carrito» the same way.
+test('the floating cart steps aside too, but the inline «Ver carrito» button in the checkout offer never does',()=>{
+ const drawer=read('components/cart-drawer.tsx');
+ assert.ok(drawer.includes('useBuyActionYield<HTMLButtonElement>(Boolean(yieldToBuyActions) && !hidden, hidden)'));
+ assert.ok(drawer.includes('<button type="button" ref={trigger} data-covering={covering ? "" : undefined}'));
+ const header=read('components/site-header.tsx');
+ assert.ok(header.includes('<CartDrawer yieldToBuyActions label={cartLabel}'));
+ assert.doesNotMatch(read('components/checkout-combo-offer.tsx'),/yieldToBuyActions/);
 });
