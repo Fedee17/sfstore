@@ -65,7 +65,7 @@ export function AddToCartButton({ product, compact = false, primary = false, but
   const atLimit = Boolean(item && item.quantity >= item.stock);
 
   if (!getPublishedPaymentPrices(product)) return (
-    <a href={getProductWhatsAppLink(product)} target="_blank" rel="noopener noreferrer"
+    <a href={getProductWhatsAppLink(product)} target="_blank" rel="noopener noreferrer" data-buy-action=""
       aria-label={`Consultar precio de ${product.name}`}
       className="flex min-h-12 w-full items-center justify-center rounded-full border border-[#0072CE]/35 px-5 py-3 text-center text-sm font-semibold text-[#003B73] transition hover:bg-[#F7F9FC]">
       Consultar precio
@@ -80,7 +80,7 @@ export function AddToCartButton({ product, compact = false, primary = false, but
 
   return (
     <div>
-      <button type="button" onClick={addToCart} disabled={!confirmed && (product.kind === "family" || atLimit || product.stock <= 0)}
+      <button type="button" data-buy-action="" onClick={addToCart} disabled={!confirmed && (product.kind === "family" || atLimit || product.stock <= 0)}
         aria-disabled={confirmed || undefined}
                 className={confirmed ? `${baseClass} ${cartConfirmationClass}` : baseClass}>
         {/* Review 21/11 (WCAG 2.5.3): the accessible name starts with the visible text; the product name follows for screen readers. */}

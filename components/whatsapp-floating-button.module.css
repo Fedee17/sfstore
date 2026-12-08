@@ -21,6 +21,11 @@
     visibility: hidden;
   }
 }
+/* Mobile review 07/12: WhatsApp steps aside while a buy action sits under it (keyboard focus keeps it visible). */
+.floating[data-covering]:not(:focus-visible) {
+  opacity: 0;
+  visibility: hidden;
+}
 @media (prefers-reduced-motion: reduce) { .floating, .cart { transition: none; } }
 .cart:focus-visible { outline: 2px solid var(--boutique-focus, #0072ce); outline-offset: 2px; }
 
