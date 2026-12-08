@@ -101,7 +101,9 @@ export function buildCommercialFacts(input: CommercialSnapshot, policy: Evidence
     if (order.historical_import && order.affects_inventory) throw new Error("COMMERCIAL_HISTORICAL_INVENTORY_CONTRACT_VIOLATION");
     // A zero cost is real only when the owner confirmed it (a gift); otherwise it is treated as unknown.
     const zeroConfirmed = order.cost_zero_reason === "owner_confirmed_gift";
-    const verifiedLines = lines.filter(l => l.unit_cost_snapshot !== null && order.cost_snapshot_policy === "current_product_cost_at_sale_v1" &&
+    // Owner 08/12: costs are updated as soon as they change, so the cost in force when a late sale is recorded is right too.
+    const costKnown = order.cost_snapshot_policy === "current_product_cost_at_sale_v1" || order.cost_snapshot_policy === "current_product_cost_at_late_entry_v1";
+    const verifiedLines = lines.filter(l => l.unit_cost_snapshot !== null && costKnown &&
       (moneyCents(l.unit_cost_snapshot) > 0 || (zeroConfirmed && moneyCents(l.unit_cost_snapshot) === 0)));
     const verifiedCostCents = sumCents(verifiedLines.map(l => moneyCents(l.unit_cost_snapshot!) * l.quantity));
     const revenueWithVerifiedCostCents = sumCents(verifiedLines.map(l => moneyCents(l.subtotal)));

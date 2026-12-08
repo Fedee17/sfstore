@@ -46,7 +46,7 @@ export default async function StoreSaleDetailPage({ params, searchParams }: { pa
           <div className="min-w-0">
             <h1 className="break-words text-3xl font-semibold tracking-tight">{displayName}</h1>
             <p className="mt-1 text-sm text-sf-muted">{sale.order_number?<>Venta {sale.order_number} · </>:null}{customerName} · {sale.store_sale_date?`Venta del ${displayDate(sale.store_sale_date)}`:dateFormatter.format(new Date(sale.created_at))}</p>
-            {sale.store_sale_date?<p className="mt-1 text-xs text-sf-muted">Cargada el {dateFormatter.format(new Date(sale.created_at))}. {sale.metadata?.store_sale_backdated===true?"El costo histórico no se reconstruyó; el cobro y el movimiento conservan su fecha de registro.":""}</p>:null}
+            {sale.store_sale_date?<p className="mt-1 text-xs text-sf-muted">Cargada el {dateFormatter.format(new Date(sale.created_at))}. {sale.metadata?.store_sale_backdated===true?"El cobro y el movimiento de stock conservan su fecha de registro.":""}</p>:null}
           </div>
           <span className={"rounded-full px-3 py-1 text-sm font-semibold "+(statusTone[sale.payment_status]??"bg-sf-canvas text-sf-muted")}>{paymentLabels[sale.payment_status] ?? sale.payment_status}</span>
         </div>
