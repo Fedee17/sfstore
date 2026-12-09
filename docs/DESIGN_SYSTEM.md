@@ -178,6 +178,13 @@ Tokens exclusivos del encabezado:
 - Carrito: CartDrawer y CartContent evolucionan juntos. CartItemIdentity conserva SKU, foto y nombre/color exactos. Probá foco, cantidad, quitar, persistencia, avisos, totales y vacío. Flotantes fuera de compra, formulario y consentimiento. Checkout: entrega, CAPTCHA, reserva, errores y comprobante protegido. Transferencia solo en comprobantes históricos autorizados.
 - Admin: primero dato y acción esenciales; detalle y cálculo avanzado a demanda. Un costo y una calculadora, sin doble captura. Distinguir precarga, aplicar sugerencia y guardar. Preservá permisos y errores útiles; probar vacío, carga, error, guardado y sin permisos.
 
+### Formularios del panel admin
+
+1. **Fuente única de verdad.** Capturá cada dato una vez. Derivá subtotales, totales, saldos, impuestos y pagos en tiempo real, con `useMemo` cuando corresponda. Evitá duplicarlos en estado.
+2. **Carga rápida estilo POS.** Reducí clics y pulsaciones. Precompletá un solo medio de pago por el 100 % del total. Dejá pago dividido y descuento manual como opciones secundarias fáciles de activar.
+3. **Orden de dependencias.** Anteponé el campo condicionante o recalculá el dependiente automáticamente. Por ejemplo, actualizá el precio sugerido al cambiar el medio de pago, sin obligar a retroceder.
+4. **Interfaz limpia y alineada.** Mantené etiquetas uniformes. Alineá inputs y botones con `items-end` o `items-center`. Evitá párrafos largos. Usá tooltips o insignias breves solo si son indispensables.
+
 ## 7. Fotografía y aprobación
 
 - Una principal por identidad exacta: packshot transparente aprobado, foto real de respaldo o ausencia explícita. Sin inferir por nombre, posición o similitud. Originales secundarios en orden relativo. En «Los más elegidos», lib/images/photo-background.ts distingue estudio/fondo con borde 24×24 px y umbral 0,7; en recuadros bajos (tablet/escritorio bajo 900 px de alto) el fondo puede llenar el marco. Estudio o lectura de píxeles no disponible conserva la foto entera. No extender ese recorte a la ficha.
