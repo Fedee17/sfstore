@@ -22,7 +22,7 @@ test('the Design System is wired to the project rules and replaces the old blue 
  assert.doesNotMatch(doc,/#0072CE/i);
  assert.match(doc,/SFSTORE-ESTANDARES-DISENO-DESARROLLO\.md/);
  assert.match(source('AGENTS.md'),/\[Design System\]\(docs\/DESIGN_SYSTEM\.md\)/);
- for (const file of ['docs/brand-pendientes.md','docs/home-banners-pendientes.md']) assert.doesNotMatch(source(file),/azul\/rojo|identidad azul/);
+ assert.doesNotMatch(doc,/azul\/rojo|identidad azul/);
 });
 
 // The combo offer lives on the receipt, outside the themed container, so each token keeps its value as fallback.

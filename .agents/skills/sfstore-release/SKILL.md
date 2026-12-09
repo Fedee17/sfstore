@@ -1,21 +1,13 @@
 ---
 name: sfstore-release
-description: Integrar y publicar cambios aprobados de SFSTORE en GitHub/Vercel de forma segura, conservando main y operaciones productivas. Usar solo cuando haya autorización explícita de commit, PR, merge o despliegue para ese alcance.
+description: Integrar, publicar o recuperar un corte autorizado de SFSTORE en GitHub, Vercel y Supabase.
 ---
 
 # Publicación controlada SFSTORE
 
-## Precondición
-Leer `docs/production-checklist.md#reglas-vigentes-de-integración-y-publicación` y `docs/SECURITY_RULES.md`. **No inferir** autorización productiva de un prototipo aprobado, de un commit ni de la mera existencia de esta skill.
-
-## Pasos
-1. Comprobar SHA actual de `origin/main`, SHA en Production, últimas integraciones, builds pendientes y cambios de otros agentes. No confiar en continuidad fechada sin contrastar.
-2. Revisar branch aislada y diff concreto; conservar trabajos simultáneos (especialmente Mercado Pago). No ejecutar reset, force, stash o checkout sobre modificaciones ajenas.
-3. Ejecutar `sfstore-quality-gate` y resolver bloqueos relevantes. Verificar CI y preview de Vercel.
-4. Preparar PR acotado. Si hay migraciones/secretos/infra/activación, requerir autorización específica y aplicar runbook correspondiente. Una migración con rollback no necesariamente es solo lectura.
-5. Comprobar disparadores Git/Vercel antes de merge. Documentación también puede disparar despliegues. Publicar/promover **solo** si el usuario autorizó explícitamente la acción y el mecanismo seguro está comprobado.
-6. Verificar deployment por SHA y URL después de publicar, rutas pertinentes y que datos comerciales permanezcan intactos. No crear pedidos reales ni consumir cobros como smoke test.
-7. Registrar el estado real en `docs/PROJECT_CONTEXT.md` y la sección 9, sin duplicar backlogs, y cerrar brevemente con SHA, PR, despliegue y verificaciones.
-
-## Parada segura
-Ante mismatch de SHA, credenciales dudosas, fallos críticos, cambios productivos no cubiertos o efectos inciertos: detener *solo* la operación afectada. Nunca activar pagos porque el código ya esté publicado.
+1. Confirmá autorización por acción: commit, push, PR, merge, cambios de Vercel, SQL, promoción o rollback según alcance. Documentación también puede activar builds. Ante permiso faltante, seguí con preparación y evidencia de solo lectura.
+2. Identificá el SHA que sirve el dominio desde su alias, el SHA remoto de main y el candidato exacto. Confirmá rama/worktree, cambios paralelos y builds pendientes. Si Production tiene código ausente en main, prepará su integración primero. Conservá la funcionalidad productiva y los trabajos independientes.
+3. Revisá diff, CI, Preview, pruebas afectadas y regresiones según AGENTS.md. Verificá dependencias, variables por nombre y ámbito, migraciones y rollback. Una migración con ROLLBACK hace escrituras. No cambies secretos, RLS, esquemas ni datos sin permiso específico.
+4. Antes del primer push/merge que pueda disparar Vercel, verificá disparadores. Si el runbook autorizado exige bloqueo temporal, registrá deployment activo e Ignored Build Step original, aplicá el bloqueo y comprobalo. Prepará el deployment sin dominio activo. Aplicá SQL solo en el orden indicado por el runbook y con guardas de identidad, recuentos y recuperación. Promové tras el control previo.
+5. Contrastá SHA, alias, READY, rutas afectadas y logs. Verificá datos comerciales por lectura y usá pruebas sintéticas aisladas para efectos de compra, pagos y reservas. Restaurá y comprobá el Ignored Build Step original, incluidos los casos de parada. Actualizá ESTADO con fecha, SHA de main, deployment, pruebas, migraciones verificadas y pendientes.
+6. Ante discrepancia, autorización dudosa, fallo crítico o escritura de resultado incierto, detené solo esa operación. Leé el resultado antes de reintentar. Informá antes de rollback. Conservá ventas, pagos, stock y contenido posteriores; un rollback de frontend no autoriza restaurar DB. Promover código no habilita Mercado Pago, schedulers, Storage apply ni integraciones.
