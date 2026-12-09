@@ -11,7 +11,7 @@ import { stockAdjustmentHref } from "@/lib/admin/catalog-review";
 import { requireAdminSession } from "@/lib/admin-session";
 import { getAdminCategories, getAdminProductById } from "@/services/admin";
 import { getSupabaseAdminClient } from "@/lib/supabase/server";
-import {parseComponentPublicationSlug,componentPublicationName} from "@/lib/products/component-combos";
+import {parseComponentPublicationSlug} from "@/lib/products/component-combos";
 import { updateProduct, updateComponentGallery } from "../../actions";
 
 type EditProductPageProps = {
@@ -37,7 +37,13 @@ export default async function EditProductPage({
   if(publication&&!recipe)notFound();
   if(recipe&&!publication)redirect("/admin/productos");
   const connector=publication?.connector;
-  if (product && connector) product = { ...product,name:componentPublicationName(connector), product_images: product.product_images?.filter(image => image.combo_connector === connector) };
+  let publicationName:string|null=null;
+  if (recipe && connector) {
+    const { data: offer, error: offerError } = await getSupabaseAdminClient().from("component_offer_publications").select("name").eq("recipe_id", recipe.id).eq("connector", connector).maybeSingle();
+    if (offerError) throw new Error("No se pudo consultar el conjunto.");
+    publicationName = offer?.name ?? null;
+  }
+  if (product && connector) product = { ...product,name:publicationName ?? product.name, product_images: product.product_images?.filter(image => image.combo_connector === connector) };
 
 
   if (!product && !productResult.error) {

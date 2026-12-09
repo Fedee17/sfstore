@@ -2,18 +2,17 @@
 export type ComponentRecipe = {
   id: string;
   name: string;
-  source_product: string;
+  source_product: string | null;
   head_product: string;
   cable_cc_product: string;
   cable_lightning_product: string;
   presentation_product: string;
-  legacy_cable_product: string;
-  prices_approved: boolean;
-  combo_list_price?: number;
-  combo_transfer_price?: number;
-  combo_price_version?: string;
+  legacy_cable_product: string | null;
+  /** Published combos only; name and price follow the pieces (90 % of both cash prices). */
+  offers: Partial<Record<CableConnector, ComponentComboOffer>>;
 };
 export type CableConnector = "cc" | "lightning";
+export type ComponentComboOffer = { name: string; listPrice: number; transferPrice: number; version: string };
 export function commercialLineKey(id: string, connector?: CableConnector) { return connector ? `${id}:${connector}` : id; }
 export type ComponentStockLine = { productId: string; stock: number; quantity: number; components?: { productId: string; stock: number }[] };
 export function fitsComponentInventory(lines: ComponentStockLine[]): boolean {
@@ -53,9 +52,6 @@ export function addComponentSelection<T extends { product: { id: string; stock: 
 }
 
 /** Virtual publication identity. Only presentationId + connector are sent to commerce RPCs. */
-export function componentPublicationName(connector: CableConnector) {
-  return `Cargador completo ${connector === "cc" ? "USB-C a USB-C" : "USB-C a Lightning"}`;
-}
 export function componentPublicationSlug(presentationId: string, connector: CableConnector) {
   return `combo-${presentationId}-${connector}`;
 }

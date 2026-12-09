@@ -1,6 +1,6 @@
 import type { Product } from "../../types/product.ts";
-import { componentPublicationName, componentPublicationSlug, type CableConnector } from "./component-combos.ts";
-import { getWebTransferPrice } from "../web-transfer-pricing.ts";
+import { componentPublicationSlug, type CableConnector } from "./component-combos.ts";
+import { displayedWebPrice, getWebTransferPrice } from "../web-transfer-pricing.ts";
 
 export type PublicComponentOfferRow = {
   id: string; name: string; connector: string; head_slug: string; cable_slug: string;
@@ -18,9 +18,12 @@ export function projectComponentPublications(physical: Product[], offers: Public
     const slug = componentPublicationSlug(row.presentation_product, connector);
     if (seen.has(slug)) throw new Error("DUPLICATE_COMPONENT_PUBLICATION");
     seen.add(slug);
-    if (!head || !cable || head.id === cable.id || !row.price_version || !Number.isFinite(price) || price <= 0 || target !== getWebTransferPrice(price)) return [];
+    if (!head || !cable || head.id === cable.id || !row.price_version || !Number.isFinite(price) || price <= 0 || !Number.isInteger(price) || target !== displayedWebPrice(getWebTransferPrice(price))) return [];
     if (![head.stock, cable.stock].every(n => Number.isSafeInteger(n) && n >= 0)) return [];
-    const name = componentPublicationName(connector);
+    // No stock of its own: when either piece runs out the combo leaves the store instead of showing «sin stock».
+    if (Math.min(head.stock, cable.stock) < 1) return [];
+    const name = row.name.trim();
+    if (!name) return [];
     // Never borrow a component/other connector photo. Ambiguous metadata fails closed.
     const candidate = row.image_id && row.image_url?.trim();
     const reused = candidate && offers.some(other => other !== row && other.presentation_product === row.presentation_product &&
@@ -34,8 +37,8 @@ export function projectComponentPublications(physical: Product[], offers: Public
       id: `combo:${row.presentation_product}:${connector}`, kind: "combo", slug, name,
       category: head.category, categoryId: head.categoryId, categoryName: head.categoryName,
       featured: false, stock: Math.min(head.stock, cable.stock), price, transferPrice: target,
-      shortDescription: `Un cabezal y un cable ${connector === "cc" ? "USB-C a USB-C" : "USB-C a Lightning"}. Precio especial por conjunto.`,
-      description: "Incluye un cabezal y el cable indicado. Comparte disponibilidad con los componentes individuales; no tiene stock independiente. El 25% por transferencia se aplica una sola vez.",
+      shortDescription: `Cabezal y cable ${connector === "cc" ? "USB-C a USB-C" : "USB-C a Lightning"}. Más barato que comprarlos por separado.`,
+      description: "Incluye el cabezal y el cable indicados, los mismos que se venden sueltos.",
       imagePlaceholder: connector === "cc" ? "C/C" : "C/L", primaryImageUrl: imageUrl, primaryImageAlt: imageAlt,
       images: gallery.length ? gallery : imageUrl ? [{url:imageUrl,alt:imageAlt,sort_order:0,is_primary:true}] : [],
       combo: { presentationId: row.presentation_product, connector, priceVersion: row.price_version, recipeName: row.name, head, cable },

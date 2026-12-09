@@ -19,7 +19,8 @@ const source=f=>readFileSync(new URL('../'+f,import.meta.url),'utf8');
 function load(f,modules={},globals={}){const out={};const code=ts.transpileModule(source(f),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText;new Function('require','exports',...Object.keys(globals),code)(n=>n==='@/lib/catalog/product-presentation'?productPresentation:n==='@/lib/checkout/feedback'?checkoutFeedback:n==='@/lib/web-transfer-pricing'?require('../lib/web-transfer-pricing.ts'):Object.hasOwn(modules,n)?modules[n]:require(n),out,...Object.values(globals));return out;}
 const id='11111111-1111-4111-8111-111111111111',rid='22222222-2222-4222-8222-222222222222';
 const physical=[['head','Cabezal iPhone',22000],['cc','Cable USB-C a USB-C',15800],['lightning','Cable USB-C a Lightning',15800]].map(([id,name,price])=>({id,name,price,slug:id,stock:id==='head'?2:10,kind:'simple',category:'mates',categoryId:'category',featured:false,shortDescription:'SYNTHETIC',imagePlaceholder:'SY'}));
-const offers=['cc','lightning'].map(connector=>({id:rid,name:'SYNTHETIC RECIPE',connector,presentation_product:id,head_slug:'head',cable_slug:connector,combo_list_price:'30666.67',combo_transfer_price:'23000.00',price_version:'v1'}));
+const comboName=c=>`Cargador iPhone pata argentina + cable ${c==='cc'?'USB-C a USB-C':'USB-C a Lightning'}`;
+const offers=['cc','lightning'].map(connector=>({id:rid,name:comboName(connector),connector,presentation_product:id,head_slug:'head',cable_slug:connector,combo_list_price:'30666',combo_transfer_price:'23000.00',price_version:'v1'}));
 const pubs=()=>projectComponentPublications(physical,offers);
 const picturedOffers=()=>offers.map((o,index)=>({...o,image_id:`photo-${index}`,image_url:`https://images.test/${o.connector}.webp`,image_alt:`TEST ${o.connector}`}));
 
@@ -38,7 +39,7 @@ test('P02 keeps each exact connector image in primary and gallery without changi
  const before=structuredClone(physical),plain=pubs(),pictured=projectComponentPublications(physical,picturedOffers());
  for(let i=0;i<2;i++){
   const p=pictured[i],url=`https://images.test/${p.combo.connector}.webp`;
-  assert.equal(p.primaryImageUrl,url);assert.equal(p.images.length,1);assert.equal(p.images[0].url,url);assert.match(p.primaryImageAlt,new RegExp(p.name));
+  assert.equal(p.primaryImageUrl,url);assert.equal(p.images.length,1);assert.equal(p.images[0].url,url);assert.ok(p.primaryImageAlt.startsWith(p.name));
   for(const field of ['id','slug','name','price','transferPrice','stock','combo'])assert.deepEqual(p[field],plain[i][field]);
  }
  assert.deepEqual(physical,before);
@@ -62,12 +63,14 @@ const storage=new Map();const {useCartStore,cartItemKey}=load('store/cart-store.
 
 test('one recipe yields exactly five presentations, with distinct names, slugs and publication IDs',()=>{
  const all=[...physical,...pubs()];assert.equal(all.length,5);assert.equal(new Set(all.map(p=>p.id)).size,5);assert.equal(new Set(all.map(p=>p.slug)).size,5);
- assert.deepEqual(pubs().map(p=>p.name),['Cargador completo USB-C a USB-C','Cargador completo USB-C a Lightning']);
- assert.ok(pubs().every(p=>p.kind==='combo'&&p.combo.presentationId===id&&p.price===30666.67&&p.transferPrice===23000));
+ assert.deepEqual(pubs().map(p=>p.name),[comboName('cc'),comboName('lightning')]);
+ assert.ok(pubs().every(p=>p.kind==='combo'&&p.combo.presentationId===id&&p.price===30666&&p.transferPrice===23000));
 });
 test('publication stock is derived from exact components, never a writable combo balance',()=>{
  const before=structuredClone(physical);assert.ok(pubs().every(p=>p.stock===2));assert.deepEqual(physical,before);
- assert.equal(projectComponentPublications(physical.map(p=>p.id==='cc'?{...p,stock:0}:p),offers)[0].stock,0);
+ // A piece out of stock takes its combo out of the store; the other connector stays.
+ assert.deepEqual(projectComponentPublications(physical.map(p=>p.id==='cc'?{...p,stock:0}:p),offers).map(p=>p.combo.connector),['lightning']);
+ assert.deepEqual(projectComponentPublications(physical.map(p=>p.id==='head'?{...p,stock:0}:p),offers),[]);
  assert.equal(projectComponentPublications(physical.filter(p=>p.id!=='cc'),offers).length,1);
  assert.deepEqual(projectComponentPublications(physical.filter(p=>p.id!=='head'),offers),[]);
 });
@@ -83,7 +86,7 @@ test('virtual URLs round-trip without creating or accepting a fabricated physica
 });
 test('catalog addItem routes each publication to existing UUID + connector and retains its own URL',()=>{
  useCartStore.getState().clearCart();for(const p of pubs())useCartStore.getState().addItem(p);
- const items=useCartStore.getState().items;assert.equal(items.length,2);assert.ok(items.every(i=>i.productId===id&&i.price===30666.67));
+ const items=useCartStore.getState().items;assert.equal(items.length,2);assert.ok(items.every(i=>i.productId===id&&i.price===30666));
  assert.deepEqual(items.map(i=>i.comboConnector),['cc','lightning']);assert.equal(new Set(items.map(cartItemKey)).size,2);
  assert.deepEqual(items.map(i=>i.slug),pubs().map(p=>p.slug));assert.ok(items.every(i=>i.components.length===2));
  useCartStore.getState().addItem(physical[0]);assert.equal(useCartStore.getState().items.length,2);
@@ -155,12 +158,12 @@ test('offer failure leaves physical catalog functional and never invents a combo
 
 test('counter search exposes both virtual presentations without redundant fixed choices or a physical combo SKU',()=>{
  let state=0;
- const hooks={useActionState:()=>[{status:'idle',message:''},()=>{}],useState:init=>{const n=state++;return [n===1?'cargador completo':n===2?true:typeof init==='function'?init():init,()=>{}];},useMemo:fn=>fn(),useRef:()=>({current:{}})};
- const recipe={id:rid,name:'SYNTHETIC',head_product:'head',cable_cc_product:'cc',cable_lightning_product:'lightning',presentation_product:id,prices_approved:true,combo_list_price:30666.67,combo_price_version:'v1'};
+ const hooks={useActionState:()=>[{status:'idle',message:''},()=>{}],useState:init=>{const n=state++;return [n===1?'cargador iphone':n===2?true:typeof init==='function'?init():init,()=>{}];},useMemo:fn=>fn(),useRef:()=>({current:{}})};
+ const recipe={id:rid,name:'SYNTHETIC',head_product:'head',cable_cc_product:'cc',cable_lightning_product:'lightning',presentation_product:id,offers:Object.fromEntries(['cc','lightning'].map(c=>[c,{name:comboName(c),listPrice:30666,transferPrice:23000,version:'v1'}]))};
  const {StoreSaleForm}=load('components/admin/sales/store-sale-form.tsx',{'@/lib/commercial-reporting/periods':{commercialDate:()=> '2026-11-08'},'@/components/admin/unsaved-changes-guard':{UnsavedChangesGuard:()=>null},'next/navigation':{useRouter:()=>({refresh(){}})},'react':hooks,'react/jsx-runtime':jsx,'next/link':{default:({children,...props})=>React.createElement('a',props,children)},'@/app/admin/ventas/actions':{createStoreSaleAction:()=>{}},'@/components/admin/pending-submit-button':{PendingSubmitButton:({children,pendingLabel,...props})=>React.createElement('button',{...props,'aria-label':pendingLabel},children)},'@/lib/store-sales':pricing,'@/lib/money-input':moneyInput,'@/lib/admin/money':adminMoneyModule,'@/lib/products/component-combos':combo});
  const html=renderToStaticMarkup(React.createElement(StoreSaleForm,{products:physical,recipes:[recipe]}));
  assert.doesNotMatch(html,/<legend[^>]*>Cargadores completos/);
- assert.match(html,/<span class="block font-semibold">Cargador completo USB-C a USB-C/);assert.match(html,/<span class="block font-semibold">Cargador completo USB-C a Lightning/);
+ for(const c of ['cc','lightning'])assert.ok(html.includes(`<span class="block font-semibold">${comboName(c)}</span>`),c);
  assert.match(html,/Stock 2/);assert.match(html,/Stock 2 · \$\s23\.000</);assert.doesNotMatch(html,/23\.000,00|name="productId"/);
 });
 

@@ -231,7 +231,7 @@ export async function getAdminProductPublications(filters:AdminProductFilters={}
     if (filters.historical) return products.data??[];
     const db=getSupabaseAdminClient();
     const {data:offers,error,count}=await db.from("public_component_offers")
-      .select("presentation_product,connector,head_product,available,combo_list_price,combo_transfer_price,image_id,image_url,image_alt",filters.requireComplete?{count:"exact"}:undefined)
+      .select("presentation_product,connector,name,head_product,available,combo_list_price,combo_transfer_price,image_id,image_url,image_alt",filters.requireComplete?{count:"exact"}:undefined)
       .order("id").order("connector").limit(101);
     if(error||(offers?.length??0)>100||(filters.requireComplete&&count!==offers?.length))throw Error("No se pudo recuperar el listado completo de cargadores.");
     if(!offers?.length)return products.data??[];

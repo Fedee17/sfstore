@@ -6,15 +6,18 @@ import type { ComponentRecipe } from "@/lib/products/component-combos";
 export async function listComponentRecipes(): Promise<ComponentRecipe[]> {
   await requireAdminSession();
   const { data, error } = await getSupabaseAdminClient().from("component_recipes")
-    .select("id,name,source_product,head_product,cable_cc_product,cable_lightning_product,presentation_product,legacy_cable_product,prices_approved").order("id").limit(101);
+    .select("id,name,source_product,head_product,cable_cc_product,cable_lightning_product,presentation_product,legacy_cable_product").order("id").limit(101);
   if (error) throw new Error("No se pudo consultar la composición de cargadores. Verificá el contrato de componentes.");
   if ((data?.length ?? 0) > 100) throw new Error("Hay más de 100 composiciones. Se requiere paginación antes de continuar.");
-  const { data: prices, error: priceError } = await getSupabaseAdminClient().from("component_combo_pricing").select("recipe_id,list_price,transfer_target,version").eq("enabled", true).limit(101);
-  if (priceError || (prices?.length ?? 0) > 100) throw new Error("No se pudieron consultar los precios de conjuntos.");
-  return (data ?? []).map(r => {
-    const price = prices?.find(p => p.recipe_id === r.id);
-    return { ...r, combo_list_price: price ? Number(price.list_price) : undefined, combo_transfer_price: price ? Number(price.transfer_target) : undefined, combo_price_version: price?.version };
-  }) as ComponentRecipe[];
+  // The publication holds the price derived from the pieces, the same one checkout charges.
+  const { data: offers, error: offerError } = await getSupabaseAdminClient().from("component_offer_publications")
+    .select("recipe_id,connector,name,combo_list_price,combo_transfer_price,price_version").limit(201);
+  if (offerError || (offers?.length ?? 0) > 200) throw new Error("No se pudieron consultar los precios de conjuntos.");
+  return (data ?? []).map(r => ({
+    ...r,
+    offers: Object.fromEntries((offers ?? []).filter(o => o.recipe_id === r.id && (o.connector === "cc" || o.connector === "lightning"))
+      .map(o => [o.connector, { name: o.name, listPrice: Number(o.combo_list_price), transferPrice: Number(o.combo_transfer_price), version: o.price_version }])),
+  })) as ComponentRecipe[];
 }
 export async function getPurchaseComposition(purchaseId: string) {
   await requireAdminSession();

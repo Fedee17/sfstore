@@ -1,7 +1,7 @@
 import type {AdminProduct,AdminProductFilters} from '../../services/admin.ts';
-import {componentPublicationName,componentPublicationSlug} from './component-combos.ts';
+import {componentPublicationSlug} from './component-combos.ts';
 export type AdminComponentOffer = {
-  presentation_product:string;connector:string;head_product:string;available:number;
+  presentation_product:string;connector:string;name:string;head_product:string;available:number;
   combo_list_price:number|string;combo_transfer_price:number|string;
   image_id:string|null;image_url:string|null;image_alt:string|null;
 };
@@ -17,7 +17,7 @@ export function mergeAdminProductPublications(products:AdminProduct[],offers:Adm
     seen.add(id);
     const head=heads.find(p=>p.id===offer.head_product);
     if(!head)throw Error('COMPONENT_CATEGORY_UNAVAILABLE');
-    const row:AdminProduct={id,component_offer:true,name:componentPublicationName(offer.connector),slug:id,
+    const row:AdminProduct={id,component_offer:true,name:offer.name,slug:id,
       category_id:head.category_id,categories:head.categories,status:'active',featured:false,
       price:Number(offer.combo_list_price),transfer_price:Number(offer.combo_transfer_price),cost:null,
       stock:Number(offer.available),sku:null,

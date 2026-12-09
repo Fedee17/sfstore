@@ -8,15 +8,15 @@ const head={id:'head',name:'Cabezal',slug:'cabezal',category_id:'electronics',ca
 const parent={...head,id:pid,name:'Presentación compartida',stock:0};
 const cables=['cc','lightning'].map(c=>({...head,id:c,name:`Cable ${c}`,slug:c,price:15800,stock:10}));
 const products=[head,...cables,parent];
-const offers=['cc','lightning'].map(connector=>({presentation_product:pid,connector,head_product:'head',available:10,combo_list_price:30666.67,combo_transfer_price:23000,image_id:null,image_url:null,image_alt:null}));
+const offers=['cc','lightning'].map(connector=>({presentation_product:pid,connector,name:`Cargador iPhone pata común + cable ${connector==='cc'?'USB-C a USB-C':'USB-C a Lightning'}`,head_product:'head',available:10,combo_list_price:30666,combo_transfer_price:23000,image_id:null,image_url:null,image_alt:null}));
 test('existing offers become two individual admin entries, plus three physical products, with no extra inventory',()=>{
  const before=structuredClone(products);
  const rows=mergeAdminProductPublications(products,offers,[head]);
  assert.equal(rows.length,5);assert.equal(new Set(rows.map(p=>p.id)).size,5);
  for(const row of rows.filter(p=>p.component_offer)){
-  assert.equal(row.price,30666.67);assert.equal(row.transfer_price,23000);assert.equal(row.cost,null);
+  assert.equal(row.price,30666);assert.equal(row.transfer_price,23000);assert.equal(row.cost,null);
   const identity=parseComponentPublicationSlug(row.id);assert.equal(identity.presentationId,pid);
-  assert.equal(row.name,identity.connector==='cc'?'Cargador completo USB-C a USB-C':'Cargador completo USB-C a Lightning');
+  assert.equal(row.name,identity.connector==='cc'?'Cargador iPhone pata común + cable USB-C a USB-C':'Cargador iPhone pata común + cable USB-C a Lightning');
  }
  assert.deepEqual(products,before);assert.ok(!rows.some(p=>p.id===pid));
 });
