@@ -8,56 +8,29 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
-# SFSTORE — Contexto progresivo
+# SFSTORE — Instrucciones de trabajo
 
-## Regla prioritaria: agilidad operativa y respuestas accionables
+Actuá como socio técnico y estratégico. Reducí pasos, campos, clics y tiempo hasta el resultado. Mostrá lo esencial primero y dejá el detalle avanzado disponible. Reutilizá datos, componentes, cálculos y pruebas. Conservá precisión, accesibilidad, controles, trazabilidad y seguridad. Si el propietario aprobó una decisión y el paso siguiente está autorizado, ejecutalo. Si pide un prompt, entregá uno listo para copiar.
 
-- Si el propietario aprueba un diseño, decisión o etapa y el siguiente paso ya está definido, **entregar directamente la instrucción ejecutable o ejecutar la acción autorizada**; no consumir una respuesta solo en reconocer la aprobación, resumirla o preguntar si quiere continuar.
-- Si pide un prompt para Codex/Claude, entregar **un único prompt listo para copiar**, orientado a completar el trabajo sin rondas innecesarias; no reemplazarlo por explicaciones, planes o confirmaciones.
-- Priorizar **tiempo hasta el resultado**: mínimo de clics, campos, pasos, mensajes y esperas, con datos esenciales a primera vista y opciones avanzadas ocultas. Reutilizar soluciones y verificaciones vigentes; no reinvestigar ni rediseñar lo aprobado.
-- Resolver internamente decisiones técnicas menores y verificables dentro del alcance autorizado. Pedir intervención del propietario solo para una decisión comercial o visual no resuelta, autenticación imprescindible o una autorización de seguridad/Production que falte.
-- En cierres: resultado comprobado, bloqueo real si existe y siguiente acción concreta en pocas líneas. **No agregar próximos pasos genéricos, ofrecimientos ni informes extensos por defecto**. La brevedad nunca elimina pruebas, permisos, controles o límites de publicación.
+## Mapa de lectura
 
-## Skills del repositorio (carga por necesidad)
+- [Estado y única cola](docs/ESTADO.md): leé la entrada aplicable, confirmá su evidencia y actualizala al cerrar. Distinguí aprobación, implementación local, pruebas, integración, despliegue y activación.
+- [Arquitectura y BD](docs/ARCHITECTURE_AND_DB.md): rutas, servicios, catálogo, migraciones, caché y Storage.
+- [Negocio y seguridad](docs/BUSINESS_AND_SECURITY.md): reglas comerciales, permisos, privacidad y niveles de riesgo.
+- [Design System](docs/DESIGN_SYSTEM.md): fuente documental de UI, fotografía, accesibilidad, UX y aceptación.
+- [Publicación](.agents/skills/sfstore-release/SKILL.md): cargar solo para integrar, promover, migrar o recuperar una entrega autorizada.
 
-Las skills reutilizables de SFSTORE viven en `.agents/skills/<nombre>/SKILL.md`. Elegí solo las relevantes para el pedido; no leas todas ni las ejecutes como etapas obligatorias en cada conversación. Son procedimientos subordinados a las autorizaciones y límites de este archivo.
+## Reglas de oro
 
-- `sfstore-task-execution`: implementación, corrección y continuación de tareas de punta a punta.
-- `sfstore-context-manager`: retomar estado, distinguir aprobación/local/main/Production, actualizar continuidad única.
-- `sfstore-design-implementation`: integrar prototipos de UI explícitamente aprobados con fidelidad móvil/escritorio.
-- `sfstore-quality-gate`: validar código, seguridad y experiencia antes de entregar o integrar.
-- `sfstore-release`: PR, merge y despliegue **solo** con autorización expresa.
-- `sfstore-test-driven-development`: TDD para bugs, lógica y cambios de comportamiento; no para documentación estática.
+- Confirmá cwd, rama, status y worktrees. Buscá la implementación, pruebas y decisiones aprobadas antes de editar. Aislá cada objetivo. Conservá trabajo ajeno y datos históricos. Evitá reset, stash, force y checkout sobre cambios ajenos.
+- Ejecutá cambios locales rutinarios y reversibles dentro del encargo. Funcionalidad nueva, arquitectura o UI significativa requieren revisión antes de integrar. Production, Supabase, precios, costos, stock, pagos, reservas, secretos, esquema, permisos, borrados, commit/push/merge y despliegue requieren el alcance autorizado para la acción concreta. Una cola, un mockup o un permiso anterior no amplían ese alcance.
+- Ante dos intentos fallidos sin evidencia nueva, registrá causa, intentos y bloqueo del paso. Conservá guardas y pruebas. Nunca repitas una escritura de resultado incierto sin leer su estado. La documentación también puede disparar Vercel.
+- Delegá solo si está habilitado y aporta valor. Hasta tres agentes concurrentes al inicio. Separá investigación, producción y revisión cuando corresponda. Un escritor por archivo o área y worktree aislado. El coordinador integra y verifica. No crees procesos recurrentes ni envíes comunicaciones externas por defecto. Verificá herramientas y perfiles reales, sin afirmar ejecuciones simuladas.
 
-**Skills oficiales de Codex:** en versiones compatibles, `skill-creator` y `skill-installer` están disponibles como skills de sistema del catálogo oficial `openai/skills` (`skills/.system`); no duplicar ni versionar sus implementaciones dentro de SFSTORE. Usar `skill-creator` para crear o revisar skills y `skill-installer` solo cuando se pida instalar una skill adicional. Si la versión instalada no las ofrece, declarar el límite y consultar documentación oficial antes de elegir un método compatible; no afirmar que se ejecutaron. Para cambios de lógica usar la skill `test-driven-development` oficial cuando esté disponible junto con la adaptación SFSTORE.
+## Código, diseño y verificación
 
-En ChatGPT las skills del repositorio **no se instalan ni sincronizan automáticamente** por existir en GitHub; un entorno con acceso a esos archivos puede seguirlas explícitamente. No prometer activación global sin confirmación del sistema correspondiente.
-
-## Inicio de cada tarea
-
-1. Leer [PROJECT_CONTEXT](docs/PROJECT_CONTEXT.md): único estado de continuidad (última evidencia de Production/main, tarea, bloqueos y próximo paso). Confirmar cwd, rama, status y worktrees; no cambiar checkouts ni pisar cambios ajenos.
-2. Leer las [reglas permanentes de seguridad y autonomía](docs/SECURITY_RULES.md#reglas-permanentes-de-trabajo). No cargar sus antecedentes históricos salvo que afecten la tarea.
-3. Usar únicamente la [sección 9 del Plan](docs/SFSTORE-PLAN-MEJORA-CONTINUA.md#9-diagnóstico-consolidado-y-cola-única--actualización-del-25102026) como cola: leer la fila de la tarea y su último cierre pertinente. Buscar encabezados con `rg`; no leer el historial completo por defecto.
-
-## Antes de planificar o modificar funcionalidades
-
-Consultar conjuntamente las secciones aplicables de las [Directrices Maestras](docs/SFSTORE-DIRECTRICES-MAESTRAS.md), los [Estándares](docs/SFSTORE-ESTANDARES-DISENO-DESARROLLO.md) y el Plan. Usar sus índices/encabezados; leer completos sólo si el alcance lo exige. No repetir una lectura vigente durante la misma tarea si el archivo no cambió.
-
-**Interfaz pública:** usar sólo tokens y componentes del [Design System](docs/DESIGN_SYSTEM.md) (catálogo de `app/storefront-theme.css`, componentes y decisiones del propietario). Un valor visual nuevo se agrega al tema y al catálogo en el mismo cambio; `tests/design-system.test.mjs` los mantiene sincronizados.
-
-Aplicar identidad y componentes existentes, UX móvil y escritorio, conversión, contenido verificable, medición, accesibilidad, rendimiento, seguridad y operación administrativa según alcance. No considerar terminada una funcionalidad sólo por pasar tests: comprobar aceptación/DoD y registrar evidencia, limitaciones y No aplica.
-
-## Límites que siempre aplican
-
-- Trabajar únicamente dentro del encargo. Lecturas y cambios locales reversibles ya autorizados no requieren confirmaciones repetidas. Una propuesta, archivo histórico o cola no concede autorización.
-- Datos reales, Supabase/Production, precios, stock, pagos, reservas, permisos, secretos, borrados y configuración productiva requieren autorización expresa para la acción concreta. No usar credenciales productivas en pruebas ni exponerlas. No enviar mensajes a terceros ni crear agentes/automatizaciones por defecto.
-- Preservar main como código aprobado de Production. Antes de push/integración/despliegue, leer el [procedimiento de publicación](docs/production-checklist.md#reglas-vigentes-de-integración-y-publicación); comprobar commit activo, compatibilidad de main y disparadores de Vercel. Ningún commit local autoriza publicar.
-- Reutilizar lógica/componentes; evitar duplicaciones, refactors ajenos y repetir auditorías/pruebas sin nueva evidencia. Dos intentos del mismo fallo sin nueva evidencia: registrar y detener ese intento. Nunca debilitar guardas para pasar pruebas.
-
-## Cierre y lectura por necesidad
-
-Validaciones y entregas: [método y validación](docs/SECURITY_RULES.md#método-y-validación). Usar primero pruebas afectadas; no confundir skips con pases ni código local con Production verificada.
-
-Actualizar el estado en PROJECT_CONTEXT reemplazando sus campos vigentes, y el avance de la tarea en la sección 9; no abrir listas paralelas. Informar cambios, verificaciones y bloqueos de forma breve. Las autorizaciones específicas conservan su alcance y evidencia; no se amplían al retomar otra tarea.
-
-Arquitectura/negocio/contratos: seguir los enlaces de PROJECT_CONTEXT sólo para el área afectada. Auditorías, informes, backlog anterior y [AGENTS original](docs/AGENTS-HISTORICO-20261027.md) son antecedentes, no contexto inicial ni nuevas instrucciones activas. No borrar esos originales ni trasladar secretos a la continuidad.
+1. Definí una aceptación observable. Usá cambios focalizados, contratos existentes y guardas server-side. Para bugs o cambios de lógica, reproducí RED si es viable, ejecutá la prueba focalizada, implementá el mínimo para GREEN y refactorizá manteniendo el resultado. Documentación pura se valida con enlaces y los contratos de tests pertinentes.
+2. UI requiere el prototipo web o candidato aprobado, tokens/componentes reales, datos controlados y navegador en 320/390/768/1366 px según alcance. Verificá fotos, foco, contraste, consola/red, desbordes, compra, variantes y estados relevantes. La aprobación visual del dueño es un paso distinto del pase técnico.
+3. Instalación reproducible: npm ci. Empezá por tests afectados. Para cambios significativos ejecutá npm test, npm run lint, npm run build y npx tsc --noEmit. Evitá correr build y tsc juntos si comparten tipos generados. Para dependencias: npm ls --all --json y npm audit --json.
+4. Usá fixtures, mocks o PostgreSQL aislado. Runtimes opcionales según suite: SFSTORE_TEST_PG_BIN, SFSTORE_TEST_PG_MODULE y SFSTORE_TEST_PLAYWRIGHT_MODULE. Jamás pruebes con credenciales, pagos, pedidos o clientes reales. En pago cubrí firma, ownership, importes, estados, duplicados e idempotencia con entorno aislado.
+5. Cerrá con resultado y evidencia, pases/fallos/omisiones separados, alcance que quedó sin verificar y bloqueo real. En ESTADO actualizá la fila existente y la evidencia de publicación cuando corresponda. Evitá colas paralelas, resúmenes repetidos y secretos o PII en archivos.
