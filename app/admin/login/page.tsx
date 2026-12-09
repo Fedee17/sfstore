@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import { AdminBrandMark } from "@/components/admin/admin-brand-mark";
 import { AdminLoginForm } from "@/components/admin/admin-login-form";
 import { getAdminUser } from "@/lib/admin-session";
 
@@ -25,7 +26,7 @@ export default async function AdminLoginPage({
     <main className="min-h-screen bg-sf-canvas text-sf-heading">
       <section className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-5 py-12 sm:px-8">
         <Link href="/" className="inline-flex min-h-11 items-center gap-2 self-start text-sm font-semibold text-sf-heading">
-          <span className="grid size-8 place-items-center rounded-xl bg-sf-olive text-xs font-bold text-sf-surface">SF</span>
+          <AdminBrandMark />
           SFSTORE
         </Link>
 
