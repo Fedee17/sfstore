@@ -1,6 +1,8 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "regions": ["gru1"],
+  "regions": [
+    "gru1"
+  ],
   "git": {
     "deploymentEnabled": {
       "codex/sec01-pay01-staging-preparation": false,
@@ -12,6 +14,14 @@
       "codex/vercel-upload-security-20261012": false,
       "codex/ui-ux-stabilization": false,
       "codex/explicit-grants-rebuild-20261023": false
+    }
+  },
+  "schedules": {
+    "dolar-mep": {
+      "schedule": "*/30 * * * *",
+      "path": "/api/cron/dolar-mep",
+      "requestMethod": "GET",
+      "jitter": 15
     }
   }
 }
