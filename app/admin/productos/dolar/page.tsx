@@ -2,6 +2,7 @@ import Link from "next/link";
 import { AdminNav } from "@/components/admin/admin-nav";
 import { requireAdminSession } from "@/lib/admin-session";
 import { getSupabaseAdminClient } from "@/lib/supabase/server";
+import { formatReservationDeadline } from "@/lib/checkout/reservation-deadline";
 import { saveUsdPricing } from "./actions";
 
 type Params = Record<string, string | string[] | undefined>;
@@ -34,7 +35,7 @@ export default async function UsdPricingPage({ searchParams }: { searchParams: P
     <Link href="/admin/productos" className="font-semibold underline">Volver a productos</Link>
     <h1 className="mt-4 text-3xl font-semibold">Precios en dólares</h1>
     <p className="mt-2">
-      {rate.data ? <>MEP vendedor aplicado: <strong>{pesos(rate.data.rate)}</strong> · {new Date(rate.data.applied_at).toLocaleString("es-AR", { timeZone: "America/Argentina/Buenos_Aires" })}</> : "Todavía no se aplicó ninguna cotización del MEP."}
+      {rate.data ? <>MEP vendedor aplicado: <strong>{pesos(rate.data.rate)}</strong> · {formatReservationDeadline(rate.data.applied_at)}</> : "Todavía no se aplicó ninguna cotización del MEP."}
       {" "}Contado = costo USD × MEP × (1 + %). Se actualiza cada 30 minutos.
     </p>
     {notice && <p role="status" className="mt-4 rounded-xl border border-sf-border bg-sf-surface p-3">{MESSAGES[notice]}</p>}
