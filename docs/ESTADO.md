@@ -35,7 +35,7 @@
 
 - Checkout / Andreani cerrado el 09/12/2026: contratos efectivos `202612040002` y `202612040003` verificados en `true` en producción.
 - Retirada de Sheets confirmada el 09/12/2026: sin código activo, sin variables de Google Sheets en Vercel y sin triggers activos en Apps Script.
-- QA, verificación cerrada para el commit `b0c15d2`: `npx tsc --noEmit`, 0 errores. `npm test`, 1.481 pases, 19 fallos preexistentes y 24 omisiones.
+- QA, línea base del 09/12/2026 con política LF: `npm test`, 1.500 pases, 0 fallos y 24 omisiones. Se resolvieron los 19 fallos de CRLF de Windows. `npx tsc --noEmit` en `b0c15d2`: 0 errores.
 - Identidades citadas en correcciones y auditorías: club-de-nuit-intense-man, lattafa-khamrah-100ml, lattafa-yara-tous, perfume-lattafa-yara-tous, rasasi-hawas-for-him, rassasi-hawas-for-him, termo-stanley-1l-matesystem-ver y /producto/lattafa-asad. Conservar alias y redirecciones vigentes; no deducir cambios de datos.
 
 - CAT-01 aplicado el 27/11: imperial-con-refuerzo-alpaca-y-base-de-bolitas y torpedo-criollo-con-base pasaron de Accesorios a Mates. Slugs, IDs, precios, fotos y stock preservados. I3 publicó orden por ?orden=; disponibles primero.
