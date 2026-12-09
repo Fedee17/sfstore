@@ -21,7 +21,7 @@ import {
   matchesStoreSaleProduct,
 } from "@/lib/store-sales";
 import type { StoreSaleProduct } from "@/services/store-sales";
-import { commercialLineKey, fitsComponentInventory, componentIds, componentPublicationName, type ComponentRecipe, type CableConnector } from "@/lib/products/component-combos";
+import { commercialLineKey, fitsComponentInventory, componentIds, type ComponentRecipe, type CableConnector } from "@/lib/products/component-combos";
 
 
 const initialState: StoreSaleActionState = { status: "idle", message: "" };
@@ -84,9 +84,10 @@ function StoreSaleEntryForm({ products, recipes, onNextSale, initialProductId, i
 
   const choices = useMemo(() => [...products, ...recipes.flatMap(recipe => (["cc", "lightning"] as const).map(connector => {
     const parts = componentIds(recipe, connector).map(id => products.find(p => p.id === id));
-    if (parts.some(p => !p) || !recipe.prices_approved || !recipe.combo_price_version || !recipe.combo_list_price) return null;
-    return { ...parts[0]!, id: `${recipe.presentation_product}:${connector}`, name: componentPublicationName(connector),
-      sku: null, price: recipe.combo_list_price, cash_price: undefined, stock: Math.min(...parts.map(p => p!.stock)),
+    const offer = recipe.offers[connector];
+    if (parts.some(p => !p) || !offer) return null;
+    return { ...parts[0]!, id: `${recipe.presentation_product}:${connector}`, name: offer.name,
+      sku: null, price: offer.listPrice, cash_price: offer.transferPrice, stock: Math.min(...parts.map(p => p!.stock)),
       unavailableReason: parts.find(p => p!.unavailableReason !== null)?.unavailableReason ?? null, comboRecipe: recipe, comboConnector: connector };
   }).filter((p): p is NonNullable<typeof p> => p !== null))], [products, recipes]);
   const matches = useMemo(() => {
@@ -159,11 +160,12 @@ function StoreSaleEntryForm({ products, recipes, onNextSale, initialProductId, i
     try {
       const selection = componentIds(recipe, connector).map(id => products.find(p => p.id === id));
       if (selection.some(p => !p || p.unavailableReason !== null)) throw new Error("Falta aprobar un precio o habilitar un componente. No se agregó el conjunto.");
-      if (!recipe.prices_approved || !recipe.combo_list_price || !recipe.combo_price_version) throw new Error("El conjunto no tiene precio aprobado.");
+      const offer = recipe.offers[connector];
+      if (!offer) throw new Error("El conjunto no está a la venta.");
       const components = (selection as StoreSaleProduct[]).map(p => ({ productId: p.id, stock: p.stock }));
       const key = commercialLineKey(recipe.presentation_product, connector);
       const existing = lines.find(l => saleLineKey(l) === key);
-      const line: SaleLine = { ...existing, product: { ...selection[0]!, id: recipe.presentation_product, name: componentPublicationName(connector), price: recipe.combo_list_price, stock: Math.min(...components.map(p => p.stock)), sku: null }, quantity: (existing?.quantity ?? 0) + 1, comboConnector: connector, components };
+      const line: SaleLine = { ...existing, product: { ...selection[0]!, id: recipe.presentation_product, name: offer.name, price: offer.listPrice, cash_price: offer.transferPrice, stock: Math.min(...components.map(p => p.stock)), sku: null }, quantity: (existing?.quantity ?? 0) + 1, comboConnector: connector, components };
       applyLines(existing ? lines.map(l => saleLineKey(l) === key ? line : l) : [...lines, line]);
     } catch (error) { setComponentError(error instanceof Error ? error.message : "No se pudo agregar el conjunto."); }
   }
