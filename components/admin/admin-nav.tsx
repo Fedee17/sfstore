@@ -6,6 +6,7 @@ import {useEffect, useState} from "react";
 import {logoutAdmin} from "@/app/admin/login/actions";
 import {PendingSubmitButton} from "@/components/admin/pending-submit-button";
 import {GlobalSearchShortcut} from "@/components/admin/global-search-shortcut";
+import {AdminBrandMark} from "@/components/admin/admin-brand-mark";
 import {AdminIcon, type AdminIconName} from "@/components/admin/admin-icons";
 
 const groups=[
@@ -39,7 +40,7 @@ export function AdminNav(){
     <aside data-admin-sidebar className={(open?"fixed inset-0 z-50 flex bg-sf-heading/30":"hidden")+" lg:fixed lg:inset-y-0 lg:right-auto lg:left-0 lg:z-40 lg:flex lg:bg-transparent"} onClick={event=>{if(event.target===event.currentTarget)setOpen(false);}}>
       <div className="flex h-full w-72 max-w-[85vw] flex-col gap-5 overflow-y-auto border-r border-sf-border bg-sf-surface px-3 py-5 lg:w-60">
         <div className="flex items-center justify-between gap-2 px-2">
-          <Link href="/admin" className="flex items-center gap-2.5 font-semibold tracking-tight text-sf-heading"><span aria-hidden="true" className="grid size-8 place-items-center rounded-xl bg-sf-olive text-xs font-bold text-sf-surface">SF</span>SFSTORE</Link>
+          <Link href="/admin" className="flex items-center gap-2.5 font-semibold tracking-tight text-sf-heading"><AdminBrandMark/>SFSTORE</Link>
           <button type="button" aria-label="Cerrar menú" onClick={()=>setOpen(false)} className="grid size-10 place-items-center rounded-xl text-sf-muted hover:bg-sf-olive-soft/60 lg:hidden"><AdminIcon name="close"/></button>
         </div>
         <nav aria-label="Administración" className="grid gap-1">
