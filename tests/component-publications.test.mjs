@@ -74,8 +74,9 @@ test('publication stock is derived from exact components, never a writable combo
  assert.equal(projectComponentPublications(physical.filter(p=>p.id!=='cc'),offers).length,1);
  assert.deepEqual(projectComponentPublications(physical.filter(p=>p.id!=='head'),offers),[]);
 });
-test('wrong target, unapproved rule, invalid connector and duplicate offers fail closed',()=>{
- assert.deepEqual(projectComponentPublications(physical,offers.map(o=>({...o,combo_transfer_price:22000}))),[]);
+test('target above the list, unapproved rule, invalid connector and duplicate offers fail closed',()=>{
+ // Cash and list are rounded to the hundred on their own (09/12): a wrong target is one above the list, with cents or not positive.
+ for(const bad of [40000,23000.5,0])assert.deepEqual(projectComponentPublications(physical,offers.map(o=>({...o,combo_transfer_price:bad}))),[],String(bad));
  assert.deepEqual(projectComponentPublications(physical,offers.map(o=>({...o,price_version:''}))),[]);
  assert.deepEqual(projectComponentPublications(physical,[{...offers[0],connector:'usb-a'}]),[]);
  assert.throws(()=>projectComponentPublications(physical,[offers[0],offers[0]]),/DUPLICATE/);

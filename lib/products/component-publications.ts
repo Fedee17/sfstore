@@ -1,6 +1,5 @@
 import type { Product } from "../../types/product.ts";
 import { componentPublicationSlug, type CableConnector } from "./component-combos.ts";
-import { displayedWebPrice, getWebTransferPrice } from "../web-transfer-pricing.ts";
 
 export type PublicComponentOfferRow = {
   id: string; name: string; connector: string; head_slug: string; cable_slug: string;
@@ -18,7 +17,7 @@ export function projectComponentPublications(physical: Product[], offers: Public
     const slug = componentPublicationSlug(row.presentation_product, connector);
     if (seen.has(slug)) throw new Error("DUPLICATE_COMPONENT_PUBLICATION");
     seen.add(slug);
-    if (!head || !cable || head.id === cable.id || !row.price_version || !Number.isFinite(price) || price <= 0 || !Number.isInteger(price) || target !== displayedWebPrice(getWebTransferPrice(price))) return [];
+    if (!head || !cable || head.id === cable.id || !row.price_version || !Number.isSafeInteger(price) || !Number.isSafeInteger(target) || target <= 0 || target > price) return [];
     if (![head.stock, cable.stock].every(n => Number.isSafeInteger(n) && n >= 0)) return [];
     // No stock of its own: when either piece runs out the combo leaves the store instead of showing «sin stock».
     if (Math.min(head.stock, cable.stock) < 1) return [];
