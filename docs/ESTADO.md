@@ -10,8 +10,6 @@
 
 | ID | Estado y próximo paso |
 |---|---|
-| Checkout / Andreani | **[PENDIENTE DE VERIFICACIÓN EN ENTORNO]** Confirmar evidencia de aplicación de supabase/migrations/202612040002_checkout_mp_quoted_shipping.sql y supabase/migrations/202612040003_checkout_solo_andreani.sql. Contrastar con [PR #134](https://github.com/Fedee17/sfstore/pull/134) y [PR #137](https://github.com/Fedee17/sfstore/pull/137). Si ya se aplicaron, registrar cierre. |
-| Sheets | **[PENDIENTE DE VERIFICACIÓN EN ENTORNO]** Comprobar retiro de GOOGLE_SHEETS_SYNC_SECRET y del disparador Apps Script. El código de importación y sincronización se retiró en [PR #161](https://github.com/Fedee17/sfstore/pull/161). |
 | QA | En copia del SHA activo: npm test, 1481 pases, 19 fallos y 24 omitidas, mismos que la base. Investigar fallos preexistentes y medir TypeScript. |
 | P02 / CAT-02 | **[PENDIENTE DE VERIFICACIÓN EN ENTORNO]** Revisar qué fichas siguen sin foto. Inventario base del 26/11 debajo. Para Lata Matera, pedir foto de ambas latas reales cerradas y una identificación si existe. Para Pampa, cotejar la unidad negra con SKU fabricante 10110001 antes de producir. |
 | P08 | **[PENDIENTE DE VERIFICACIÓN EN ENTORNO]** Recuperar solo identidades, presentaciones y descripciones todavía sin aprobación. Excluir lotes 01/02/03 cerrados, volumen I5 y decants retirados. No inferir notas. |
@@ -36,6 +34,8 @@
 
 ### Cierres con efecto operativo
 
+- Checkout / Andreani cerrado el 09/12/2026: contratos efectivos `202612040002` y `202612040003` verificados en `true` en producción.
+- Retirada de Sheets confirmada el 09/12/2026: sin código activo, sin variables de Google Sheets en Vercel y sin triggers activos en Apps Script.
 - Identidades citadas en correcciones y auditorías: club-de-nuit-intense-man, lattafa-khamrah-100ml, lattafa-yara-tous, perfume-lattafa-yara-tous, rasasi-hawas-for-him, rassasi-hawas-for-him, termo-stanley-1l-matesystem-ver y /producto/lattafa-asad. Conservar alias y redirecciones vigentes; no deducir cambios de datos.
 
 - CAT-01 aplicado el 27/11: imperial-con-refuerzo-alpaca-y-base-de-bolitas y torpedo-criollo-con-base pasaron de Accesorios a Mates. Slugs, IDs, precios, fotos y stock preservados. I3 publicó orden por ?orden=; disponibles primero.
