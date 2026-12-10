@@ -16,6 +16,14 @@ export const brand = {
   hours: "Lunes a sábado, de 17:30 a 20:30 hs",
   openingHours: { days: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], opens: "17:30", closes: "20:30" },
   priceRange: "$2.000–$150.000",
+  // Owner, 10/12: what buyers can expect from pickup and shipping, shown on the product, checkout, receipt and help.
+  delivery: {
+    pickup: "Retirás el mismo día que se acredita el pago, en el horario del local.",
+    dispatch: "Si el pago se acredita hasta las 13 hs de un día hábil, el envío sale ese día; si no, el día hábil siguiente.",
+    transit: "Andreani lo entrega en 2 a 5 días hábiles.",
+    tracking: "Cuando lo despachamos, te mandamos el código de seguimiento por WhatsApp.",
+    branch: "Si preferís retirarlo en una sucursal de Andreani, avisanos por WhatsApp.",
+  },
 } as const;
 
 export const brandLinks = {

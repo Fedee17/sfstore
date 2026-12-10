@@ -32,7 +32,7 @@ test('before order creation cart and checkout never render transfer destination;
   const html=render(Component);assert.doesNotMatch(html,/Alias:|Copiar alias|Datos para transferir|transfieras/i);assert.match(html,/\$\s*150</);
  }
  assert.doesNotMatch(render(Cart),/Mercado Pago/);
- const checkout=render(Checkout);assert.match(checkout,/Total con retiro en el local<\/span><span>\$\s150<\/span>/);assert.match(checkout,/El pedido se confirma cuando Mercado Pago acredita el pago/);assert.match(checkout,/Esperá la confirmación del local/);
+ const checkout=render(Checkout);assert.match(checkout,/Total con retiro en el local<\/span><span>\$\s150<\/span>/);assert.match(checkout,/El pedido se confirma cuando Mercado Pago acredita el pago/);assert.match(checkout,/Retirás el mismo día que se acredita el pago/);
 });
 
 const receipt={id:'synthetic-order',payment_method:'transfer',payment_status:'pending',state:'pending',expired:false,order_number:'SYNTHETIC-1',total:150,expiresAt:'2030-01-01T12:00:00Z',lines:[]};
@@ -51,9 +51,9 @@ test('authorized created order alone supplies definitive total and transfer dest
 test('receipt says pedido, pluralizes units, shows hours and the pickup notice only for pickup orders',async()=>{
  const pickup=await renderReceipt({...receipt,shipping_method:'pickup'});
  assert.match(pickup,/Número de pedido/);assert.doesNotMatch(pickup,/Número de orden|unidad\(es\)/);
- assert.match(pickup,/Esperá la confirmación del local antes de retirar/);
+ assert.match(pickup,/Retirás el mismo día que se acredita el pago/);
  const shipping=await renderReceipt({...receipt,shipping_method:'shipping'});
- assert.doesNotMatch(shipping,/Esperá la confirmación del local|Retiro en el local/);
+ assert.doesNotMatch(shipping,/Retirás el mismo día|Retiro en el local/);
  assert.match(pickup,/Consultar por WhatsApp/);
  // Without an authorized order (other browser, closed tab) the buyer still gets a way to reach the store.
  const none=await renderReceipt(null);assert.match(none,/Revisá el estado de tu pedido/);assert.match(none,/synthetic-whatsapp\?text=[^"]*datos%20de%20pago/);

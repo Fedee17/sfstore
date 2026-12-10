@@ -55,25 +55,27 @@ function faq(html, title) {
   return sections.find(section => section.includes(title)) ?? '';
 }
 
-// Owner request 04/12: the site no longer offers bank transfer (#126); help explains the Mercado Pago payment.
-test('help explains the Mercado Pago payment, its confirmation and pickup authorization', () => {
+// Owner, 10/12: Mercado Pago online, transfer agreed by WhatsApp (#188); pickup the same day the payment is credited.
+test('help explains the payment, its confirmation and same-day pickup', () => {
   const html = help();
   assert.match(faq(html, '¿Cómo pago mi compra?'), /Mercado Pago.*un pago.*precio de contado.*de lista.*2 o 3 cuotas.*precio de lista.*total definitivo/);
   assert.match(faq(html, '¿Cómo sé que mi pago se acreditó?'), /Mercado Pago acredita.*Pago confirmado.*número de pedido.*No hace falta enviar comprobante/);
-  assert.doesNotMatch(html, /transferencia|transfer[ií]s|comprobante de pago|Informar pago/i);
+  assert.match(faq(html, '¿Cómo pago mi compra?'), /transferencia.*WhatsApp.*precio de contado/);
+  assert.doesNotMatch(html, /comprobante de pago|Informar pago/i);
   const pickup = faq(html, '¿Cuándo puedo retirar mi compra?');
   assert.match(pickup, /lunes a sábado, de 17:30 a 20:30 hs/);
-  assert.match(pickup, /pago confirmado no es una autorización para retirarlo/);
-  assert.match(pickup, /Esperá que el local.*lista.*No se garantiza disponibilidad inmediata/);
+  assert.match(pickup, /mismo día que se acredita el pago/);
+  assert.match(pickup, /Juan de Garay 2090, San Francisco/);
   assert.doesNotMatch(html, /confirmación automática|pago se confirma automáticamente|enviá el comprobante por WhatsApp/i);
 });
 
-test('shipping help names Andreani, approved rates and unknown-total stop', () => {
-  const shipping = faq(help(), '¿Hacen envíos a todo el país?');
-  assert.match(shipping, /Sí.*Andreani.*checkout.*datos de entrega/);
-  assert.match(shipping, /tarifa aprobada.*no contrata el transporte/);
-  assert.match(shipping, /cotización.*total definitivo antes de preparar el pedido o pagar/);
-  assert.doesNotMatch(shipping, /\$|gratis|24 horas|48 horas|envío inmediato/i);
+test('shipping help names Andreani, branch pickup, dispatch, transit and tracking', () => {
+  const html = help();
+  const shipping = faq(html, '¿Hacen envíos a todo el país?');
+  assert.match(shipping, /Sí, por Andreani.*código postal.*total con envío antes de pagar.*sucursal de Andreani.*WhatsApp/);
+  assert.doesNotMatch(shipping, /\$|gratis/i);
+  assert.match(faq(html, '¿Cuándo sale y cuándo llega mi envío?'), /13 hs.*día hábil.*2 a 5 días hábiles/);
+  assert.match(faq(html, '¿Cómo sigo mi envío?'), /código de seguimiento por WhatsApp.*página de tu pedido/);
 });
 
 test('gift help keeps browsing internal and explicitly identifies the external WhatsApp action', () => {
@@ -83,7 +85,7 @@ test('gift help keeps browsing internal and explicitly identifies the external W
   assert.match(html, /href="https:\/\/wa\.me\/[^\"]+" target="_blank" rel="noopener noreferrer"/);
   assert.match(html, /Consultar regalos.*WhatsApp, abre una pestaña nueva/);
   assert.doesNotMatch(html, /«Consultar regalos» abre WhatsApp/);
-  assert.equal((html.match(/<summary /g) ?? []).length, 7);
+  assert.equal((html.match(/<summary /g) ?? []).length, 9);
 });
 
 // Owner decision 01/12: one sliding banner per category, without a white panel and without its own WhatsApp action

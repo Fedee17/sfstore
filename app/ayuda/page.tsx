@@ -16,14 +16,16 @@ export default function HelpPage() {
       <section className="mx-auto max-w-3xl px-5 py-10 sm:px-8">
         <h1 className={`${catalogStyles.title} text-3xl sm:text-4xl`}>Preguntas frecuentes</h1>
         <p className={`${catalogStyles.lead} mt-3 text-sm leading-6`}>Lo que necesitás saber para pagar, recibir tu compra o elegir un regalo.</p>
-        <p className="mt-4 text-sm leading-6">Retirá en <a href={brandLinks.maps} target="_blank" rel="noopener noreferrer" className="underline">{brand.address}<span className="sr-only"> · Ver mapa, abre una pestaña nueva</span></a>. {brand.hours}. Esperá el aviso de que tu compra está lista.</p>
+        <p className="mt-4 text-sm leading-6">Retirá en <a href={brandLinks.maps} target="_blank" rel="noopener noreferrer" className="underline">{brand.address}<span className="sr-only"> · Ver mapa, abre una pestaña nueva</span></a>. {brand.hours}. {brand.delivery.pickup}</p>
         <div className="mt-8 grid gap-4">
           {[
-            // Owner request 04/12: the site no longer offers bank transfer (#126); payment is online with Mercado Pago.
-            ["¿Cómo pago mi compra?", "Pagás online con Mercado Pago. En un pago, con dinero en cuenta o cualquier tarjeta, accedés al precio de contado, inferior al de lista. Con tarjeta de crédito también podés pagar en 2 o 3 cuotas, al precio de lista. Antes de pagar revisás el total definitivo del pedido, incluido el envío si corresponde."],
+            // Owner, 10/12 (#188): online payment is Mercado Pago; transfer is agreed by WhatsApp, at the cash price.
+            ["¿Cómo pago mi compra?", "Pagás online con Mercado Pago. En un pago, con dinero en cuenta o cualquier tarjeta, accedés al precio de contado, inferior al de lista. Con tarjeta de crédito también podés pagar en 2 o 3 cuotas, al precio de lista. Si preferís transferencia, elegila en el checkout: nos mandás el pedido por WhatsApp y te pasamos los datos, al precio de contado. Antes de pagar revisás el total definitivo del pedido, incluido el envío si corresponde."],
             ["¿Cómo sé que mi pago se acreditó?", "Cuando Mercado Pago acredita el pago, tu pedido queda confirmado y la pantalla muestra «Pago confirmado» con tu número de pedido. Si ya pagaste y todavía no lo ves, esperá unos segundos. No hace falta enviar comprobante."],
-            ["¿Cuándo puedo retirar mi compra?", "El retiro en local está disponible de lunes a sábado, de 17:30 a 20:30 hs. Crear el pedido o ver el pago confirmado no es una autorización para retirarlo. Esperá que el local te indique que tu compra está lista y coordiná el retiro. No se garantiza disponibilidad inmediata."],
-            ["¿Hacen envíos a todo el país?", "Sí. Enviamos por Andreani. En cada producto podés calcular el envío con tu código postal. En el checkout completás los datos de entrega. El costo depende del destino y de una tarifa aprobada por el local; el formulario no contrata el transporte. Si no hay una tarifa disponible, solicitá una cotización y esperá el total definitivo antes de preparar el pedido o pagar. Los plazos de entrega se consultan para cada envío."],
+            ["¿Cuándo puedo retirar mi compra?", `${brand.delivery.pickup} El local abre de ${brand.hours.toLowerCase()}, en ${brand.location.streetAddress}, ${brand.location.addressLocality}.`],
+            ["¿Hacen envíos a todo el país?", `Sí, por Andreani, a tu domicilio. En cada producto podés calcular el costo con tu código postal y en el checkout ves el total con envío antes de pagar. ${brand.delivery.branch}`],
+            ["¿Cuándo sale y cuándo llega mi envío?", `${brand.delivery.dispatch} ${brand.delivery.transit}`],
+            ["¿Cómo sigo mi envío?", `${brand.delivery.tracking} También lo ves en la página de tu pedido.`],
             ["¿Cómo encuentro un producto?", "Usá la búsqueda por nombre o marca, o explorá Perfumes, Mates y Accesorios. En cada catálogo podés elegir las categorías y preferencias disponibles."],
             ["¿Cómo agrego productos a mi compra?", "Abrí el producto o elegí Agregar al carrito desde el catálogo. En el carrito podés revisar los productos, modificar cantidades y continuar con los datos de tu compra."],
             ["¿Qué hago si un producto está agotado?", "Usá Consultar disponibilidad o Sin stock: consultar para preguntarnos por WhatsApp."],
