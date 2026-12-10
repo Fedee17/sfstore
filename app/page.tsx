@@ -9,12 +9,13 @@ import { HomeHeroSlider } from "@/components/home-hero-slider";
 import { getHomeSlides } from "@/services/home-banners";
 import { SiteHeader } from "@/components/site-header";
 import { getHomeCardPricing } from "@/lib/catalog/home-card-presentation";
-import { getHomeCollections, getHomeFeaturedProducts, getHomeEligibleProducts, sortFeaturedForDisplay } from "@/lib/catalog/home-selection";
+import { getHomeCollections, getHomeFeaturedProducts, getHomeEligibleProducts, getHomeScentGroups, getHomeSetOptions, sortFeaturedForDisplay } from "@/lib/catalog/home-selection";
 import { getHomeFeaturedOrder } from "@/services/home-featured-order";
 import { withPerfumeCardNotes } from "@/lib/catalog/perfume-card-notes";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
 import { getPublicCatalog } from "@/services/cached-public-catalog";
 import { RitualMatero } from "./ritual-matero";
+import { HomeSetBuilder } from "./home-set-builder";
 import { availableFirst } from "@/lib/catalog/availability-order";
 import { buildLocalBusinessJsonLd, serializeJsonLd } from "@/lib/seo/local-business";
 import surface from "@/components/storefront-surface.module.css";
@@ -154,6 +155,17 @@ async function FeaturedProducts() {
   );
 }
 
+async function HomeScentFinder() {
+  const groups = getHomeScentGroups(await readHomeCatalog()).map(group => ({ ...group, products: withPerfumeCardNotes(group.products) }));
+  return groups.length ? <RitualMatero groups={groups} id="como-queres-oler" title="¿Cómo querés oler?"
+    tabsLabel="Perfumes según cómo querés oler" layout="featured" groupLabel={false} /> : null;
+}
+
+async function HomeSetSection() {
+  const { mates, bombillas } = getHomeSetOptions(await readHomeCatalog());
+  return mates.length ? <HomeSetBuilder mates={mates} bombillas={bombillas} /> : null;
+}
+
 async function HomeCollections() {
   const [catalog, order] = await Promise.all([readHomeCatalog(), getHomeFeaturedOrder()]);
   return getHomeCollections(catalog, order).map(collection => (
@@ -184,7 +196,7 @@ async function HomeRitualMatero() {
 export default async function Home() {
 
   const generalWhatsAppLink = buildWhatsAppUrl(
-    "Hola SFSTORE, quiero hacer una consulta desde la web.",
+    "Hola SFSTORE, quiero hacer un regalo y necesito ayuda para elegir.",
   );
   // Banners edited from the admin (Datos de la tienda → Banners de portada), with their dates applied now.
   const heroSlides = await getHomeSlides();
@@ -224,12 +236,22 @@ export default async function Home() {
           </Suspense>
         </section>
 
+        {/* Owner request 10/12: right below «Los más elegidos». */}
+        <Suspense fallback={null}>
+          <HomeScentFinder />
+        </Suspense>
+
         <Suspense fallback={null}>
           <HomeCollections />
         </Suspense>
 
         <Suspense fallback={null}>
           <HomeRitualMatero />
+        </Suspense>
+
+        {/* Owner request 10/12: right below Ritual Matero. */}
+        <Suspense fallback={null}>
+          <HomeSetSection />
         </Suspense>
       </div>
 
@@ -243,9 +265,9 @@ export default async function Home() {
       </section>
 
       <section data-leaf="left" style={{ "--leaf-left": "30%" } as CSSProperties} className={`${sections.leaves} mx-auto max-w-6xl px-5 pb-16 pt-4 sm:px-8`} aria-labelledby="advice-title">
-        <div className={`${sections.advice} flex flex-col gap-4 rounded-3xl p-5 sm:flex-row sm:items-center sm:justify-between sm:p-7`}>
-          <div><h2 id="advice-title" className="text-xl font-semibold">¿No sabés qué elegir?</h2><p className={`${sections.adviceText} mt-2 text-sm`}>Te asesoramos por WhatsApp.</p></div>
-          <a href={generalWhatsAppLink} target="_blank" rel="noopener noreferrer" className={`${sections.contact} inline-flex min-h-11 items-center justify-center rounded-full px-5 py-3 text-sm font-semibold`}>Consultar por WhatsApp<span className="sr-only">, abre una pestaña nueva</span></a>
+        <div className={`${sections.advice} flex flex-col items-start gap-5 rounded-[1.25rem] px-6 py-7 sm:flex-row sm:items-center sm:justify-between lg:px-10`}>
+          <div><h2 id="advice-title" className="text-xl font-extrabold tracking-[-0.02em]">¿No sabés cuál elegir?</h2><p className={`${sections.adviceText} mt-1 text-[15px]`}>Contanos para quién es y cuánto querés gastar, y te recomendamos por WhatsApp.</p></div>
+          <a href={generalWhatsAppLink} target="_blank" rel="noopener noreferrer" className={`${sections.adviceButton} inline-flex min-h-11 shrink-0 items-center justify-center rounded-full px-6 py-3 text-sm font-bold`}>Pedir una recomendación<span className="sr-only"> por WhatsApp, abre una pestaña nueva</span></a>
         </div>
       </section>
     </main>

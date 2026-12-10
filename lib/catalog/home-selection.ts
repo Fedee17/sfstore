@@ -96,3 +96,31 @@ export function getHomeCollections(products: PublicProduct[], order: readonly st
     { id: "mujer", title: "PERFUMES PARA MUJER", products: pick(product => hasAttribute(product, CATALOG_ATTRIBUTE_KEYS.gender, ["femenino"])) },
   ].filter(collection => collection.products.length);
 }
+
+/** «¿Cómo querés oler?» under «Los más elegidos» (owner request 10/12): every available perfume, filtered by olfactory
+ *  family. Floral perfumes only show under «Todos». Featured first, then alphabetically, as in the rows above. */
+const SCENT_GROUPS = [
+  { label: "Frescos & Cítricos", families: ["fresco", "citrico", "acuatico", "aromatico"] },
+  { label: "Dulces & Nocturnos", families: ["gourmand", "ambarado", "frutal", "especiado"] },
+  { label: "Amaderados", families: ["amaderado", "cuero"] },
+] as const;
+
+export function getHomeScentGroups(products: PublicProduct[]) {
+  const perfumes = getHomeEligibleProducts(products.filter(product => product.category === "perfumes"))
+    .sort((a, b) => Number(b.featured) - Number(a.featured) || a.name.localeCompare(b.name, "es") || a.id.localeCompare(b.id));
+  return [
+    { label: "Todos", products: perfumes.slice(0, HOME_COLLECTION_LIMIT) },
+    ...SCENT_GROUPS.map(({ label, families }) => ({
+      label,
+      products: perfumes.filter(product => hasAttribute(product, CATALOG_ATTRIBUTE_KEYS.olfactoryFamily, families)).slice(0, HOME_COLLECTION_LIMIT),
+    })),
+  ].filter(group => group.products.length);
+}
+
+/** «Armá tu set» under Ritual Matero (owner request 10/12): mates and bombillas that go straight to the cart
+ *  (single publications in stock, with price and photo), available first as in the Ritual Matero tabs. */
+export function getHomeSetOptions(products: PublicProduct[]) {
+  const direct = getHomeEligibleProducts(products.filter(product => product.category === "mates" && product.kind !== "family"));
+  const of = (slugs: readonly string[], limit: number) => direct.filter(product => slugs.includes(product.categorySlug ?? "")).slice(0, limit);
+  return { mates: of(["mates"], 4), bombillas: of(["bombillas", "bombillones"], 3) };
+}

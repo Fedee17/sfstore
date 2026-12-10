@@ -36,3 +36,7 @@
   color: color-mix(in srgb, var(--boutique-surface) 85%, transparent); font-size: .8125rem;
 }
 @media (width >= 640px) { .legalRow { padding-inline: 2rem; } }
+/* Owner request 10/12: logo beside the store name and its line. */
+.brand { display: flex; align-items: flex-start; gap: 1rem; }
+.logo { flex-shrink: 0; inline-size: 3rem; block-size: 3rem; border-radius: 50%; background: var(--boutique-surface); }
+.brandName { font-size: 1.125rem; font-weight: 800; letter-spacing: -.02em; }

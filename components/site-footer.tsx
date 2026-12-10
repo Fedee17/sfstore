@@ -17,8 +17,16 @@ export function SiteFooter() {
     <footer data-storefront-chrome="" className={styles.footer}>
       <div className={styles.columns}>
         <section aria-labelledby="footer-store">
-          <h2 id="footer-store" className={styles.heading}>{brand.name}</h2>
-          <p className={styles.muted}>
+          {/* Owner request 10/12: logo and a line on what the store sells, above the address. */}
+          <div className={styles.brand}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/logo-sfstore-header.webp" alt="" width={48} height={48} className={styles.logo} />
+            <div>
+              <h2 id="footer-store" className={styles.brandName}>{brand.name}</h2>
+              <p className={styles.muted}>Perfumes árabes, mates y regalos en San Francisco, Córdoba. Envíos con Andreani a todo el país.</p>
+            </div>
+          </div>
+          <p className={`${styles.muted} mt-4`}>
             <a href={brandLinks.maps} target="_blank" rel="noopener noreferrer" className="underline-offset-4 hover:underline">{brand.address}<span className="sr-only"> (abre el mapa en una pestaña nueva)</span></a>
             <br />{brand.hours}
           </p>

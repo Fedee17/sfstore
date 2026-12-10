@@ -21,6 +21,7 @@ const modules = {
   './home-product-card': { HomeProductCarousel: () => null },
   './home-featured-carousel': { HomeFeaturedCarousel: ({ cards }) => React.createElement('div', null, cards) },
   './ritual-matero': { RitualMatero: () => null },
+  './home-set-builder': { HomeSetBuilder: () => null },
   '@/lib/catalog/availability-order': ordering,
   '@/lib/seo/local-business': { buildLocalBusinessJsonLd: () => ({}), serializeJsonLd: JSON.stringify },
   ...pageMetadataStubs,

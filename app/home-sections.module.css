@@ -82,11 +82,9 @@
   .giftBanner :is(.giftTitle, .giftLead, .giftMore) { color: #fff; }
 }
 
-/* Same olive panel and ivory text as the «¿Qué estás buscando?» cards. */
-.advice {
-  background: var(--boutique-buy-background);
-  color: var(--boutique-surface);
-  box-shadow: var(--boutique-shadow);
-}
-.adviceText { color: color-mix(in srgb, var(--boutique-surface) 88%, transparent); }
-.advice .contact:focus-visible { outline-color: var(--boutique-surface); }
+/* Owner decision 10/12: the boutique mockup's light olive panel, dark text and solid olive button. */
+.advice { background: var(--color-sf-olive-soft); color: var(--boutique-heading); }
+.adviceText { color: var(--boutique-ink); }
+.adviceButton { background: var(--boutique-action); color: var(--boutique-surface); }
+.adviceButton:hover { background: var(--color-sf-olive-strong); }
+.adviceButton:focus-visible { outline: 2px solid var(--boutique-action); outline-offset: 2px; }

@@ -1,0 +1,32 @@
+/* «Armá tu set» (owner request 10/12): only boutique tokens from app/storefront-theme.css. The panel uses the dark olive
+   and ivory of the footer; the button, the highlight of the hero. */
+.lead { margin-block-start: .5rem; color: var(--boutique-muted); font-size: .9375rem; line-height: 1.5; }
+.layout { display: grid; gap: 1rem; margin-block-start: 1.25rem; }
+@media (width >= 1024px) { .layout { grid-template-columns: 7fr 5fr; } }
+.photo { position: relative; overflow: hidden; min-block-size: 18rem; border-radius: 1.25rem; background: var(--boutique-photo); }
+.photo img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; }
+.photo::after { content: ""; position: absolute; inset: 50% 0 0; background: linear-gradient(to top, rgb(0 0 0 / .55), transparent); }
+.caption { position: absolute; z-index: 1; inset: auto 1.5rem 1.25rem; color: var(--boutique-on-deep); font-size: 1.25rem; font-weight: 800; line-height: 1.2; }
+.panel { display: flex; flex-direction: column; gap: 1rem; padding: 1.5rem; border-radius: 1.25rem; background: var(--boutique-deep); color: var(--boutique-on-deep); }
+.panelTitle { font-size: 1.375rem; font-weight: 800; }
+.group { display: grid; gap: .5rem; }
+.group legend { margin-block-end: .5rem; color: var(--boutique-on-deep-muted); font-size: .8125rem; font-weight: 650; }
+.option {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .75rem;
+  min-block-size: 2.75rem; padding: .5rem .875rem; border: 1px solid rgb(247 239 228 / .22); border-radius: .875rem; cursor: pointer;
+}
+.option:has(input:checked) { border-color: var(--boutique-highlight); background: rgb(247 239 228 / .08); }
+.option:has(input:focus-visible) { outline: 2px solid var(--boutique-highlight); outline-offset: 2px; }
+.option input { accent-color: var(--boutique-highlight); }
+.optionName { font-size: .875rem; font-weight: 600; line-height: 1.3; }
+.optionPrice { font-size: .875rem; font-weight: 750; white-space: nowrap; }
+.summary { margin-block-start: auto; padding-block-start: 1rem; border-block-start: 1px solid rgb(247 239 228 / .22); }
+.totalRow { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; font-size: .875rem; }
+.totalRow strong { color: var(--boutique-highlight); font-size: 2rem; font-weight: 800; letter-spacing: -.04em; }
+.note { margin-block-start: .25rem; color: var(--boutique-on-deep-muted); font-size: .8125rem; text-align: end; }
+.buy {
+  display: flex; align-items: center; justify-content: center; min-block-size: 3rem; border-radius: 999px;
+  background: var(--boutique-highlight); color: var(--boutique-deep); font-size: .9375rem; font-weight: 700;
+}
+.buy:hover { background: var(--color-sf-highlight); }
+.buy:focus-visible { outline: 2px solid var(--boutique-on-deep); outline-offset: 3px; }
