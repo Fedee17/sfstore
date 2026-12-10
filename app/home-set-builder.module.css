@@ -36,8 +36,9 @@
 @media (width >= 768px) {
   .panel { display: grid; grid-template-columns: 1fr 1fr; align-items: start; gap: 1rem 1.5rem; padding: 1.75rem; }
   .panelTitle { grid-column: 1 / -1; }
-  .summary { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; }
-  .summary > div { flex: 1; }
-  .summary .buy { flex: 0 0 min(22rem, 45%); }
-  .note { text-align: start; }
+  /* Owner request 10/12: same two columns as mates/bombillas — total, saving and shipping stacked on the left, the button under the bombillas. */
+  .summary { grid-column: 1 / -1; grid-template-columns: 1fr 1fr; align-items: center; gap: 1.5rem; }
+  .totalRow { flex-direction: column; align-items: flex-start; gap: .125rem; }
+  .totalRow strong { line-height: 1.05; }
+  .note { margin-block-start: .375rem; text-align: start; }
 }
