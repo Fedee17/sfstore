@@ -400,9 +400,11 @@ export function ProductForm({
 }: ProductFormProps) {
   const router = useRouter();
   const calculatePriceEnabled = !product?.family_id && !connector;
+  // A family SKU takes its list price from the family but approves its own cash price (owner decision 09/12/2026).
+  const familySku = Boolean(product?.family_id);
   const [costInput, setCostInput] = useState(String(product?.cost ?? ""));
   // With the calculator the cash field holds the price the store charges today; saving approves it.
-  const chargedCash = product && calculatePriceEnabled ? String(getEffectiveCashPrice({ price: product.price, transfer_price: product.transfer_price ?? null, cash_price_approved_at: product.cash_price_approved_at })) : String(product?.transfer_price ?? "");
+  const chargedCash = product && (calculatePriceEnabled || familySku) ? String(getEffectiveCashPrice({ price: product.price, transfer_price: product.transfer_price ?? null, cash_price_approved_at: product.cash_price_approved_at })) : String(product?.transfer_price ?? "");
   const [specialInput, setSpecialInput] = useState(chargedCash);
   const [listInput, setListInput] = useState(String(product?.price ?? 0));
   const [listPriceApplied, setListPriceApplied] = useState(false);
@@ -742,7 +744,7 @@ export function ProductForm({
             <span className="text-sm font-semibold">Precio lista</span>
             <input
               name="price"
-              readOnly={!!product?.family_id}
+              readOnly={familySku}
               type="number"
               min="0"
               step="0.01"
@@ -775,6 +777,7 @@ export function ProductForm({
             />
           </label>
 
+          {familySku ? <input type="hidden" name="cashPriceApproval" value="calculator" /> : null}
           {calculatePriceEnabled ? (
             <div className="grid gap-2 rounded-2xl border border-sf-border bg-sf-canvas px-4 py-3 md:col-span-2" aria-live="polite">
               <input type="hidden" name="perfumePricePolicy" value={perfumePriceApplied ? "applied" : "manual"} />
@@ -839,7 +842,7 @@ export function ProductForm({
             <span className="text-sm font-semibold">SKU</span>
             <input
               name="sku"
-              readOnly={!!product?.family_id}
+              readOnly={familySku}
               defaultValue={product?.sku ?? ""}
               className="min-h-11 min-w-0 rounded-xl border border-sf-border bg-sf-canvas px-3 py-2 font-normal outline-none transition focus:border-sf-olive"
             />
