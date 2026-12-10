@@ -1,4 +1,4 @@
-import { adminMoneyText, parseAdminMoneyCents } from "@/lib/products/admin-price-calculation";
+import { adminMoneyText, parseAdminMoneyInput } from "@/lib/products/admin-price-calculation";
 import { calculateCommercialPrices, effectiveRatePpm, evaluateCommercialPrice, SFSTORE_PAYMENT_COSTS } from "@/lib/products/commercial-pricing";
 import type { PaymentCostTable } from "@/lib/products/commercial-pricing";
 
@@ -22,14 +22,8 @@ type PaymentInputs = {
   overrides: Partial<PricePair>;
 };
 
-function readMoney(value: string) {
-  const trimmed = value.trim();
-  const grouped = /^\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?$/.test(trimmed);
-  return parseAdminMoneyCents(grouped ? trimmed.replaceAll(".", "") : trimmed);
-}
-
 function optionalMoney(value: string) {
-  return value.trim() ? readMoney(value) : zero;
+  return value.trim() ? parseAdminMoneyInput(value) : zero;
 }
 
 function readPercent(value: string) {
@@ -63,7 +57,7 @@ export function readCosts(input: CostInputs) {
 
 export function profitTarget(total: bigint, input: ProfitInput) {
   const cents = input.unit === "money"
-    ? readMoney(input.value)
+    ? parseAdminMoneyInput(input.value)
     : (total * readPercent(input.value) + ppm / BigInt(2)) / ppm;
   const counterpart = input.unit === "percent" ? adminMoneyText(cents) : total > zero
     ? decimal.format(Number((cents * BigInt(100) * percentScale + total / BigInt(2)) / total) / Number(percentScale))
@@ -87,7 +81,7 @@ export function makePricePreview(input: PaymentInputs, { base, fixed }: ReturnTy
     let price: bigint | null = suggestion;
     try {
       if (override !== undefined) {
-        price = readMoney(override);
+        price = parseAdminMoneyInput(override);
         if (price === zero) price = null;
       }
     } catch {

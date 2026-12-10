@@ -40,6 +40,8 @@ import { createProductSaveService, fingerprintProductSubmission } from "@/servic
 import { galleryConnector, componentGalleryPath } from "@/lib/products/component-gallery";
 import { ProductSaveError } from "@/lib/products/atomic-save";
 import { parseAdminMoneyCents, assertCalculatedListPrice } from "@/lib/products/admin-price-calculation";
+import { planQuickEdit } from "@/lib/products/quick-edit";
+import { getEffectiveCashPrice } from "@/lib/web-transfer-pricing";
 
 type PersistedProductState = {
   id: string;
@@ -474,70 +476,75 @@ async function requireOrdinaryImageEditor(form: FormData) {
   if (error || data) throw new Error("Abrí el editor de fotografías con el conector correspondiente.");
 }
 
-export async function archiveProduct(formData: FormData) {
-  await requireAdminActionSession();
+export type QuickEditActionState = {
+  status: "idle" | "success" | "error";
+  message: string;
+  submissionId?: string;
+};
 
-  const productId = String(formData.get("productId") ?? "");
-  const returnTo = safeProductsReturn(formData.get("returnTo"));
+const QUICK_EDIT_COLUMNS =
+  "id, slug, status, category_id, price, transfer_price, cash_price_approved_at, cost, stock, web_visible, featured, family_id, cost_usd, historical_identity, updated_at";
 
-  if (!productId) {
-    throw new Error("Falta el ID del producto.");
+/**
+ * Products list quick edit: the changed fields of one product in one save. The write only lands if nobody saved the
+ * product since the list was loaded (updated_at), and stock goes through the audited adjustment with its reason.
+ */
+export async function quickEditProduct(_state: QuickEditActionState, formData: FormData): Promise<QuickEditActionState> {
+  const submissionId = String(formData.get("submissionId") ?? "");
+  try {
+    const user = await requireAdminActionSession();
+    const productId = String(formData.get("productId") ?? "").trim();
+    const expectedUpdatedAt = String(formData.get("expectedUpdatedAt") ?? "").trim();
+    if (!productId || !expectedUpdatedAt) throw new Error("Falta el producto a guardar.");
+
+    const operational = await assertOperationalProduct(productId);
+    const supabase = getSupabaseAdminClient();
+    const { data: row, error: readError } = await supabase.from("products").select(QUICK_EDIT_COLUMNS).eq("id", productId).maybeSingle();
+    if (readError) throw new Error(readError.message);
+    if (!row) throw new Error("El producto no existe.");
+    if (row.updated_at !== expectedUpdatedAt) throw new Error("Este producto cambió desde que abriste la lista. Recargá la página y volvé a editarlo.");
+
+    const plan = planQuickEdit({
+      price: Number(row.price),
+      cash: getEffectiveCashPrice({ price: Number(row.price), transfer_price: row.transfer_price === null ? null : Number(row.transfer_price), cash_price_approved_at: row.cash_price_approved_at }),
+      cost: row.cost === null ? null : Number(row.cost),
+      stock: row.stock,
+      status: row.status,
+      web_visible: row.web_visible,
+      featured: row.featured,
+      family_id: row.family_id,
+      cost_usd: row.cost_usd === null ? null : Number(row.cost_usd),
+      historical_identity: row.historical_identity,
+    }, formData);
+
+    if (Object.keys(plan.update).length > 0) {
+      const { data: written, error } = await supabase
+        .from("products")
+        .update({ ...plan.update, ...(plan.approveCash ? { cash_price_approved_at: new Date().toISOString() } : {}) })
+        .eq("id", productId)
+        .eq("historical_identity", false)
+        .eq("updated_at", expectedUpdatedAt)
+        .select("id")
+        .maybeSingle();
+      if (error) throw new Error(error.message);
+      if (!written) throw new Error("Este producto cambió desde que abriste la lista. Recargá la página y volvé a editarlo.");
+    }
+
+    if (plan.stock) {
+      try {
+        await adjustInventoryStock({ productId, newStock: plan.stock.newStock, reason: plan.stock.reason, createdBy: user.id });
+      } catch (error) {
+        await revalidateOperationalProductPaths(operational, ["/admin/inventario"]);
+        const detail = error instanceof Error ? error.message : "error desconocido";
+        throw new Error(Object.keys(plan.update).length > 0 ? `Se guardaron los demás cambios, pero no el stock: ${detail}` : detail);
+      }
+    }
+
+    await revalidateOperationalProductPaths(operational, plan.stock ? ["/admin/inventario"] : []);
+    return { status: "success", message: "Guardado.", submissionId };
+  } catch (error) {
+    return { status: "error", message: error instanceof Error ? error.message : "No se pudo guardar.", submissionId };
   }
-
-  const existingProduct = await assertOperationalProduct(productId);
-  assertProductStatusTransition({
-    currentStatus: existingProduct.status,
-    nextStatus: "archived",
-    historicalIdentity: existingProduct.historical_identity,
-  });
-
-  const supabase = getSupabaseAdminClient();
-  // The write repeats the historical guard: an identity that became historical after the check is never archived.
-  const { data: archived, error } = await supabase
-    .from("products")
-    .update({ status: "archived" })
-    .eq("id", productId)
-    .eq("historical_identity", false)
-    .select("id")
-    .maybeSingle();
-
-  if (error) {
-    throw new Error(error.message);
-  }
-
-  if (!archived) {
-    throw new Error("El producto no se archivó: ya no es una identidad operativa.");
-  }
-
-  await revalidateOperationalProductPaths(existingProduct);
-  redirect(returnTo);
-}
-
-export async function toggleProductFeatured(formData: FormData) {
-  await requireAdminActionSession();
-
-  const productId = String(formData.get("productId") ?? "");
-  const featured = String(formData.get("featured") ?? "") === "true";
-  const returnTo = safeProductsReturn(formData.get("returnTo"));
-
-  if (!productId) {
-    throw new Error("Falta el ID del producto.");
-  }
-
-  const existingProduct = await assertOperationalProduct(productId);
-
-  const supabase = getSupabaseAdminClient();
-  const { error } = await supabase
-    .from("products")
-    .update({ featured })
-    .eq("id", productId);
-
-  if (error) {
-    throw new Error(error.message);
-  }
-
-  await revalidateOperationalProductPaths(existingProduct);
-  redirect(returnTo);
 }
 
 export type InventoryAdjustmentActionState = {

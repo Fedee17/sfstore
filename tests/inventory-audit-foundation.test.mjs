@@ -12,7 +12,6 @@ const service = source("services", "inventory.ts");
 const page = source("app", "admin", "inventario", "page.tsx");
 const adjustmentForm = source("components", "admin", "products", "inventory-adjustment-form.tsx");
 const productForm = source("components", "admin", "products", "product-form.tsx");
-const productPage = source("app", "admin", "productos", "page.tsx");
 const navigation = source("components", "admin", "admin-nav.tsx");
 const purchaseMigration = source("supabase", "migrations", "202609170001_purchase_confirmation.sql");
 const saleMigration = source("supabase", "migrations", "202609170003_atomic_sales_inventory.sql");
@@ -75,7 +74,8 @@ test("adjustment UI requires the new balance and a reason with pending feedback"
   assert.match(adjustmentForm, /state\.status === "success" \|\| state\.status === "no_change"/);
   assert.doesNotMatch(adjustmentForm, /router\.refresh\(\)/);
   assert.match(adjustmentForm, /role=\{state\.status === "error" \? "alert" : "status"\}/);
-  assert.match(productPage, /InventoryAdjustmentForm/);
+  assert.match(source("app", "admin", "inventario", "interno", "[slug]", "page.tsx"), /InventoryAdjustmentForm/);
+  assert.match(source("app", "admin", "productos", "actions.ts"), /quickEditProduct[\s\S]*adjustInventoryStock\(\{ productId, newStock: plan\.stock\.newStock, reason: plan\.stock\.reason/);
 });
 
 test("inventory history is protected and supports product, type and date filters", () => {

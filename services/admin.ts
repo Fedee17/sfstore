@@ -28,6 +28,8 @@ export type AdminProduct = {
   web_visible?: boolean;
   commercial_blocked?: boolean;
   historical_identity?: boolean;
+  cost_usd?: number | null;
+  updated_at?: string;
   categories: {
     name: string;
     slug: string;
@@ -148,6 +150,9 @@ export async function getAdminProducts(
         web_visible,
         commercial_blocked,
         historical_identity,
+        family_id,
+        cost_usd,
+        updated_at,
         categories (
           name,
           slug,

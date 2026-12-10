@@ -170,9 +170,9 @@ test("the admin list shows the reason and filters by availability through the sh
   assert.match(page, /readOnly/);
 });
 
-test("archiving re-checks the historical guard in the write and fails closed when nothing was updated", () => {
+test("the quick edit re-checks the historical guard in the write and fails closed when nothing was updated", () => {
   const actions = source("app", "admin", "productos", "actions.ts");
-  const archive = actions.slice(actions.indexOf("export async function archiveProduct"), actions.indexOf("export async function toggleProductFeatured"));
-  assert.match(archive, /\.update\(\{ status: "archived" \}\)[\s\S]*\.eq\("historical_identity", false\)[\s\S]*\.select\("id"\)/);
-  assert.match(archive, /if \(!archived\)/);
+  const save = actions.slice(actions.indexOf("export async function quickEditProduct"), actions.indexOf("export type InventoryAdjustmentActionState"));
+  assert.match(save, /\.update\([\s\S]*\.eq\("historical_identity", false\)[\s\S]*\.select\("id"\)/);
+  assert.match(save, /if \(!written\)/);
 });

@@ -96,8 +96,10 @@ async function featuredAttempt(row) {
   });
   const form = new FormData();
   form.set("productId", row.id);
+  form.set("expectedUpdatedAt", "2026-12-10T00:00:00Z");
   form.set("featured", "true");
-  await assert.rejects(actions.toggleProductFeatured(form));
+  const result = await actions.quickEditProduct({ status: "idle", message: "" }, form);
+  assert.equal(result.status, "error");
   return writes;
 }
 
@@ -114,7 +116,7 @@ test("server actions reject historical, unknown and superseded identities before
 
 test("every product mutation goes through the operational guard", () => {
   const actions = readFileSync(new URL("../app/admin/productos/actions.ts", import.meta.url), "utf8");
-  for (const name of ["archiveProduct", "toggleProductFeatured", "updateProductStock", "setPrimaryProductImage", "moveProductImage", "deleteProductImage"]) {
+  for (const name of ["quickEditProduct", "updateProductStock", "setPrimaryProductImage", "moveProductImage", "deleteProductImage"]) {
     const start = actions.indexOf(`export async function ${name}`);
     const next = actions.indexOf("export ", start + 10);
     assert.match(actions.slice(start, next === -1 ? undefined : next), /assertOperationalProduct\(productId\)/, name);

@@ -36,7 +36,7 @@ test('admin list uses the normal Edit link and does not expose inventory actions
  const page=readFileSync(new URL('../app/admin/productos/page.tsx',import.meta.url),'utf8');
  assert.match(page,/getAdminProductPublications\(productsFilters\)/);
  assert.match(page,/href=\{`\/admin\/productos\/\$\{product.id\}\/editar`\}/);
- assert.match(page,/!product.component_offer \? <>[\s\S]*InventoryAdjustmentForm[\s\S]*archiveProduct/);
+ assert.match(page,/const editable = !product.component_offer && !readOnly/);
  const editor=readFileSync(new URL('../app/admin/productos/[id]/editar/page.tsx',import.meta.url),'utf8');
  assert.match(editor,/parseComponentPublicationSlug\(editorId\)/);
  assert.doesNotMatch(editor,/<nav|conector=/);
