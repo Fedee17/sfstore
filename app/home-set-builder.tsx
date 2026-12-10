@@ -48,7 +48,7 @@ export function HomeSetBuilder({ mates, bombillas }: { mates: HomeFeaturedProduc
       <div className={styles.layout}>
         <div className={styles.photo}>
           <img src="/home/regalo-mates-1600.webp" srcSet="/home/regalo-mates-960.webp 960w, /home/regalo-mates-1600.webp 1600w"
-            sizes="(width >= 1024px) 640px, 100vw" width={1600} height={800} loading="lazy" decoding="async"
+            sizes="(width >= 1152px) 1100px, 100vw" width={1600} height={800} loading="lazy" decoding="async"
             alt="Tres mates sobre una mesa de madera: algarrobo, camionero con cuero e imperial con alpaca" />
           <p className={styles.caption}>Calabaza, algarrobo, cuero y alpaca.</p>
         </div>
@@ -78,16 +78,18 @@ export function HomeSetBuilder({ mates, bombillas }: { mates: HomeFeaturedProduc
               <span className={styles.optionName}>Sin bombilla</span>
             </label>
           </fieldset> : null}
-          <div aria-live="polite" className={styles.summary}>
-            <p className={styles.totalRow}><span>Total de contado</span><strong>{formatWebPrice(total)}</strong></p>
-            <p className={styles.note}>
-              {saved > 0 ? `Ahorrás ${formatWebPrice(saved)}. ` : ""}
-              {missing > 0 ? `Te faltan ${formatWebPrice(missing)} para el envío gratis.` : "Envío gratis con Andreani."}
-            </p>
+          <div className={styles.summary}>
+            <div aria-live="polite">
+              <p className={styles.totalRow}><span>Total de contado</span><strong>{formatWebPrice(total)}</strong></p>
+              <p className={styles.note}>
+                {saved > 0 ? `Ahorrás ${formatWebPrice(saved)}. ` : ""}
+                {missing > 0 ? `Te faltan ${formatWebPrice(missing)} para el envío gratis.` : "Envío gratis con Andreani."}
+              </p>
+            </div>
+            <button type="submit" className={confirmed ? `${styles.buy} ${cartConfirmationClass}` : styles.buy}>
+              {confirmed ? <CartConfirmationLabel /> : "Agregar el set al carrito"}
+            </button>
           </div>
-          <button type="submit" className={confirmed ? `${styles.buy} ${cartConfirmationClass}` : styles.buy}>
-            {confirmed ? <CartConfirmationLabel /> : "Agregar el set al carrito"}
-          </button>
         </form>
       </div>
     </section>

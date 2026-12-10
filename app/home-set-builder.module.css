@@ -1,13 +1,15 @@
 /* «Armá tu set» (owner request 10/12): only boutique tokens from app/storefront-theme.css. The panel uses the dark olive
    and ivory of the footer; the button, the highlight of the hero. */
 .lead { margin-block-start: .5rem; color: var(--boutique-muted); font-size: .9375rem; line-height: 1.5; }
+/* Owner request 10/12: the landscape photo keeps its own shape as a banner (all three mates in view) and the panel sits below. */
 .layout { display: grid; gap: 1rem; margin-block-start: 1.25rem; }
-@media (width >= 1024px) { .layout { grid-template-columns: 7fr 5fr; } }
-.photo { position: relative; overflow: hidden; min-block-size: 18rem; border-radius: 1.25rem; background: var(--boutique-photo); }
+.photo { position: relative; overflow: hidden; aspect-ratio: 2 / 1; border-radius: 1.25rem; background: var(--boutique-photo); }
+@media (width >= 1024px) { .photo { aspect-ratio: 5 / 2; } }
 .photo img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; }
 .photo::after { content: ""; position: absolute; inset: 50% 0 0; background: linear-gradient(to top, rgb(0 0 0 / .55), transparent); }
 .caption { position: absolute; z-index: 1; inset: auto 1.5rem 1.25rem; color: var(--boutique-on-deep); font-size: 1.25rem; font-weight: 800; line-height: 1.2; }
 .panel { display: flex; flex-direction: column; gap: 1rem; padding: 1.5rem; border-radius: 1.25rem; background: var(--boutique-deep); color: var(--boutique-on-deep); }
+
 .panelTitle { font-size: 1.375rem; font-weight: 800; }
 .group { display: grid; gap: .5rem; }
 .group legend { margin-block-end: .5rem; color: var(--boutique-on-deep-muted); font-size: .8125rem; font-weight: 650; }
@@ -20,7 +22,7 @@
 .option input { accent-color: var(--boutique-highlight); }
 .optionName { font-size: .875rem; font-weight: 600; line-height: 1.3; }
 .optionPrice { font-size: .875rem; font-weight: 750; white-space: nowrap; }
-.summary { margin-block-start: auto; padding-block-start: 1rem; border-block-start: 1px solid rgb(247 239 228 / .22); }
+.summary { display: grid; gap: 1rem; margin-block-start: auto; padding-block-start: 1rem; border-block-start: 1px solid rgb(247 239 228 / .22); }
 .totalRow { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; font-size: .875rem; }
 .totalRow strong { color: var(--boutique-highlight); font-size: 2rem; font-weight: 800; letter-spacing: -.04em; }
 .note { margin-block-start: .25rem; color: var(--boutique-on-deep-muted); font-size: .8125rem; text-align: end; }
@@ -30,3 +32,12 @@
 }
 .buy:hover { background: var(--color-sf-highlight); }
 .buy:focus-visible { outline: 2px solid var(--boutique-on-deep); outline-offset: 3px; }
+/* From tablets on: mates and bombillas side by side, the total and the button on one closing row. */
+@media (width >= 768px) {
+  .panel { display: grid; grid-template-columns: 1fr 1fr; align-items: start; gap: 1rem 1.5rem; padding: 1.75rem; }
+  .panelTitle { grid-column: 1 / -1; }
+  .summary { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; }
+  .summary > div { flex: 1; }
+  .summary .buy { flex: 0 0 min(22rem, 45%); }
+  .note { text-align: start; }
+}
