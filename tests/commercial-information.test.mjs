@@ -70,7 +70,9 @@ test('purchase summary preserves rounding, price order and only documented origi
  assert.match(undiscounted,/variant-transfer-price/);
  assert.doesNotMatch(undiscounted,/OFF|line-through|Efectivo|Ahorrás/);
  const conditions=attributes=>renderToStaticMarkup(React.createElement(purchaseSummary.ProductPurchaseConditions,{attributes}));
- assert.doesNotMatch(conditions([]),/Originalidad|originales|gratis|inmediato/i);
+ assert.doesNotMatch(conditions([]),/Originalidad|originales|inmediato/i);
+ // The only «gratis» is the owner's free shipping from $ 175.000 (10/12/2026).
+ assert.deepEqual(conditions([]).match(/[^.> ][^.>]*gratis[^.<]*/gi),['Envío gratis con Andreani en compras desde $ 175']);
  assert.match(conditions([attr('Originalidad','Dato confirmado de prueba')]),/Dato confirmado de prueba/);
  assert.doesNotMatch(conditions([attr('supplier','NO PUBLICAR')]),/NO PUBLICAR/);
 });

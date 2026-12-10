@@ -1,0 +1,6 @@
+.progress { display: grid; gap: 6px; font-size: .8125rem; color: var(--boutique-muted, #526479); }
+.progress strong { color: var(--boutique-olive, #003b73); font-weight: 750; }
+.progress meter { width: 100%; height: 6px; border: 0; border-radius: 3px; background: var(--boutique-soft, #e6f2ff); appearance: none; }
+.progress meter::-webkit-meter-bar { height: 6px; border: 0; border-radius: 3px; background: var(--boutique-soft, #e6f2ff); }
+.progress meter::-webkit-meter-optimum-value { border-radius: 3px; background: var(--boutique-olive, #004a88); }
+.progress meter::-moz-meter-bar { border-radius: 3px; background: var(--boutique-olive, #004a88); }

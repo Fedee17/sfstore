@@ -21,6 +21,8 @@ import { getWhatsAppUrl } from "@/lib/orders/workflow";
 import { buildCheckoutWhatsAppUrl } from "@/lib/whatsapp";
 import { clearShippingDraft, deliveryStepHref, parseDeliveryChoice, useShippingDraft, validateShippingAddress, type DeliveryMethod } from "@/lib/checkout/delivery-choice";
 import { SHIPPING_CARRIER } from "@/lib/checkout/carriers";
+import { FREE_SHIPPING_QUOTE_KEY, freeShippingMissing } from "@/lib/checkout/free-shipping";
+import { FreeShippingProgress } from "@/components/free-shipping-progress";
 
 type CheckoutForm = {
   fullName: string;
@@ -64,7 +66,7 @@ function CheckoutContent() {
   );
   const [captchaToken, setCaptchaToken] = useState<string>();
   const [shippingQuote, setShippingQuote] = useState<ShippingQuote|null>(null);
-  const [selectedQuoteKey, setSelectedQuoteKey] = useState("");
+  const [chosenRateKey, setSelectedQuoteKey] = useState("");
   const [approvedTotal,setApprovedTotal] = useState<number|null>(null);
   const [quotationId, setQuotationId] = useState<string|null>(null);
   const [submitError, setSubmitError] = useState("");
@@ -95,6 +97,9 @@ function CheckoutContent() {
   }, [submitError,errors]);
 
   const shippingRequired = form.deliveryMethod === "shipping";
+  // Owner decision 10/12/2026: from the free shipping amount (cash price) Andreani is free and needs no rate or quotation.
+  const freeShipping = shippingRequired && freeShippingMissing(getWebTransferSubtotal(items)) === 0;
+  const selectedQuoteKey = freeShipping ? FREE_SHIPPING_QUOTE_KEY : chosenRateKey;
   // An approved quotation is the cash price plus shipping: one payment.
   const payment: CheckoutPayment = approvedTotal === null && (paymentChoice !== "mp-cuotas" || mercadoPago.installments) ? paymentChoice : "mp-contado";
   const paymentLabel = payment === "mp-cuotas" ? "Mercado Pago · Hasta 3 cuotas" : payment === "transferencia" ? "Transferencia" : "Mercado Pago · 1 pago";
@@ -179,7 +184,7 @@ function CheckoutContent() {
           city: shippingRequired ? form.city.trim() : undefined,
           address: shippingRequired ? form.address.trim() : undefined,
           postalCode: shippingRequired ? form.postalCode.trim() : undefined,
-          carrier: shippingRequired ? shippingQuote?.rates.find(rate=>rate.quoteKey===selectedQuoteKey)?.carrier : undefined,
+          carrier: freeShipping ? SHIPPING_CARRIER : shippingRequired ? shippingQuote?.rates.find(rate=>rate.quoteKey===selectedQuoteKey)?.carrier : undefined,
           quoteKey: shippingRequired ? selectedQuoteKey : undefined,
         },
         ...checkoutRequestPayment(payment),
@@ -351,6 +356,8 @@ function CheckoutContent() {
                           {textField("postalCode", "Código postal", { autoComplete: "postal-code" })}
                         </div>
                       )}
+                      <FreeShippingProgress cashSubtotal={getWebTransferSubtotal(items)} />
+                      {freeShipping ? null : <>
                       <p className={styles.muted}>El costo del envío depende del destino. Lo calculamos con las tarifas del local.</p>
                       <button type="button" disabled={isSubmitting} onClick={calculateShipping} className={styles.secondary}>Calcular envío</button>
                       {shippingError ? <p role="alert" className={styles.alert}>{shippingError}</p> : null}
@@ -365,6 +372,7 @@ function CheckoutContent() {
                       </div> : null}
                       {approvedTotal !== null ? <p role="status" className={styles.info}>Cotización aprobada: productos a precio de contado y envío, en 1 pago con Mercado Pago. Al aceptar se verifican de nuevo la disponibilidad y el precio.</p> : null}
                       {quotationId ? <div className="grid gap-3"><button type="button" disabled={isSubmitting} onClick={refreshQuotation} className={styles.secondary}>Consultar cotización del local</button><p role="status" className={styles.info}>Solicitud registrada: {quotationId}. El local revisará el transporte elegido y comunicará el costo. No es un pedido confirmado ni una reserva.</p></div> : null}
+                      </>}
                     </div>
                   ) : null}
                 </section>

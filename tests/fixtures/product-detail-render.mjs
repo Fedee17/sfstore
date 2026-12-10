@@ -3,6 +3,7 @@ import * as families from '../../lib/products/public-families.ts';
 import * as web from '../../lib/web-transfer-pricing.ts';
 import * as commercialPricing from '../../lib/products/commercial-pricing.ts';
 import { analyticsRenderStubs } from './analytics-render-stubs.mjs';
+import { freeShippingStubs } from './free-shipping-stubs.mjs';
 import { readFileSync } from 'node:fs';
 
 export function loadPerfumeAccords(load) {
@@ -28,6 +29,7 @@ export function loadProductDetailUi(load, overrides = {}) {
   const perfume = load("components/perfume-information.tsx", { ...styles, "./product-accordion": accordion });
   const modules = {
     ...analyticsRenderStubs,
+    ...freeShippingStubs,
     './product-detail.module.css': { default: {} },
     ...attributes,
     '@/lib/products/commercial-information': commercial,

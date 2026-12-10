@@ -1,3 +1,4 @@
+import { freeShippingStubs } from './fixtures/free-shipping-stubs.mjs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
@@ -15,6 +16,7 @@ import * as brandConfig from '../lib/brand.ts';
 const require = createRequire(import.meta.url);
 const modules = {
   '@/lib/brand': brandConfig,
+  ...freeShippingStubs,
   react: React,
   './home-product-card': { HomeProductCarousel: () => null },
   './home-featured-carousel': { HomeFeaturedCarousel: ({ cards }) => React.createElement('div', null, cards) },
@@ -73,7 +75,9 @@ test('shipping help names Andreani, branch pickup, dispatch, transit and trackin
   const html = help();
   const shipping = faq(html, '¿Hacen envíos a todo el país?');
   assert.match(shipping, /Sí, por Andreani.*código postal.*total con envío antes de pagar.*sucursal de Andreani.*WhatsApp/);
-  assert.doesNotMatch(shipping, /\$|gratis/i);
+  // Free shipping from $ 175.000 (owner, 10/12/2026); no other amount or promise.
+  assert.match(shipping, /Envío gratis con Andreani en compras desde \$ 175\.000\./);
+  assert.equal(shipping.match(/\$|gratis/gi).length, 2);
   assert.match(faq(html, '¿Cuándo sale y cuándo llega mi envío?'), /13 hs.*día hábil.*2 a 5 días hábiles/);
   assert.match(faq(html, '¿Cómo sigo mi envío?'), /código de seguimiento por WhatsApp.*página de tu pedido/);
 });

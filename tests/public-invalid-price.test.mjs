@@ -1,3 +1,4 @@
+import { freeShippingStubs } from './fixtures/free-shipping-stubs.mjs';
 import * as deliveryChoice from '../lib/checkout/delivery-choice.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -91,7 +92,7 @@ test('current and legacy storage remove invalid prices, rebuild forged totals an
 
 test('cart defensively withholds checkout and totals for mixed invalid runtime lines; hydration removal is explained',()=>{
   const rows=[{...product(100),productId:'valid',quantity:1},{...product(null),productId:'bad',quantity:1}];
-  const Cart=load('components/cart-content.tsx',{'@/lib/checkout/delivery-choice':deliveryChoice,'@/lib/whatsapp':whatsapp,'@/components/site-header':{SiteHeader:()=>null},'@/components/cart-item-identity':{CartItemIdentity:()=>null},'@/lib/catalog/public-product-visibility':{publicCategoryLabels:{perfumes:'Perfumes'},publicCategoryPaths:{perfumes:'/perfumes'}},'@/store/cart-store':{useCartHydrated:()=>true,cartItemKey,useCartStore:()=>({items:rows,totalItems:2,subtotal:NaN,invalidPriceNotice:true})}}).default;
+  const Cart=load('components/cart-content.tsx',{'@/lib/checkout/delivery-choice':deliveryChoice,...freeShippingStubs,'@/lib/whatsapp':whatsapp,'@/components/site-header':{SiteHeader:()=>null},'@/components/cart-item-identity':{CartItemIdentity:()=>null},'@/lib/catalog/public-product-visibility':{publicCategoryLabels:{perfumes:'Perfumes'},publicCategoryPaths:{perfumes:'/perfumes'}},'@/store/cart-store':{useCartHydrated:()=>true,cartItemKey,useCartStore:()=>({items:rows,totalItems:2,subtotal:NaN,invalidPriceNotice:true})}}).default;
   const html=render(Cart);assert.match(html,/Consultar precio/);assert.match(html,/Quitamos del carrito/);assert.match(html,/eliminá los productos sin precio válido/);assert.doesNotMatch(html,/href="\/checkout|NaN|Transferencia por unidad:.*0,00/);
 });
 
