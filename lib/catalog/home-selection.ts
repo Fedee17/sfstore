@@ -2,6 +2,7 @@ import type { PublicProduct } from "../../services/products";
 import { publicationAvailable } from "../products/public-families";
 import { hasValidWebPrice } from "../web-transfer-pricing";
 import { isDecantProduct } from "./perfume-recommendation";
+import { CATALOG_ATTRIBUTE_KEYS, getCatalogAttributeValues, type CatalogAttributeKey } from "./attribute-config";
 import type { CardProduct } from "./perfume-card-notes";
 
 /** `cardNotes` (perfume note chips) come from withPerfumeCardNotes, computed on the server. */
@@ -68,4 +69,30 @@ export function sortFeaturedForDisplay<T extends { id: string }>(products: T[], 
 export function getHomeFeaturedSequence(products: PublicProduct[], order: readonly string[], special: (product: HomeFeaturedProduct) => number): HomeFeaturedProduct[] {
   const all = getAllHomeFeaturedProducts(products, order);
   return [...sortFeaturedForDisplay(all.slice(0, HOME_FEATURED_LIMIT), order, special), ...all.slice(HOME_FEATURED_LIMIT)];
+}
+
+export const HOME_COLLECTION_LIMIT = 8;
+const SUMMER_FAMILIES = ["fresco", "citrico", "acuatico"];
+
+/** A family publication matches when any of its SKUs does, as in the catalog filters. */
+function hasAttribute(product: HomeFeaturedProduct, key: CatalogAttributeKey, values: readonly string[]) {
+  return [product, ...(product.variants ?? [])].some(sku => getCatalogAttributeValues(sku.attributes, key).some(value => values.includes(value)));
+}
+
+/** Owner decision 10/12: two automatic perfume rows under «Los más elegidos», summer first, filled from the attributes
+ *  (summer = fresh, citrus or aquatic family; women = gender Femenino). A perfume is shown once on the home: the rows
+ *  skip what an earlier one already holds. Featured first, then alphabetically. */
+export function getHomeCollections(products: PublicProduct[], order: readonly string[] = []) {
+  const perfumes = getHomeEligibleProducts(products.filter(product => product.category === "perfumes"))
+    .sort((a, b) => Number(b.featured) - Number(a.featured) || a.name.localeCompare(b.name, "es") || a.id.localeCompare(b.id));
+  const shown = new Set(getHomeFeaturedProducts(products, order).map(product => product.id));
+  const pick = (matches: (product: HomeFeaturedProduct) => boolean) => {
+    const row = perfumes.filter(product => !shown.has(product.id) && matches(product)).slice(0, HOME_COLLECTION_LIMIT);
+    row.forEach(product => shown.add(product.id));
+    return row;
+  };
+  return [
+    { id: "verano", title: "PERFUMES PARA EL VERANO", products: pick(product => hasAttribute(product, CATALOG_ATTRIBUTE_KEYS.olfactoryFamily, SUMMER_FAMILIES)) },
+    { id: "mujer", title: "PERFUMES PARA MUJER", products: pick(product => hasAttribute(product, CATALOG_ATTRIBUTE_KEYS.gender, ["femenino"])) },
+  ].filter(collection => collection.products.length);
 }

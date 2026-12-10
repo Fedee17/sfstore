@@ -10,6 +10,7 @@ import ts from 'typescript';
 import * as availability from '../lib/products/public-families.ts';
 import * as prices from '../lib/web-transfer-pricing.ts';
 import * as recommendations from '../lib/catalog/perfume-recommendation.ts';
+import * as attributes from '../lib/catalog/attribute-config.ts';
 
 const require = createRequire(import.meta.url);
 // The checkout contract uses TypeScript syntax that Node cannot strip, so these modules are transpiled.
@@ -19,7 +20,7 @@ function load(file, modules = {}) {
   new Function('require', 'exports', js)(id => modules[id] ?? require(id), out);
   return out;
 }
-const loadSelection = () => load('lib/catalog/home-selection.ts', { '../products/public-families': availability, '../web-transfer-pricing': prices, './perfume-recommendation': recommendations });
+const loadSelection = () => load('lib/catalog/home-selection.ts', { '../products/public-families': availability, '../web-transfer-pricing': prices, './perfume-recommendation': recommendations, './attribute-config': attributes });
 const { moveInOrder, parseFeaturedOrder } = load('lib/catalog/home-featured-order.ts', { '../checkout/contract.ts': load('lib/checkout/contract.ts',{'../orders/workflow.ts':whatsAppWorkflow}) });
 
 const root = resolve(import.meta.dirname, '..');
