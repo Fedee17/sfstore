@@ -91,7 +91,7 @@ export function buildCheckoutWhatsAppUrl({ reason, items, fullName, phone, email
     ...items.map(item => `- ${item.quantity} x ${item.name} - ${formatWebPrice(getWebTransferSubtotal([item]))}`),
     delivery.method === "pickup" ? "Entrega: retiro en el local"
       : `Entrega: envío a ${delivery.address}, ${delivery.city}, ${delivery.province} (${delivery.postalCode}) por ${delivery.carrier}`,
-    shippingFee !== null && delivery.method === "shipping" ? `Envío: ${formatWebPrice(shippingFee)}` : null,
+    shippingFee !== null && delivery.method === "shipping" ? `Envío: ${shippingFee === 0 ? "gratis" : formatWebPrice(shippingFee)}` : null,
     `Total de contado: ${formatWebPrice(products + (delivery.method === "shipping" ? shippingFee ?? 0 : 0))}${delivery.method === "shipping" && shippingFee === null ? " más el envío" : ""}`,
     fullName.trim() ? `Nombre: ${fullName.trim()}` : null,
     phone?.trim() ? `Teléfono: ${phone.trim()}` : null,

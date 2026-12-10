@@ -1,6 +1,7 @@
 import { createElement } from 'react';
 import * as reservationDeadline from '../../lib/checkout/reservation-deadline.ts';
 import * as carriers from '../../lib/checkout/carriers.ts';
+import { freeShippingStubs } from './free-shipping-stubs.mjs';
 
 // Render regressions see Mercado Pago enabled, the only web payment (owner, 04/12/2026); the payment choice itself has
 // its own tests (checkout-choice-presentation) and renders nothing here. The receipt never renders the payment component.
@@ -25,4 +26,5 @@ export const mercadoPagoUiStubs = {
   '@/lib/checkout/carriers': carriers,
   '@/components/checkout-follow-up': { CheckoutFollowUp: () => null },
   '@/components/checkout-combo-offer': { CheckoutComboOffer: () => null },
+  ...freeShippingStubs,
 };

@@ -1,6 +1,7 @@
 import { brand } from "@/lib/brand";
 import type { CatalogAttribute } from "@/lib/catalog/attribute-config";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
+import { freeShippingText } from "@/lib/checkout/free-shipping";
 import { ProductAccordion } from "./product-accordion";
 import styles from "./product-detail.module.css";
 
@@ -14,7 +15,7 @@ export function ProductPurchaseConditions({ attributes = [], productName, standa
   const originality = [...new Set(attributes.filter(attribute => /^(originalidad|autenticidad)$/i.test(attribute.name.trim())).map(attribute => attribute.value.trim()).filter(Boolean))];
   return <div className={standalone ? "space-y-2 text-sm leading-6 text-[var(--boutique-muted,#45576A)]" : "space-y-2 border-t border-[var(--boutique-border,#DCE3EA)] pt-4 text-xs leading-5 text-[var(--boutique-muted,#45576A)]"} aria-label="Entrega y retiro">
     <p><strong className="font-semibold text-[var(--boutique-ink,#102033)]">Retiro.</strong> {brand.address}. {brand.hours}. {brand.delivery.pickup}</p>
-    <p><strong className="font-semibold text-[var(--boutique-ink,#102033)]">Envíos.</strong> Por Andreani a todo el país; el costo depende del destino. {brand.delivery.dispatch} {brand.delivery.transit}</p>
+    <p><strong className="font-semibold text-[var(--boutique-ink,#102033)]">Envíos.</strong> Por Andreani a todo el país; el costo depende del destino. {freeShippingText} {brand.delivery.dispatch} {brand.delivery.transit}</p>
     {!standalone ? <a className="inline-flex min-h-11 items-center rounded-xl border border-[var(--boutique-olive,#003B73)]/25 px-3 py-2 font-semibold text-[var(--boutique-olive,#003B73)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--boutique-focus,#0072CE)]"
       href={buildWhatsAppUrl(`Hola SFSTORE, quiero cotizar el envío de ${productName}. Mi localidad y código postal son: `)}
       target="_blank" rel="noopener noreferrer">Cotizar envío por WhatsApp<span className="sr-only">, abre una pestaña nueva</span></a> : null}

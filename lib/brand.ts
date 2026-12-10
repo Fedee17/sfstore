@@ -23,6 +23,9 @@ export const brand = {
     transit: "Andreani lo entrega en 2 a 5 días hábiles.",
     tracking: "Cuando lo despachamos, te mandamos el código de seguimiento por WhatsApp.",
     branch: "Si preferís retirarlo en una sucursal de Andreani, avisanos por WhatsApp.",
+    // Owner decision 10/12/2026: Andreani shipping is free from this cash total (whole pesos). The database checks the
+    // same amount in public.checkout_free_shipping_threshold(); a test keeps both equal.
+    freeShippingFrom: 175000,
   },
 } as const;
 

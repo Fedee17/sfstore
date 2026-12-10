@@ -2,6 +2,7 @@ import Link from "next/link";
 import { CatalogFrame, catalogStyles } from "@/components/catalog/catalog-frame";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
 import { brand, brandLinks } from "@/lib/brand";
+import { freeShippingText } from "@/lib/checkout/free-shipping";
 import { pageMetadata } from "@/lib/seo/metadata";
 
 export const metadata = pageMetadata({
@@ -23,7 +24,7 @@ export default function HelpPage() {
             ["¿Cómo pago mi compra?", "Pagás online con Mercado Pago. En un pago, con dinero en cuenta o cualquier tarjeta, accedés al precio de contado, inferior al de lista. Con tarjeta de crédito también podés pagar en 2 o 3 cuotas, al precio de lista. Si preferís transferencia, elegila en el checkout: nos mandás el pedido por WhatsApp y te pasamos los datos, al precio de contado. Antes de pagar revisás el total definitivo del pedido, incluido el envío si corresponde."],
             ["¿Cómo sé que mi pago se acreditó?", "Cuando Mercado Pago acredita el pago, tu pedido queda confirmado y la pantalla muestra «Pago confirmado» con tu número de pedido. Si ya pagaste y todavía no lo ves, esperá unos segundos. No hace falta enviar comprobante."],
             ["¿Cuándo puedo retirar mi compra?", `${brand.delivery.pickup} El local abre de ${brand.hours.toLowerCase()}, en ${brand.location.streetAddress}, ${brand.location.addressLocality}.`],
-            ["¿Hacen envíos a todo el país?", `Sí, por Andreani, a tu domicilio. En cada producto podés calcular el costo con tu código postal y en el checkout ves el total con envío antes de pagar. ${brand.delivery.branch}`],
+            ["¿Hacen envíos a todo el país?", `Sí, por Andreani, a tu domicilio. En cada producto podés calcular el costo con tu código postal y en el checkout ves el total con envío antes de pagar. ${freeShippingText} ${brand.delivery.branch}`],
             ["¿Cuándo sale y cuándo llega mi envío?", `${brand.delivery.dispatch} ${brand.delivery.transit}`],
             ["¿Cómo sigo mi envío?", `${brand.delivery.tracking} También lo ves en la página de tu pedido.`],
             ["¿Cómo encuentro un producto?", "Usá la búsqueda por nombre o marca, o explorá Perfumes, Mates y Accesorios. En cada catálogo podés elegir las categorías y preferencias disponibles."],

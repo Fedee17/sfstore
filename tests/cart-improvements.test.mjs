@@ -1,3 +1,4 @@
+import { freeShippingStubs } from './fixtures/free-shipping-stubs.mjs';
 // Owner request 20/11: open the cart on add, undo removals, explain the stock limit, sync price and stock, rounding discount.
 import * as deliveryChoice from '../lib/checkout/delivery-choice.ts';
 import { analyticsRenderStubs } from './fixtures/analytics-render-stubs.mjs';
@@ -47,7 +48,7 @@ test('restoreItems undoes a removal or an emptied cart with the exact previous l
 
 test('cart explains the stock limit next to the disabled «+»',()=>{
  const item={productId:'a',name:'Producto a',slug:'a',category:'mates',price:100,transferPrice:75,quantity:2,stock:2};
- const Cart=load('components/cart-content.tsx',{'@/lib/checkout/delivery-choice':deliveryChoice,'react':React,'react/jsx-runtime':jsx,'@/components/cart-item-identity':{CartItemIdentity:({action,children})=>React.createElement(React.Fragment,null,action,children)},'@/store/cart-store':{useCartHydrated:()=>true,useCartStore:()=>({items:[item],totalItems:2,subtotal:200}),cartItemKey:i=>i.productId},'@/lib/catalog/public-product-visibility':{publicCategoryPaths:{mates:'/mates'}},'@/lib/whatsapp':{buildWhatsAppUrl:()=>'/synthetic'}}).default;
+ const Cart=load('components/cart-content.tsx',{'@/lib/checkout/delivery-choice':deliveryChoice,...freeShippingStubs,'react':React,'react/jsx-runtime':jsx,'@/components/cart-item-identity':{CartItemIdentity:({action,children})=>React.createElement(React.Fragment,null,action,children)},'@/store/cart-store':{useCartHydrated:()=>true,useCartStore:()=>({items:[item],totalItems:2,subtotal:200}),cartItemKey:i=>i.productId},'@/lib/catalog/public-product-visibility':{publicCategoryPaths:{mates:'/mates'}},'@/lib/whatsapp':{buildWhatsAppUrl:()=>'/synthetic'}}).default;
  const html=renderToStaticMarkup(React.createElement(Cart));
  assert.match(html,/Máximo disponible: 2 unidades\./);
  assert.match(html,/aria-label="Agregar una unidad de Producto a" disabled=""/);
@@ -88,7 +89,7 @@ test('cash subtotal charges each unit in whole pesos and the cart arithmetic clo
 
 test('owner request 04/12: the total shows the list total struck beside it for contrast',()=>{
  const item={productId:'a',name:'Producto a',slug:'a',category:'mates',price:100,transferPrice:75,quantity:2,stock:3};
- const Cart=load('components/cart-content.tsx',{'@/lib/checkout/delivery-choice':deliveryChoice,'react':React,'react/jsx-runtime':jsx,'@/components/cart-item-identity':{CartItemIdentity:({action,children})=>React.createElement(React.Fragment,null,action,children)},'@/store/cart-store':{useCartHydrated:()=>true,useCartStore:()=>({items:[item],totalItems:2,subtotal:200}),cartItemKey:i=>i.productId},'@/lib/catalog/public-product-visibility':{publicCategoryPaths:{mates:'/mates'}},'@/lib/whatsapp':{buildWhatsAppUrl:()=>'/synthetic'}}).default;
+ const Cart=load('components/cart-content.tsx',{'@/lib/checkout/delivery-choice':deliveryChoice,...freeShippingStubs,'react':React,'react/jsx-runtime':jsx,'@/components/cart-item-identity':{CartItemIdentity:({action,children})=>React.createElement(React.Fragment,null,action,children)},'@/store/cart-store':{useCartHydrated:()=>true,useCartStore:()=>({items:[item],totalItems:2,subtotal:200}),cartItemKey:i=>i.productId},'@/lib/catalog/public-product-visibility':{publicCategoryPaths:{mates:'/mates'}},'@/lib/whatsapp':{buildWhatsAppUrl:()=>'/synthetic'}}).default;
  const html=renderToStaticMarkup(React.createElement(Cart));
  assert.match(html,/<span>Total<span class="sr-only"> · Productos a precio de contado<\/span><\/span><span><s><span class="sr-only">Sin descuento: <\/span>\$ 200<\/s><strong>\$ 150<\/strong><\/span>/);
  // Owner choice 04/12: remove icon beside the name (before the stepper); each line shows its list price struck.
@@ -101,7 +102,7 @@ test('owner request 04/12: the total shows the list total struck beside it for c
 test('owner request 04/12: the cart never offers bank transfer (removed in #126), on screen or in its WhatsApp message',()=>{
  const sent=[];
  const item={productId:'a',name:'Producto a',slug:'a',category:'mates',price:100,transferPrice:75,quantity:1,stock:3};
- const Cart=load('components/cart-content.tsx',{'@/lib/checkout/delivery-choice':deliveryChoice,'react':React,'react/jsx-runtime':jsx,'@/components/cart-item-identity':{CartItemIdentity:()=>null},'@/store/cart-store':{useCartHydrated:()=>true,useCartStore:()=>({items:[item],totalItems:1,subtotal:100}),cartItemKey:i=>i.productId},'@/lib/catalog/public-product-visibility':{publicCategoryPaths:{mates:'/mates'}},'@/lib/whatsapp':{buildWhatsAppUrl:text=>(sent.push(text),'/synthetic')}}).default;
+ const Cart=load('components/cart-content.tsx',{'@/lib/checkout/delivery-choice':deliveryChoice,...freeShippingStubs,'react':React,'react/jsx-runtime':jsx,'@/components/cart-item-identity':{CartItemIdentity:()=>null},'@/store/cart-store':{useCartHydrated:()=>true,useCartStore:()=>({items:[item],totalItems:1,subtotal:100}),cartItemKey:i=>i.productId},'@/lib/catalog/public-product-visibility':{publicCategoryPaths:{mates:'/mates'}},'@/lib/whatsapp':{buildWhatsAppUrl:text=>(sent.push(text),'/synthetic')}}).default;
  const html=renderToStaticMarkup(React.createElement(Cart));
  assert.doesNotMatch(html+sent.join('\n'),/transferencia/i);
  assert.match(sent.join('\n'),/1 x Producto a/);
