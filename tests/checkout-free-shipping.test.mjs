@@ -67,3 +67,10 @@ test("Ayuda, the product sheet and the WhatsApp order mention the free shipping"
   assert.match(source("components/product-purchase-summary.tsx"), /el costo depende del destino\. \{freeShippingText\} \{brand\.delivery\.dispatch\}/);
   assert.match(source("lib/whatsapp.ts"), /`Envío: \$\{shippingFee === 0 \? "gratis" : formatWebPrice\(shippingFee\)\}`/);
 });
+
+test("delivery step says Andreani shipping is free for an eligible cart, and how much is missing otherwise", () => {
+  const page = source("app/checkout/entrega/page.tsx");
+  assert.match(page, /const freeShipping = freeShippingMissing\(cashSubtotal\) === 0;/);
+  assert.match(page, /\{freeShipping \? <><span data-free="">Gratis con Andreani<\/span><span>Completá tu dirección para recibirlo\.<\/span><\/> : <span>Completá tu dirección y en el siguiente paso calculamos el costo\.<\/span>\}/);
+  assert.match(page, /<FreeShippingProgress cashSubtotal=\{cashSubtotal\} \/>\n\s+\{freeShipping \? null : <p className=\{styles\.muted\}>Con envío a domicilio, el costo del envío se calcula en el paso siguiente\.<\/p>\}/);
+});
