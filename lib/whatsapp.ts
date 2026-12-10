@@ -72,23 +72,30 @@ export function buildProductWhatsAppUrl(product: Product) {
   return buildWhatsAppUrl(buildProductWhatsAppMessage(product));
 }
 
-/** Owner decision 04/12/2026: when Mercado Pago is unavailable the checkout sends the order by WhatsApp instead.
- *  Products at the cash price (whole pesos, like the cart), the delivery, the shipping fee when known, and the buyer. */
-export function buildCheckoutWhatsAppUrl({ items, fullName, delivery, shippingFee }: {
+/** The checkout sends the order by WhatsApp when the buyer pays by bank transfer (owner 10/12/2026) or while Mercado
+ *  Pago is unavailable (owner 04/12/2026). Products at the cash price (whole pesos, like the cart), the delivery, the
+ *  shipping fee when known, and the buyer's contact data. */
+export function buildCheckoutWhatsAppUrl({ reason, items, fullName, phone, email, delivery, shippingFee }: {
+  reason: "transferencia" | "mercadopago-no-disponible";
   items: CheckoutWhatsAppItem[];
   fullName: string;
+  phone?: string;
+  email?: string;
   delivery: { method: "pickup" | "shipping"; address?: string; city?: string; province?: string; postalCode?: string; carrier?: string };
   shippingFee: number | null;
 }) {
   const products = getWebTransferSubtotal(items);
   return buildWhatsAppUrl([
-    "Hola SFSTORE, quiero hacer este pedido (Mercado Pago no estaba disponible en la web):",
+    reason === "transferencia" ? "Hola SFSTORE, quiero hacer este pedido y pagarlo por transferencia:"
+      : "Hola SFSTORE, quiero hacer este pedido (Mercado Pago no estaba disponible en la web):",
     ...items.map(item => `- ${item.quantity} x ${item.name} - ${formatWebPrice(getWebTransferSubtotal([item]))}`),
     delivery.method === "pickup" ? "Entrega: retiro en el local"
       : `Entrega: envío a ${delivery.address}, ${delivery.city}, ${delivery.province} (${delivery.postalCode}) por ${delivery.carrier}`,
     shippingFee !== null && delivery.method === "shipping" ? `Envío: ${formatWebPrice(shippingFee)}` : null,
     `Total de contado: ${formatWebPrice(products + (delivery.method === "shipping" ? shippingFee ?? 0 : 0))}${delivery.method === "shipping" && shippingFee === null ? " más el envío" : ""}`,
     fullName.trim() ? `Nombre: ${fullName.trim()}` : null,
+    phone?.trim() ? `Teléfono: ${phone.trim()}` : null,
+    email?.trim() ? `Email: ${email.trim()}` : null,
   ].filter(Boolean).join("\n"));
 }
 

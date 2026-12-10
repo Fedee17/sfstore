@@ -97,10 +97,15 @@ function CheckoutContent() {
   const shippingRequired = form.deliveryMethod === "shipping";
   // An approved quotation is the cash price plus shipping: one payment.
   const payment: CheckoutPayment = approvedTotal === null && (paymentChoice !== "mp-cuotas" || mercadoPago.installments) ? paymentChoice : "mp-contado";
-  const paymentLabel = payment === "mp-cuotas" ? "Mercado Pago · Hasta 3 cuotas" : "Mercado Pago · 1 pago";
+  const paymentLabel = payment === "mp-cuotas" ? "Mercado Pago · Hasta 3 cuotas" : payment === "transferencia" ? "Transferencia" : "Mercado Pago · 1 pago";
   const productsTotal = payment === "mp-cuotas" ? subtotal : getWebTransferSubtotal(items);
   const shippingFee = shippingQuote?.rates.find(rate => rate.quoteKey === selectedQuoteKey)?.fee ?? 0;
 
+
+  const whatsAppOrderUrl = (reason: "transferencia" | "mercadopago-no-disponible") => buildCheckoutWhatsAppUrl({ reason, items,
+    fullName: form.fullName, phone: form.phone, email: form.email,
+    delivery: { method: form.deliveryMethod, address: form.address.trim(), city: form.city.trim(), province: form.province, postalCode: form.postalCode.trim(), carrier: SHIPPING_CARRIER },
+    shippingFee: selectedQuoteKey ? shippingFee : null });
 
   const updateField = <Field extends keyof CheckoutForm>(
     field: Field,
@@ -153,6 +158,9 @@ function CheckoutContent() {
     }
 
     if (shippingRequired && !selectedQuoteKey) { setSubmitError("Calculá el envío y elegí una tarifa válida, o solicitá una cotización antes de preparar el pedido."); return; }
+    // Owner request 10/12/2026: a transfer order goes by WhatsApp with the buyer's data, where the store sends the bank
+    // details; no web order or stock reservation is created, so the cart stays as it is.
+    if (payment === "transferencia") { window.open(whatsAppOrderUrl("transferencia"), "_blank", "noopener,noreferrer"); return; }
     submissionLock.current = true;
     setIsSubmitting(true);
     setSubmitError("");
@@ -368,7 +376,7 @@ function CheckoutContent() {
                 {mercadoPagoDown ? null : (
                   <section className={styles.panel}>
                     <h2>Cómo sigue tu compra</h2>
-                    <ol className={styles.steps}><li><strong>Confirmamos tu pedido</strong>Verificamos precios y disponibilidad y reservamos el stock{payment === "mp-contado" ? "; enseguida te llevamos a Mercado Pago" : ""}.</li><li><strong>Pagás en Mercado Pago</strong>{payment === "mp-cuotas" ? "Con tarjeta de crédito, hasta 3 cuotas." : "En un pago, con dinero en cuenta o cualquier tarjeta."}</li><li><strong>Listo</strong>El pedido se confirma cuando Mercado Pago acredita el pago.</li></ol>
+                    {payment === "transferencia" ? <ol className={styles.steps}><li><strong>Nos mandás el pedido por WhatsApp</strong>Con los productos, la entrega y tus datos.</li><li><strong>Te pasamos los datos para transferir</strong>El total es el precio de contado.</li><li><strong>Listo</strong>Confirmamos el pedido cuando recibimos la transferencia.</li></ol> : <ol className={styles.steps}><li><strong>Confirmamos tu pedido</strong>Verificamos precios y disponibilidad y reservamos el stock{payment === "mp-contado" ? "; enseguida te llevamos a Mercado Pago" : ""}.</li><li><strong>Pagás en Mercado Pago</strong>{payment === "mp-cuotas" ? "Con tarjeta de crédito, hasta 3 cuotas." : "En un pago, con dinero en cuenta o cualquier tarjeta."}</li><li><strong>Listo</strong>El pedido se confirma cuando Mercado Pago acredita el pago.</li></ol>}
                   </section>
                 )}
               </div>
@@ -376,7 +384,7 @@ function CheckoutContent() {
               <aside className={styles.panel} aria-label="Resumen del pedido">
                 <div>
                   <h2>Resumen</h2>
-                  <p className={`${styles.muted} mt-1`}>{mercadoPagoDown ? "Precio de contado de los productos." : payment === "mp-cuotas" ? "Mercado Pago en cuotas: precio de lista de los productos." : "Mercado Pago en un pago: precio de contado de los productos."}</p>
+                  <p className={`${styles.muted} mt-1`}>{mercadoPagoDown ? "Precio de contado de los productos." : payment === "mp-cuotas" ? "Mercado Pago en cuotas: precio de lista de los productos." : payment === "transferencia" ? "Transferencia: precio de contado de los productos." : "Mercado Pago en un pago: precio de contado de los productos."}</p>
                 </div>
                 <CheckoutSummaryLines items={items} totalItems={totalItems} subtotal={subtotal} listPrices={payment === "mp-cuotas"}>
                   <div className={styles.totalRow}>
@@ -394,9 +402,7 @@ function CheckoutContent() {
                 ) : null}
                 {mercadoPagoDown ? <>
                   <p role="alert" className={styles.alert}>Mercado Pago no está disponible en este momento. Enviános el pedido por WhatsApp.</p>
-                  <a className={styles.primary} target="_blank" rel="noopener noreferrer" href={buildCheckoutWhatsAppUrl({ items, fullName: form.fullName,
-                    delivery: { method: form.deliveryMethod, address: form.address.trim(), city: form.city.trim(), province: form.province, postalCode: form.postalCode.trim(), carrier: SHIPPING_CARRIER },
-                    shippingFee: selectedQuoteKey ? shippingFee : null })}>Enviar pedido por WhatsApp</a>
+                  <a className={styles.primary} target="_blank" rel="noopener noreferrer" href={whatsAppOrderUrl("mercadopago-no-disponible")}>Enviar pedido por WhatsApp</a>
                 </> : <>
                   <button
                     type="submit"
@@ -404,7 +410,7 @@ function CheckoutContent() {
                     disabled={isSubmitting || mercadoPago.status !== "enabled" || (shippingRequired && !selectedQuoteKey)}
                     className={styles.primary}
                   >
-                    {isSubmitting ? "Preparando pedido…" : approvedTotal !== null ? "Aceptar total y pagar con Mercado Pago" : "Continuar al pago con Mercado Pago"}
+                    {isSubmitting ? "Preparando pedido…" : payment === "transferencia" ? "Enviar pedido por WhatsApp" : approvedTotal !== null ? "Aceptar total y pagar con Mercado Pago" : "Continuar al pago con Mercado Pago"}
                   </button>
                   {shippingRequired && !selectedQuoteKey ? <p className={styles.muted}>Para continuar, calculá el envío y elegí una tarifa.</p> : null}
                 </>}

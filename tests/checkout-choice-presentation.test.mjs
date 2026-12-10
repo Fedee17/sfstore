@@ -30,14 +30,14 @@ const text = html => html.replace(/<[^>]+>/g, '|').replace(/ /g, ' ').replace(/
 const choice = props => renderToStaticMarkup(React.createElement(CheckoutPaymentChoice,
   { value: 'mp-contado', onChange: () => {}, cashTotal: 67425, listTotal: 89900, shipping: 0, installments: true, ...props }));
 
-test('Mercado Pago replaces the transfer choice: cash first and selected, then up to 3 installments', () => {
+test('Mercado Pago cash first and selected, then up to 3 installments, then transfer at the cash price', () => {
   const html = choice();
-  assert.doesNotMatch(html, /Transferencia/);
-  assert.equal((html.match(/<button/g) ?? []).length, 2);
+  assert.equal((html.match(/<button/g) ?? []).length, 3);
+  assert.match(text(html), /Hasta 3 cuotas[\s\S]*\|Transferencia\|✓\|\$ 67\.425\|Precio de contado\|Te pasamos los datos por WhatsApp\.\|/);
   assert.match(text(html), /Mercado Pago · 1 pago\|✓\|\$ 67\.425\|Precio de contado · \|Ahorrás \$ 22\.475\|Dinero en cuenta, débito o crédito\.\|/);
   assert.match(text(html), /Mercado Pago · Hasta 3 cuotas\|✓\|\$ 89\.900\|3 cuotas de \$ 29\.967\| o \|2 de \$ 44\.950\|Mismo precio con tarjeta de crédito\.\|CFTEA: \|3 cuotas 486,79%\| · \|2 cuotas 937,50%\|/);
   assert.ok(html.indexOf('aria-pressed="true"') < html.indexOf('Hasta 3 cuotas'));
-  assert.equal((choice({ installments: false }).match(/<button/g) ?? []).length, 1);
+  assert.equal((choice({ installments: false }).match(/<button/g) ?? []).length, 2);
   assert.match(read('app/checkout/page.tsx'), /useState<CheckoutPayment>\("mp-contado"\)/);
 });
 
