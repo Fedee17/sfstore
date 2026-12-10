@@ -19,6 +19,12 @@ const approvedRepresentatives: readonly RepresentativeImageApproval[] = [{
   sourceProductId: "b8a90822-19d2-4ade-b6f9-ce834a2a68a9",
   imageUrl: "https://xspvoicelbxlmtqoiolc.supabase.co/storage/v1/object/public/product-images/products/b8a90822-19d2-4ade-b6f9-ce834a2a68a9/e8ce5502cef7f135e3986239e2340900.webp",
   label: "Cromado",
+}, {
+  // Botella térmica Stanley 650 ml: Verde detail photo approved by the owner on 10/12.
+  familyId: "c0a40b60-e93b-4679-ae1e-d9149e4c013a",
+  sourceProductId: "bdd20c4c-f7fc-45a3-95bf-0021e4a013e1",
+  imageUrl: "https://xspvoicelbxlmtqoiolc.supabase.co/storage/v1/object/public/product-images/products/bdd20c4c-f7fc-45a3-95bf-0021e4a013e1/4cdf99d556fb357d2ea4b40188d15966.webp",
+  label: "Verde",
 }];
 
 export function getFamilyRepresentativeImage(product: Product, approvals: readonly RepresentativeImageApproval[] = approvedRepresentatives) {

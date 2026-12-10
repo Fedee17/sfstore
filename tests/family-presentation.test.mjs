@@ -39,6 +39,12 @@ test('approved Stanley reference resolves only its published image, independent 
  assert.equal(getFamilyRepresentativeImage({...f,variants:[...f.variants].reverse()})?.label,'Gris');
 });
 
+test("approved Stanley 650 ml cover resolves the Verde detail photo",()=>{
+ const url="https://xspvoicelbxlmtqoiolc.supabase.co/storage/v1/object/public/product-images/products/bdd20c4c-f7fc-45a3-95bf-0021e4a013e1/4cdf99d556fb357d2ea4b40188d15966.webp";
+ const f={...family,id:"c0a40b60-e93b-4679-ae1e-d9149e4c013a",variants:[black,{...green,id:"bdd20c4c-f7fc-45a3-95bf-0021e4a013e1",images:[{...image,url}]}]};
+ assert.deepEqual(getFamilyRepresentativeImage(f),{image:{...image,url},label:"Verde"});
+});
+
 function render(choices={},product=family,payment='cash'){
  const require=createRequire(import.meta.url);
  const load=(file,modules={})=>{
