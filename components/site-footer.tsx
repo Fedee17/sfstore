@@ -24,12 +24,13 @@ export function SiteFooter() {
             <div>
               <h2 id="footer-store" className={styles.brandName}>{brand.name}</h2>
               <p className={styles.muted}>Perfumes árabes, mates y regalos en San Francisco, Córdoba. Envíos con Andreani a todo el país.</p>
+              {/* Owner report 10/12: address and hours aligned with the line above, not under the logo. */}
+              <p className={`${styles.muted} mt-3`}>
+                <a href={brandLinks.maps} target="_blank" rel="noopener noreferrer" className="underline-offset-4 hover:underline">{brand.address}<span className="sr-only"> (abre el mapa en una pestaña nueva)</span></a>
+                <br />{brand.hours}
+              </p>
             </div>
           </div>
-          <p className={`${styles.muted} mt-4`}>
-            <a href={brandLinks.maps} target="_blank" rel="noopener noreferrer" className="underline-offset-4 hover:underline">{brand.address}<span className="sr-only"> (abre el mapa en una pestaña nueva)</span></a>
-            <br />{brand.hours}
-          </p>
         </section>
         <nav aria-label="Ayuda y contacto">
           <h2 className={styles.heading}>Ayuda y contacto</h2>

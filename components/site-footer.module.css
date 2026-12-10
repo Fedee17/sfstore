@@ -14,7 +14,10 @@
   font-size: .875rem;
 }
 @media (width >= 640px) { .columns { grid-template-columns: 1.2fr 1fr 1.2fr; padding-inline: 2rem; } }
-.heading { margin-block-end: .5rem; font-size: .75rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+/* Owner report 10/12: the three columns start on one line — every heading (and the store name) takes the same line box,
+   and the first link sits right under its heading like the text of the other columns. */
+.heading { margin-block-end: .5rem; font-size: .75rem; font-weight: 700; line-height: 1.75rem; letter-spacing: .08em; text-transform: uppercase; }
+.heading + ul { margin-block-start: -.5rem; }
 .muted { color: color-mix(in srgb, var(--boutique-surface) 85%, transparent); line-height: 1.5rem; }
 .link {
   display: inline-flex; align-items: center; min-block-size: 2.75rem;
@@ -39,4 +42,5 @@
 /* Owner request 10/12: logo beside the store name and its line. */
 .brand { display: flex; align-items: flex-start; gap: 1rem; }
 .logo { flex-shrink: 0; inline-size: 3rem; block-size: 3rem; border-radius: 50%; background: var(--boutique-surface); }
-.brandName { font-size: 1.125rem; font-weight: 800; letter-spacing: -.02em; }
+.brandName { margin-block-end: .5rem; font-size: 1.125rem; font-weight: 800; line-height: 1.75rem; letter-spacing: -.02em; }
+.brand .logo { margin-block-start: -.125rem; }

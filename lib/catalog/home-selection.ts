@@ -1,6 +1,6 @@
 import type { PublicProduct } from "../../services/products";
 import { publicationAvailable } from "../products/public-families";
-import { hasValidWebPrice } from "../web-transfer-pricing";
+import { cardCashPrice, hasValidWebPrice } from "../web-transfer-pricing";
 import { isDecantProduct } from "./perfume-recommendation";
 import { CATALOG_ATTRIBUTE_KEYS, getCatalogAttributeValues, type CatalogAttributeKey } from "./attribute-config";
 import type { CardProduct } from "./perfume-card-notes";
@@ -123,4 +123,20 @@ export function getHomeSetOptions(products: PublicProduct[]) {
   const direct = getHomeEligibleProducts(products.filter(product => product.category === "mates" && product.kind !== "family"));
   const of = (slugs: readonly string[], limit: number) => direct.filter(product => slugs.includes(product.categorySlug ?? "")).slice(0, limit);
   return { mates: of(["mates"], 4), bombillas: of(["bombillas", "bombillones"], 3), termos: of(["termos"], 3) };
+}
+
+/** «Elegí un regalo a tu manera» (owner decision 10/12): lowest cash price of what each gift card leads to, among the
+ *  products the Home can show; null when there is none. */
+export function getHomeGiftFromPrices(products: PublicProduct[]) {
+  const eligible = getHomeEligibleProducts(products);
+  const lowest = (match: (product: HomeFeaturedProduct) => boolean) => {
+    const prices = eligible.filter(match).map(cardCashPrice).filter((price): price is number => price !== null);
+    return prices.length ? Math.min(...prices) : null;
+  };
+  const inMates = (slugs: readonly string[]) => (product: HomeFeaturedProduct) => product.category === "mates" && slugs.includes(product.categorySlug ?? "");
+  return {
+    perfumes: lowest(product => product.category === "perfumes"),
+    mates: lowest(inMates(["mates"])),
+    detalles: lowest(inMates(["bombillas", "bombillones", "accesorios-materos"])),
+  };
 }

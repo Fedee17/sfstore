@@ -12,10 +12,8 @@ function subscribeToLayout(update: () => void) {
   return () => queries.forEach(query => query.removeEventListener("change", update));
 }
 
-function getColumns(layout: "featured" | "ritual" | "banner") {
+function getColumns(layout: "featured" | "ritual") {
   if (window.matchMedia(reducedMotionQuery).matches) return 0;
-  // Owner decision 01/12: the gift banners show one category at a time.
-  if (layout === "banner") return 1;
   // Owner request 20/11: Ritual Matero shows two horizontal cards from tablets on.
   if (layout === "ritual") return window.matchMedia(tabletQuery).matches ? 2 : 1;
   // Owner decisions 01/12: three «Los más elegidos» cards per view on desktops and, to avoid wide empty cards, tablets.
@@ -33,7 +31,7 @@ function nextSlide(index: number, direction: number, last: number, loop: boolean
   return { index: next, animate: true };
 }
 
-export function HomeFeaturedCarousel({ cards, previews, layout = "featured", onRotationEnd }: { cards: ReactNode[]; previews?: ReactNode[]; layout?: "featured" | "ritual" | "banner"; onRotationEnd?: () => void }) {
+export function HomeFeaturedCarousel({ cards, previews, layout = "featured", onRotationEnd }: { cards: ReactNode[]; previews?: ReactNode[]; layout?: "featured" | "ritual"; onRotationEnd?: () => void }) {
   const trackId = useId();
   const columns = useSyncExternalStore(subscribeToLayout, () => getColumns(layout), () => 0);
   const carousel = useRef<HTMLDivElement>(null);
@@ -66,8 +64,6 @@ export function HomeFeaturedCarousel({ cards, previews, layout = "featured", onR
     entries.push(...after);
   }
 
-  const dots = enabled && layout === "banner";
-
   /** In swipe mode the visible slide is wherever the finger left the scroll, not the last programmatic index. */
   function swipedIndex() {
     const current = viewport.current;
@@ -99,11 +95,10 @@ export function HomeFeaturedCarousel({ cards, previews, layout = "featured", onR
 
   // Owner requests 01/12: the price reveal (product-price-panel.module.css) plays once, when the product cards are first
   // seen («Los más elegidos» and each Ritual Matero tab).
-  const reveals = layout !== "banner";
-  const [priceReveal, setPriceReveal] = useState<"waiting" | "go" | null>(reveals ? "waiting" : null);
+  const [priceReveal, setPriceReveal] = useState<"waiting" | "go">("waiting");
   useEffect(() => {
     const element = carousel.current;
-    if (!reveals || !element) return;
+    if (!element) return;
     let frame = 0;
     const observer = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) reveal(); }, { threshold: 0.4 });
     function reveal() {
@@ -119,7 +114,7 @@ export function HomeFeaturedCarousel({ cards, previews, layout = "featured", onR
       if (box.height > 0 && shown / box.height >= 0.4) reveal();
     });
     return () => { observer.disconnect(); cancelAnimationFrame(frame); };
-  }, [reveals]);
+  }, []);
 
   // Owner report 01/12: first move 1.5 s after entering the view, then every 4 s. Owner request 01/12: at the last slide a
   // carousel with onRotationEnd hands over (the next Ritual Matero tab) instead of going back to the first one.
@@ -142,7 +137,7 @@ export function HomeFeaturedCarousel({ cards, previews, layout = "featured", onR
       data-rotating-layout={enabled || undefined}
       data-swipe={swipe || undefined}
       data-layout={layout}
-      data-price-reveal={priceReveal ?? undefined}
+      data-price-reveal={priceReveal}
       onMouseEnter={() => setHovering(true)}
       onMouseLeave={() => setHovering(false)}
       onFocusCapture={() => setStopped(true)}
@@ -182,15 +177,6 @@ export function HomeFeaturedCarousel({ cards, previews, layout = "featured", onR
         <button type="button" className={styles.next} aria-label="Producto siguiente" aria-controls={trackId} onClick={() => move(1)}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
         </button>
-      )}
-      {dots && (
-        <div className={styles.dots}>
-          {cards.map((_, position) => (
-            <button key={position} type="button" aria-controls={trackId} aria-label={`Ver ${position + 1} de ${cards.length}`}
-              aria-current={position === index || undefined}
-              onClick={() => { setStopped(true); setSlide({ index: position, animate: true }); }} />
-          ))}
-        </div>
       )}
     </div>
   );

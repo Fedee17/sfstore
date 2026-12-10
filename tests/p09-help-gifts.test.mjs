@@ -93,9 +93,9 @@ test('gift help keeps browsing internal and explicitly identifies the external W
   assert.equal((html.match(/<summary /g) ?? []).length, 9);
 });
 
-// Owner decision 01/12: one sliding banner per category, without a white panel and without its own WhatsApp action
+// Owner decision 10/12: the boutique mockup's three gift cards, without a panel and without their own WhatsApp action
 // (the «¿No sabés qué elegir?» block right below is the single WhatsApp help).
-test('home gifts are three category banners; WhatsApp help lives only in the advice block below', async () => {
+test('home gifts are three gift cards; WhatsApp help lives only in the advice block below', async () => {
   const page = await load('app/page.tsx')();
   const html = renderToStaticMarkup(page);
   assert.equal((html.match(/<h1\b/g) ?? []).length, 1);
@@ -107,8 +107,8 @@ test('home gifts are three category banners; WhatsApp help lives only in the adv
   assert.equal((gift.match(/<a /g) ?? []).length, 3);
   assert.doesNotMatch(gift, /wa\.me|WhatsApp/);
   assert.doesNotMatch(gift, /<a\b[^>]*>(?:(?!<\/a>)[\s\S])*<a\b/);
-  for (const [href, title] of [['/perfumes', 'Perfumes para regalar'], ['/mates', 'Mates para regalar'], ['/mates?categoria=bombillas', 'Complementos materos']])
-    assert.match(gift, new RegExp(`<a href="${href.replace(/[?]/g, '\\?')}" class="giftBanner">[\\s\\S]*?<span class="giftTitle">${title}</span>[\\s\\S]*?Ver opciones`));
+  for (const [href, title] of [['/perfumes', 'Un perfume'], ['/mates', 'Un mate'], ['/mates?categoria=bombillas', 'Un detalle']])
+    assert.match(gift, new RegExp(`<a href="${href.replace(/[?]/g, '\\?')}" class="giftCard">[\\s\\S]*?<span class="giftTitle">${title}</span>`));
   assert.match(gift, /Explorá opciones según sus gustos y tu presupuesto\./);
   const advice = sections.find(section => section.includes('id="advice-title"'));
   assert.match(advice, /href="https:\/\/wa\.me\/[^"]+" target="_blank" rel="noopener noreferrer"/);

@@ -52,3 +52,15 @@ test('set options are single mates, bombillas and termos that can go to the cart
   assert.deepEqual({ mates: options.mates.map(p => p.id), bombillas: options.bombillas.map(p => p.id), termos: options.termos.map(p => p.id) },
     { mates: ['camionero'], bombillas: ['pico'], termos: ['termo'] });
 });
+
+test('gift «desde» prices are the lowest cash price of perfumes, mates and bombillas/accessories that can be bought', () => {
+  const mate = (id, slug, extra = {}) => item(id, {}, { category: 'mates', categorySlug: slug, ...extra });
+  const from = selection.getHomeGiftFromPrices([
+    item('caro', {}, { price: 200, transferPrice: 150 }), item('barato', {}, { price: 90, transferPrice: 60 }),
+    item('agotado', {}, { price: 10, transferPrice: 5, stock: 0 }),
+    mate('camionero', 'mates', { price: 40, transferPrice: 30 }), mate('termo', 'termos', { price: 20, transferPrice: 10 }),
+    mate('pico', 'bombillas', { price: 12, transferPrice: 9 }), mate('yerbera', 'accesorios-materos', { price: 11, transferPrice: 8 }),
+  ]);
+  assert.deepEqual(from, { perfumes: 60, mates: 30, detalles: 8 });
+  assert.deepEqual(selection.getHomeGiftFromPrices([]), { perfumes: null, mates: null, detalles: null });
+});

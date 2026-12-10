@@ -4,15 +4,15 @@ import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/seo/metadata";
 import { cache, Suspense, type CSSProperties } from "react";
 import { HomeProductCarousel } from "./home-product-card";
-import { HomeFeaturedCarousel } from "./home-featured-carousel";
 import { HomeHeroSlider } from "@/components/home-hero-slider";
 import { getHomeSlides } from "@/services/home-banners";
 import { SiteHeader } from "@/components/site-header";
 import { getHomeCardPricing } from "@/lib/catalog/home-card-presentation";
-import { getHomeCollections, getHomeFeaturedProducts, getHomeEligibleProducts, getHomeScentGroups, getHomeSetOptions, sortFeaturedForDisplay } from "@/lib/catalog/home-selection";
+import { getHomeCollections, getHomeFeaturedProducts, getHomeEligibleProducts, getHomeGiftFromPrices, getHomeScentGroups, getHomeSetOptions, sortFeaturedForDisplay } from "@/lib/catalog/home-selection";
 import { getHomeFeaturedOrder } from "@/services/home-featured-order";
 import { withPerfumeCardNotes } from "@/lib/catalog/perfume-card-notes";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
+import { formatWebPrice } from "@/lib/web-transfer-pricing";
 import { getPublicCatalog } from "@/services/cached-public-catalog";
 import { RitualMatero } from "./ritual-matero";
 import { HomeSetBuilder } from "./home-set-builder";
@@ -95,26 +95,38 @@ function BenefitCard({ benefit }: { benefit: (typeof benefits)[number] }) {
   );
 }
 
-// «Elegí un regalo a tu manera» (owner decision 01/12): one sliding banner per category. Owner request 01/12: each
-// banner is a full themed scene (`image`, 960 and 1600 px wide) generated from the real product photos.
-const giftBanners = [
-  { href: "/perfumes", title: "Perfumes para regalar", lead: "Árabes e inspirados, para cada estilo.", image: "regalo-perfumes" },
-  { href: "/mates", title: "Mates para regalar", lead: "Imperiales, camioneros y más, para usar todos los días.", image: "regalo-mates" },
-  { href: "/mates?categoria=bombillas", title: "Complementos materos", lead: "Bombillas y accesorios para acompañar el mate.", image: "regalo-complementos" },
-];
+// «Elegí un regalo a tu manera» (owner decision 10/12): the boutique mockup's three cards, each with its themed scene
+// (`image`, 960 and 1600 px wide) and the lowest cash price of what it leads to.
+const giftWays = [
+  { key: "perfumes", href: "/perfumes", title: "Un perfume", lead: "Para alguien que ya sabés cómo le gusta oler.", image: "regalo-perfumes" },
+  { key: "mates", href: "/mates", title: "Un mate", lead: "Para el que toma todos los días o recién arranca.", image: "regalo-mates" },
+  { key: "detalles", href: "/mates?categoria=bombillas", title: "Un detalle", lead: "Bombillas y accesorios para sumar a otro regalo.", image: "regalo-complementos" },
+] as const;
 
-function GiftBanner({ href, title, lead, image }: (typeof giftBanners)[number]) {
+/** The «desde» price streams in on its own, so the cards and their links never wait for the catalog. */
+async function GiftFrom({ kind }: { kind: (typeof giftWays)[number]["key"] }) {
+  const from = getHomeGiftFromPrices(await readHomeCatalog())[kind];
+  return from !== null ? <span className={sections.giftFrom}>desde <strong>{formatWebPrice(from)}</strong></span> : null;
+}
+
+function HomeGiftWays() {
   return (
-    <Link href={href} className={sections.giftBanner}>
-      <span className={sections.giftText}>
-        <span className={sections.giftTitle}>{title}</span>
-        <span className={sections.giftLead}>{lead}</span>
-        <span className={sections.giftMore}>Ver opciones <span aria-hidden="true">→</span></span>
-      </span>
-      <span aria-hidden="true" className={sections.giftPhoto}>
-        <img src={`/home/${image}-1600.webp`} srcSet={`/home/${image}-960.webp 960w, /home/${image}-1600.webp 1600w`} sizes="(width >= 1152px) 1152px, 100vw" width={1600} height={800} alt="" loading="lazy" decoding="async" />
-      </span>
-    </Link>
+    <ul className={sections.giftGrid}>
+      {giftWays.map(({ key, href, title, lead, image }) => (
+        <li key={key}>
+          <Link href={href} className={sections.giftCard}>
+            <span aria-hidden="true" className={sections.giftPhoto}>
+              <img src={`/home/${image}-960.webp`} srcSet={`/home/${image}-960.webp 960w, /home/${image}-1600.webp 1600w`} sizes="(width >= 768px) 360px, 100vw" width={960} height={480} alt="" loading="lazy" decoding="async" />
+            </span>
+            <span className={sections.giftHead}>
+              <span className={sections.giftTitle}>{title}</span>
+              <Suspense fallback={null}><GiftFrom kind={key} /></Suspense>
+            </span>
+            <span className={sections.giftLead}>{lead}</span>
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -259,9 +271,7 @@ export default async function Home() {
         <h2 id="gifts-title" className={`${sections.heading} text-2xl font-semibold sm:text-3xl`}>Elegí un regalo a tu manera</h2>
         <p className={`${sections.text} mt-2 text-sm leading-6`}>Explorá opciones según sus gustos y tu presupuesto.</p>
         {/* WhatsApp help is the «¿No sabés qué elegir?» block right below, not repeated here. */}
-        <div className="mt-4">
-          <HomeFeaturedCarousel layout="banner" cards={giftBanners.map((banner) => <GiftBanner key={banner.href} {...banner} />)} />
-        </div>
+        <HomeGiftWays />
       </section>
 
       <section data-leaf="left" style={{ "--leaf-left": "30%" } as CSSProperties} className={`${sections.leaves} mx-auto max-w-6xl px-5 pb-16 pt-4 sm:px-8`} aria-labelledby="advice-title">
