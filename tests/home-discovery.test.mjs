@@ -18,6 +18,7 @@ import * as prices from '../lib/web-transfer-pricing.ts';
 import * as savings from '../lib/pricing.ts';
 import * as availability from '../lib/products/public-families.ts';
 import * as recommendations from '../lib/catalog/perfume-recommendation.ts';
+import * as attributes from '../lib/catalog/attribute-config.ts';
 
 const require = createRequire(import.meta.url);
 const carouselModule = () => load('app/home-featured-carousel.tsx');
@@ -29,7 +30,7 @@ function load(file, modules = {}) {
   new Function('require', 'exports', js)(id => modules[id] ?? (id === './home-featured-carousel' ? carouselModule() : id.endsWith('use-carousel-rotation') ? rotationStub : id.endsWith('.module.css') ? { default: new Proxy({}, { get: (_, key) => key }) } : require(id)), out);
   return out;
 }
-const selection = load('lib/catalog/home-selection.ts', { '../products/public-families': availability, '../web-transfer-pricing': prices, './perfume-recommendation': recommendations });
+const selection = load('lib/catalog/home-selection.ts', { '../products/public-families': availability, '../web-transfer-pricing': prices, './perfume-recommendation': recommendations, './attribute-config': attributes });
 const cardPresentation = load('lib/catalog/home-card-presentation.ts', { '../pricing': savings });
 const product = (id, extra = {}) => ({ id, name: id, slug: id, category: 'perfumes', stock: 1, price: 100, transferPrice: 75, featured: true, shortDescription: 'Prueba', primaryImageUrl: '/test.webp', ...extra });
 

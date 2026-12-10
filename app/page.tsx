@@ -9,7 +9,7 @@ import { HomeHeroSlider } from "@/components/home-hero-slider";
 import { getHomeSlides } from "@/services/home-banners";
 import { SiteHeader } from "@/components/site-header";
 import { getHomeCardPricing } from "@/lib/catalog/home-card-presentation";
-import { getHomeFeaturedProducts, getHomeEligibleProducts, sortFeaturedForDisplay } from "@/lib/catalog/home-selection";
+import { getHomeCollections, getHomeFeaturedProducts, getHomeEligibleProducts, sortFeaturedForDisplay } from "@/lib/catalog/home-selection";
 import { getHomeFeaturedOrder } from "@/services/home-featured-order";
 import { withPerfumeCardNotes } from "@/lib/catalog/perfume-card-notes";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
@@ -154,6 +154,16 @@ async function FeaturedProducts() {
   );
 }
 
+async function HomeCollections() {
+  const [catalog, order] = await Promise.all([readHomeCatalog(), getHomeFeaturedOrder()]);
+  return getHomeCollections(catalog, order).map(collection => (
+    <section key={collection.id} id={collection.id} aria-labelledby={`home-${collection.id}-title`} className={`${featuredStyles.section} mx-auto max-w-6xl px-5 py-6 sm:px-8 lg:py-10`}>
+      <h2 id={`home-${collection.id}-title`} className={featuredStyles.sectionTitle}>{collection.title}</h2>
+      <HomeProductCarousel products={withPerfumeCardNotes(collection.products)} hideLabel />
+    </section>
+  ));
+}
+
 async function HomeRitualMatero() {
   const catalog = await readHomeCatalog();
   // «Los más elegidos» holds perfumes only (owner rule 01/12), so featured mates and termos are never repeated: they
@@ -213,6 +223,10 @@ export default async function Home() {
             <FeaturedProducts />
           </Suspense>
         </section>
+
+        <Suspense fallback={null}>
+          <HomeCollections />
+        </Suspense>
 
         <Suspense fallback={null}>
           <HomeRitualMatero />
