@@ -162,8 +162,8 @@ async function HomeScentFinder() {
 }
 
 async function HomeSetSection() {
-  const { mates, bombillas } = getHomeSetOptions(await readHomeCatalog());
-  return mates.length ? <HomeSetBuilder mates={mates} bombillas={bombillas} /> : null;
+  const { mates, bombillas, termos } = getHomeSetOptions(await readHomeCatalog());
+  return mates.length ? <HomeSetBuilder mates={mates} bombillas={bombillas} termos={termos} /> : null;
 }
 
 async function HomeCollections() {

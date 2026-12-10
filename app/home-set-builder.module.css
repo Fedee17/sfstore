@@ -36,9 +36,16 @@
 @media (width >= 768px) {
   .panel { display: grid; grid-template-columns: 1fr 1fr; align-items: start; gap: 1rem 1.5rem; padding: 1.75rem; }
   .panelTitle { grid-column: 1 / -1; }
-  /* Owner request 10/12: same two columns as mates/bombillas — total, saving and shipping stacked on the left, the button under the bombillas. */
-  .summary { grid-column: 1 / -1; grid-template-columns: 1fr 1fr; align-items: center; gap: 1.5rem; }
+  /* Owner request 10/12: the closing row shares the panel's columns — total, saving and shipping on the left, the button
+     under the last column. */
+  .summary { grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; }
+  .summary > div { grid-column: 1 / -2; }
+  .summary .buy { grid-column: -2 / -1; }
   .totalRow { flex-direction: column; align-items: flex-start; gap: .125rem; }
   .totalRow strong { line-height: 1.05; }
   .note { margin-block-start: .375rem; text-align: start; }
+}
+/* Desktop: mate, bombilla and termo side by side when the termo group is there (owner request 10/12). */
+@media (width >= 1024px) {
+  .panel:has(fieldset:nth-of-type(3)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }

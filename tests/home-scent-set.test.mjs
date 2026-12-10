@@ -43,11 +43,12 @@ test('empty scent tabs are dropped and each tab holds at most eight perfumes', (
   assert.deepEqual(selection.getHomeScentGroups(many).map(g => [g.label, g.products.length]), [['Todos', 8], ['Frescos & Cítricos', 8]]);
 });
 
-test('set options are single mates and bombillas that can go to the cart', () => {
+test('set options are single mates, bombillas and termos that can go to the cart', () => {
   const mate = (id, slug, extra = {}) => item(id, {}, { category: 'mates', categorySlug: slug, ...extra });
   const options = selection.getHomeSetOptions([
     mate('camionero', 'mates'), mate('familia', 'mates', { kind: 'family' }), mate('agotado', 'mates', { stock: 0 }),
-    mate('pico', 'bombillas'), mate('termo', 'termos'), item('perfume'),
+    mate('pico', 'bombillas'), mate('termo', 'termos'), mate('vaso', 'vasos-termicos'), item('perfume'),
   ]);
-  assert.deepEqual({ mates: options.mates.map(p => p.id), bombillas: options.bombillas.map(p => p.id) }, { mates: ['camionero'], bombillas: ['pico'] });
+  assert.deepEqual({ mates: options.mates.map(p => p.id), bombillas: options.bombillas.map(p => p.id), termos: options.termos.map(p => p.id) },
+    { mates: ['camionero'], bombillas: ['pico'], termos: ['termo'] });
 });

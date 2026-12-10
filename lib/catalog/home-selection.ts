@@ -122,5 +122,5 @@ export function getHomeScentGroups(products: PublicProduct[]) {
 export function getHomeSetOptions(products: PublicProduct[]) {
   const direct = getHomeEligibleProducts(products.filter(product => product.category === "mates" && product.kind !== "family"));
   const of = (slugs: readonly string[], limit: number) => direct.filter(product => slugs.includes(product.categorySlug ?? "")).slice(0, limit);
-  return { mates: of(["mates"], 4), bombillas: of(["bombillas", "bombillones"], 3) };
+  return { mates: of(["mates"], 4), bombillas: of(["bombillas", "bombillones"], 3), termos: of(["termos"], 3) };
 }
