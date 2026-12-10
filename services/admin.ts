@@ -4,6 +4,7 @@ import {mergeAdminProductPublications,type AdminComponentOffer} from "@/lib/prod
 
 import { YARA_ROSA } from "@/lib/products/yara-rosa-consolidation";
 import { LOW_STOCK_LIMIT } from "@/lib/admin/catalog-review";
+import { matchesSearchText } from "@/lib/catalog/search";
 
 export type AdminProduct = {
   component_offer?: boolean;
@@ -175,15 +176,6 @@ export async function getAdminProducts(
       ? query.or(`historical_identity.eq.true,id.eq.${YARA_ROSA.archivedId}`)
       : query.eq("historical_identity", false).neq("id", YARA_ROSA.archivedId);
 
-    const search = filters.search?.trim();
-
-    if (search) {
-      const escapedSearch = search.replaceAll("%", "\\%").replaceAll("_", "\\_");
-      query = query.or(
-        `name.ilike.%${escapedSearch}%,slug.ilike.%${escapedSearch}%,sku.ilike.%${escapedSearch}%`,
-      );
-    }
-
     if (filters.category) {
       query = query.eq("category_id", filters.category);
     }
@@ -216,9 +208,11 @@ export async function getAdminProducts(
       throw new Error("El catálogo supera el límite de lectura. Acotá la búsqueda o categoría para no mostrar un listado incompleto.");
     }
 
-    return ((data ?? []) as unknown as AdminProductRow[]).map(
-      normalizeAdminProduct,
-    );
+    // «vaso t» finds «Vaso Térmico»: every word anywhere, accents ignored — the storefront's own word search.
+    const search = filters.search?.trim();
+    return ((data ?? []) as unknown as AdminProductRow[])
+      .map(normalizeAdminProduct)
+      .filter(row => !search || matchesSearchText([row.name, row.slug, row.sku, row.categories?.name], search));
   });
 }
 
