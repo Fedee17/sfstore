@@ -358,10 +358,14 @@ async function saveProductForm(formData: FormData, operationType: "create_produc
     }
     // Only an editor that rendered the volume field replaces it; a save without the field keeps the stored volume.
     const volumeManaged = formData.has(getCatalogAttributeFieldMarker(CATALOG_ATTRIBUTE_KEYS.volume));
+    // Only the simple product editor declares web visibility; a family SKU keeps it on its family page.
+    const webVisibleManaged = formData.get("webVisibleManaged") === "true";
+    if (webVisibleManaged && existing?.family_id) throw new Error("La visibilidad de este SKU se administra desde su familia.");
     const product = {
       ...described,
       ...(cashApproved ? { cash_price_approved: true as const } : {}),
       ...(volumeManaged ? { volume_managed: true as const } : {}),
+      ...(webVisibleManaged ? { web_visible: formData.get("webVisible") === "on" } : {}),
     };
     const category = await getProductCategoryInfo(product.category_id);
     const previousCategory = existing && existing.category_id !== product.category_id
