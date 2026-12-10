@@ -31,6 +31,8 @@ test("the database gives free shipping only to an eligible Andreani cart, fail-c
   // Eligibility at the cash price (discounted lines), without follow-up offers.
   assert.match(sql, /resolve_commercial_lines\(\n      \(select jsonb_agg\(value - 'offerId' order by ordinality\) from jsonb_array_elements\(p_items\) with ordinality\), true, 'web'\)/);
   assert.match(sql, /raise exception 'CHECKOUT_FREE_SHIPPING_BASE_CONTRACT_CHANGED/);
+  // Production stores the body with CRLF; the two-line anchor is compared with LF only.
+  assert.match(sql, /source := replace\(source, E'\\r\\n', E'\\n'\);\n  anchor := replace\(anchor, E'\\r\\n', E'\\n'\);/);
   assert.match(sql, /raise exception 'CHECKOUT_FREE_SHIPPING_NOT_APPLIED'/);
   assert.match(sql, /revoke all on function public\.checkout_free_shipping_threshold\(\), public\.checkout_free_shipping_eligible\(jsonb\) from public, anon, authenticated;/);
   // The anchor is the current approved-quote branch of the checkout, exactly once.

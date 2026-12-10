@@ -21,8 +21,13 @@ $$;
 revoke all on function public.checkout_free_shipping_threshold(), public.checkout_free_shipping_eligible(jsonb) from public, anon, authenticated;
 grant execute on function public.checkout_free_shipping_threshold(), public.checkout_free_shipping_eligible(jsonb) to service_role;
 
+-- The stored body may carry Windows line endings (CRLF) and this anchor spans two lines, so both sides are compared
+-- with LF only (same as 202611070001).
 create or replace function pg_temp.patch_once(source text, anchor text, replacement text) returns text language plpgsql as $$
 begin
+  source := replace(source, E'\r\n', E'\n');
+  anchor := replace(anchor, E'\r\n', E'\n');
+  replacement := replace(replacement, E'\r\n', E'\n');
   if source is null or position(anchor in source) = 0
     or (length(source) - length(replace(source, anchor, ''))) <> length(anchor) then
     raise exception 'CHECKOUT_FREE_SHIPPING_BASE_CONTRACT_CHANGED: %', left(anchor, 80);
