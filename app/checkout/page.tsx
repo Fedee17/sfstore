@@ -395,6 +395,8 @@ function CheckoutContent() {
                   <p className={`${styles.muted} mt-1`}>{mercadoPagoDown ? "Precio de contado de los productos." : payment === "mp-cuotas" ? "Mercado Pago en cuotas: precio de lista de los productos." : payment === "transferencia" ? "Transferencia: precio de contado de los productos." : "Mercado Pago en un pago: precio de contado de los productos."}</p>
                 </div>
                 <CheckoutSummaryLines items={items} totalItems={totalItems} subtotal={subtotal} listPrices={payment === "mp-cuotas"}>
+                  {/* Owner request 10/12/2026: the summary names the free shipping. */}
+                  {freeShipping ? <div><span>Envío</span><span data-free="">Gratis</span></div> : null}
                   <div className={styles.totalRow}>
                     <span>{shippingRequired ? "Total con envío" : "Total con retiro en el local"}</span>
                     <span data-pending={(shippingRequired && !selectedQuoteKey) || undefined}>{shippingRequired && !selectedQuoteKey ? "Pendiente de cotización" : approvedTotal !== null ? formatExactPesos(approvedTotal) : formatExactPesos(Math.round((productsTotal + shippingFee)*100)/100)}</span>
