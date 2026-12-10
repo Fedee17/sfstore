@@ -37,12 +37,16 @@ function searchContent(product: SearchableProduct) {
 
 const exactMatch = (content: string, { term, singular }: SearchTerm) => content.includes(term) || content.includes(singular);
 
+const matchesContent = (content: string, terms: SearchTerm[]) => terms.every((term) => exactMatch(content, term));
+
 export function searchProducts<T extends SearchableProduct>(products: T[], query: string): T[] {
   const terms = searchTerms(query);
-  return products.filter((product) => {
-    const content = searchContent(product);
-    return terms.every((term) => exactMatch(content, term));
-  });
+  return products.filter((product) => matchesContent(searchContent(product), terms));
+}
+
+/** The same exact word search over free text (admin lists): every word anywhere, accents and order ignored. */
+export function matchesSearchText(parts: (string | null | undefined)[], query: string) {
+  return matchesContent(splitDigitsFromLetters(normalizeSearch(parts.filter(Boolean).join(" "))), searchTerms(query));
 }
 
 // CONV-02: words a buyer types that the catalog stores differently. Matched as whole words of the product text.
