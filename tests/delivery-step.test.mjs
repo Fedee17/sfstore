@@ -78,7 +78,7 @@ test('checkout preselects the chosen method, shows only its fields and links bac
  assert.match(shipping,/Envío a domicilio/);assert.match(shipping,/href="\/checkout\/entrega"[^>]*>Cambiar/);assert.match(shipping,/aria-label="Provincia"/);
  const pickup=render('entrega=retiro');
  assert.match(pickup,/Retiro en el local · Sin cargo/);assert.match(pickup,/>Cambiar</);assert.doesNotMatch(pickup,/aria-label="Provincia"/);
- assert.match(pickup,/Esperá la confirmación del local antes de retirar/);
+ assert.match(pickup,/Retirás el mismo día que se acredita el pago/);
  // With a complete address saved by the step: summary line instead of the address fields.
  const draft={province:'Córdoba',city:'San Francisco',address:'Calle 1',postalCode:'2400'};
  const Page=load('app/checkout/page.tsx',{...mercadoPagoUiStubs,...withCart(items),'@/lib/checkout/delivery-choice':{...delivery,useShippingDraft:()=>draft},'next/navigation':{useRouter:()=>({}),useSearchParams:()=>new URLSearchParams('entrega=envio')},'@/lib/checkout/guest-client':{},'@/lib/checkout/argentina':{ARGENTINA_PROVINCES:['Córdoba']},'@/components/checkout-captcha':{CheckoutCaptcha:()=>null},'@/services/orders':{}}).default;
@@ -87,7 +87,7 @@ test('checkout preselects the chosen method, shows only its fields and links bac
  assert.doesNotMatch(fromStep,/aria-label="Provincia"|id="checkout-city"/);assert.match(fromStep,/Calcular envío/);
  // Without a valid choice (old links, typed URLs) both options stay on screen.
  const legacy=render('entrega=otro');
- assert.doesNotMatch(legacy,/>Cambiar</);assert.match(legacy,/Dejá los datos para calcular/);
+ assert.doesNotMatch(legacy,/>Cambiar</);assert.match(legacy,/Por Andreani\. Si el pago se acredita hasta las 13 hs.*2 a 5 días hábiles/);
 });
 
 test('checkout, receipt and payment controls use boutique tokens only, inside the shared catalog frame',()=>{

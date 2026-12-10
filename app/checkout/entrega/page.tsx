@@ -80,7 +80,7 @@ export default function DeliveryStepPage() {
                   <span>
                     <strong>Retiro en el local</strong>
                     <span data-free="">Sin cargo</span>
-                    <span>{brand.address}. {brand.hours}. Esperá la confirmación del local antes de retirar.</span>
+                    <span>{brand.address}. {brand.hours}. {brand.delivery.pickup}</span>
                   </span>
                   {arrow}
                 </a>

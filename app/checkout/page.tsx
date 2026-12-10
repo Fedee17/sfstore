@@ -321,16 +321,16 @@ function CheckoutContent() {
                     <div className={styles.chosen}>
                       <p>
                         <strong>{chosenDelivery === "pickup" ? "Retiro en el local · Sin cargo" : "Envío a domicilio"}</strong>
-                        {chosenDelivery === "pickup" ? <>{brand.address}. {brand.hours}. Esperá la confirmación del local antes de retirar.</> : addressFromStep ? <>{form.address}, {form.city}, {form.province} ({form.postalCode}). Envío por {SHIPPING_CARRIER}.</> : "Completá la dirección para calcular el envío."}
+                        {chosenDelivery === "pickup" ? <>{brand.address}. {brand.hours}. {brand.delivery.pickup}</> : addressFromStep ? <>{form.address}, {form.city}, {form.province} ({form.postalCode}). Envío por {SHIPPING_CARRIER}.</> : "Completá la dirección para calcular el envío."}
                       </p>
                       <a href={deliveryStepHref} className={styles.back}>Cambiar</a>
                     </div>
                   ) : (
                     <div className={styles.legacyOptions}>
                       <CheckoutChoice title="Retiro en el local" selected={form.deliveryMethod === "pickup"} onSelect={() => updateField("deliveryMethod", "pickup")}
-                        highlight="Sin cargo" detail={<>{brand.address}. {brand.hours}.</>} note="Esperá la confirmación del local antes de retirar." />
+                        highlight="Sin cargo" detail={<>{brand.address}. {brand.hours}.</>} note={brand.delivery.pickup} />
                       <CheckoutChoice title="Envío a domicilio" selected={form.deliveryMethod === "shipping"} onSelect={() => updateField("deliveryMethod", "shipping")}
-                        highlight="Costo según tu dirección" detail="Dejá los datos para calcular y coordinar el despacho." />
+                        highlight="Costo según tu dirección" detail={`Por Andreani. ${brand.delivery.dispatch}`} note={brand.delivery.transit} />
                     </div>
                   )}
 
