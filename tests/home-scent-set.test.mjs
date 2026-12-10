@@ -51,6 +51,10 @@ test('set options are single mates, bombillas and termos that can go to the cart
   ]);
   assert.deepEqual({ mates: options.mates.map(p => p.id), bombillas: options.bombillas.map(p => p.id), termos: options.termos.map(p => p.id) },
     { mates: ['camionero'], bombillas: ['pico'], termos: ['termo'] });
+  // Owner report 10/12: a short choice — three mates, two bombillas and two termos (each column then three rows with «Sin …»).
+  const lots = slug => Array.from({ length: 6 }, (_, i) => mate(`${slug}${i}`, slug));
+  const short = selection.getHomeSetOptions([...lots('mates'), ...lots('bombillas'), ...lots('termos')]);
+  assert.deepEqual([short.mates.length, short.bombillas.length, short.termos.length], [3, 2, 2]);
 });
 
 test('gift «desde» prices are the lowest cash price of perfumes, mates and bombillas/accessories that can be bought', () => {

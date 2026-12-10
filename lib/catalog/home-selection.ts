@@ -122,7 +122,8 @@ export function getHomeScentGroups(products: PublicProduct[]) {
 export function getHomeSetOptions(products: PublicProduct[]) {
   const direct = getHomeEligibleProducts(products.filter(product => product.category === "mates" && product.kind !== "family"));
   const of = (slugs: readonly string[], limit: number) => direct.filter(product => slugs.includes(product.categorySlug ?? "")).slice(0, limit);
-  return { mates: of(["mates"], 4), bombillas: of(["bombillas", "bombillones"], 3), termos: of(["termos"], 3) };
+  // Owner report 10/12: a short choice, three rows per column counting «Sin bombilla» / «Sin termo».
+  return { mates: of(["mates"], 3), bombillas: of(["bombillas", "bombillones"], 2), termos: of(["termos"], 2) };
 }
 
 /** «Elegí un regalo a tu manera» (owner decision 10/12): lowest cash price of what each gift card leads to, among the
