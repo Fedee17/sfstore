@@ -158,7 +158,7 @@ async function FeaturedProducts() {
 async function HomeScentFinder() {
   const groups = getHomeScentGroups(await readHomeCatalog()).map(group => ({ ...group, products: withPerfumeCardNotes(group.products) }));
   return groups.length ? <RitualMatero groups={groups} id="como-queres-oler" title="¿Cómo querés oler?"
-    tabsLabel="Perfumes según cómo querés oler" layout="featured" groupLabel={false} /> : null;
+    tabsLabel="Perfumes según cómo querés oler" layout="featured" groupLabel={false} deep /> : null;
 }
 
 async function HomeSetSection() {

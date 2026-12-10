@@ -27,3 +27,8 @@
 @media (width >= 1200px) and (height <= 550px) {
   .tabs { margin-block: 4px 6px; }
 }
+/* Owner request 10/12: tabs on the dark olive band, as in the boutique mockup (gold for the chosen one). */
+.onDeep button { border-color: color-mix(in srgb, var(--boutique-on-deep) 28%, transparent); background: transparent; color: var(--boutique-on-deep); }
+.onDeep button:hover { background: color-mix(in srgb, var(--boutique-on-deep) 10%, transparent); }
+.onDeep button[aria-selected="true"] { border-color: var(--boutique-highlight); background: var(--boutique-highlight); color: var(--boutique-deep); }
+.onDeep button:focus-visible { outline-color: var(--boutique-highlight); }
