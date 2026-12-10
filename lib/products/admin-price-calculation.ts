@@ -10,6 +10,13 @@ export function parseAdminMoneyCents(value: string): bigint {
   return cents;
 }
 
+/** An amount as the owner types it: optional "$", thousands dots ("38.200") and a decimal comma. */
+export function parseAdminMoneyInput(value: string): bigint {
+  const trimmed = value.trim().replace(/^\$\s*/, "");
+  const grouped = /^\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?$/.test(trimmed);
+  return parseAdminMoneyCents(grouped ? trimmed.replaceAll(".", "") : trimmed);
+}
+
 export function adminMoneyText(cents: bigint): string {
   if (cents < BigInt(0) || cents > MAX_CENTS) throw new Error("El importe supera el máximo permitido.");
   return String(cents / BigInt(100)) + "." + String(cents % BigInt(100)).padStart(2, "0");

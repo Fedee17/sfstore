@@ -126,7 +126,7 @@ test("continuously changing product fails the edit read safely", async () => {
 
 test("create/update actions delegate to one atomic coordinator without direct metadata writes", () => {
   const actions = readFileSync(new URL("../app/admin/productos/actions.ts", import.meta.url), "utf8");
-  const block = actions.slice(actions.indexOf("async function saveProductForm"), actions.indexOf("export async function archiveProduct"));
+  const block = actions.slice(actions.indexOf("async function saveProductForm"), actions.indexOf("export async function updateComponentGallery"));
   assert.match(block, /requireAdminActionSession/);
   assert.match(block, /service\.save/);
   assert.doesNotMatch(block, /\.insert\(|\.update\(|\.delete\(|\.upsert\(|cost_source_purchase_item_id:/);

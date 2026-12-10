@@ -156,7 +156,7 @@ test("upload and database errors return visible state and release pending", () =
   );
   const updateBlock = actions.slice(
     actions.indexOf("export async function updateProduct"),
-    actions.indexOf("export async function archiveProduct"),
+    actions.indexOf("export async function updateComponentGallery"),
   );
 
   assert.match(createBlock, /catch \(error\) \{\s*return productFormErrorState\(error\)/);

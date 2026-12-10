@@ -27,7 +27,7 @@ const summary = load("components/admin/products/product-availability-summary.tsx
 const category = { name: "Mates", slug: "mates", is_active: true };
 const product = (id, extra) => ({
   id, name: `Producto ${id}`, slug: id, sku: `SKU-${id}`, status: "active", price: 10000, transfer_price: null, cost: 5000, stock: 2,
-  featured: false, web_visible: true, commercial_blocked: false, historical_identity: false, categories: category, product_images: [], ...extra,
+  featured: false, web_visible: true, commercial_blocked: false, historical_identity: false, categories: category, product_images: [], updated_at: "2026-12-10T12:00:00+00:00", ...extra,
 });
 const operational = [
   product("habilitado"),
@@ -45,8 +45,8 @@ function renderPage(params) {
     "next/link": { __esModule: true, default: ({ href, children: content, ...rest }) => h("a", { href, ...rest }, content) },
     "@/lib/admin/catalog-review": { catalogIssues: () => [], listingQuality: () => null, LOW_STOCK_LIMIT: 3 },
     "@/components/admin/get-navigation-form": { GetNavigationForm: ({ children: content }) => h("form", null, content), GetNavigationSubmitButton: children },
-    "@/components/admin/pending-submit-button": { PendingSubmitButton: ({ children: content }) => h("button", null, content) },
-    "@/components/admin/products/inventory-adjustment-form": { InventoryAdjustmentForm: ({ productId }) => h("i", null, `AJUSTE:${productId}`) },
+    "@/components/admin/products/quick-edit-product-card": { QuickEditProductCard: ({ product: row, editable, lockedNote, summary: note, editHref }) =>
+      h("section", null, h("h2", null, row.name), `${editable ? "EDITABLE" : "LECTURA"}:${row.id}`, note, lockedNote, editHref ? h("a", { href: editHref }, "Editar") : null) },
     "@/components/admin/products/product-availability-summary": summary,
     "@/lib/products/product-availability": availabilityRule,
     "@/lib/admin/internal-inventory": internalInventory,
@@ -56,7 +56,6 @@ function renderPage(params) {
       getAdminProductPublications: async (filters) => { calls.push(filters); return { data: filters.historical ? historical : operational, error: null }; },
       getAdminCategories: async () => ({ data: [], error: null }),
     },
-    "./actions": { archiveProduct: () => {}, toggleProductFeatured: () => {} },
   });
   return Page({ searchParams: Promise.resolve(params) }).then((element) => ({ html: renderToStaticMarkup(element), calls }));
 }
@@ -100,13 +99,14 @@ test("historical identities can be consulted read-only, without edit, stock, fea
     assert.ok(rendered(html, "historico"));
     assert.match(html, /Identidad histórica/);
     assert.doesNotMatch(html, /\/admin\/productos\/historico\/editar/);
-    assert.doesNotMatch(html, /AJUSTE:historico|Archivar|Destacar/);
+    assert.doesNotMatch(html, /EDITABLE:historico/);
   }
 });
 
-test("the details view keeps the operational actions for operational products", async () => {
+test("the quick edit view edits operational products in place and leaves combos read-only", async () => {
   const { html } = await renderPage({ view: "details" });
-  assert.match(html, /AJUSTE:habilitado/);
-  assert.match(html, /Archivar/);
+  assert.match(html, /EDITABLE:habilitado/);
+  assert.match(html, /LECTURA:combo-cc/);
+  assert.match(html, /Combo: sus precios/);
   assert.match(html, /Venta nueva:/);
 });

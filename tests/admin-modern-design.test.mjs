@@ -173,10 +173,12 @@ test("Productos uses the new header, filter panel, list rows and detail cards", 
   assert.match(page, /<h1 className="text-3xl font-semibold tracking-tight">Productos<\/h1>/);
   assert.match(page, /rounded-2xl border border-sf-border\/80 bg-sf-surface p-4/);
   assert.match(page, /rounded-2xl bg-sf-danger-soft p-4 text-sm text-sf-danger/);
-  assert.match(page, /"bg-sf-danger-soft text-sf-danger"/);
-  assert.match(page, /"bg-sf-warning-soft text-sf-warning"/);
-  assert.match(page, /"bg-sf-success-soft text-sf-success"/);
   assert.match(page, /border-sf-olive bg-sf-olive text-sf-surface/);
+  const card = source("components/admin/products/quick-edit-product-card.tsx");
+  assert.doesNotMatch(card, /rounded-\[[0-9.]+rem\]|rounded-3xl|shadow-sm|text-4xl|uppercase|tracking-\[|rounded-md|rounded-lg|text-white|bg-sf-olive\/\d|text-sf-on-deep/);
+  assert.match(card, /"bg-sf-danger-soft text-sf-danger"/);
+  assert.match(card, /"bg-sf-warning-soft text-sf-warning"/);
+  assert.match(card, /"bg-sf-success-soft text-sf-success"/);
 });
 
 test("the product form, its pages, gallery, calculator and history use the new cards and header", () => {

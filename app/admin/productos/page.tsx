@@ -7,8 +7,7 @@ import {
   GetNavigationForm,
   GetNavigationSubmitButton,
 } from "@/components/admin/get-navigation-form";
-import { PendingSubmitButton } from "@/components/admin/pending-submit-button";
-import { InventoryAdjustmentForm } from "@/components/admin/products/inventory-adjustment-form";
+import { QuickEditProductCard } from "@/components/admin/products/quick-edit-product-card";
 import { ProductAvailabilitySummary } from "@/components/admin/products/product-availability-summary";
 import { adminProductAvailability } from "@/lib/products/product-availability";
 import { internalInventoryHref } from "@/lib/admin/internal-inventory";
@@ -20,10 +19,6 @@ import {
   type AdminProduct,
   type AdminProductFilters,
 } from "@/services/admin";
-import {
-  archiveProduct,
-  toggleProductFeatured,
-} from "./actions";
 
 const PRODUCT_STATUSES = ["draft", "active", "archived"] as const;
 const STATUS_LABELS = { draft: "Borrador", active: "Activo", archived: "Archivado" } as const;
@@ -87,40 +82,10 @@ function buildProductsUrl(params: {
   return `/admin/productos${queryString ? `?${queryString}` : ""}`;
 }
 
-function getStockState(stock: number) {
-  if (stock <= 0) {
-    return { label: "Sin stock", className: "bg-sf-danger-soft text-sf-danger" };
-  }
-
-  if (stock <= LOW_STOCK_LIMIT) {
-    return { label: "Stock bajo", className: "bg-sf-warning-soft text-sf-warning" };
-  }
-
-  return { label: "Disponible", className: "bg-sf-success-soft text-sf-success" };
-}
-
 function formatMoney(value: number | null | undefined) {
   return value !== null && value !== undefined
     ? currencyFormatter.format(value)
     : "-";
-}
-
-function formatMargin(
-  cost: number | null | undefined,
-  price: number | null | undefined,
-) {
-  if (cost === null || cost === undefined || cost <= 0) {
-    return "-";
-  }
-
-  if (price === null || price === undefined || price <= 0) {
-    return "-";
-  }
-
-  const margin = price - cost;
-  const marginPercentage = (margin / price) * 100;
-
-  return `${currencyFormatter.format(margin)} (${marginPercentage.toFixed(0)}%)`;
 }
 
 function ListingQualityNote({ product }: { product: Parameters<typeof listingQuality>[0] }) {
@@ -178,26 +143,6 @@ function ProductThumbnail({ product }: { product: AdminProduct }) {
   );
 }
 
-function PriceBlock({
-  label,
-  value,
-  variant = "neutral",
-  note,
-}: {
-  label: string;
-  value: string;
-  variant?: "neutral" | "highlight";
-  note?: string;
-}) {
-  return (
-    <div className={`min-w-0 rounded-xl p-3 ${variant === "highlight" ? "bg-sf-olive-soft" : "bg-sf-canvas"}`}>
-      <p className="break-words text-xs text-sf-muted">{label}</p>
-      <p className="mt-1 break-words font-semibold">{value}</p>
-      {note ? <p className="mt-0.5 break-words text-xs text-sf-muted">{note}</p> : null}
-    </div>
-  );
-}
-
 export default async function AdminProductsPage({
   searchParams,
 }: AdminProductsPageProps) {
@@ -244,8 +189,6 @@ export default async function AdminProductsPage({
   const rawPage=Number(getParam(params,"page")||1);
   const page=Number.isSafeInteger(rawPage)&&rawPage>0&&rawPage<=1000000?rawPage:1;
   const pageProducts=products.slice((page-1)*40,page*40);
-  // Featured/archive return to this page and scroll back to the product (owner review 27/11).
-  const productsPath = buildProductsUrl({ ...selectedFilters, page: page > 1 ? String(page) : "" });
   const categories = (categoriesResult.data ?? []).filter((category) => !isKnownFixture("category", category.id));
   const isFiltered = hasActiveFilters(productsFilters) || Boolean(selectedFilters.review || selectedFilters.quality || selectedFilters.availability);
 
@@ -357,7 +300,7 @@ export default async function AdminProductsPage({
         </GetNavigationForm>
 
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-          <nav aria-label="Presentación del catálogo" className="flex flex-wrap gap-2">{[["","Lista compacta"],["details","Detalle y ajustes"]].map(([view,label])=><Link key={view} aria-current={selectedFilters.view===view?"page":undefined} className={`inline-flex min-h-11 items-center rounded-xl border px-4 text-sm font-semibold transition ${selectedFilters.view===view?"border-sf-olive bg-sf-olive text-sf-surface":"border-sf-border bg-sf-surface text-sf-olive hover:border-sf-olive/40"}`} href={buildProductsUrl({...selectedFilters,view})}>{label}</Link>)}</nav>
+          <nav aria-label="Presentación del catálogo" className="flex flex-wrap gap-2">{[["","Lista compacta"],["details","Edición rápida"]].map(([view,label])=><Link key={view} aria-current={selectedFilters.view===view?"page":undefined} className={`inline-flex min-h-11 items-center rounded-xl border px-4 text-sm font-semibold transition ${selectedFilters.view===view?"border-sf-olive bg-sf-olive text-sf-surface":"border-sf-border bg-sf-surface text-sf-olive hover:border-sf-olive/40"}`} href={buildProductsUrl({...selectedFilters,view})}>{label}</Link>)}</nav>
           {!productsResult.error ? <p className="text-sm text-sf-muted">
             {products.length} producto{products.length === 1 ? "" : "s"} · Stock bajo: {lowStockCount} · Sin stock: {outOfStockCount}
           </p> : null}
@@ -375,102 +318,43 @@ export default async function AdminProductsPage({
         </article>})}</div> : (
           <div className="mt-3 grid min-w-0 gap-3">
             {pageProducts.map((product) => {
-              const stockState = getStockState(product.stock);
-              const chargedCash = getEffectiveCashPrice({ price: product.price, transfer_price: product.transfer_price ?? null, cash_price_approved_at: product.cash_price_approved_at });
-              const marginBasePrice = chargedCash;
               const availability = product.component_offer ? null : adminProductAvailability(product);
               const readOnly = availability?.historical === true;
               const internalHref = internalInventoryHref(product);
-
+              const image = getPrimaryProductImage(product);
+              const editable = !product.component_offer && !readOnly && !internalHref && Boolean(product.updated_at);
+              const family = Boolean(product.family_id);
+              const usd = product.cost_usd !== null && product.cost_usd !== undefined;
+              const lockedNote = readOnly ? "Identidad histórica: sólo consulta, sin edición, ajustes ni ventas nuevas."
+                : internalHref ? <Link href={internalHref} className="font-semibold text-sf-olive hover:underline">Inventario interno →</Link>
+                : product.component_offer ? "Combo: sus precios y disponibilidad salen de sus piezas."
+                : usd ? <>Contado y costo salen del dólar MEP: <Link href="/admin/productos/dolar" className="font-semibold text-sf-olive hover:underline">Precios al dólar →</Link></>
+                : undefined;
               return (
-                <article
+                <QuickEditProductCard
                   key={product.id}
-                  id={`producto-${product.id}`}
-                  className="min-w-0 scroll-mt-4 rounded-2xl border border-sf-border/80 bg-sf-surface p-4 text-sm"
-                >
-                  <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(280px,0.9fr)] xl:items-start">
-                    <div className="min-w-0">
-                      <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                        <div className="flex min-w-0 gap-3">
-                          <ProductThumbnail product={product} />
-                          <div className="min-w-0">
-                            <h2 className="break-words text-lg font-semibold leading-snug">{product.name}</h2>
-                            <p className="mt-0.5 break-words text-xs text-sf-muted" title={`${product.categories?.name ?? "Sin categoría"} - ${product.slug}`}>
-                              {product.categories?.name ?? "Sin categoría"} · <span className="break-all">{product.slug}</span> · SKU {product.sku || "-"}
-                            </p>
-                            {availability ? <ProductAvailabilitySummary availability={availability} className="mt-2" /> : null}
-                          </div>
-                        </div>
-                        <div className="flex min-w-0 flex-wrap gap-2 sm:justify-end">
-                          <span className="rounded-full bg-sf-canvas px-2.5 py-0.5 text-xs font-semibold text-sf-muted">
-                            {availability?.statusLabel ?? STATUS_LABELS[product.status as keyof typeof STATUS_LABELS] ?? product.status}
-                          </span>
-                          {product.featured ? <span className="rounded-full bg-sf-olive-soft px-2.5 py-0.5 text-xs font-semibold text-sf-deep">Destacado</span> : null}
-                        </div>
-                      </div>
-
-                      <div className="mt-4 grid min-w-0 grid-cols-2 gap-2">
-                        <PriceBlock label="Precio lista" value={formatMoney(product.price)} />
-                        <PriceBlock label="Transferencia/efectivo" value={formatMoney(chargedCash)} variant="highlight" />
-                        <PriceBlock label="Costo" value={formatMoney(product.cost)} />
-                        <PriceBlock label="Margen" value={formatMargin(product.cost, marginBasePrice)} note="sobre precio de contado" />
-                      </div>
-                    </div>
-
-                    <div className="grid min-w-0 gap-2 rounded-xl bg-sf-canvas p-4">
-                      <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
-                        <div className="min-w-0">
-                          <p className="text-xs text-sf-muted">{product.component_offer ? "Disponible" : "Stock"}</p>
-                          <p className="break-words text-lg font-semibold">
-                            {product.stock} unidad{product.stock === 1 ? "" : "es"}
-                          </p>
-                        </div>
-                        <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${stockState.className}`}>
-                          {stockState.label}
-                        </span>
-                      </div>
-
-                      {internalHref ? <Link href={internalHref} className={secondary}>Inventario interno</Link> : null}
-                      {readOnly ? <p className="break-words text-xs text-sf-muted">Identidad histórica: sólo consulta, sin edición, ajustes ni ventas nuevas.</p> : <div className="grid min-w-0 gap-2">
-                        <Link href={`/admin/productos/${product.id}/editar`} className={secondary}>Editar</Link>
-                        {!product.component_offer ? <>
-                        <form action={toggleProductFeatured} className="min-w-0">
-                          <input type="hidden" name="productId" value={product.id} />
-                          <input type="hidden" name="slug" value={product.slug} />
-                          <input type="hidden" name="featured" value={product.featured ? "false" : "true"} />
-                          <input type="hidden" name="returnTo" value={`${productsPath}#producto-${product.id}`} />
-                          <PendingSubmitButton
-                            pendingLabel="Procesando..."
-                            className={`h-11 w-full min-w-0 rounded-xl border px-4 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-60 ${product.featured ? "border-sf-olive bg-sf-olive-soft text-sf-deep" : "border-sf-border bg-sf-surface text-sf-olive hover:border-sf-olive/40"}`}
-                          >
-                            {product.featured ? "Quitar destacado" : "Destacar"}
-                          </PendingSubmitButton>
-                        </form>
-                        <InventoryAdjustmentForm
-                          productId={product.id}
-                          productName={product.name}
-                          productSlug={product.slug}
-                          currentStock={product.stock}
-                        />
-                        {product.status !== "archived" ? (
-                          <form action={archiveProduct} className="min-w-0">
-                            <input type="hidden" name="productId" value={product.id} />
-                            <input type="hidden" name="slug" value={product.slug} />
-                            <input type="hidden" name="returnTo" value={`${productsPath}#producto-${product.id}`} />
-                            <PendingSubmitButton
-                              pendingLabel="Archivando..."
-                              confirmMessage={`¿Archivar «${product.name}»? Deja de verse en la web y en la venta nueva.`}
-                              className="h-11 w-full min-w-0 rounded-xl border border-sf-border bg-sf-surface px-4 text-sm font-semibold text-sf-muted transition hover:border-sf-danger/40 hover:text-sf-danger disabled:cursor-not-allowed disabled:opacity-60"
-                            >
-                              Archivar
-                            </PendingSubmitButton>
-                          </form>
-                        ) : null}
-                        </> : null}
-                      </div>}
-                    </div>
-                  </div>
-                </article>
+                  editable={editable}
+                  lockedNote={lockedNote}
+                  editHref={readOnly || internalHref ? null : `/admin/productos/${product.id}/editar`}
+                  summary={availability ? <ProductAvailabilitySummary availability={availability} className="mt-1" /> : null}
+                  product={{
+                    id: product.id,
+                    name: product.name,
+                    subtitle: [product.sku || "Sin SKU", product.categories?.name ?? "Sin categoría", family ? "Familia" : product.component_offer ? "Combo" : ""].filter(Boolean).join(" · "),
+                    imageUrl: image?.url ?? null,
+                    imageAlt: image?.alt ?? product.name,
+                    status: product.status,
+                    webVisible: product.web_visible !== false,
+                    featured: product.featured,
+                    price: product.price,
+                    cash: product.price > 0 ? getEffectiveCashPrice({ price: product.price, transfer_price: product.transfer_price ?? null, cash_price_approved_at: product.cash_price_approved_at }) : null,
+                    cost: product.cost ?? null,
+                    stock: product.stock,
+                    updatedAt: product.updated_at ?? "",
+                    family,
+                    usd,
+                  }}
+                />
               );
             })}
           </div>

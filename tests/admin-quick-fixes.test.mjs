@@ -25,15 +25,16 @@ test("archive and image removal ask for confirmation before acting", () => {
   const button = source("components/admin/pending-submit-button.tsx");
   assert.match(button, /confirmMessage/);
   assert.match(button, /window\.confirm\(confirmMessage\)/);
-  assert.match(source("app/admin/productos/page.tsx"), /confirmMessage=\{`¿Archivar «\$\{product\.name\}»\?/);
+  // Archiving from the list is a status change that waits for Guardar, with Descartar to undo it.
+  assert.match(source("components/admin/products/quick-edit-product-card.tsx"), /\["archived", "Archivado"\][\s\S]*>Descartar</);
   assert.match(source("components/admin/products/product-form.tsx"), /confirmMessage="¿Eliminar esta foto del producto\?/);
 });
 
-test("featured and archive actions return to the same page and product, only inside the products admin", () => {
-  const page = source("app/admin/productos/page.tsx");
-  assert.match(page, /const productsPath = buildProductsUrl\(\{ \.\.\.selectedFilters, page: page > 1 \? String\(page\) : "" \}\)/);
-  assert.match(page, /id=\{`producto-\$\{product\.id\}`\}/);
-  assert.match(page, /value=\{`\$\{productsPath\}#producto-\$\{product\.id\}`\}/);
+test("the quick edit saves in place, keeping the page and product, and image actions only return inside the products admin", () => {
+  const card = source("components/admin/products/quick-edit-product-card.tsx");
+  assert.match(card, /id=\{`producto-\$\{product\.id\}`\}/);
+  const quickEdit = source("app/admin/productos/actions.ts").split("export async function quickEditProduct")[1].split("export type InventoryAdjustmentActionState")[0];
+  assert.doesNotMatch(quickEdit, /redirect\(/);
   const actions = source("app/admin/productos/actions.ts");
   assert.match(actions, /function safeProductsReturn\(/);
   assert.doesNotMatch(actions, /const returnTo = String\(formData\.get\("returnTo"\) \?\? "\/admin\/productos"\);/);

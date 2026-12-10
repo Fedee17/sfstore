@@ -61,6 +61,37 @@ function maxRate(costs: CollectionCost[]) {
   return costs.map(effectiveRatePpm).reduce((a, b) => (a > b ? a : b));
 }
 
+// The budgeted installment cost, unless the real one is higher.
+function financedRate(table: PaymentCostTable) {
+  if (table.financedBudgetPpm < ZERO || table.financedBudgetPpm >= PPM) throw new Error("El costo presupuestado en cuotas es inválido.");
+  const real = maxRate(table.financed);
+  return real > table.financedBudgetPpm ? real : table.financedBudgetPpm;
+}
+
+// The financed price can never be below the cash price (it would undercut the one-payment price).
+function atLeastCash(financedCents: bigint, cashCents: bigint) {
+  return financedCents >= cashCents ? financedCents : ((cashCents + FINANCED_STEP - ONE) / FINANCED_STEP) * FINANCED_STEP;
+}
+
+/**
+ * List price for an owner-set cash price (owner 10/12/2026: the list is the cash price plus the cost of collecting
+ * with Mercado Pago): after the budgeted installment cost the list keeps at least what the cash price keeps after
+ * the most expensive one-payment method, rounded up to $300.
+ */
+export function financedFromCashCents(cashCents: bigint, table: PaymentCostTable = SFSTORE_PAYMENT_COSTS) {
+  if (cashCents <= ZERO) throw new Error("Ingresá un precio de contado mayor a cero.");
+  const keepFinanced = PPM - financedRate(table);
+  const numerator = cashCents * (PPM - maxRate(table.cash));
+  const denominator = keepFinanced * FINANCED_STEP;
+  return atLeastCash(((numerator + denominator - ONE) / denominator) * FINANCED_STEP, cashCents);
+}
+
+/** financedFromCashCents in whole pesos, the unit the admin stores cash prices in. */
+export function listPriceFromCash(cashPesos: number) {
+  if (!Number.isSafeInteger(cashPesos) || cashPesos <= 0) throw new Error("Ingresá un precio de contado en pesos enteros mayor a cero.");
+  return Number(financedFromCashCents(BigInt(cashPesos) * BigInt(100)) / BigInt(100));
+}
+
 // The doubled amount preserves the historical half-cent precision when callers use the default profit.
 function priceFor(doubledTarget: bigint, sellingPpm: bigint, ratePpm: bigint, step: bigint) {
   const keep = PPM - sellingPpm - ratePpm;
@@ -115,13 +146,9 @@ export function calculateCommercialPrices(
   if (profit !== undefined && profit < ZERO) throw new Error("Ingresá una ganancia no negativa.");
   const doubledTarget = twice * (costCents + fixedCents) + (profit === undefined ? costCents : twice * profit);
   const cashRatePpm = maxRate(table.cash);
-  if (table.financedBudgetPpm < ZERO || table.financedBudgetPpm >= PPM) throw new Error("El costo presupuestado en cuotas es inválido.");
-  const realFinancedPpm = maxRate(table.financed);
-  const financedRatePpm = realFinancedPpm > table.financedBudgetPpm ? realFinancedPpm : table.financedBudgetPpm;
+  const financedRatePpm = financedRate(table);
   const cashCents = priceFor(doubledTarget, input.sellingCostPpm, cashRatePpm, CASH_STEP);
-  const financedRaw = priceFor(doubledTarget, input.sellingCostPpm, financedRatePpm, FINANCED_STEP);
-  // The financed price can never be below the cash price (it would undercut the one-payment price).
-  const financedCents = financedRaw >= cashCents ? financedRaw : ((cashCents + FINANCED_STEP - ONE) / FINANCED_STEP) * FINANCED_STEP;
+  const financedCents = atLeastCash(priceFor(doubledTarget, input.sellingCostPpm, financedRatePpm, FINANCED_STEP), cashCents);
   const costs = { costCents, fixedCents, sellingPpm: input.sellingCostPpm };
   return {
     costCents, fixedCents, sellingPpm: input.sellingCostPpm, cashRatePpm, financedRatePpm, cashCents, financedCents,
