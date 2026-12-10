@@ -5,10 +5,12 @@ import { formatWebPrice } from "@/lib/web-transfer-pricing";
 import { financedCftea, MAX_INSTALLMENTS } from "@/lib/products/commercial-pricing";
 import styles from "@/app/checkout/checkout.module.css";
 
-// Payment choice in the existing checkout (owner decisions 26/11, 03/12 and 04/12/2026). Web orders always pay with
-// Mercado Pago, installments with their own switch; while the server reports it unavailable the checkout sends the order
-// by WhatsApp instead. Amounts shown here are previews; the server prices the order.
-export type CheckoutPayment = "mp-contado" | "mp-cuotas";
+// Payment choice in the existing checkout (owner decisions 26/11, 03/12, 04/12 and 10/12/2026). Mercado Pago in one
+// payment or in installments (with their own switch), or bank transfer at the cash price: a transfer order is sent by
+// WhatsApp, where the store gives the bank details, and creates no web order. While the server reports Mercado Pago
+// unavailable the checkout sends the order by WhatsApp instead. Amounts shown here are previews; the server prices the order.
+export type CheckoutPayment = "mp-contado" | "mp-cuotas" | "transferencia";
+type MercadoPagoPayment = Exclude<CheckoutPayment, "transferencia">;
 export type MercadoPagoAvailability = { status: "loading" | "enabled" | "unavailable"; installments: boolean };
 
 export function useMercadoPagoAvailable(): MercadoPagoAvailability {
@@ -28,7 +30,7 @@ export function useMercadoPagoAvailable(): MercadoPagoAvailability {
   return availability;
 }
 
-export function checkoutRequestPayment(payment: CheckoutPayment) {
+export function checkoutRequestPayment(payment: MercadoPagoPayment) {
   return { paymentMethod: "mercadopago" as const, priceMode: payment === "mp-cuotas" ? "financiado" as const : "contado" as const };
 }
 
@@ -90,6 +92,7 @@ export function CheckoutPaymentChoice({ value, onChange, cashTotal, listTotal, s
           <><span className={styles.choiceNum}>{most.installments} cuotas de {formatWebPrice(most.amount)}</span>{others.map(p => <Fragment key={p.installments}> o <span className={styles.choiceNum}>{p.installments} de {formatWebPrice(p.amount)}</span></Fragment>)}</>,
           "Mismo precio con tarjeta de crédito.",
           <>CFTEA: {plans.map((p, i) => <Fragment key={p.installments}>{i ? " · " : ""}<span className={styles.choiceNum}>{p.installments} cuotas {p.cftea}</span></Fragment>)}</>) : null}
+        {option("transferencia", "Transferencia", cashTotal, "Precio de contado", "Te pasamos los datos por WhatsApp.")}
       </div>
     </section>
   );

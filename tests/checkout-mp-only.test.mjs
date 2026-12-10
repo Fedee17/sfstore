@@ -60,6 +60,8 @@ test('the payment choice only builds Mercado Pago requests and starts as «loadi
   assert.deepEqual(initial, { status: 'loading', installments: false });
   const source = read('components/checkout-payment-choice.tsx');
   assert.doesNotMatch(source, /"transfer"/);
+  // Transfer never builds a web order request: it is sent by WhatsApp.
+  assert.match(source, /export function checkoutRequestPayment\(payment: MercadoPagoPayment\)/);
   // A failed status request means Mercado Pago is unavailable (the WhatsApp fallback), never transfer.
   assert.match(source, /\.catch\(\(\) => \{ if \(active\) setAvailability\(\{ status: "unavailable", installments: false \}\); \}\)/);
 });
@@ -73,7 +75,7 @@ const renderCheckout = status => {
   return renderToStaticMarkup(React.createElement(Checkout));
 };
 
-test('Mercado Pago down: the checkout offers to send the order by WhatsApp and never mentions transfer', () => {
+test('Mercado Pago down: the checkout offers to send the order by WhatsApp and does not offer transfer', () => {
   sent.length = 0;
   const html = renderCheckout('unavailable');
   assert.match(html, /<a[^>]*href="\/synthetic-whatsapp"[^>]*>Enviar pedido por WhatsApp<\/a>/);
@@ -82,13 +84,15 @@ test('Mercado Pago down: the checkout offers to send the order by WhatsApp and n
   assert.doesNotMatch(html, /transfer/i);
   assert.deepEqual(sent.at(-1).items, [item]);
   assert.equal(sent.at(-1).delivery.method, 'pickup');
+  assert.equal(sent.at(-1).reason, 'mercadopago-no-disponible');
 });
 
 test('while the status loads the order cannot be created; once enabled it goes to Mercado Pago', () => {
   assert.match(renderCheckout('loading'), /<button type="submit"[^>]*disabled=""[^>]*>Continuar al pago con Mercado Pago/);
   const enabled = renderCheckout('enabled');
   assert.match(enabled, /<button type="submit"(?![^>]*disabled)[^>]*>Continuar al pago con Mercado Pago/);
-  for (const html of [enabled, renderCheckout('loading')]) assert.doesNotMatch(html, /transfer|Enviar pedido por WhatsApp/i);
+  assert.doesNotMatch(enabled, /Enviar pedido por WhatsApp/);
+  assert.doesNotMatch(renderCheckout('loading'), /transfer|Enviar pedido por WhatsApp/i);
 });
 
 test('an approved quotation is paid with Mercado Pago in one payment at the cash price', () => {
@@ -96,7 +100,7 @@ test('an approved quotation is paid with Mercado Pago in one payment at the cash
   assert.match(page, /paymentMethod:"mercadopago",priceMode:"contado"/);
   assert.match(page, /approvedTotal !== null \? "Aceptar total y pagar con Mercado Pago"/);
   assert.match(page, /const payment: CheckoutPayment = approvedTotal === null && \(paymentChoice !== "mp-cuotas" \|\| mercadoPago\.installments\) \? paymentChoice : "mp-contado";/);
-  assert.doesNotMatch(page, /"transfer"|transfieras|transferencia|unsupportedPayment/i);
+  assert.doesNotMatch(page, /"transfer"|transfieras|unsupportedPayment/i);
   assert.doesNotMatch(deliveryChoice.deliveryStepHref + deliveryChoice.deliveryChoiceHref?.('pickup'), /payment=/);
 });
 
@@ -114,4 +118,14 @@ test('the WhatsApp order lists products at the cash price, the delivery and the 
   const pickup = decodeURIComponent(whatsapp.buildCheckoutWhatsAppUrl({ items: [item], fullName: '', delivery: { method: 'pickup' }, shippingFee: null }).split('?text=')[1]);
   assert.match(pickup, /Entrega: retiro en el local\nTotal de contado: \$\s150$/);
   assert.equal(whatsapp.buildCartWhatsAppMessage, undefined);
+});
+
+test('transfer (owner 10/12/2026): the order goes by WhatsApp with the buyer data and never creates a web order', () => {
+  const whatsapp = load('lib/whatsapp.ts', { '@/lib/brand': { brand: { whatsapp: '3510000000' } }, '@/lib/web-transfer-pricing': prices });
+  const text = decodeURIComponent(whatsapp.buildCheckoutWhatsAppUrl({ reason: 'transferencia', items: [item], fullName: 'Synthetic Buyer', phone: '3510000001', email: 'buyer@example.test', delivery: { method: 'pickup' }, shippingFee: null }).split('?text=')[1]);
+  assert.match(text, /^Hola SFSTORE, quiero hacer este pedido y pagarlo por transferencia:\n- 2 x Producto de prueba - \$\s150\nEntrega: retiro en el local\nTotal de contado: \$\s150\nNombre: Synthetic Buyer\nTeléfono: 3510000001\nEmail: buyer@example.test$/);
+  const page = read('app/checkout/page.tsx');
+  const submit = page.slice(page.indexOf('const handleSubmit'), page.indexOf('ensureGuestCheckoutSession(captchaToken)'));
+  assert.match(submit, /!validateForm\(\)[\s\S]*if \(payment === "transferencia"\) \{ window\.open\(whatsAppOrderUrl\("transferencia"\), "_blank", "noopener,noreferrer"\); return; \}/);
+  assert.match(page, /payment === "transferencia" \? "Enviar pedido por WhatsApp"/);
 });
