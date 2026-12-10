@@ -257,13 +257,14 @@ type OperationalProductSnapshot = {
   cost_source_purchase_item_id: string | null;
   historical_identity: boolean;
   family_id: string | null;
+  price: number | string;
 };
 
 async function assertOperationalProduct(productId: string) {
   const { data, error } = await getSupabaseAdminClient()
     .from("products")
     .select(
-      "id, slug, status, category_id, cost, cost_source_purchase_item_id, historical_identity, family_id",
+      "id, slug, status, category_id, cost, cost_source_purchase_item_id, historical_identity, family_id, price",
     )
     .eq("id", productId)
     .maybeSingle();
@@ -350,7 +351,8 @@ async function saveProductForm(formData: FormData, operationType: "create_produc
     // Saved from the calculator form: the cash price becomes the one the store charges (stored_cash migration).
     const cashApproved = formData.get("cashPriceApproval") === "calculator";
     if (cashApproved) {
-      if (existing?.family_id) throw new Error("El precio de este SKU se administra desde su familia.");
+      // A family SKU approves only its cash price (owner decision 09/12/2026); its list price stays with the family.
+      if (existing?.family_id && Number(described.price) !== Number(existing.price)) throw new Error("El precio de lista de este SKU se administra desde su familia.");
       const cash = described.transfer_price;
       if (cash === null || cash <= 0 || cash > described.price) throw new Error("Ingresá un precio de contado mayor que cero y no superior al de lista.");
     }

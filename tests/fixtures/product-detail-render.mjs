@@ -39,6 +39,7 @@ export function loadProductDetailUi(load, overrides = {}) {
     './product-accordion': accordion,
     './perfume-information': perfume,
     '@/components/shipping-quoter': { ShippingQuoter: () => null },
+    '@/lib/products/color-swatch': load('lib/products/color-swatch.ts'),
     ...overrides,
   };
   modules["@/lib/products/payment-prices"] = load("lib/products/payment-prices.ts", modules);

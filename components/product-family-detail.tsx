@@ -4,6 +4,7 @@ import { analyticsItem, track } from "@/lib/analytics/client";
 import { useState } from "react";
 import type { Product } from "@/types/product";
 import { getFamilyRepresentativeImage } from "@/lib/products/family-presentation";
+import { colorSwatches, swatchBackground } from "@/lib/products/color-swatch";
 import { ProductSupportSections } from "@/components/product-purchase-summary";
 import { INITIAL_PAYMENT_OPTION, ProductPriceOptions, type PaymentOption } from "@/components/product-price-options";
 import { getPublishedPaymentPrices } from "@/lib/products/payment-prices";
@@ -44,28 +45,41 @@ export function ProductFamilyDetail({ product, installments }: { product: Produc
       {selected ? <p className="text-xs font-semibold text-[var(--boutique-olive,#003B73)]">Precio de la variante elegida</p> : null}
       <ProductPriceOptions prices={getPublishedPaymentPrices(selected ?? product)} from={!selected} installments={installments} payment={payment} onPaymentChange={setPayment} />
     </div>
-    {dimensions.map(d => <fieldset key={d} className="min-w-0 rounded-2xl border border-[var(--boutique-border,#DCE3EA)] bg-[var(--boutique-surface,#fff)] px-3 pb-3 pt-1">
+    {dimensions.map(d => { const values = [...new Set(variants.map(p => p.variantOptions?.[d]).filter((v): v is string => !!v))].sort();
+      const swatches = isColor ? colorSwatches(values) : null;
+      return <fieldset key={d} className="min-w-0 rounded-2xl border border-[var(--boutique-border,#DCE3EA)] bg-[var(--boutique-surface,#fff)] px-3 pb-3 pt-1">
       <legend className="mb-2 break-words px-1 font-semibold text-[var(--boutique-olive,#003B73)]">{choices[d] ? `${d}: ${choices[d]}` : isColor ? "Elegí tu color" : `Elegí ${d.toLowerCase()}`}</legend>
-      <div className="flex flex-wrap gap-2">
-        {[...new Set(variants.map(p => p.variantOptions?.[d]).filter((v): v is string => !!v))].sort().map(value => {
+      <div className={`flex flex-wrap ${swatches ? "gap-3 px-1 py-1" : "gap-2"}`}>
+        {values.map(value => {
           const matching = variants.filter(p => p.variantOptions?.[d] === value && dimensions.every(other => other === d || !choices[other] || p.variantOptions?.[other] === choices[other]));
           const available = matching.some(p => p.stock > 0), chosen = choices[d] === value;
-          return <button key={value} type="button" aria-pressed={chosen}
-            onClick={() => {
+          const status = !available ? matching.length ? " · Agotado" : " · No disponible" : "";
+          const swatch = swatches?.get(value);
+          const choose = () => {
               if (choices[d] === value) return;
               const next = { ...choices, [d]: value };
               const variant = variants.find(p => dimensions.every(dimension => p.variantOptions?.[dimension] === next[dimension]));
               const item = variant ? analyticsItem(variant) : null;
               if (item) track("select_item_variant", { items: [item] });
               setChoices(next);
-            }}
+            };
+          if (swatch) {
+            const label = value + status;
+            return <button key={value} type="button" aria-pressed={chosen} aria-label={label} title={label} onClick={choose}
+              className={`relative size-11 shrink-0 rounded-full border border-[var(--boutique-border,#DCE3EA)] transition-shadow motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--boutique-focus,#0072CE)] ${chosen ? "ring-2 ring-[var(--boutique-focus,#0072CE)] ring-offset-2" : ""} ${!available ? "opacity-40" : ""}`}
+              style={{ background: swatchBackground(swatch) }}>
+              {!available ? <span aria-hidden="true" className="absolute left-1/2 top-0 h-full w-0.5 -translate-x-1/2 rotate-45 bg-[var(--boutique-ink,#102033)]" /> : null}
+            </button>;
+          }
+          return <button key={value} type="button" aria-pressed={chosen}
+            onClick={choose}
             className={`min-h-12 max-w-full break-words rounded-xl border px-3 py-2 text-sm transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--boutique-focus,#0072CE)] lg:min-h-11 ${chosen ? "border-[var(--boutique-focus,#0072CE)] bg-[var(--boutique-focus,#0072CE)]/10 font-semibold text-[var(--boutique-olive,#003B73)] ring-1 ring-[var(--boutique-focus,#0072CE)] lg:ring-0" : "border-[var(--boutique-olive,#003B73)]/40 bg-[var(--boutique-surface,#fff)] text-[var(--boutique-ink,#102033)]"}`}>
             {chosen ? <span aria-hidden="true" className="mr-1">✓</span> : null}
-            {value}{!available ? matching.length ? " · Agotado" : " · No disponible" : ""}
+            {value}{status}
           </button>;
         })}
       </div>
-    </fieldset>)}
+    </fieldset>; })}
     {selected || complete ? <div role="status" aria-live="polite" aria-atomic="true" className="space-y-1 text-sm">
       {selected ? <>
         <p className="hidden break-words font-semibold lg:block">{dimensions.map(d => `${d}: ${choices[d]}`).join(" · ")}</p>
