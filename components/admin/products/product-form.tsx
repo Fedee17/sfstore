@@ -203,6 +203,17 @@ function ProductStatusControl({ initialStatus }: { initialStatus: string }) {
   );
 }
 
+// A family SKU is shown or hidden from its family page; a simple product, here.
+function WebVisibleControl({ initialVisible }: { initialVisible: boolean }) {
+  return (
+    <label className="flex min-h-11 items-center gap-3 rounded-xl border border-sf-border bg-sf-canvas px-3 py-2 md:col-span-2">
+      <input type="hidden" name="webVisibleManaged" value="true" />
+      <input name="webVisible" type="checkbox" defaultChecked={initialVisible} />
+      <span className="text-sm font-semibold">Visible en la web</span>
+    </label>
+  );
+}
+
 function DeleteProductImageForm({
   productId,
   imageId,
@@ -697,6 +708,8 @@ export function ProductForm({
               actionState.persistedProduct?.status ?? product?.status ?? "draft"
             }
           />
+
+          {!familySku ? <WebVisibleControl initialVisible={product?.web_visible ?? true} /> : null}
 
           <label className="grid gap-2">
             <span className="text-sm font-semibold">Nombre</span>
