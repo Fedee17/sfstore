@@ -9,6 +9,8 @@ import { deliveryChoiceHref, emptyShippingAddress, saveShippingDraft, useShippin
 import { useQuoterDestination } from "@/lib/checkout/quoter-destination";
 import { useCartStore, useCartHydrated } from "@/store/cart-store";
 import { formatExactPesos, getWebTransferSubtotal } from "@/lib/web-transfer-pricing";
+import { freeShippingMissing } from "@/lib/checkout/free-shipping";
+import { FreeShippingProgress } from "@/components/free-shipping-progress";
 import { CheckoutSummaryLines } from "../checkout-summary-lines";
 import styles from "../checkout.module.css";
 
@@ -20,6 +22,9 @@ export default function DeliveryStepPage() {
   const { items, totalItems, subtotal } = useCartStore();
   const cartHydrated = useCartHydrated();
   const hasItems = cartHydrated && items.length > 0;
+  const cashSubtotal = getWebTransferSubtotal(items);
+  // Owner decision 10/12/2026: from $ 175.000 at the cash price, Andreani shipping is free.
+  const freeShipping = freeShippingMissing(cashSubtotal) === 0;
   // Coming back through «Cambiar»: the form opens with what the buyer already typed in this tab.
   const draft = useShippingDraft();
   // Otherwise the postal code and province quoted on a product page come prefilled.
@@ -88,7 +93,7 @@ export default function DeliveryStepPage() {
                   <span className={styles.icon}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M3 6h11v10H3zM14 9h4l3 3v4h-7M7 19a2 2 0 1 0 0-.01M17 19a2 2 0 1 0 0-.01" /></svg></span>
                   <span>
                     <strong>Envío a domicilio</strong>
-                    <span>Completá tu dirección y en el siguiente paso calculamos el costo.</span>
+                    {freeShipping ? <><span data-free="">Gratis con Andreani</span><span>Completá tu dirección para recibirlo.</span></> : <span>Completá tu dirección y en el siguiente paso calculamos el costo.</span>}
                   </span>
                   <svg aria-hidden="true" className={styles.chevron} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m6 9 6 6 6-6" /></svg>
                 </button>
@@ -122,9 +127,10 @@ export default function DeliveryStepPage() {
               <p className={`${styles.muted} mt-1`}>Precio de contado de los productos (1 pago con cualquier tarjeta).</p>
             </div>
             <CheckoutSummaryLines items={items} totalItems={totalItems} subtotal={subtotal}>
-              <div className={styles.totalRow}><span>Total con retiro en el local</span><span>{formatExactPesos(getWebTransferSubtotal(items))}</span></div>
+              <div className={styles.totalRow}><span>Total con retiro en el local</span><span>{formatExactPesos(cashSubtotal)}</span></div>
             </CheckoutSummaryLines>
-            <p className={styles.muted}>Con envío a domicilio, el costo del envío se calcula en el paso siguiente.</p>
+            <FreeShippingProgress cashSubtotal={cashSubtotal} />
+            {freeShipping ? null : <p className={styles.muted}>Con envío a domicilio, el costo del envío se calcula en el paso siguiente.</p>}
           </aside>
         ) : null}
       </div>
