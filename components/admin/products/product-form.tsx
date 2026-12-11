@@ -31,6 +31,14 @@ import {
   type CatalogAttributeField,
 } from "@/lib/catalog/attribute-config";
 import { MATE_PRODUCT_TYPES, PRODUCT_ATTRIBUTE_NAMES } from "@/lib/product-taxonomy";
+import {
+  CARD_FEATURE_INPUT,
+  CARD_FEATURE_LIMIT,
+  CARD_FEATURE_MARKER,
+  CARD_FEATURE_MAX_LENGTH,
+  storedCardFeatures,
+} from "@/lib/catalog/mate-card-features";
+import { isMateroSubcategory } from "@/lib/catalog/matero-taxonomy";
 import { PRODUCT_IMAGE_ACCEPT } from "@/lib/products/product-image-files";
 import { prepareProductImage } from "@/lib/products/client-image-preparation";
 import type { AdminCategory, AdminProduct } from "@/services/admin";
@@ -484,6 +492,7 @@ export function ProductForm({
   const catalogAttributeFields = getAttributeFieldsForCategory(
     selectedCategory?.slug ?? "",
   );
+  const cardFeatures = storedCardFeatures(product?.product_attributes);
   const perfumePolicyEligible = calculatePriceEnabled && supportsPerfumePricePolicy(selectedCategory?.slug ?? "", pricingName, pricingType);
   let perfumeSuggestion: ReturnType<typeof calculatePerfumePricePolicy> | null = null;
   try { if (perfumePolicyEligible && costInput.trim()) perfumeSuggestion = calculatePerfumePricePolicy(costInput); }
@@ -909,6 +918,30 @@ export function ProductForm({
                   product={product}
                 />
               ))}
+            </section>
+          ) : null}
+
+          {/* Owner request 11/12/2026: the chips of the Mates-section cards, one box each. */}
+          {isMateroSubcategory(selectedCategory?.slug ?? "") ? (
+            <section key={selectedCategory?.slug} className="grid min-w-0 gap-3 rounded-2xl border border-sf-border/80 bg-sf-canvas p-4 md:col-span-2">
+              <input type="hidden" name={CARD_FEATURE_MARKER} value="1" />
+              <div className="min-w-0">
+                <h2 className="break-words text-xl font-semibold">Características de la ficha</h2>
+                <p className="mt-1 text-sm text-sf-muted">{familySku ? "Se ven en la tienda y se aplican a toda la familia." : "Se ven en la tienda, en este orden."}</p>
+              </div>
+              <div className="grid min-w-0 grid-cols-2 gap-2 md:grid-cols-4">
+                {Array.from({ length: CARD_FEATURE_LIMIT }, (_, index) => (
+                  <input
+                    key={index}
+                    name={CARD_FEATURE_INPUT}
+                    aria-label={`Característica ${index + 1}`}
+                    defaultValue={cardFeatures[index] ?? ""}
+                    maxLength={CARD_FEATURE_MAX_LENGTH}
+                    placeholder={["Ej: 1 L", "Ej: Acero inoxidable", "", ""][index]}
+                    className="min-h-11 min-w-0 rounded-xl border border-sf-border bg-sf-surface px-3 py-2 font-normal outline-none transition focus:border-sf-olive"
+                  />
+                ))}
+              </div>
             </section>
           ) : null}
 
