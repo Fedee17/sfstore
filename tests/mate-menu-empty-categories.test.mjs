@@ -47,3 +47,22 @@ test('the Mates sidebar and mobile filters list only subcategories with products
  assert.equal((page.match(/categories=\{categories\}/g)??[]).length,2);
  assert.doesNotMatch(page,/categories=\{MATE_CATALOG_CATEGORIES\}/);
 });
+
+// Owner decision 10/12/2026: vasos térmicos (Quencher, botellas, vasos cerveceros) are listed under «Termos».
+test('a subcategory without its own menu entry is listed under the entry of its kind',()=>{
+ const {mateCategoriesWithProducts,matchesMateCategory}=load('lib/catalog/mate-filters.ts');
+ assert.deepEqual(mateCategoriesWithProducts([{category:'mates',categorySlug:'vasos-termicos'}]).map(entry=>entry.hrefValue),['termos']);
+ const vaso={category:'mates',categorySlug:'vasos-termicos'},termo={category:'mates',categorySlug:'termos'},mate={category:'mates',categorySlug:'mates'};
+ assert.equal(matchesMateCategory(vaso,'termos'),true);
+ assert.equal(matchesMateCategory(termo,'termos'),true);
+ assert.equal(matchesMateCategory(mate,'termos'),false);
+ assert.equal(matchesMateCategory(vaso,'mates'),false);
+ assert.equal(matchesMateCategory(vaso,''),true);
+ assert.equal(matchesMateCategory({category:'mates',categorySlug:'otra'},'otra'),true);
+});
+
+test('the /mates page filters with the shared category match',()=>{
+ const page=source('app/mates/page.tsx');
+ assert.match(page,/matchesMateCategory\(product, selectedCategory\)/);
+ assert.doesNotMatch(page,/\(product\.categorySlug \?\? product\.category\) === selectedCategory/);
+});

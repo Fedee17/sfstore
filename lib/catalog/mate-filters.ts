@@ -12,7 +12,7 @@ import {
   MATE_USE_CASE_OPTIONS,
 } from "@/lib/catalog/attribute-config";
 import { normalizeTaxonomyValue } from "@/lib/product-taxonomy";
-import { MATERO_ACCESSORIES_CATEGORY, MATERO_SUBCATEGORIES } from "@/lib/catalog/matero-taxonomy";
+import { MATERO_ACCESSORIES_CATEGORY, MATERO_SUBCATEGORIES, materoMenuSlug } from "@/lib/catalog/matero-taxonomy";
 
 // Menu entries come from the shared matero taxonomy, in its order.
 export const MATE_CATALOG_CATEGORIES: CatalogCategoryOption[] = MATERO_SUBCATEGORIES.flatMap(({ slug, menu }) =>
@@ -65,10 +65,16 @@ export function mateFiltersByCategory(products: readonly FilterablePublication[]
     : MATE_FILTERS_BY_CATEGORY;
 }
 
+type CategorizedPublication = { category?: string | null; categorySlug?: string | null };
+
+/** /mates filter: a publication is listed under the menu entry of its subcategory; no category selected lists all. */
+export function matchesMateCategory(product: CategorizedPublication, selectedCategory: string) {
+  return !selectedCategory || materoMenuSlug(product.categorySlug ?? product.category) === selectedCategory;
+}
+
 /** Owner decision 01/12: menu entries with at least one published product (same match as the /mates page filter). */
-export function mateCategoriesWithProducts(products: readonly { category?: string | null; categorySlug?: string | null }[]) {
-  const present = new Set(products.map((product) => product.categorySlug ?? product.category));
-  return MATE_CATALOG_CATEGORIES.filter((category) => present.has(category.matchValue));
+export function mateCategoriesWithProducts(products: readonly CategorizedPublication[]) {
+  return MATE_CATALOG_CATEGORIES.filter((category) => products.some((product) => matchesMateCategory(product, category.matchValue)));
 }
 
 export function normalizeMateCategory(value: string) {
