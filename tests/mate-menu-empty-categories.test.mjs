@@ -38,7 +38,7 @@ test('the header menu comes from the shared taxonomy filtered on the server, nev
 test('without a provider (or if the catalog cannot be read) the full menu is shown',()=>{
  const {MATE_CATALOG_CATEGORIES}=load('lib/catalog/mate-filters.ts');
  assert.match(source('components/mate-menu-context.tsx'),/createContext<readonly CatalogCategoryOption\[\]>\(MATE_CATALOG_CATEGORIES\)/);
- assert.equal(MATE_CATALOG_CATEGORIES.length,4);
+ assert.equal(MATE_CATALOG_CATEGORIES.length,5);
 });
 
 test('the Mates sidebar and mobile filters list only subcategories with products',()=>{
@@ -46,4 +46,11 @@ test('the Mates sidebar and mobile filters list only subcategories with products
  assert.match(page,/const categories = mateCategoriesWithProducts\(products\);/);
  assert.equal((page.match(/categories=\{categories\}/g)??[]).length,2);
  assert.doesNotMatch(page,/categories=\{MATE_CATALOG_CATEGORIES\}/);
+});
+
+// Owner decision 10/12/2026: «Vasos térmicos» has its own entry in the Mates menu, after «Termos».
+test('vasos térmicos get their own menu entry when they have products',()=>{
+ const {mateCategoriesWithProducts}=load('lib/catalog/mate-filters.ts');
+ const products=[{category:'mates',categorySlug:'vasos-termicos'},{category:'mates',categorySlug:'termos'}];
+ assert.deepEqual(mateCategoriesWithProducts(products).map(entry=>[entry.label,entry.hrefValue]),[['Termos','termos'],['Vasos térmicos','vasos-termicos']]);
 });

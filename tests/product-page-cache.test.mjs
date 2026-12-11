@@ -45,7 +45,7 @@ test('the Mates menu lists the subcategories with products from the cached catal
  const ok=cachedModule({getProductBySlug:async()=>null,getCatalogPublicationsOrThrow:async()=>catalog}).mod;
  assert.deepEqual((await ok.getMateMenuCategories()).map(entry=>entry.hrefValue),['mates','termos']);
  const failing=cachedModule({getProductBySlug:async()=>null,getCatalogPublicationsOrThrow:async()=>{throw new Error('PUBLIC_CATALOG_READ_FAILED');}}).mod;
- assert.equal((await failing.getMateMenuCategories()).length,4);
+ assert.equal((await failing.getMateMenuCategories()).length,5);
 });
 
 test('related products come from the cached catalog; a failed catalog read only hides the section',async()=>{

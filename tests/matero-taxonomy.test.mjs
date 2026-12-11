@@ -30,7 +30,7 @@ test('every matero subcategory resolves to the Mates section; perfumes and other
 test('the Mates menu keeps its approved labels, links and order',()=>{
  const {MATE_CATALOG_CATEGORIES}=load('lib/catalog/mate-filters.ts');
  assert.deepEqual(MATE_CATALOG_CATEGORIES,[
-  {label:'Mates',hrefValue:'mates',matchValue:'mates'},{label:'Termos',hrefValue:'termos',matchValue:'termos'},
+  {label:'Mates',hrefValue:'mates',matchValue:'mates'},{label:'Termos',hrefValue:'termos',matchValue:'termos'},{label:'Vasos térmicos',hrefValue:'vasos-termicos',matchValue:'vasos-termicos'},
   {label:'Bombillas',hrefValue:'bombillas',matchValue:'bombillas'},{label:'Accesorios materos',hrefValue:'accesorios-materos',matchValue:'accesorios-materos'},
  ]);
 });

@@ -21,7 +21,7 @@ export const MATERO_ACCESSORIES_CATEGORY = "accesorios-materos";
 export const MATERO_SUBCATEGORIES: readonly MateroSubcategory[] = [
   { slug: "mates", kind: "mates", menu: { label: "Mates", hrefValue: "mates" } },
   { slug: "termos", kind: "termos", menu: { label: "Termos", hrefValue: "termos" } },
-  { slug: "vasos-termicos", kind: "termos" },
+  { slug: "vasos-termicos", kind: "termos", menu: { label: "Vasos térmicos", hrefValue: "vasos-termicos" } },
   { slug: "bombillas", kind: "bombillas", menu: { label: "Bombillas", hrefValue: "bombillas" } },
   { slug: MATERO_ACCESSORIES_CATEGORY, kind: "otros", menu: { label: "Accesorios materos", hrefValue: MATERO_ACCESSORIES_CATEGORY } },
 ];
