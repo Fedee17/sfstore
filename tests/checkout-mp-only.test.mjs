@@ -126,6 +126,6 @@ test('transfer (owner 10/12/2026): the order goes by WhatsApp with the buyer dat
   assert.match(text, /^Hola SFSTORE, quiero hacer este pedido y pagarlo por transferencia:\n- 2 x Producto de prueba - \$\s150\nEntrega: retiro en el local\nTotal de contado: \$\s150\nNombre: Synthetic Buyer\nTeléfono: 3510000001\nEmail: buyer@example.test$/);
   const page = read('app/checkout/page.tsx');
   const submit = page.slice(page.indexOf('const handleSubmit'), page.indexOf('ensureGuestCheckoutSession(captchaToken)'));
-  assert.match(submit, /!validateForm\(\)[\s\S]*if \(payment === "transferencia"\) \{ window\.open\(whatsAppOrderUrl\("transferencia"\), "_blank", "noopener,noreferrer"\); return; \}/);
+  assert.match(submit, /!validateForm\(\)[\s\S]*if \(payment === "transferencia"\) \{ countFunnelStep\("whatsapp"\); window\.open\(whatsAppOrderUrl\("transferencia"\), "_blank", "noopener,noreferrer"\); return; \}/);
   assert.match(page, /payment === "transferencia" \? "Enviar pedido por WhatsApp"/);
 });

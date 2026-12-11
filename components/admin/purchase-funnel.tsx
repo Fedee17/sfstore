@@ -18,15 +18,16 @@ export async function PurchaseFunnel() {
   const max = Math.max(1, ...funnel.steps.map(step => step.count));
   return <section className={panel + " space-y-4"} aria-label="Embudo de compra web">
     {title}
-    <p className="text-sm text-sf-muted">{`Últimos ${FUNNEL_WINDOW_DAYS} días. Los tres primeros pasos cuentan pestañas del navegador (una vez por pestaña, sin cookies ni datos de quien visita; no incluye bots), no personas. Pedidos y pagos salen de las ventas web.`}</p>
+    <p className="text-sm text-sf-muted">{`Últimos ${FUNNEL_WINDOW_DAYS} días. Se cuentan pestañas del navegador (una vez por pestaña, sin cookies ni datos de quien visita; no incluye bots), no personas. Los pedidos suman las ventas web y los enviados por WhatsApp, que se pagan por transferencia fuera de la web.`}</p>
     {funnel.days < FUNNEL_WINDOW_DAYS ? <p className="text-sm text-sf-muted">{funnel.days === 0 ? "Todavía no hay visitas medidas: la medición empieza cuando se activa." : `Hay visitas medidas en ${funnel.days} ${funnel.days === 1 ? "día" : "días"}; los pedidos cubren todo el período.`}</p> : null}
     <ol className="grid gap-3">{funnel.steps.map(step => <li key={step.key} className="min-w-0">
       <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
         <span className="font-semibold">{step.label}</span>
         <span className="text-sf-muted">{number.format(step.count)}{step.fromPrevious === null ? "" : ` · ${pct(step.fromPrevious)} del paso anterior`}</span>
       </div>
+      {step.detail ? <p className="text-sm text-sf-muted">{step.detail}</p> : null}
       <div className="mt-1 h-3 rounded-full bg-sf-canvas" aria-hidden="true"><div className="h-3 rounded-full bg-sf-olive" style={{ width: `${(step.count / max) * 100}%` }} /></div>
     </li>)}</ol>
-    <p className="text-sm font-semibold">{funnel.overall === null ? "Sin visitas a productos en el período." : `De cada 100 pestañas que vieron un producto, pagaron ${new Intl.NumberFormat("es-AR", { maximumFractionDigits: 1 }).format(funnel.overall)}.`}</p>
+    <p className="text-sm font-semibold">{funnel.overall === null ? "Sin visitas a productos en el período." : `De cada 100 pestañas que vieron un producto, hicieron el pedido ${new Intl.NumberFormat("es-AR", { maximumFractionDigits: 1 }).format(funnel.overall)}.`}</p>
   </section>;
 }
