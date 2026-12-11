@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 export const reducedMotionQuery = "(prefers-reduced-motion: reduce)";
 
@@ -54,4 +54,23 @@ export function useCarouselRotation(active: boolean, advance: () => void, interv
   }, [running, interval, firstDelay]);
 
   return running;
+}
+
+/**
+ * Stop state for a carousel the shopper touches (owner request 10/12): `hold` keeps it still (keyboard focus inside),
+ * `pause` keeps it still and lets it slide on by itself again after `resumeAfter` ms without use.
+ */
+export function useCarouselPause(resumeAfter: number) {
+  const [stopped, setStopped] = useState(false);
+  const timer = useRef(0);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const hold = useCallback(() => {
+    window.clearTimeout(timer.current);
+    setStopped(true);
+  }, []);
+  const pause = useCallback(() => {
+    hold();
+    timer.current = window.setTimeout(() => setStopped(false), resumeAfter);
+  }, [hold, resumeAfter]);
+  return { stopped, hold, pause };
 }

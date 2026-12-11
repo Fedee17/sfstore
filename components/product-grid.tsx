@@ -59,6 +59,7 @@ export function ProductImage({ product, compact = false, loading = "lazy", isola
     const framedStyle = framing ? {
       objectPosition: `50% ${framing.focusY}%`,
       ...(zoomOut ? { left: `${(1 - zoomOut) * 50}%`, width: `${zoomOut * 100}%` } : {}),
+      ...(framing.zoom ? { transform: `scale(${framing.zoom})` } : {}),
     } : undefined;
     // 01/12: the square box is filled from a resized copy near its width instead of the full original.
     const image = { src: url, fill: true, sizes: compact ? CART_PHOTO_SIZES : CARD_PHOTO_SIZES, unoptimized: !canOptimizeImage(url), loading, fetchPriority } as const;

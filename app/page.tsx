@@ -13,6 +13,7 @@ import { getHomeFeaturedOrder } from "@/services/home-featured-order";
 import { withPerfumeCardNotes } from "@/lib/catalog/perfume-card-notes";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
 import { formatWebPrice } from "@/lib/web-transfer-pricing";
+import { FREE_SHIPPING_FROM } from "@/lib/checkout/free-shipping";
 import { getPublicCatalog } from "@/services/cached-public-catalog";
 import { RitualMatero } from "./ritual-matero";
 import { HomeSetBuilder } from "./home-set-builder";
@@ -33,8 +34,9 @@ export const metadata: Metadata = pageMetadata({
 
 const benefits = [
   {
-    title: "Enviamos tu compra",
-    description: "Entregas a todo el país",
+    // Owner decision 10/12 (option C): the benefit names the free shipping threshold.
+    title: `Envío gratis desde ${formatWebPrice(FREE_SHIPPING_FROM)}`,
+    description: "Con Andreani a todo el país",
     icon: "shipping",
   },
   {
@@ -168,7 +170,9 @@ async function FeaturedProducts() {
 }
 
 async function HomeScentFinder() {
-  const groups = getHomeScentGroups(await readHomeCatalog()).map(group => ({ ...group, products: withPerfumeCardNotes(group.products) }));
+  const [catalog, order] = await Promise.all([readHomeCatalog(), getHomeFeaturedOrder()]);
+  // Owner request 10/12: no perfume of «Los más elegidos» or of an earlier tab is repeated.
+  const groups = getHomeScentGroups(catalog, order).map(group => ({ ...group, products: withPerfumeCardNotes(group.products) }));
   return groups.length ? <RitualMatero groups={groups} id="como-queres-oler" title="¿Cómo querés oler?"
     tabsLabel="Perfumes según cómo querés oler" layout="featured" groupLabel={false} deep /> : null;
 }
