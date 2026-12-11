@@ -12,6 +12,7 @@ import { CheckoutCaptcha } from "@/components/checkout-captcha";
 import { checkoutRequestItems, clearCheckoutOperations, createOrderFromCheckout, getCheckoutOperationKey, quotationOperationStorageKey } from "@/services/orders";
 import { useCartStore, useCartHydrated } from "@/store/cart-store";
 import { AnalyticsView } from "@/components/analytics-view";
+import { countFunnelStep } from "@/lib/catalog/purchase-funnel-client";
 import { analyticsItem, trackCreatedOrder } from "@/lib/analytics/client";
 import { CatalogFrame } from "@/components/catalog/catalog-frame";
 import styles from "./checkout.module.css";
@@ -165,7 +166,7 @@ function CheckoutContent() {
     if (shippingRequired && !selectedQuoteKey) { setSubmitError("Calculá el envío y elegí una tarifa válida, o solicitá una cotización antes de preparar el pedido."); return; }
     // Owner request 10/12/2026: a transfer order goes by WhatsApp with the buyer's data, where the store sends the bank
     // details; no web order or stock reservation is created, so the cart stays as it is.
-    if (payment === "transferencia") { window.open(whatsAppOrderUrl("transferencia"), "_blank", "noopener,noreferrer"); return; }
+    if (payment === "transferencia") { countFunnelStep("whatsapp"); window.open(whatsAppOrderUrl("transferencia"), "_blank", "noopener,noreferrer"); return; }
     submissionLock.current = true;
     setIsSubmitting(true);
     setSubmitError("");
@@ -412,7 +413,7 @@ function CheckoutContent() {
                 ) : null}
                 {mercadoPagoDown ? <>
                   <p role="alert" className={styles.alert}>Mercado Pago no está disponible en este momento. Enviános el pedido por WhatsApp.</p>
-                  <a className={styles.primary} target="_blank" rel="noopener noreferrer" href={whatsAppOrderUrl("mercadopago-no-disponible")}>Enviar pedido por WhatsApp</a>
+                  <a className={styles.primary} target="_blank" rel="noopener noreferrer" onClick={() => countFunnelStep("whatsapp")} href={whatsAppOrderUrl("mercadopago-no-disponible")}>Enviar pedido por WhatsApp</a>
                 </> : <>
                   <button
                     type="submit"

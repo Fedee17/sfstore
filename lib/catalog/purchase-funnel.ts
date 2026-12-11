@@ -1,11 +1,12 @@
 /**
  * Purchase funnel from the store's own data. The browser reports each step at most once per tab (no cookie, no
  * identifier, no consent needed); the database keeps only a total per day and step. Orders come from `orders`.
- * Same steps as the table check in 202611290008_purchase_funnel.sql.
+ * Same steps as the table check (202611290008_purchase_funnel.sql, widened by 202612110003_funnel_whatsapp_step.sql).
+ * `whatsapp`: the checkout sent the order by WhatsApp (transfer, or Mercado Pago unavailable), which creates no web order.
  */
 import { isKnownFixture } from "../commercial-reporting/evidence.ts";
 
-export const FUNNEL_STEPS = ["product", "cart", "checkout"] as const;
+export const FUNNEL_STEPS = ["product", "cart", "checkout", "whatsapp"] as const;
 export const FUNNEL_WINDOW_DAYS = 30;
 export type FunnelStep = (typeof FUNNEL_STEPS)[number];
 export type FunnelRow = { day: string; step: string; sessions: number };
@@ -40,15 +41,15 @@ const STEP_LABELS = {
   cart: "Agregaron al carrito",
   checkout: "Empezaron la compra",
   order: "Hicieron el pedido",
-  paid: "Pagaron",
+  paid: "Pagaron en la web",
 } as const;
-export type FunnelSummaryStep = { key: keyof typeof STEP_LABELS; label: string; count: number; fromPrevious: number | null };
+export type FunnelSummaryStep = { key: keyof typeof STEP_LABELS; label: string; count: number; fromPrevious: number | null; detail: string | null };
 
 const percent = (part: number, whole: number) => whole > 0 ? Math.round((part / whole) * 1000) / 10 : null;
 
 export function summarizeFunnel(rows: FunnelRow[], allOrders: FunnelOrder[]) {
   const orders = allOrders.filter(order => !isTestOrder(order));
-  const totals: Record<FunnelStep, number> = { product: 0, cart: 0, checkout: 0 };
+  const totals: Record<FunnelStep, number> = { product: 0, cart: 0, checkout: 0, whatsapp: 0 };
   const days = new Set<string>();
   for (const row of rows) {
     const step = parseFunnelStep(row.step);
@@ -56,10 +57,17 @@ export function summarizeFunnel(rows: FunnelRow[], allOrders: FunnelOrder[]) {
     totals[step] += row.sessions;
     days.add(row.day);
   }
-  const counts = [totals.product, totals.cart, totals.checkout, orders.length, orders.filter(order => order.payment_status === "paid").length];
-  const keys = ["product", "cart", "checkout", "order", "paid"] as const;
-  const steps: FunnelSummaryStep[] = keys.map((key, index) => ({
-    key, label: STEP_LABELS[key], count: counts[index], fromPrevious: index === 0 ? null : percent(counts[index], counts[index - 1]),
-  }));
-  return { steps, overall: percent(counts[4], counts[0]), days: days.size };
+  const paid = orders.filter(order => order.payment_status === "paid").length;
+  const ordered = orders.length + totals.whatsapp;
+  // Only web orders can be paid on the web: a WhatsApp order is paid by transfer, outside the store.
+  const entry = (key: FunnelSummaryStep["key"], count: number, fromPrevious: number | null, detail: string | null = null): FunnelSummaryStep =>
+    ({ key, label: STEP_LABELS[key], count, fromPrevious, detail });
+  const steps = [
+    entry("product", totals.product, null),
+    entry("cart", totals.cart, percent(totals.cart, totals.product)),
+    entry("checkout", totals.checkout, percent(totals.checkout, totals.cart)),
+    entry("order", ordered, percent(ordered, totals.checkout), totals.whatsapp > 0 ? `${orders.length} por la web · ${totals.whatsapp} por WhatsApp` : null),
+    entry("paid", paid, percent(paid, orders.length)),
+  ];
+  return { steps, overall: percent(ordered, totals.product), days: days.size };
 }
