@@ -32,10 +32,11 @@ export default async function SearchPage({ searchParams }: {
   const { products, recovered } = searchProductsWithRecovery(catalog, query);
   // CONV-02: a search with no results still offers a way on: available products with a photo, featured first.
   const alternatives = products.length ? [] : availableWithPhoto(catalog, alternativesLimit);
-  // Unmet demand: normalized term only, recorded after the response; crawlers and router prefetches are skipped.
+  // Every search (owner request 11/12/2026): normalized term only, recorded after the response; crawlers and router
+  // prefetches are skipped.
   const demandTerm = query ? searchDemandTerm(query) : null;
   const outcome = searchDemandOutcome(products.length, recovered);
-  if (demandTerm && outcome) {
+  if (demandTerm) {
     const request = await headers();
     const prefetch = request.get("next-router-prefetch") !== null || request.get("purpose") === "prefetch";
     if (!prefetch && !isLikelyBot(request.get("user-agent")) && !(await isAdminVisitor())) after(() => recordSearchDemand(demandTerm, outcome));

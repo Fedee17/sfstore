@@ -177,13 +177,14 @@ test("a typo shows the matching product with a notice; no results offer availabl
   assert.deepEqual(empty.alternatives.map(p => p.slug), ["mate-imperial-prueba"], "only available products with a photo");
 });
 
-test("only unmet searches are recorded, normalized and without personal data", async () => {
+// Owner request 11/12/2026: every search is kept, with its outcome.
+test("every search is recorded with its outcome, normalized and without personal data", async () => {
   recordedSearchDemand.length = 0;
   await harness().query("imperial");
   await harness().query("  IMPERAIL ");
   await harness().query("xyzqwerty");
   await harness().query("juan@mail.com");
-  assert.deepEqual(recordedSearchDemand, [["imperail", "approximate"], ["xyzqwerty", "none"]]);
+  assert.deepEqual(recordedSearchDemand, [["imperial", "found"], ["imperail", "approximate"], ["xyzqwerty", "none"]]);
 });
 
 // Owner request 08/12: the owner's own searches (admin session open) are not demand.

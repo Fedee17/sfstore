@@ -3,10 +3,11 @@
  * identifier, no consent needed); the database keeps only a total per day and step. Orders come from `orders`.
  * Same steps as the table check (202611290008_purchase_funnel.sql, widened by 202612110003_funnel_whatsapp_step.sql).
  * `whatsapp`: the checkout sent the order by WhatsApp (transfer, or Mercado Pago unavailable), which creates no web order.
+ * `quote`: the checkout quoted the shipping (202612110004_store_signals.sql); shown inside «Empezaron la compra».
  */
 import { isKnownFixture } from "../commercial-reporting/evidence.ts";
 
-export const FUNNEL_STEPS = ["product", "cart", "checkout", "whatsapp"] as const;
+export const FUNNEL_STEPS = ["product", "cart", "checkout", "whatsapp", "quote"] as const;
 export const FUNNEL_WINDOW_DAYS = 30;
 export type FunnelStep = (typeof FUNNEL_STEPS)[number];
 export type FunnelRow = { day: string; step: string; sessions: number };
@@ -17,7 +18,7 @@ export type FunnelOrder = {
 };
 
 /** Reviewed test orders (by id, product or category) are left out, same registry as the reports. */
-function isTestOrder(order: FunnelOrder) {
+export function isTestOrder(order: FunnelOrder) {
   return isKnownFixture("order", order.id) || (order.order_items ?? []).some(item =>
     (item.product_id !== null && isKnownFixture("product", item.product_id))
     || (item.products?.category_id != null && isKnownFixture("category", item.products.category_id)));
@@ -49,7 +50,7 @@ const percent = (part: number, whole: number) => whole > 0 ? Math.round((part / 
 
 export function summarizeFunnel(rows: FunnelRow[], allOrders: FunnelOrder[]) {
   const orders = allOrders.filter(order => !isTestOrder(order));
-  const totals: Record<FunnelStep, number> = { product: 0, cart: 0, checkout: 0, whatsapp: 0 };
+  const totals: Record<FunnelStep, number> = { product: 0, cart: 0, checkout: 0, whatsapp: 0, quote: 0 };
   const days = new Set<string>();
   for (const row of rows) {
     const step = parseFunnelStep(row.step);
@@ -65,7 +66,7 @@ export function summarizeFunnel(rows: FunnelRow[], allOrders: FunnelOrder[]) {
   const steps = [
     entry("product", totals.product, null),
     entry("cart", totals.cart, percent(totals.cart, totals.product)),
-    entry("checkout", totals.checkout, percent(totals.checkout, totals.cart)),
+    entry("checkout", totals.checkout, percent(totals.checkout, totals.cart), totals.quote > 0 ? `${totals.quote} cotizaron el envío` : null),
     entry("order", ordered, percent(ordered, totals.checkout), totals.whatsapp > 0 ? `${orders.length} por la web · ${totals.whatsapp} por WhatsApp` : null),
     entry("paid", paid, percent(paid, orders.length)),
   ];

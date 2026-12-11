@@ -11,7 +11,7 @@ const read = path => readFileSync(resolve(root, path), 'utf8');
 const migration = 'supabase/migrations/202611290008_purchase_funnel.sql';
 
 test('only the browsing steps and the WhatsApp order can be recorded', () => {
-  assert.deepEqual(FUNNEL_STEPS, ['product', 'cart', 'checkout', 'whatsapp']);
+  assert.deepEqual(FUNNEL_STEPS, ['product', 'cart', 'checkout', 'whatsapp', 'quote']);
   for (const step of FUNNEL_STEPS) assert.equal(parseFunnelStep(step), step);
   for (const raw of ['', 'order', 'PRODUCT', ' product', 'product\n', null, undefined, 3, 'x'.repeat(5000)]) assert.equal(parseFunnelStep(raw), null, String(raw));
 });
@@ -127,8 +127,8 @@ test('an order sent by WhatsApp counts as an order, and web payments are compare
 
 test('the checkout counts the WhatsApp order and the migration only widens the allowed steps', () => {
   const page = read('app/checkout/page.tsx');
-  assert.match(page, /countFunnelStep\("whatsapp"\); window\.open\(whatsAppOrderUrl\("transferencia"\)/);
-  assert.match(page, /onClick=\{\(\) => countFunnelStep\("whatsapp"\)\} href=\{whatsAppOrderUrl\("mercadopago-no-disponible"\)\}/);
+  assert.match(page, /countOrderPlaced\("whatsapp"\); window\.open\(whatsAppOrderUrl\("transferencia"\)/);
+  assert.match(page, /onClick=\{\(\) => countOrderPlaced\("whatsapp"\)\} href=\{whatsAppOrderUrl\("mercadopago-no-disponible"\)\}/);
   const sql = read('supabase/migrations/202612110003_funnel_whatsapp_step.sql').replace(/^--.*$/gm, '');
   assert.match(sql, /check \(step in \('product', 'cart', 'checkout', 'whatsapp'\)\)/);
   assert.doesNotMatch(sql, /\b(insert|update|delete|drop table)\b/i);

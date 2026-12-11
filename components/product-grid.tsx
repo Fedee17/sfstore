@@ -166,7 +166,8 @@ export function ProductCard({ product, label, featured = false, directPurchase =
           <div className={styles.actions}>
             {related || validPrice && (chooseVariant || !canPurchase && (!directPurchase || available)) ? <a href={href} className={styles.button}>{chooseVariant && !related ? "Elegir opción" : "Ver producto"}</a> : null}
             {canPurchase ? <AddToCartButton product={product} compact primary={catalogCard || featured} buttonClassName={homeLayout || catalogCard ? styles.homeBuy : undefined} /> : null}
-            {!related && directPurchase && (!available || !validPrice) ? <a href={getProductWhatsAppLink(product)} target="_blank" rel="noopener noreferrer" className={styles.secondary}>
+            {!related && directPurchase && (!available || !validPrice) ? <a href={getProductWhatsAppLink(product)} target="_blank" rel="noopener noreferrer" className={styles.secondary}
+              data-inquiry={validPrice ? product.id : undefined}>
               {validPrice ? "Sin stock: consultar" : "Consultar precio"}
             </a> : null}
           </div>

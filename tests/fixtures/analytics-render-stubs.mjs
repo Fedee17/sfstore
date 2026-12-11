@@ -25,6 +25,6 @@ export const analyticsRenderStubs = {
   './product-card.module.css': { default: {} },
   './cart.module.css': { default: {} },
   '@/components/analytics-view': { AnalyticsView: () => null },
-  '@/lib/catalog/purchase-funnel-client': { countFunnelStep: () => {}, countProductView: () => {} },
+  '@/lib/catalog/purchase-funnel-client': { countFunnelStep: () => {}, countProductView: () => {}, countOrderPlaced: () => {}, countStockInquiry: () => {}, countArrival: () => {} },
   '@/lib/analytics/client': { analyticsItem, track: () => false, trackCreatedOrder: async () => {} },
 };

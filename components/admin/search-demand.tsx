@@ -2,7 +2,7 @@ import { SEARCH_DEMAND_WINDOW_DAYS, type SearchDemandItem } from "@/lib/catalog/
 import { getSearchDemand } from "@/services/search-demand";
 
 const panel = "mt-6 min-w-0 rounded-2xl border border-sf-border/80 bg-sf-surface p-4 sm:p-5";
-const title = <h3 className="text-xl font-semibold">Búsquedas sin resultado</h3>;
+const title = <h3 className="text-xl font-semibold">Búsquedas</h3>;
 const times = (n: number) => `${n} ${n === 1 ? "vez" : "veces"}`;
 
 export function SearchDemandFallback() {
@@ -25,10 +25,11 @@ export async function SearchDemand() {
   let demand: Awaited<ReturnType<typeof getSearchDemand>>;
   try { demand = await getSearchDemand(); }
   catch { return <section className={panel}>{title}<p role="alert" className="mt-3 text-sm text-sf-danger">No pudimos leer las búsquedas de la tienda. El resto del informe no se ve afectado.</p></section>; }
-  return <section className={panel + " space-y-4"} aria-label="Búsquedas sin resultado">
+  return <section className={panel + " space-y-4"} aria-label="Búsquedas">
     {title}
-    <p className="text-sm text-sf-muted">{`Lo que se buscó en la tienda en los últimos ${SEARCH_DEMAND_WINDOW_DAYS} días y no tuvo coincidencias exactas. Se guarda sólo el texto normalizado, sin datos de quien buscó; no incluye bots.`}</p>
-    <div className="grid gap-5 md:grid-cols-2">
+    <p className="text-sm text-sf-muted">{`Lo que se buscó en la tienda en los últimos ${SEARCH_DEMAND_WINDOW_DAYS} días. Sólo el texto, sin datos de quien buscó.`}</p>
+    <div className="grid gap-5 md:grid-cols-3">
+      <List heading="Lo más buscado" detail="Todas las búsquedas, con o sin resultado." items={demand.top} />
       <List heading="Sin ningún resultado" detail="La tienda mostró sólo sugerencias generales." items={demand.none} />
       <List heading="Con resultados aproximados" detail="Se mostraron productos parecidos, no exactos." items={demand.approximate} />
     </div>
