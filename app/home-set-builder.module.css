@@ -55,8 +55,13 @@
 /* «Sumar …»: the whole box is the checkbox's label; a chosen piece keeps the highlight border and its «Cambiar» inside. */
 .extra { grid-template-columns: minmax(0, 1fr) auto; }
 .chosen, .extra:has(input:checked) { border-color: var(--boutique-highlight); background: rgb(247 239 228 / .08); }
-.extra { transition: border-color 260ms ease, background-color 260ms ease; }
+.extra { transition: border-color 260ms ease, background-color 260ms ease, padding 260ms ease; }
 .extra[data-open="true"]:has(input) { border-color: transparent; background: transparent; }
+/* Owner request 10/12: open, the row reads like the «Mate» heading — the piece's name, small and muted, the list close below. */
+.extra[data-open="true"]:has(input) { min-block-size: 0; padding-inline: 0; }
+.extra[data-open="true"] .option:has(input[type]) { min-block-size: 1.5rem; gap: .5rem; }
+.extra[data-open="true"] .optionName { color: var(--boutique-on-deep-muted); font-size: .8125rem; font-weight: 650; }
+.extra[data-open="true"] + .reveal > div > * { margin-block-start: .5rem; }
 @media (prefers-reduced-motion: reduce) { .extra { transition: none; } }
 .extra .option, .extra .option:has(input:checked) { min-block-size: 2.625rem; padding: 0; border: 0; background: none; }
 .extra .option:has(input:focus-visible) { outline-offset: 4px; }

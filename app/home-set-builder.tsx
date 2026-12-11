@@ -68,7 +68,7 @@ function Extra({ label, pick, step, active, products, value, onPick, onToggle, o
       <div className={styles.extra} data-open={open}>
         <label className={styles.option}>
           <input type="checkbox" checked={Boolean(chosen)} onChange={(event) => onToggle(event.target.checked)} />
-          <span className={styles.optionName}>{chosen && !open ? chosen.name : `Sumar ${label.toLowerCase()}`}</span>
+          <span className={styles.optionName}>{open ? label : chosen ? chosen.name : `Sumar ${label.toLowerCase()}`}</span>
           {chosen && !open ? <span className={styles.optionPrice}>{formatWebPrice(price(chosen).special)}</span> : null}
         </label>
         {chosen && !open ? <button type="button" className={styles.change} onClick={onOpen} aria-label={`Cambiar ${label.toLowerCase()}`}>Cambiar</button> : null}
