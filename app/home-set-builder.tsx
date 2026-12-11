@@ -25,12 +25,12 @@ function Reveal({ open, children }: { open: boolean; children: React.ReactNode }
 }
 
 /** Radio list of one piece of the set. */
-function Choices({ legend, name, products, value, onChange }: {
-  legend: string; name: string; products: HomeFeaturedProduct[]; value: string; onChange: (id: string) => void;
+function Choices({ legend, hideLegend = false, name, products, value, onChange }: {
+  legend: string; hideLegend?: boolean; name: string; products: HomeFeaturedProduct[]; value: string; onChange: (id: string) => void;
 }) {
   return (
     <fieldset className={styles.group}>
-      <legend>{legend}</legend>
+      <legend className={hideLegend ? "sr-only" : undefined}>{legend}</legend>
       {products.map((product) => (
         <label key={product.id} className={styles.option}>
           <input type="radio" name={name} checked={product.id === value} onChange={() => onChange(product.id)} />
@@ -53,7 +53,9 @@ function Chosen({ label, product, onChange }: { label: string; product: HomeFeat
   );
 }
 
-/** «Sumar bombilla» / «Sumar termo»: ticking it opens that piece's list (owner request 10/12); unticking takes it out. */
+/** «Sumar bombilla» / «Sumar termo»: ticking it opens that piece's list (owner request 10/12) and the row lets go of its
+ *  box, so it reads as the list's heading (owner request 10/12; the legend stays for screen readers only); unticking
+ *  takes it out. */
 function Extra({ label, pick, step, active, products, value, onPick, onToggle, onOpen }: {
   label: string; pick: string; step: Step; active: Step; products: HomeFeaturedProduct[]; value: string;
   onPick: (id: string) => void; onToggle: (on: boolean) => void; onOpen: () => void;
@@ -63,7 +65,7 @@ function Extra({ label, pick, step, active, products, value, onPick, onToggle, o
   const open = Boolean(chosen) && active === step;
   return (
     <>
-      <div className={styles.extra}>
+      <div className={styles.extra} data-open={open}>
         <label className={styles.option}>
           <input type="checkbox" checked={Boolean(chosen)} onChange={(event) => onToggle(event.target.checked)} />
           <span className={styles.optionName}>{chosen && !open ? chosen.name : `Sumar ${label.toLowerCase()}`}</span>
@@ -71,7 +73,7 @@ function Extra({ label, pick, step, active, products, value, onPick, onToggle, o
         </label>
         {chosen && !open ? <button type="button" className={styles.change} onClick={onOpen} aria-label={`Cambiar ${label.toLowerCase()}`}>Cambiar</button> : null}
       </div>
-      <Reveal open={open}><Choices legend={pick} name={`set-${step}`} products={products} value={value} onChange={onPick} /></Reveal>
+      <Reveal open={open}><Choices legend={pick} hideLegend name={`set-${step}`} products={products} value={value} onChange={onPick} /></Reveal>
     </>
   );
 }
