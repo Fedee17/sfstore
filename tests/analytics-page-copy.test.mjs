@@ -37,8 +37,9 @@ test('no technical jargon or English reaches the screen', () => {
 test('the last-days blocks are grouped apart from the chosen month', () => {
   const recent = page.indexOf('Últimos días');
   assert.ok(recent > page.indexOf('<Dashboard'), 'after the monthly dashboard');
-  for (const block of ['<Rotation', '<Heatmap', '<SearchDemand />']) assert.ok(page.indexOf(block) > recent, block);
+  for (const block of ['<Rotation', '<Heatmap']) assert.ok(page.indexOf(block) > recent, block);
   assert.match(page, /No cambian con el mes elegido arriba/);
+  assert.match(page, /href="\/admin\/analytics\/comportamiento"/);
 });
 
 test('an open month says so and is compared with the same days', () => {
