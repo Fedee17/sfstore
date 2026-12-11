@@ -40,8 +40,9 @@ export function ProductDetailCartIcon() {
   </svg>;
 }
 
-export function ProductDetailContact({ href, children = "Consultar por WhatsApp" }: { href: string; children?: ReactNode }) {
-  return <a href={href} target="_blank" rel="noopener noreferrer" className={productDetailContactClass}>
+/** `inquiry`: id of an out-of-stock product, counted as an anonymous inquiry when the link is used. */
+export function ProductDetailContact({ href, children = "Consultar por WhatsApp", inquiry }: { href: string; children?: ReactNode; inquiry?: string }) {
+  return <a href={href} target="_blank" rel="noopener noreferrer" className={productDetailContactClass} data-inquiry={inquiry}>
     <svg aria-hidden="true" className="size-5 shrink-0 text-[#087A3B]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
       <path d="M20.5 11.5a8.5 8.5 0 0 1-12.4 7.6L4 20l.9-4a8.5 8.5 0 1 1 15.6-4.5Z" /><path d="M9 8.5c0 3.1 2.4 5.5 5.5 5.5l1-1.2-2-1-1 1a5 5 0 0 1-2.3-2.3l1-1-1-2Z" />
     </svg>

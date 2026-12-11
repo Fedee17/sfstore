@@ -90,7 +90,7 @@ export function ProductFamilyDetail({ product, installments }: { product: Produc
     <div className="grid gap-2">
       {cartProduct ? <AddToCartButton key={cartProduct.id} product={cartProduct} buttonClassName={productDetailBuyClass} icon={<ProductDetailCartIcon />} />
         : <button type="button" disabled className={`${productDetailBuyClass} disabled:opacity-60`}><ProductDetailCartIcon />Agregar al carrito</button>}
-      <ProductDetailContact href={getProductWhatsAppLink(selected ?? product)}>
+      <ProductDetailContact href={getProductWhatsAppLink(selected ?? product)} inquiry={selected?.stock === 0 ? selected.id : undefined}>
         {selected?.stock === 0 ? "Consultar disponibilidad por WhatsApp" : "Consultar por WhatsApp"}
       </ProductDetailContact>
     </div>

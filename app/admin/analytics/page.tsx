@@ -5,6 +5,7 @@ import { SalesBreakdownChart, type BreakdownView } from "@/components/admin/anal
 import { SalesHeatmapView } from "@/components/admin/analytics/sales-heatmap-view";
 import { TrendChart } from "@/components/admin/analytics/trend-chart";
 import { PurchaseFunnel, PurchaseFunnelFallback } from "@/components/admin/purchase-funnel";
+import { StoreSignals, StoreSignalsFallback } from "@/components/admin/store-signals";
 import { adminMoneyFromCents } from "@/lib/admin/money";
 import { AdminNav } from "@/components/admin/admin-nav";
 import { requireAdminSession } from "@/lib/admin-session";
@@ -60,6 +61,7 @@ export default async function AdminAnalyticsPage({ searchParams }: { searchParam
         {analytics && <Rotation data={analytics.rotation} error={analytics.rotationError} />}
         {analytics && <Heatmap data={analytics.heatmap} />}
         <Suspense fallback={<PurchaseFunnelFallback />}><PurchaseFunnel /></Suspense>
+        <Suspense fallback={<StoreSignalsFallback />}><StoreSignals /></Suspense>
         <Suspense fallback={<SearchDemandFallback />}><SearchDemand /></Suspense>
       </section>
     </section>

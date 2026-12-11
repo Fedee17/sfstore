@@ -23,10 +23,10 @@ test('anything that could be personal data or noise is never stored', () => {
   assert.equal(searchDemandTerm('termo 12345'), 'termo 12345', 'short numbers like models or sizes are kept');
 });
 
-test('only searches without exact results are recorded', () => {
+test('every search is recorded with its outcome', () => {
   assert.equal(searchDemandOutcome(0, false), 'none');
   assert.equal(searchDemandOutcome(3, true), 'approximate');
-  assert.equal(searchDemandOutcome(3, false), null);
+  assert.equal(searchDemandOutcome(3, false), 'found');
 });
 
 test('crawlers and empty user agents are skipped', () => {

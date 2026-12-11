@@ -42,7 +42,7 @@ export function ProductActions({ product, installments }: ProductActionsProps) {
             {confirmed ? <CartConfirmationLabel /> : <><ProductDetailCartIcon />{isAtMaxStock ? "Stock máximo en carrito" : "Agregar al carrito"}</>}
           </button>
         ) : (
-          <ProductDetailContact href={getProductWhatsAppLink(product)}>
+          <ProductDetailContact href={getProductWhatsAppLink(product)} inquiry={validPrice ? product.id : undefined}>
             {validPrice ? "Consultar disponibilidad" : "Consultar precio"}
           </ProductDetailContact>
         )}

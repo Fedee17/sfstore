@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { usePathname, useSearchParams } from "next/navigation";
 import { analyticsItem, CONSENT_KEY, getAnalytics, publicRoute, track } from "@/lib/analytics/client";
 import { cartItemKey, useCartStore } from "@/store/cart-store";
-import { countFunnelStep } from "@/lib/catalog/purchase-funnel-client";
+import { countArrival, countFunnelStep, countStockInquiry } from "@/lib/catalog/purchase-funnel-client";
 import { CONSENT_SLOT_ID } from "./site-footer";
 import styles from "./analytics-consent.module.css";
 
@@ -46,6 +46,8 @@ export function AnalyticsConsent() {
   useEffect(() => { setSlot(document.getElementById(CONSENT_SLOT_ID)); }, [pathname]);
 
   useEffect(() => { analytics.initialize(); }, [analytics]);
+  // Own data, anonymous and once per tab (no consent needed): only the name of the site or campaign that brought it.
+  useEffect(() => { if (publicRoute(window.location.pathname) !== null) countArrival(); }, []);
   useEffect(() => {
     // Raw URL is an in-memory navigation key only; never an event parameter.
     analytics.route(pathname, `${pathname}?${search.toString()}`);
@@ -73,6 +75,7 @@ export function AnalyticsConsent() {
       try {
         const url = new URL(link.href);
         if (!["wa.me", "api.whatsapp.com", "web.whatsapp.com"].includes(url.hostname)) return;
+        if (link.dataset.inquiry) countStockInquiry(link.dataset.inquiry); // Own data: out-of-stock product id only.
         const route = publicRoute(window.location.pathname);
         const surface = link.closest("header") ? "header" : route === "/carrito" ? "cart" : route?.startsWith("/checkout") ? "checkout" : route === "/producto/[slug]" ? "product" : route === "/ayuda" ? "help" : route === "/" ? "home" : "catalog";
         track("contact_click", { surface }); // Never send href, message or phone.
