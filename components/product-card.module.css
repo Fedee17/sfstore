@@ -136,21 +136,21 @@
   .card[data-featured] .body { padding: 8px; gap: 3px; }
   .card[data-featured] .bottom { gap: 3px; }
 }
-.card:is([data-home-layout], [data-perfume-card]) { font-family: inherit; }
+.card:is([data-home-layout], [data-boutique-card]) { font-family: inherit; }
 /* Home and catalog cards share the boutique finishes of their themed container. */
-.card:is([data-home-layout], [data-presentation="catalog"], [data-perfume-card]) .photo { background: var(--boutique-canvas); }
-.card:is([data-home-layout], [data-presentation="catalog"], [data-perfume-card]) .placeholder { color: var(--boutique-muted); }
+.card:is([data-home-layout], [data-presentation="catalog"], [data-boutique-card]) .photo { background: var(--boutique-canvas); }
+.card:is([data-home-layout], [data-presentation="catalog"], [data-boutique-card]) .placeholder { color: var(--boutique-muted); }
 .card[data-home-layout] .photo[data-isolated] { background: transparent; }
 .card[data-home-layout] .photo[data-isolated] img { inset: 8%; width: 84%; height: 84%; object-fit: contain; }
-.card:is([data-home-layout], [data-perfume-card]) .body { align-self: stretch; gap: .25rem; }
-.card:is([data-home-layout], [data-perfume-card]) .name { font-weight: 750; }
-.card:is([data-home-layout], [data-presentation="catalog"], [data-perfume-card]) .brand { color: var(--boutique-olive); }
-.card:is([data-home-layout], [data-presentation="catalog"], [data-perfume-card]) .button, .homeBuy {
+.card:is([data-home-layout], [data-boutique-card]) .body { align-self: stretch; gap: .25rem; }
+.card:is([data-home-layout], [data-boutique-card]) .name { font-weight: 750; }
+.card:is([data-home-layout], [data-presentation="catalog"], [data-boutique-card]) .brand { color: var(--boutique-olive); }
+.card:is([data-home-layout], [data-presentation="catalog"], [data-boutique-card]) .button, .homeBuy {
   background: var(--boutique-buy-background);
   box-shadow: var(--boutique-buy-shadow);
 }
-.card:is([data-home-layout], [data-presentation="catalog"], [data-perfume-card]) .button:hover, .homeBuy:not(:disabled, [aria-disabled="true"]):hover { background: var(--boutique-buy-hover); }
-.card:is([data-home-layout], [data-presentation="catalog"], [data-perfume-card]) .secondary {
+.card:is([data-home-layout], [data-presentation="catalog"], [data-boutique-card]) .button:hover, .homeBuy:not(:disabled, [aria-disabled="true"]):hover { background: var(--boutique-buy-hover); }
+.card:is([data-home-layout], [data-presentation="catalog"], [data-boutique-card]) .secondary {
   border-color: var(--boutique-contact-border);
   background: var(--boutique-contact-background);
   color: var(--boutique-olive);
@@ -209,13 +209,19 @@
 /* Review 21/11: related cards in the 3-column product grid (768–1199px) are too narrow for the one-line badge. */
 .card[data-presentation="related"] .payment { white-space: normal; }
 
-/* «Los más elegidos» and every perfume card (owner decisions 01/12 and 03/12): brand, a title of up to two lines sized to the card, and one line of note
+/* «Los más elegidos», every perfume card and every Mates-section card (owner decisions 01/12, 03/12 and 10/12): brand, a title of up to two lines sized to the card, and one line of note
    chips (reserved even when the product has none); the price box stays anchored to the card bottom. */
-.card:is([data-home-layout="featured"], [data-perfume-card]) .brand { color: var(--boutique-muted); font-size: .75rem; letter-spacing: .06em; text-transform: uppercase; }
-.card:is([data-home-layout="featured"], [data-perfume-card]) .name {
+.card:is([data-home-layout="featured"], [data-boutique-card]) .brand { color: var(--boutique-muted); font-size: .75rem; letter-spacing: .06em; text-transform: uppercase; }
+.card:is([data-home-layout="featured"], [data-boutique-card]) .name {
   display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
   font-size: clamp(1.25rem, 6.2cqi, 1.75rem); line-height: 1.2;
 }
 .homeNotes { min-block-size: 2rem; }
+/* Mates-section characteristic chips (owner request 10/12: filled, not the plain outline of the mockup). */
+.feature {
+  background: linear-gradient(180deg, var(--boutique-photo), var(--boutique-soft));
+  box-shadow: inset 0 0 0 1px var(--boutique-border);
+  color: var(--boutique-olive);
+}
 /* Title size follows the card width, like the price (container units), not the window. */
-.card:is([data-home-layout="featured"], [data-perfume-card]) .body { container-type: inline-size; }
+.card:is([data-home-layout="featured"], [data-boutique-card]) .body { container-type: inline-size; }
