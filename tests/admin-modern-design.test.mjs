@@ -258,7 +258,7 @@ test("store settings, banners and featured order use the new cards, fields and h
 });
 
 test("Análisis: report panels, month filter and charts in the store palette", () => {
-  const files = ["app/admin/analytics/page.tsx", "components/admin/purchase-funnel.tsx", "components/admin/search-demand.tsx",
+  const files = ["app/admin/analytics/page.tsx", "app/admin/analytics/comportamiento/page.tsx", "components/admin/customer-behavior.tsx", "components/admin/purchase-funnel.tsx", "components/admin/search-demand.tsx",
     "components/admin/analytics/chart-parts.tsx", "components/admin/analytics/sales-breakdown-chart.tsx", "components/admin/analytics/sales-heatmap-view.tsx", "components/admin/analytics/trend-chart.tsx"];
   for (const file of files) {
     const text = source(file);
