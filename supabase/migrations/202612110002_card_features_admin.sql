@@ -51,15 +51,11 @@ begin
   definition := pg_temp.patch_once(definition,
     $a$where a->>'name' not in ('olfactory_family', 'occasion', 'material', 'use_case')$a$,
     $a$where a->>'name' not in ('olfactory_family', 'occasion', 'material', 'use_case', 'caracteristica')$a$);
-  -- Only a declared save replaces them, on the product and on the rest of its family.
+  -- Only a declared save replaces them, on the product and on the rest of its family. Single-line anchor: the
+  -- stored function body may not keep the line breaks of earlier patches.
   definition := pg_temp.patch_once(definition,
-    $a$  if p_payload->'product' ? 'volume_managed' then
-    delete from public.product_attributes where product_id = p_product_id and name = 'contenido';
-  end if;$a$,
-    $a$  if p_payload->'product' ? 'volume_managed' then
-    delete from public.product_attributes where product_id = p_product_id and name = 'contenido';
-  end if;
-  if (select count(*) from jsonb_array_elements(v_attributes) a where a->>'name' = 'caracteristica') > 4 then
+    $a$delete from public.product_attributes where product_id = p_product_id and name = any(v_managed);$a$,
+    $a$if (select count(*) from jsonb_array_elements(v_attributes) a where a->>'name' = 'caracteristica') > 4 then
     raise exception 'PRODUCT_INVALID_ATTRIBUTE';
   end if;
   if p_payload->'product' ? 'card_features_managed' then
@@ -74,7 +70,8 @@ begin
         where sibling.family_id = v_old.family_id and sibling.id <> p_product_id and not sibling.historical_identity
           and a.value->>'name' = 'caracteristica';
     end if;
-  end if;$a$);
+  end if;
+  delete from public.product_attributes where product_id = p_product_id and name = any(v_managed);$a$);
   execute definition;
 end;
 $migration$;
