@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import styles from "./home-featured.module.css";
-import { reducedMotionQuery, useCarouselRotation } from "@/components/use-carousel-rotation";
+import { reducedMotionQuery, useCarouselPause, useCarouselRotation } from "@/components/use-carousel-rotation";
 
 const tabletQuery = "(min-width: 768px)";
 
@@ -40,7 +40,8 @@ export function HomeFeaturedCarousel({ cards, previews, layout = "featured", onR
   const [slide, setSlide] = useState({ index: 0, animate: false });
   const [visible, setVisible] = useState(false);
   const [hovering, setHovering] = useState(false);
-  const [stopped, setStopped] = useState(false);
+  // Owner request 10/12: touching a carousel only pauses it; it slides on by itself again after 8 s without use.
+  const { stopped, hold, pause } = useCarouselPause(8000);
   const enabled = columns > 0 && cards.length > columns;
   const swipe = enabled && (columns === 1 || columns === 2);
   const arrows = enabled && (!swipe || layout === "ritual");
@@ -140,8 +141,10 @@ export function HomeFeaturedCarousel({ cards, previews, layout = "featured", onR
       data-price-reveal={priceReveal}
       onMouseEnter={() => setHovering(true)}
       onMouseLeave={() => setHovering(false)}
-      onFocusCapture={() => setStopped(true)}
-      onPointerDown={() => setStopped(true)}
+      // Keyboard focus inside keeps it still until focus leaves (WCAG 2.2.2); a tap or click only pauses it.
+      onFocusCapture={event => { if (event.target.matches(":focus-visible")) hold(); }}
+      onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) pause(); }}
+      onPointerDown={pause}
     >
       {arrows && (
         <button type="button" className={styles.previous} aria-label="Producto anterior" aria-controls={trackId} onClick={() => move(-1)}>

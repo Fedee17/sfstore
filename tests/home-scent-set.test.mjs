@@ -21,25 +21,28 @@ const item = (id, attrs = {}, extra = {}) => ({ id, name: id, slug: id, category
   attributes: Object.entries(attrs).map(([name, value]) => ({ name, value })), ...extra });
 const groups = catalog => Object.fromEntries(selection.getHomeScentGroups(catalog).map(g => [g.label, g.products.map(p => p.id)]));
 
-test('scent tabs group perfumes by olfactory family, featured first; floral only under Todos', () => {
-  const catalog = [
-    item('b-fresco', { olfactory_family: 'Fresco' }), item('a-gourmand', { olfactory_family: 'Gourmand' }),
-    item('c-cuero', { olfactory_family: 'Cuero' }), item('d-floral', { olfactory_family: 'Floral' }),
+test('scent tabs group perfumes by olfactory family; floral only under Todos; nothing repeats', () => {
+  // Owner request 10/12: «Todos» takes up to eight perfumes, so the family tabs show the ones it left; fresh, citrus and
+  // aquatic perfumes go to «Perfumes para el verano» first (home-collections.test.mjs), aromatic ones stay here.
+  const fillers = Array.from({ length: 8 }, (_, i) => item('a' + i, { olfactory_family: 'Floral' }));
+  const catalog = [...fillers,
+    item('b-fresco', { olfactory_family: 'Aromático' }), item('c-gourmand', { olfactory_family: 'Gourmand' }),
+    item('d-cuero', { olfactory_family: 'Cuero' }),
     item('z-elegido', { olfactory_family: 'Cítrico' }, { featured: true }),
     item('sin-stock', { olfactory_family: 'Fresco' }, { stock: 0 }),
     item('mate', { olfactory_family: 'Fresco' }, { category: 'mates' }),
   ];
   assert.deepEqual(groups(catalog), {
-    'Todos': ['z-elegido', 'a-gourmand', 'b-fresco', 'c-cuero', 'd-floral'],
-    'Frescos & Cítricos': ['z-elegido', 'b-fresco'],
-    'Dulces & Nocturnos': ['a-gourmand'],
-    'Amaderados': ['c-cuero'],
+    'Todos': fillers.map(p => p.id),
+    'Frescos & Cítricos': ['b-fresco'],
+    'Dulces & Nocturnos': ['c-gourmand'],
+    'Amaderados': ['d-cuero'],
   });
 });
 
 test('empty scent tabs are dropped and each tab holds at most eight perfumes', () => {
   assert.deepEqual(selection.getHomeScentGroups([]), []);
-  const many = Array.from({ length: 10 }, (_, i) => item(`p${i}`, { olfactory_family: 'Fresco' }));
+  const many = Array.from({ length: 20 }, (_, i) => item(`p${i}`, { olfactory_family: 'Aromático' }));
   assert.deepEqual(selection.getHomeScentGroups(many).map(g => [g.label, g.products.length]), [['Todos', 8], ['Frescos & Cítricos', 8]]);
 });
 

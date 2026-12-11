@@ -79,42 +79,68 @@ function hasAttribute(product: HomeFeaturedProduct, key: CatalogAttributeKey, va
   return [product, ...(product.variants ?? [])].some(sku => getCatalogAttributeValues(sku.attributes, key).some(value => values.includes(value)));
 }
 
-/** Owner decision 10/12: two automatic perfume rows under «Los más elegidos», summer first, filled from the attributes
- *  (summer = fresh, citrus or aquatic family; women = gender Femenino). A perfume is shown once on the home: the rows
- *  skip what an earlier one already holds. Featured first, then alphabetically. */
-export function getHomeCollections(products: PublicProduct[], order: readonly string[] = []) {
-  const perfumes = getHomeEligibleProducts(products.filter(product => product.category === "perfumes"))
-    .sort((a, b) => Number(b.featured) - Number(a.featured) || a.name.localeCompare(b.name, "es") || a.id.localeCompare(b.id));
-  const shown = new Set(getHomeFeaturedProducts(products, order).map(product => product.id));
-  const pick = (matches: (product: HomeFeaturedProduct) => boolean) => {
-    const row = perfumes.filter(product => !shown.has(product.id) && matches(product)).slice(0, HOME_COLLECTION_LIMIT);
-    row.forEach(product => shown.add(product.id));
-    return row;
-  };
-  return [
-    { id: "verano", title: "PERFUMES PARA EL VERANO", products: pick(product => hasAttribute(product, CATALOG_ATTRIBUTE_KEYS.olfactoryFamily, SUMMER_FAMILIES)) },
-    { id: "mujer", title: "PERFUMES PARA MUJER", products: pick(product => hasAttribute(product, CATALOG_ATTRIBUTE_KEYS.gender, ["femenino"])) },
-  ].filter(collection => collection.products.length);
+/** A product line (owner request 10/12: «Yara», «Yara Tous» and «Yara Candy» are one line): the brand («Marca») and
+ *  the first word of the name after it. Without a brand the first two words of the name stand in for it. */
+function perfumeLine(product: HomeFeaturedProduct) {
+  const words = product.name.toLocaleLowerCase("es-AR").replace(/^perfume\s+/, "").split(/\s+/).filter(Boolean);
+  const brand = product.attributes?.find(({ name }) => name === "Marca")?.value.trim().toLocaleLowerCase("es-AR");
+  if (!brand) return words.slice(0, 2).join(" ");
+  const own = brand.split(/\s+/);
+  const rest = own.every((word, index) => words[index] === word) ? words.slice(own.length) : words;
+  return brand + ":" + (rest[0] ?? "");
 }
 
-/** «¿Cómo querés oler?» under «Los más elegidos» (owner request 10/12): every available perfume, filtered by olfactory
- *  family. Floral perfumes only show under «Todos». Featured first, then alphabetically, as in the rows above. */
 const SCENT_GROUPS = [
   { label: "Frescos & Cítricos", families: ["fresco", "citrico", "acuatico", "aromatico"] },
   { label: "Dulces & Nocturnos", families: ["gourmand", "ambarado", "frutal", "especiado"] },
   { label: "Amaderados", families: ["amaderado", "cuero"] },
 ] as const;
 
-export function getHomeScentGroups(products: PublicProduct[]) {
+/** Every automatic perfume row of the home: «Perfumes para el verano» (fresh, citrus or aquatic family) and «Perfumes
+ *  para mujer» (gender Femenino), owner decision 10/12, and the «¿Cómo querés oler?» tabs (owner request 10/12: perfumes
+ *  by olfactory family, floral ones only under «Todos»).
+ *  Owner request 10/12: a perfume is shown once on the home, a row holds one perfume per product line, and lines the
+ *  home already shows go after the new ones. Featured first, then alphabetically. */
+function planHomePerfumeRows(products: PublicProduct[], order: readonly string[]) {
   const perfumes = getHomeEligibleProducts(products.filter(product => product.category === "perfumes"))
     .sort((a, b) => Number(b.featured) - Number(a.featured) || a.name.localeCompare(b.name, "es") || a.id.localeCompare(b.id));
-  return [
-    { label: "Todos", products: perfumes.slice(0, HOME_COLLECTION_LIMIT) },
-    ...SCENT_GROUPS.map(({ label, families }) => ({
-      label,
-      products: perfumes.filter(product => hasAttribute(product, CATALOG_ATTRIBUTE_KEYS.olfactoryFamily, families)).slice(0, HOME_COLLECTION_LIMIT),
-    })),
+  const featured = getHomeFeaturedProducts(products, order);
+  const shown = new Set(featured.map(product => product.id));
+  const shownLines = new Set(featured.map(perfumeLine));
+  const pick = (matches: (product: HomeFeaturedProduct) => boolean) => {
+    const pool = perfumes.filter(product => !shown.has(product.id) && matches(product));
+    const rowLines = new Set<string>();
+    const chosen = new Set<HomeFeaturedProduct>();
+    for (const newLine of [true, false]) {
+      for (const product of pool) {
+        const line = perfumeLine(product);
+        if (chosen.size >= HOME_COLLECTION_LIMIT || rowLines.has(line) || shownLines.has(line) === newLine) continue;
+        chosen.add(product);
+        rowLines.add(line);
+      }
+    }
+    const row = pool.filter(product => chosen.has(product));
+    row.forEach(product => { shown.add(product.id); shownLines.add(perfumeLine(product)); });
+    return row;
+  };
+  // The themed rows choose first so they stay full; the tabs show what they left.
+  const collections = [
+    { id: "verano", title: "PERFUMES PARA EL VERANO", products: pick(product => hasAttribute(product, CATALOG_ATTRIBUTE_KEYS.olfactoryFamily, SUMMER_FAMILIES)) },
+    { id: "mujer", title: "PERFUMES PARA MUJER", products: pick(product => hasAttribute(product, CATALOG_ATTRIBUTE_KEYS.gender, ["femenino"])) },
+  ].filter(collection => collection.products.length);
+  const scentGroups = [
+    { label: "Todos", products: pick(() => true) },
+    ...SCENT_GROUPS.map(({ label, families }) => ({ label, products: pick(product => hasAttribute(product, CATALOG_ATTRIBUTE_KEYS.olfactoryFamily, families)) })),
   ].filter(group => group.products.length);
+  return { scentGroups, collections };
+}
+
+export function getHomeScentGroups(products: PublicProduct[], order: readonly string[] = []) {
+  return planHomePerfumeRows(products, order).scentGroups;
+}
+
+export function getHomeCollections(products: PublicProduct[], order: readonly string[] = []) {
+  return planHomePerfumeRows(products, order).collections;
 }
 
 /** «Armá tu set» under Ritual Matero (owner request 10/12): mates and bombillas that go straight to the cart
