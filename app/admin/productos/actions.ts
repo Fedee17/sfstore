@@ -14,6 +14,13 @@ import {
 } from "@/lib/catalog/attribute-config";
 import { PRODUCT_ATTRIBUTE_NAMES } from "@/lib/product-taxonomy";
 import {
+  CARD_FEATURE_ATTRIBUTE,
+  CARD_FEATURE_INPUT,
+  CARD_FEATURE_MARKER,
+  parseCardFeatures,
+} from "@/lib/catalog/mate-card-features";
+import { isMateroSubcategory } from "@/lib/catalog/matero-taxonomy";
+import {
   applyAutoDescriptionFallbacks,
   getAutoDescriptions,
   type ProductCategoryInfo,
@@ -385,12 +392,19 @@ async function saveProductForm(formData: FormData, operationType: "create_produc
       assertPerfumePricePolicy(category?.slug ?? "", product.name, payload.type, product.cost, product.price, product.transfer_price);
     }
     const attributes = buildProductAttributes(payload, category?.slug ?? "", formData);
+    // Owner request 11/12/2026: the Mates-section card characteristics, typed in the form that renders them.
+    // A family SKU shares them with its whole family (202612110002_card_features_admin).
+    const cardFeaturesManaged = formData.has(CARD_FEATURE_MARKER) && isMateroSubcategory(category?.slug ?? "");
+    if (cardFeaturesManaged) {
+      parseCardFeatures(formData.getAll(CARD_FEATURE_INPUT)).forEach((value, index) =>
+        attributes.push({ name: CARD_FEATURE_ATTRIBUTE, value, sort_order: 200 + index }));
+    }
     const { images, uploads } = await service.buildImages(product.name);
     if (existing && await service.version() !== expectedVersion) {
       throw new ProductSaveError("El producto cambio mientras preparabas el guardado. Recarga.", "reload");
     }
     return {
-      requestHash, payload: { product, attributes, images }, uploads,
+      requestHash, payload: { product: cardFeaturesManaged ? { ...product, card_features_managed: true as const } : product, attributes, images }, uploads,
       previousSlug: existing?.slug,
       categorySlugs: [category?.slug, previousCategory?.slug].filter((slug): slug is string => Boolean(slug)),
     };
