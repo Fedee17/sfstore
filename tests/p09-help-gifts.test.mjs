@@ -38,6 +38,7 @@ const modules = {
   '@/services/cached-public-catalog': { getPublicCatalog: async () => [] },
   '@/services/home-banners': { getHomeSlides: async () => [] },
   '@/services/home-featured-order': { getHomeFeaturedOrder: async () => [] },
+  '@/services/product-views': { getMostViewedProductIds: async () => [] },
   '@/lib/catalog/perfume-card-notes': { withPerfumeCardNotes: products => products },
   '@/lib/catalog/home-selection': { getHomeFeaturedProducts: () => [], getHomeEligibleProducts: () => [], sortFeaturedForDisplay: products => products },
   '@/lib/catalog/home-card-presentation': { getHomeCardPricing: () => null, getHomeCardRecommendation: () => null },

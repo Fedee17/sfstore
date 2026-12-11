@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { getAnalytics, track } from "@/lib/analytics/client";
-import { countFunnelStep } from "@/lib/catalog/purchase-funnel-client";
+import { countFunnelStep, countProductView } from "@/lib/catalog/purchase-funnel-client";
 
 const funnelSteps = { view_item: "product", begin_checkout: "checkout" } as const;
 
@@ -15,7 +15,8 @@ export function AnalyticsView({ event, params, identity }: { event: "view_item" 
   // Own funnel: one anonymous count per tab, no identifier, so it does not wait for the analytics consent.
   useEffect(() => {
     if (event === "view_item" || event === "begin_checkout") countFunnelStep(funnelSteps[event]);
-  }, [event]);
+    if (event === "view_item") countProductView(identity);
+  }, [event, identity]);
   useEffect(() => {
     if (!analytics.active() || !marker.current) return;
     const observer = new IntersectionObserver(entries => {
