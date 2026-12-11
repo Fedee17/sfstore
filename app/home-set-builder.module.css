@@ -1,6 +1,6 @@
 /* «Armá tu set» (owner request 10/12): only boutique tokens from app/storefront-theme.css. The panel uses the dark olive
    and ivory of the footer; the button, the highlight of the hero. */
-.lead { margin-block-start: .5rem; color: var(--boutique-muted); font-size: .9375rem; line-height: 1.5; }
+.lead { margin-block-start: .5rem; text-align: center; color: var(--boutique-muted); font-size: .9375rem; line-height: 1.5; }
 /* Owner request 10/12 (mockup layout): on desktop the photo sits beside the panel and fills its height; below that it is
    a landscape banner above the panel. */
 .layout { display: grid; gap: 1rem; margin-block-start: 1.25rem; }
