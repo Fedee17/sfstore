@@ -12,8 +12,19 @@
 .photo img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; }
 .photo::after { content: ""; position: absolute; inset: 50% 0 0; background: linear-gradient(to top, rgb(0 0 0 / .55), transparent); }
 .caption { position: absolute; z-index: 1; inset: auto 1.5rem 1.25rem; color: var(--boutique-on-deep); font-size: 1.25rem; font-weight: 800; line-height: 1.2; }
-.panel { display: flex; flex-direction: column; gap: 1rem; padding: 1.5rem; border-radius: 1.25rem; background: var(--boutique-deep); color: var(--boutique-on-deep); }
-
+.panel { display: flex; flex-direction: column; padding: 1.5rem; border-radius: 1.25rem; background: var(--boutique-deep); color: var(--boutique-on-deep); }
+/* Spacing lives on the blocks, not in a gap, so a closed list takes no room at all. */
+.panel > * + * { margin-block-start: 1rem; }
+.panel > .reveal { margin-block-start: 0; }
+.panel > :nth-last-child(2) { margin-block-end: 1rem; }
+.reveal > div > * { margin-block-start: 1rem; }
+.reveal {
+  display: grid; grid-template-rows: 0fr; opacity: 0;
+  transition: grid-template-rows 280ms ease, opacity 200ms ease;
+}
+.reveal[data-open="true"] { grid-template-rows: 1fr; opacity: 1; }
+.reveal > div { overflow: hidden; min-block-size: 0; }
+@media (prefers-reduced-motion: reduce) { .reveal { transition: none; } }
 .panelTitle { font-size: 1.375rem; font-weight: 800; }
 .group { display: grid; gap: .5rem; }
 .group legend { margin-block-end: .5rem; color: var(--boutique-on-deep-muted); font-size: .8125rem; font-weight: 650; }
@@ -43,8 +54,8 @@
 }
 /* «Sumar …»: the whole box is the checkbox's label; a chosen piece keeps the highlight border and its «Cambiar» inside. */
 .extra { grid-template-columns: minmax(0, 1fr) auto; }
-.extra:has(input:checked) { border-color: var(--boutique-highlight); }
-.extra .option { min-block-size: 2.625rem; padding: 0; border: 0; background: none; }
+.chosen, .extra:has(input:checked) { border-color: var(--boutique-highlight); background: rgb(247 239 228 / .08); }
+.extra .option, .extra .option:has(input:checked) { min-block-size: 2.625rem; padding: 0; border: 0; background: none; }
 .extra .option:has(input:focus-visible) { outline-offset: 4px; }
 .chosenLabel { display: block; color: var(--boutique-on-deep-muted); font-size: .75rem; font-weight: 600; }
 .extra:not(:has(.change)) { grid-template-columns: minmax(0, 1fr); padding-inline-end: .875rem; }

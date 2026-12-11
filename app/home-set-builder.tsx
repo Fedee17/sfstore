@@ -15,6 +15,15 @@ const price = (product: HomeFeaturedProduct) => getHomeCardPricing(product) ?? {
 
 type Step = "mate" | "bombilla" | "termo";
 
+/** Opens and closes its content with a height and fade transition (owner report 10/12); closed content is inert. */
+function Reveal({ open, children }: { open: boolean; children: React.ReactNode }) {
+  return (
+    <div className={styles.reveal} data-open={open} inert={!open}>
+      <div>{children}</div>
+    </div>
+  );
+}
+
 /** Radio list of one piece of the set. */
 function Choices({ legend, name, products, value, onChange }: {
   legend: string; name: string; products: HomeFeaturedProduct[]; value: string; onChange: (id: string) => void;
@@ -62,7 +71,7 @@ function Extra({ label, pick, step, active, products, value, onPick, onToggle, o
         </label>
         {chosen && !open ? <button type="button" className={styles.change} onClick={onOpen} aria-label={`Cambiar ${label.toLowerCase()}`}>Cambiar</button> : null}
       </div>
-      {open ? <Choices legend={pick} name={`set-${step}`} products={products} value={value} onChange={onPick} /> : null}
+      <Reveal open={open}><Choices legend={pick} name={`set-${step}`} products={products} value={value} onChange={onPick} /></Reveal>
     </>
   );
 }
@@ -119,9 +128,8 @@ export function HomeSetBuilder({ mates, bombillas, termos }: {
         </div>
         <form className={styles.panel} onSubmit={(event) => { event.preventDefault(); addSet(); }}>
           <h3 className={styles.panelTitle}>Armá tu set</h3>
-          {step === "mate"
-            ? <Choices legend="Mate" name="set-mate" products={mates} value={mate.id} onChange={setMateId} />
-            : <Chosen label="Mate" product={mate} onChange={() => setStep("mate")} />}
+          <Reveal open={step === "mate"}><Choices legend="Mate" name="set-mate" products={mates} value={mate.id} onChange={setMateId} /></Reveal>
+          <Reveal open={step !== "mate"}><Chosen label="Mate" product={mate} onChange={() => setStep("mate")} /></Reveal>
           <Extra label="Bombilla" pick="Elegí la bombilla" step="bombilla" active={step} products={bombillas} value={bombillaId} onPick={setBombillaId}
             onToggle={toggle("bombilla", bombillas, setBombillaId)} onOpen={() => setStep("bombilla")} />
           <Extra label="Termo" pick="Elegí el termo" step="termo" active={step} products={termos} value={termoId} onPick={setTermoId}
