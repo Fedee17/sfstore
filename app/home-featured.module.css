@@ -129,19 +129,8 @@
   .carousel[data-layout="ritual"][data-swipe] .next { grid-column: 4; }
 }
 
-/* Owner decision 01/12: gift banners, one category per slide at every width, dots below instead of arrows. */
-.carousel[data-layout="banner"] .track { --columns: 1; }
-.carousel[data-layout="banner"][data-rotating-layout] { display: block; }
-.dots { display: flex; justify-content: center; gap: 4px; margin-block-start: 6px; }
-.dots button {
-  display: grid; place-items: center; inline-size: 28px; block-size: 28px;
-  padding: 0; border: 0; background: none; cursor: pointer;
-}
-.dots button::before {
-  content: ""; inline-size: 9px; block-size: 9px; border-radius: 999px;
-  background: var(--boutique-contact-border);
-  transition: inline-size 300ms ease, background-color 300ms ease;
-}
-.dots button[aria-current]::before { inline-size: 22px; background: var(--boutique-olive); }
-.dots button:focus-visible { outline: 2px solid var(--boutique-focus); outline-offset: 1px; border-radius: 999px; }
-@media (prefers-reduced-motion: reduce) { .dots button::before { transition: none; } }
+/* Owner request 10/12: «¿Cómo querés oler?» on the dark olive band of the boutique mockup, edge to edge; the cards stay light. */
+.deepBand { margin-block-end: 2rem; background: var(--boutique-deep); box-shadow: 0 0 0 100vmax var(--boutique-deep); clip-path: inset(0 -100vmax); }
+@media (width >= 1024px) { .deepBand { margin-block-end: 3rem; padding-block: 3.5rem; } }
+.discovery .deepBand .sectionTitle { color: var(--boutique-on-deep); }
+.discovery .deepBand .sectionTitle::before, .discovery .deepBand .sectionTitle::after { background: color-mix(in srgb, var(--boutique-on-deep) 35%, transparent); }

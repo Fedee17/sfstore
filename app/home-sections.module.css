@@ -51,42 +51,26 @@
 .contact:hover { background: var(--boutique-contact-hover); }
 .contact:focus-visible { outline: 2px solid var(--boutique-focus); outline-offset: 3px; }
 
-/* «Elegí un regalo a tu manera» (owner decision 01/12): one banner per category, sliding one at a time, straight on the
-   page background (no panel). Owner request 01/12: each banner is a full 2:1 themed scene. On phones the photo goes on
-   top and the text below; from 640 px the photo fills the banner and the text sits over its clear left side, on a dark
-   shade like the hero banner. */
-.giftBanner {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  overflow: hidden;
-  border: 1px solid var(--boutique-border);
-  border-radius: 1.25rem;
-  background: var(--boutique-surface);
-  color: var(--boutique-ink);
-}
-.giftBanner:hover { border-color: var(--boutique-contact-border); }
-.giftBanner:focus-visible { outline: 2px solid var(--boutique-focus); outline-offset: 3px; }
-.giftText { display: flex; flex-direction: column; justify-content: center; gap: .375rem; padding: 1.125rem 1.25rem 1.25rem; }
-@media (width >= 640px) { .giftText { padding: 1.5rem 1.75rem; } }
-.giftTitle { color: var(--boutique-heading); font-size: clamp(1.2rem, 2.2vw, 1.5rem); font-weight: 800; line-height: 1.15; }
-.giftLead { color: var(--boutique-muted); font-size: .9rem; line-height: 1.4; }
-.giftMore { margin-block-start: .5rem; color: var(--boutique-olive); font-size: .9rem; font-weight: 700; }
-.giftBanner:hover .giftMore { text-decoration: underline; text-underline-offset: 4px; }
-.giftPhoto { order: -1; display: block; aspect-ratio: 2 / 1; background: var(--boutique-canvas); }
-.giftPhoto img { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; }
-@media (width >= 640px) {
-  .giftBanner > * { grid-area: 1 / 1; }
-  .giftPhoto { position: relative; }
-  .giftPhoto::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to right, rgb(0 0 0 / .62), rgb(0 0 0 / .45) 30%, transparent 45%); }
-  .giftText { position: relative; z-index: 1; max-inline-size: 34%; text-shadow: 0 1px 8px rgb(0 0 0 / .45); }
-  .giftBanner :is(.giftTitle, .giftLead, .giftMore) { color: #fff; }
-}
+/* «Elegí un regalo a tu manera» (owner decision 10/12): the boutique mockup's three cards straight on the page
+   background — themed photo in a 4:3 frame, title with the «desde» price on its baseline, one muted line below. */
+.giftGrid { display: grid; gap: 1.5rem; margin-block-start: 1.25rem; }
+@media (width >= 768px) { .giftGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.giftCard { display: block; color: var(--boutique-ink); }
+.giftCard:focus-visible { outline: 2px solid var(--boutique-focus); outline-offset: 4px; border-radius: 1.25rem; }
+.giftPhoto { display: block; overflow: hidden; aspect-ratio: 4 / 3; border-radius: 1.25rem; background: var(--boutique-photo); }
+.giftPhoto img { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; transition: transform 700ms ease-out; }
+.giftCard:hover .giftPhoto img { transform: scale(1.03); }
+@media (prefers-reduced-motion: reduce) { .giftPhoto img { transition: none; } }
+.giftHead { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-block-start: 1rem; }
+.giftTitle { color: var(--boutique-heading); font-size: 1.25rem; font-weight: 800; letter-spacing: -.02em; }
+.giftCard:hover .giftTitle { text-decoration: underline; text-underline-offset: 4px; }
+.giftFrom { flex-shrink: 0; color: var(--boutique-muted); font-size: .875rem; }
+.giftFrom strong { color: var(--boutique-heading); font-weight: 800; }
+.giftLead { display: block; margin-block-start: .25rem; color: var(--boutique-muted); font-size: .9375rem; line-height: 1.45; }
 
-/* Same olive panel and ivory text as the «¿Qué estás buscando?» cards. */
-.advice {
-  background: var(--boutique-buy-background);
-  color: var(--boutique-surface);
-  box-shadow: var(--boutique-shadow);
-}
-.adviceText { color: color-mix(in srgb, var(--boutique-surface) 88%, transparent); }
-.advice .contact:focus-visible { outline-color: var(--boutique-surface); }
+/* Owner decision 10/12: the boutique mockup's light olive panel, dark text and solid olive button. */
+.advice { background: var(--color-sf-olive-soft); color: var(--boutique-heading); }
+.adviceText { color: var(--boutique-ink); }
+.adviceButton { background: var(--boutique-action); color: var(--boutique-surface); }
+.adviceButton:hover { background: var(--color-sf-olive-strong); }
+.adviceButton:focus-visible { outline: 2px solid var(--boutique-action); outline-offset: 2px; }

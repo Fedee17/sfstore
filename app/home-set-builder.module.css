@@ -1,0 +1,76 @@
+/* «Armá tu set» (owner request 10/12): only boutique tokens from app/storefront-theme.css. The panel uses the dark olive
+   and ivory of the footer; the button, the highlight of the hero. */
+.lead { margin-block-start: .5rem; color: var(--boutique-muted); font-size: .9375rem; line-height: 1.5; }
+/* Owner request 10/12 (mockup layout): on desktop the photo sits beside the panel and fills its height; below that it is
+   a landscape banner above the panel. */
+.layout { display: grid; gap: 1rem; margin-block-start: 1.25rem; }
+.photo { position: relative; overflow: hidden; aspect-ratio: 3 / 2; border-radius: 1.25rem; background: var(--boutique-photo); }
+@media (width >= 1024px) {
+  .layout { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: stretch; }
+  .photo { aspect-ratio: auto; min-block-size: 28rem; }
+}
+.photo img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; }
+.photo::after { content: ""; position: absolute; inset: 50% 0 0; background: linear-gradient(to top, rgb(0 0 0 / .55), transparent); }
+.caption { position: absolute; z-index: 1; inset: auto 1.5rem 1.25rem; color: var(--boutique-on-deep); font-size: 1.25rem; font-weight: 800; line-height: 1.2; }
+.panel { display: flex; flex-direction: column; padding: 1.5rem; border-radius: 1.25rem; background: var(--boutique-deep); color: var(--boutique-on-deep); }
+/* Spacing lives on the blocks, not in a gap, so a closed list takes no room at all. */
+.panel > * + * { margin-block-start: 1rem; }
+.panel > .reveal { margin-block-start: 0; }
+.panel > :nth-last-child(2) { margin-block-end: 1rem; }
+.reveal > div > * { margin-block-start: 1rem; }
+.reveal {
+  display: grid; grid-template-rows: 0fr; opacity: 0;
+  transition: grid-template-rows 280ms ease, opacity 200ms ease;
+}
+.reveal[data-open="true"] { grid-template-rows: 1fr; opacity: 1; }
+.reveal > div { overflow: hidden; min-block-size: 0; }
+@media (prefers-reduced-motion: reduce) { .reveal { transition: none; } }
+.panelTitle { font-size: 1.375rem; font-weight: 800; }
+.group { display: grid; gap: .5rem; }
+.group legend { margin-block-end: .5rem; color: var(--boutique-on-deep-muted); font-size: .8125rem; font-weight: 650; }
+.option {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .75rem;
+  min-block-size: 2.75rem; padding: .5rem .875rem; border: 1px solid rgb(247 239 228 / .22); border-radius: .875rem; cursor: pointer;
+}
+.option:has(input:checked) { border-color: var(--boutique-highlight); background: rgb(247 239 228 / .08); }
+.option:has(input:focus-visible) { outline: 2px solid var(--boutique-highlight); outline-offset: 2px; }
+.option input { accent-color: var(--boutique-highlight); }
+.optionName { font-size: .875rem; font-weight: 600; line-height: 1.3; }
+.optionPrice { font-size: .875rem; font-weight: 750; white-space: nowrap; }
+.summary { display: grid; gap: 1rem; margin-block-start: auto; padding-block-start: 1rem; border-block-start: 1px solid rgb(247 239 228 / .22); }
+.totalRow { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; font-size: .875rem; }
+.totalRow strong { color: var(--boutique-highlight); font-size: 2rem; font-weight: 800; letter-spacing: -.04em; }
+.note { margin-block-start: .25rem; color: var(--boutique-on-deep-muted); font-size: .8125rem; text-align: end; }
+.buy {
+  display: flex; align-items: center; justify-content: center; min-block-size: 3rem; border-radius: 999px;
+  background: var(--boutique-highlight); color: var(--boutique-deep); font-size: .9375rem; font-weight: 700;
+}
+.buy:hover { background: var(--color-sf-highlight); }
+.buy:focus-visible { outline: 2px solid var(--boutique-on-deep); outline-offset: 3px; }
+/* Owner request 10/12: a piece already chosen while another is open, and the «Cambiar» that opens it again. */
+.chosen, .extra {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: .5rem;
+  min-block-size: 2.75rem; padding-inline: .875rem .5rem; border: 1px solid rgb(247 239 228 / .22); border-radius: .875rem;
+}
+/* «Sumar …»: the whole box is the checkbox's label; a chosen piece keeps the highlight border and its «Cambiar» inside. */
+.extra { grid-template-columns: minmax(0, 1fr) auto; }
+.chosen, .extra:has(input:checked) { border-color: var(--boutique-highlight); background: rgb(247 239 228 / .08); }
+.extra { transition: border-color 260ms ease, background-color 260ms ease, padding 260ms ease; }
+.extra[data-open="true"]:has(input) { border-color: transparent; background: transparent; }
+/* Owner request 10/12: open, the row reads like the «Mate» heading — the piece's name, small and muted, the list close below. */
+.extra[data-open="true"]:has(input) { min-block-size: 0; padding-inline: 0; }
+.extra[data-open="true"] .option:has(input[type]) { min-block-size: 1.5rem; gap: .5rem; }
+.extra[data-open="true"] .optionName { color: var(--boutique-on-deep-muted); font-size: .8125rem; font-weight: 650; }
+.extra[data-open="true"] + .reveal > div > * { margin-block-start: .5rem; }
+@media (prefers-reduced-motion: reduce) { .extra { transition: none; } }
+.extra .option, .extra .option:has(input:checked) { min-block-size: 2.625rem; padding: 0; border: 0; background: none; }
+.extra .option:has(input:focus-visible) { outline-offset: 4px; }
+.chosenLabel { display: block; color: var(--boutique-on-deep-muted); font-size: .75rem; font-weight: 600; }
+.extra:not(:has(.change)) { grid-template-columns: minmax(0, 1fr); padding-inline-end: .875rem; }
+.change {
+  min-block-size: 2.75rem; padding-inline: .75rem; border-radius: 999px; color: var(--boutique-highlight);
+  font-size: .8125rem; font-weight: 700; text-decoration: underline; text-underline-offset: 3px;
+}
+.change:hover { background: rgb(247 239 228 / .08); }
+.change:focus-visible { outline: 2px solid var(--boutique-highlight); outline-offset: 2px; }
+@media (width >= 1024px) { .panel { padding: 2rem; } }

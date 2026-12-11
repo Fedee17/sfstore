@@ -175,6 +175,7 @@ async function renderHome(products = [], featuredSelection = selection, hero, is
   modules['./home-product-card'] = cards;
   modules['@/lib/catalog/perfume-card-notes'] = load('lib/catalog/perfume-card-notes.ts', modules);
   modules['./ritual-matero'] = load('app/ritual-matero.tsx', modules);
+  modules['./home-set-builder'] = { HomeSetBuilder: () => null };
   modules['@/lib/catalog/availability-order'] = ordering;
   modules['@/lib/seo/local-business'] = { buildLocalBusinessJsonLd: () => ({}), serializeJsonLd: JSON.stringify };
   Object.assign(modules, pageMetadataStubs);
@@ -213,8 +214,10 @@ test('discovery precedes featured and gifts/advice remain after featured without
   assert.ok(featured >= 0);
   // Without matero publications Ritual Matero is omitted instead of rendering empty tabs.
   assert.doesNotMatch(html, /id="ritual-matero"/);
-  assert.match(sections[featured + 1], /id="regalos"/);
-  assert.match(sections[featured + 2], /aria-labelledby="advice-title"/);
+  // Owner request 10/12: «¿Cómo querés oler?» sits right below «Los más elegidos».
+  assert.match(sections[featured + 1], /id="como-queres-oler"/);
+  assert.match(sections[featured + 2], /id="regalos"/);
+  assert.match(sections[featured + 3], /aria-labelledby="advice-title"/);
   // Owner request 04/12: the site no longer offers bank transfer (#126); cash price is one Mercado Pago payment with any card.
   assert.match(html, /Pagá con Mercado Pago/);
   assert.match(html, /Precio de contado en 1 pago con cualquier tarjeta/);
@@ -409,13 +412,15 @@ test('home keeps an empty hidden featured anchor when none are eligible, and omi
     const categories=sections.findIndex(s=>s.includes('id="explorar"'));
     assert.match(sections[categories+1],/id="productos"/);
     assert.doesNotMatch(html,/id="ritual-matero"/);
-    assert.match(sections[categories+2],/id="regalos"/);
+    // The scent finder lists every available perfume, featured or not; it is omitted only when none is available.
+    const next=sections.slice(categories+2).filter(s=>!s.includes('id="como-queres-oler"'));
+    assert.match(next[0],/id="regalos"/);
   }
 });
 
 test('family card shows the actual minimum transfer price and family destination with Desde only when needed', async () => {
   const family=product('f',{name:'Familia',slug:'familia-real',kind:'family',price:0,variants:[product('a',{price:100}),product('b',{price:200})]});
-  const html=await renderHome([family]);
+  const html=(await renderHome([family])).match(/<section id="productos"[\s\S]*?<\/section>/)[0];
   assert.match(html,/Desde .*75/);assert.equal((html.match(/href="\/producto\/familia-real"/g)??[]).length,2);
   assert.doesNotMatch(await renderHome([product('simple')]),/Desde /);
   assert.doesNotMatch(await renderHome([{...family,variants:[product('a'),product('b')]}]),/Desde /);
@@ -468,5 +473,6 @@ test('home featured carousel displays the selected products by descending displa
   ]);
   // Owner decision 01/12: the title stays in capitals.
   assert.ok(html.includes(">LOS MÁS ELEGIDOS DE SF STORE</h2>"));
-  assert.deepEqual([...html.matchAll(/data-product-slug="([^"]+)"/g)].map(match => match[1]), ['b', 'c', 'a']);
+  const featured = html.match(/<section id="productos"[\s\S]*?<\/section>/)[0];
+  assert.deepEqual([...featured.matchAll(/data-product-slug="([^"]+)"/g)].map(match => match[1]), ['b', 'c', 'a']);
 });

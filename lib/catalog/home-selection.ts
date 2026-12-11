@@ -1,6 +1,6 @@
 import type { PublicProduct } from "../../services/products";
 import { publicationAvailable } from "../products/public-families";
-import { hasValidWebPrice } from "../web-transfer-pricing";
+import { cardCashPrice, hasValidWebPrice } from "../web-transfer-pricing";
 import { isDecantProduct } from "./perfume-recommendation";
 import { CATALOG_ATTRIBUTE_KEYS, getCatalogAttributeValues, type CatalogAttributeKey } from "./attribute-config";
 import type { CardProduct } from "./perfume-card-notes";
@@ -95,4 +95,49 @@ export function getHomeCollections(products: PublicProduct[], order: readonly st
     { id: "verano", title: "PERFUMES PARA EL VERANO", products: pick(product => hasAttribute(product, CATALOG_ATTRIBUTE_KEYS.olfactoryFamily, SUMMER_FAMILIES)) },
     { id: "mujer", title: "PERFUMES PARA MUJER", products: pick(product => hasAttribute(product, CATALOG_ATTRIBUTE_KEYS.gender, ["femenino"])) },
   ].filter(collection => collection.products.length);
+}
+
+/** «¿Cómo querés oler?» under «Los más elegidos» (owner request 10/12): every available perfume, filtered by olfactory
+ *  family. Floral perfumes only show under «Todos». Featured first, then alphabetically, as in the rows above. */
+const SCENT_GROUPS = [
+  { label: "Frescos & Cítricos", families: ["fresco", "citrico", "acuatico", "aromatico"] },
+  { label: "Dulces & Nocturnos", families: ["gourmand", "ambarado", "frutal", "especiado"] },
+  { label: "Amaderados", families: ["amaderado", "cuero"] },
+] as const;
+
+export function getHomeScentGroups(products: PublicProduct[]) {
+  const perfumes = getHomeEligibleProducts(products.filter(product => product.category === "perfumes"))
+    .sort((a, b) => Number(b.featured) - Number(a.featured) || a.name.localeCompare(b.name, "es") || a.id.localeCompare(b.id));
+  return [
+    { label: "Todos", products: perfumes.slice(0, HOME_COLLECTION_LIMIT) },
+    ...SCENT_GROUPS.map(({ label, families }) => ({
+      label,
+      products: perfumes.filter(product => hasAttribute(product, CATALOG_ATTRIBUTE_KEYS.olfactoryFamily, families)).slice(0, HOME_COLLECTION_LIMIT),
+    })),
+  ].filter(group => group.products.length);
+}
+
+/** «Armá tu set» under Ritual Matero (owner request 10/12): mates and bombillas that go straight to the cart
+ *  (single publications in stock, with price and photo), available first as in the Ritual Matero tabs. */
+export function getHomeSetOptions(products: PublicProduct[]) {
+  const direct = getHomeEligibleProducts(products.filter(product => product.category === "mates" && product.kind !== "family"));
+  const of = (slugs: readonly string[], limit: number) => direct.filter(product => slugs.includes(product.categorySlug ?? "")).slice(0, limit);
+  // Owner report 10/12: a short choice, three rows per column counting «Sin bombilla» / «Sin termo».
+  return { mates: of(["mates"], 3), bombillas: of(["bombillas", "bombillones"], 2), termos: of(["termos"], 2) };
+}
+
+/** «Elegí un regalo a tu manera» (owner decision 10/12): lowest cash price of what each gift card leads to, among the
+ *  products the Home can show; null when there is none. */
+export function getHomeGiftFromPrices(products: PublicProduct[]) {
+  const eligible = getHomeEligibleProducts(products);
+  const lowest = (match: (product: HomeFeaturedProduct) => boolean) => {
+    const prices = eligible.filter(match).map(cardCashPrice).filter((price): price is number => price !== null);
+    return prices.length ? Math.min(...prices) : null;
+  };
+  const inMates = (slugs: readonly string[]) => (product: HomeFeaturedProduct) => product.category === "mates" && slugs.includes(product.categorySlug ?? "");
+  return {
+    perfumes: lowest(product => product.category === "perfumes"),
+    mates: lowest(inMates(["mates"])),
+    detalles: lowest(inMates(["bombillas", "bombillones", "accesorios-materos"])),
+  };
 }

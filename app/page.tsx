@@ -4,17 +4,18 @@ import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/seo/metadata";
 import { cache, Suspense, type CSSProperties } from "react";
 import { HomeProductCarousel } from "./home-product-card";
-import { HomeFeaturedCarousel } from "./home-featured-carousel";
 import { HomeHeroSlider } from "@/components/home-hero-slider";
 import { getHomeSlides } from "@/services/home-banners";
 import { SiteHeader } from "@/components/site-header";
 import { getHomeCardPricing } from "@/lib/catalog/home-card-presentation";
-import { getHomeCollections, getHomeFeaturedProducts, getHomeEligibleProducts, sortFeaturedForDisplay } from "@/lib/catalog/home-selection";
+import { getHomeCollections, getHomeFeaturedProducts, getHomeEligibleProducts, getHomeGiftFromPrices, getHomeScentGroups, getHomeSetOptions, sortFeaturedForDisplay } from "@/lib/catalog/home-selection";
 import { getHomeFeaturedOrder } from "@/services/home-featured-order";
 import { withPerfumeCardNotes } from "@/lib/catalog/perfume-card-notes";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
+import { formatWebPrice } from "@/lib/web-transfer-pricing";
 import { getPublicCatalog } from "@/services/cached-public-catalog";
 import { RitualMatero } from "./ritual-matero";
+import { HomeSetBuilder } from "./home-set-builder";
 import { availableFirst } from "@/lib/catalog/availability-order";
 import { buildLocalBusinessJsonLd, serializeJsonLd } from "@/lib/seo/local-business";
 import surface from "@/components/storefront-surface.module.css";
@@ -94,26 +95,38 @@ function BenefitCard({ benefit }: { benefit: (typeof benefits)[number] }) {
   );
 }
 
-// «Elegí un regalo a tu manera» (owner decision 01/12): one sliding banner per category. Owner request 01/12: each
-// banner is a full themed scene (`image`, 960 and 1600 px wide) generated from the real product photos.
-const giftBanners = [
-  { href: "/perfumes", title: "Perfumes para regalar", lead: "Árabes e inspirados, para cada estilo.", image: "regalo-perfumes" },
-  { href: "/mates", title: "Mates para regalar", lead: "Imperiales, camioneros y más, para usar todos los días.", image: "regalo-mates" },
-  { href: "/mates?categoria=bombillas", title: "Complementos materos", lead: "Bombillas y accesorios para acompañar el mate.", image: "regalo-complementos" },
-];
+// «Elegí un regalo a tu manera» (owner decision 10/12): the boutique mockup's three cards, each with its themed scene
+// (`image`, 960 and 1600 px wide) and the lowest cash price of what it leads to.
+const giftWays = [
+  { key: "perfumes", href: "/perfumes", title: "Un perfume", lead: "Para alguien que ya sabés cómo le gusta oler.", image: "regalo-perfumes" },
+  { key: "mates", href: "/mates", title: "Un mate", lead: "Para el que toma todos los días o recién arranca.", image: "regalo-mates" },
+  { key: "detalles", href: "/mates?categoria=bombillas", title: "Un detalle", lead: "Bombillas y accesorios para sumar a otro regalo.", image: "regalo-complementos" },
+] as const;
 
-function GiftBanner({ href, title, lead, image }: (typeof giftBanners)[number]) {
+/** The «desde» price streams in on its own, so the cards and their links never wait for the catalog. */
+async function GiftFrom({ kind }: { kind: (typeof giftWays)[number]["key"] }) {
+  const from = getHomeGiftFromPrices(await readHomeCatalog())[kind];
+  return from !== null ? <span className={sections.giftFrom}>desde <strong>{formatWebPrice(from)}</strong></span> : null;
+}
+
+function HomeGiftWays() {
   return (
-    <Link href={href} className={sections.giftBanner}>
-      <span className={sections.giftText}>
-        <span className={sections.giftTitle}>{title}</span>
-        <span className={sections.giftLead}>{lead}</span>
-        <span className={sections.giftMore}>Ver opciones <span aria-hidden="true">→</span></span>
-      </span>
-      <span aria-hidden="true" className={sections.giftPhoto}>
-        <img src={`/home/${image}-1600.webp`} srcSet={`/home/${image}-960.webp 960w, /home/${image}-1600.webp 1600w`} sizes="(width >= 1152px) 1152px, 100vw" width={1600} height={800} alt="" loading="lazy" decoding="async" />
-      </span>
-    </Link>
+    <ul className={sections.giftGrid}>
+      {giftWays.map(({ key, href, title, lead, image }) => (
+        <li key={key}>
+          <Link href={href} className={sections.giftCard}>
+            <span aria-hidden="true" className={sections.giftPhoto}>
+              <img src={`/home/${image}-960.webp`} srcSet={`/home/${image}-960.webp 960w, /home/${image}-1600.webp 1600w`} sizes="(width >= 768px) 360px, 100vw" width={960} height={480} alt="" loading="lazy" decoding="async" />
+            </span>
+            <span className={sections.giftHead}>
+              <span className={sections.giftTitle}>{title}</span>
+              <Suspense fallback={null}><GiftFrom kind={key} /></Suspense>
+            </span>
+            <span className={sections.giftLead}>{lead}</span>
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -154,6 +167,17 @@ async function FeaturedProducts() {
   );
 }
 
+async function HomeScentFinder() {
+  const groups = getHomeScentGroups(await readHomeCatalog()).map(group => ({ ...group, products: withPerfumeCardNotes(group.products) }));
+  return groups.length ? <RitualMatero groups={groups} id="como-queres-oler" title="¿Cómo querés oler?"
+    tabsLabel="Perfumes según cómo querés oler" layout="featured" groupLabel={false} deep /> : null;
+}
+
+async function HomeSetSection() {
+  const { mates, bombillas, termos } = getHomeSetOptions(await readHomeCatalog());
+  return mates.length ? <HomeSetBuilder mates={mates} bombillas={bombillas} termos={termos} /> : null;
+}
+
 async function HomeCollections() {
   const [catalog, order] = await Promise.all([readHomeCatalog(), getHomeFeaturedOrder()]);
   return getHomeCollections(catalog, order).map(collection => (
@@ -184,7 +208,7 @@ async function HomeRitualMatero() {
 export default async function Home() {
 
   const generalWhatsAppLink = buildWhatsAppUrl(
-    "Hola SFSTORE, quiero hacer una consulta desde la web.",
+    "Hola SFSTORE, quiero hacer un regalo y necesito ayuda para elegir.",
   );
   // Banners edited from the admin (Datos de la tienda → Banners de portada), with their dates applied now.
   const heroSlides = await getHomeSlides();
@@ -224,6 +248,11 @@ export default async function Home() {
           </Suspense>
         </section>
 
+        {/* Owner request 10/12: right below «Los más elegidos». */}
+        <Suspense fallback={null}>
+          <HomeScentFinder />
+        </Suspense>
+
         <Suspense fallback={null}>
           <HomeCollections />
         </Suspense>
@@ -231,21 +260,24 @@ export default async function Home() {
         <Suspense fallback={null}>
           <HomeRitualMatero />
         </Suspense>
+
+        {/* Owner request 10/12: right below Ritual Matero. */}
+        <Suspense fallback={null}>
+          <HomeSetSection />
+        </Suspense>
       </div>
 
       <section id="regalos" data-leaf="both" data-leaf-small="" className={`${sections.leaves} mx-auto max-w-6xl px-5 py-6 sm:px-8 lg:py-10`} aria-labelledby="gifts-title">
         <h2 id="gifts-title" className={`${sections.heading} text-2xl font-semibold sm:text-3xl`}>Elegí un regalo a tu manera</h2>
         <p className={`${sections.text} mt-2 text-sm leading-6`}>Explorá opciones según sus gustos y tu presupuesto.</p>
         {/* WhatsApp help is the «¿No sabés qué elegir?» block right below, not repeated here. */}
-        <div className="mt-4">
-          <HomeFeaturedCarousel layout="banner" cards={giftBanners.map((banner) => <GiftBanner key={banner.href} {...banner} />)} />
-        </div>
+        <HomeGiftWays />
       </section>
 
       <section data-leaf="left" style={{ "--leaf-left": "30%" } as CSSProperties} className={`${sections.leaves} mx-auto max-w-6xl px-5 pb-16 pt-4 sm:px-8`} aria-labelledby="advice-title">
-        <div className={`${sections.advice} flex flex-col gap-4 rounded-3xl p-5 sm:flex-row sm:items-center sm:justify-between sm:p-7`}>
-          <div><h2 id="advice-title" className="text-xl font-semibold">¿No sabés qué elegir?</h2><p className={`${sections.adviceText} mt-2 text-sm`}>Te asesoramos por WhatsApp.</p></div>
-          <a href={generalWhatsAppLink} target="_blank" rel="noopener noreferrer" className={`${sections.contact} inline-flex min-h-11 items-center justify-center rounded-full px-5 py-3 text-sm font-semibold`}>Consultar por WhatsApp<span className="sr-only">, abre una pestaña nueva</span></a>
+        <div className={`${sections.advice} flex flex-col items-start gap-5 rounded-[1.25rem] px-6 py-7 sm:flex-row sm:items-center sm:justify-between lg:px-10`}>
+          <div><h2 id="advice-title" className="text-xl font-extrabold tracking-[-0.02em]">¿No sabés cuál elegir?</h2><p className={`${sections.adviceText} mt-1 text-[15px]`}>Contanos para quién es y cuánto querés gastar, y te recomendamos por WhatsApp.</p></div>
+          <a href={generalWhatsAppLink} target="_blank" rel="noopener noreferrer" className={`${sections.adviceButton} inline-flex min-h-11 shrink-0 items-center justify-center rounded-full px-6 py-3 text-sm font-bold`}>Pedir una recomendación<span className="sr-only"> por WhatsApp, abre una pestaña nueva</span></a>
         </div>
       </section>
     </main>

@@ -56,12 +56,11 @@ test('featured price reveal strikes the list price and highlights the cash box, 
  const panel=source('components/product-price-panel.tsx');
  assert.match(panel,/display\.discounted \? <span className=\{styles\.optionsStrike\}>\{display\.list\}<\/span> : display\.list/);
  const carousel=source('app/home-featured-carousel.tsx');
- assert.match(carousel,/const reveals = layout !== "banner";/);
- assert.match(carousel,/useState<"waiting" \| "go" \| null>\(reveals \? "waiting" : null\)/);
+ assert.match(carousel,/useState<"waiting" \| "go">\("waiting"\)/);
  assert.match(carousel,/setPriceReveal\("go"\);\s*observer\.disconnect\(\);\s*cancelAnimationFrame\(frame\);/);
  // Already on screen at load: a one-time measure reveals it even without the observer's first report.
  assert.match(carousel,/if \(box\.height > 0 && shown \/ box\.height >= 0\.4\) reveal\(\);/);
- assert.match(carousel,/data-price-reveal=\{priceReveal \?\? undefined\}/);
+ assert.match(carousel,/data-price-reveal=\{priceReveal\}/);
  const css=source('components/product-price-panel.module.css');
  const motion=css.slice(css.indexOf('@media (prefers-reduced-motion: no-preference)'));
  assert.match(motion,/\[data-price-reveal="waiting"\]\) \.optionsStrike::after \{ transform: scaleX\(0\); \}/);
