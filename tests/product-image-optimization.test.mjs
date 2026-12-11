@@ -61,7 +61,7 @@ function imageStub(){const calls=[];return {calls,module:{default:props=>{calls.
 
 test('catalog cards and cart photos request a size near the one shown',()=>withSupabaseUrl(SUPABASE,()=>{
  const image=imageStub();
- const {ProductImage}=load('components/product-grid.tsx',{'react':React,'react/jsx-runtime':jsx,'next/image':image.module,'@/lib/products/public-families':{},'@/lib/pricing':{},'@/lib/web-transfer-pricing':{},'@/lib/whatsapp':{},'@/components/add-to-cart-button':{},'@/components/analytics-view':{},'@/lib/analytics/client':{},'@/components/perfume-note-chips':{},'@/components/product-price-panel':{},'@/lib/payments/installments':{},'./product-card.module.css':{default:{photo:'photo',cartPhoto:'cart',backdrop:'backdrop'}}});
+ const {ProductImage}=load('components/product-grid.tsx',{'react':React,'react/jsx-runtime':jsx,'next/image':image.module,'@/lib/products/public-families':{},'@/lib/pricing':{},'@/lib/web-transfer-pricing':{},'@/lib/whatsapp':{},'@/components/add-to-cart-button':{},'@/components/analytics-view':{},'@/lib/analytics/client':{},'@/components/perfume-note-chips':{},'@/components/mate-feature-chips':{},'@/lib/catalog/mate-card-features':{},'@/lib/catalog/matero-taxonomy':{},'@/components/product-price-panel':{},'@/lib/payments/installments':{},'./product-card.module.css':{default:{photo:'photo',cartPhoto:'cart',backdrop:'backdrop'}}});
  const product={name:'Perfume',imagePlaceholder:'P',primaryImageUrl:storage('products/p/1.webp'),primaryImageAlt:'Perfume'};
  renderToStaticMarkup(React.createElement(ProductImage,{product}));
  renderToStaticMarkup(React.createElement(ProductImage,{product,compact:true}));
