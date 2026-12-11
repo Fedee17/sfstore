@@ -8,7 +8,6 @@ import {
   MATE_CATALOG_CATEGORIES,
   mateCategoriesWithProducts,
   mateFiltersByCategory,
-  matchesMateCategory,
   normalizeMateCategory,
 } from "@/lib/catalog/mate-filters";
 import {
@@ -87,8 +86,12 @@ export default async function MatesPage({ searchParams }: MatesPageProps) {
     (entry): entry is [CatalogAttributeKey, string] => Boolean(entry[1]),
   );
   const filteredProducts = products.filter((product) => {
+    const matchesCategory = selectedCategory
+      ? (product.categorySlug ?? product.category) === selectedCategory
+      : true;
+
     // A family matches when any of its variants does.
-    return matchesMateCategory(product, selectedCategory) && activeAttributeFilters.every(([key, value]) =>
+    return matchesCategory && activeAttributeFilters.every(([key, value]) =>
       publicationHasCatalogAttribute(product, key, value),
     );
   });

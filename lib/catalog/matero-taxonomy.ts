@@ -21,7 +21,7 @@ export const MATERO_ACCESSORIES_CATEGORY = "accesorios-materos";
 export const MATERO_SUBCATEGORIES: readonly MateroSubcategory[] = [
   { slug: "mates", kind: "mates", menu: { label: "Mates", hrefValue: "mates" } },
   { slug: "termos", kind: "termos", menu: { label: "Termos", hrefValue: "termos" } },
-  { slug: "vasos-termicos", kind: "termos" },
+  { slug: "vasos-termicos", kind: "termos", menu: { label: "Vasos térmicos", hrefValue: "vasos-termicos" } },
   { slug: "bombillas", kind: "bombillas", menu: { label: "Bombillas", hrefValue: "bombillas" } },
   { slug: MATERO_ACCESSORIES_CATEGORY, kind: "otros", menu: { label: "Accesorios materos", hrefValue: MATERO_ACCESSORIES_CATEGORY } },
 ];
@@ -42,13 +42,3 @@ const bySlug = new Map(MATERO_SUBCATEGORIES.map(entry => [entry.slug, entry]));
 
 export const isMateroSubcategory = (slug: string | null | undefined) => Boolean(slug && bySlug.has(slug));
 export const materoKind = (slug: string | null | undefined): MateroKind | undefined => (slug ? bySlug.get(slug)?.kind : undefined);
-
-/**
- * Mates menu entry that lists a subcategory: its own, or else the first entry of its kind (owner decision 10/12/2026:
- * vasos térmicos are listed under «Termos»). Unknown slugs are returned as they are.
- */
-export function materoMenuSlug(slug: string | null | undefined) {
-  const entry = slug ? bySlug.get(slug) : undefined;
-  if (!entry || entry.menu) return slug ?? undefined;
-  return MATERO_SUBCATEGORIES.find((candidate) => candidate.menu && candidate.kind === entry.kind)?.slug ?? slug;
-}
