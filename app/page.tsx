@@ -8,8 +8,9 @@ import { HomeHeroSlider } from "@/components/home-hero-slider";
 import { getHomeSlides } from "@/services/home-banners";
 import { SiteHeader } from "@/components/site-header";
 import { getHomeCardPricing } from "@/lib/catalog/home-card-presentation";
-import { getHomeCollections, getHomeFeaturedProducts, getHomeEligibleProducts, getHomeGiftFromPrices, getHomeScentGroups, getHomeSetOptions, sortFeaturedForDisplay } from "@/lib/catalog/home-selection";
+import { getHomeCollections, getHomeFeaturedProducts, getHomeEligibleProducts, getHomeGiftFromPrices, getHomeScentGroups, getHomeSetOptions, homeFeaturedRanking, sortFeaturedForDisplay } from "@/lib/catalog/home-selection";
 import { getHomeFeaturedOrder } from "@/services/home-featured-order";
+import { getMostViewedProductIds } from "@/services/product-views";
 import { withPerfumeCardNotes } from "@/lib/catalog/perfume-card-notes";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
 import { formatWebPrice } from "@/lib/web-transfer-pricing";
@@ -155,9 +156,10 @@ const readHomeCatalog = cache(async () => {
 });
 
 async function FeaturedProducts() {
-  const [catalog, order] = await Promise.all([readHomeCatalog(), getHomeFeaturedOrder()]);
-  const products = getHomeFeaturedProducts(catalog, order);
-  const featuredProducts = sortFeaturedForDisplay(products, order, (product) => getHomeCardPricing(product)?.special ?? 0);
+  const [catalog, order, viewed] = await Promise.all([readHomeCatalog(), getHomeFeaturedOrder(), getMostViewedProductIds()]);
+  const products = getHomeFeaturedProducts(catalog, order, viewed);
+  // Owner decision 10/12: the most visited perfumes first, then the saved order.
+  const featuredProducts = sortFeaturedForDisplay(products, homeFeaturedRanking(viewed, order), (product) => getHomeCardPricing(product)?.special ?? 0);
   if (!featuredProducts.length) return null;
 
   return (
@@ -170,9 +172,9 @@ async function FeaturedProducts() {
 }
 
 async function HomeScentFinder() {
-  const [catalog, order] = await Promise.all([readHomeCatalog(), getHomeFeaturedOrder()]);
+  const [catalog, order, viewed] = await Promise.all([readHomeCatalog(), getHomeFeaturedOrder(), getMostViewedProductIds()]);
   // Owner request 10/12: no perfume of «Los más elegidos» or of an earlier tab is repeated.
-  const groups = getHomeScentGroups(catalog, order).map(group => ({ ...group, products: withPerfumeCardNotes(group.products) }));
+  const groups = getHomeScentGroups(catalog, order, viewed).map(group => ({ ...group, products: withPerfumeCardNotes(group.products) }));
   return groups.length ? <RitualMatero groups={groups} id="como-queres-oler" title="¿Cómo querés oler?"
     tabsLabel="Perfumes según cómo querés oler" layout="featured" groupLabel={false} deep /> : null;
 }
@@ -183,8 +185,8 @@ async function HomeSetSection() {
 }
 
 async function HomeCollections() {
-  const [catalog, order] = await Promise.all([readHomeCatalog(), getHomeFeaturedOrder()]);
-  return getHomeCollections(catalog, order).map(collection => (
+  const [catalog, order, viewed] = await Promise.all([readHomeCatalog(), getHomeFeaturedOrder(), getMostViewedProductIds()]);
+  return getHomeCollections(catalog, order, viewed).map(collection => (
     <section key={collection.id} id={collection.id} aria-labelledby={`home-${collection.id}-title`} className={`${featuredStyles.section} mx-auto max-w-6xl px-5 py-6 sm:px-8 lg:py-10`}>
       <h2 id={`home-${collection.id}-title`} className={featuredStyles.sectionTitle}>{collection.title}</h2>
       <HomeProductCarousel products={withPerfumeCardNotes(collection.products)} hideLabel />

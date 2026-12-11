@@ -159,6 +159,7 @@ async function renderHome(products = [], featuredSelection = selection, hero, is
     // The seeded banners equal the built-in ones, so the home renders the same slides either way.
     '@/services/home-banners': { getHomeSlides: async () => DEFAULT_HOME_SLIDES },
     '@/services/home-featured-order': { getHomeFeaturedOrder: async () => [] },
+    '@/services/product-views': { getMostViewedProductIds: async () => [] },
   };
   const panel = load('components/product-price-panel.tsx', { ...modules, '@/lib/pricing': savings, '@/lib/products/payment-prices': load('lib/products/payment-prices.ts', modules) });
   const installments = { getPublicInstallments: () => null };

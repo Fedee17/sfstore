@@ -47,16 +47,22 @@ function rankIn(order: readonly string[]) {
   return (product: { id: string }) => rank.get(product.id) ?? order.length;
 }
 
-/** Every featured product that can be shown, in the saved order and then alphabetically.
- *  Owner rule (01/12): «Los más elegidos» shows perfumes only; featured mates and termos lead Ritual Matero instead. */
-export function getAllHomeFeaturedProducts(products: PublicProduct[], order: readonly string[] = []): HomeFeaturedProduct[] {
-  const rank = rankIn(order);
-  return getHomeEligibleProducts(products.filter(product=>product.featured && product.category === "perfumes"))
+/** Owner decision 10/12: the most visited products (services/product-views.ts) lead, then the order saved from the admin. */
+export function homeFeaturedRanking(viewed: readonly string[], order: readonly string[]): string[] {
+  return [...new Set([...viewed, ...order])];
+}
+
+/** Every featured product that can be shown: the most visited perfumes (featured or not), then the saved order, then
+ *  alphabetically. Owner rule (01/12): «Los más elegidos» shows perfumes only; mates and termos lead Ritual Matero. */
+export function getAllHomeFeaturedProducts(products: PublicProduct[], order: readonly string[] = [], viewed: readonly string[] = []): HomeFeaturedProduct[] {
+  const rank = rankIn(homeFeaturedRanking(viewed, order));
+  const visited = new Set(viewed);
+  return getHomeEligibleProducts(products.filter(product=>(product.featured || visited.has(product.id)) && product.category === "perfumes"))
     .sort((a,b)=>rank(a)-rank(b)||a.name.localeCompare(b.name,"es")||a.id.localeCompare(b.id));
 }
 
-export function getHomeFeaturedProducts(products: PublicProduct[], order: readonly string[] = []): HomeFeaturedProduct[] {
-  return getAllHomeFeaturedProducts(products, order).slice(0, HOME_FEATURED_LIMIT);
+export function getHomeFeaturedProducts(products: PublicProduct[], order: readonly string[] = [], viewed: readonly string[] = []): HomeFeaturedProduct[] {
+  return getAllHomeFeaturedProducts(products, order, viewed).slice(0, HOME_FEATURED_LIMIT);
 }
 
 /** Card order in the carousel: the saved order first; the rest, most expensive first (the rule before the manual order). */
@@ -101,10 +107,10 @@ const SCENT_GROUPS = [
  *  by olfactory family, floral ones only under «Todos»).
  *  Owner request 10/12: a perfume is shown once on the home, a row holds one perfume per product line, and lines the
  *  home already shows go after the new ones. Featured first, then alphabetically. */
-function planHomePerfumeRows(products: PublicProduct[], order: readonly string[]) {
+function planHomePerfumeRows(products: PublicProduct[], order: readonly string[], viewed: readonly string[]) {
   const perfumes = getHomeEligibleProducts(products.filter(product => product.category === "perfumes"))
     .sort((a, b) => Number(b.featured) - Number(a.featured) || a.name.localeCompare(b.name, "es") || a.id.localeCompare(b.id));
-  const featured = getHomeFeaturedProducts(products, order);
+  const featured = getHomeFeaturedProducts(products, order, viewed);
   const shown = new Set(featured.map(product => product.id));
   const shownLines = new Set(featured.map(perfumeLine));
   const pick = (matches: (product: HomeFeaturedProduct) => boolean) => {
@@ -135,12 +141,12 @@ function planHomePerfumeRows(products: PublicProduct[], order: readonly string[]
   return { scentGroups, collections };
 }
 
-export function getHomeScentGroups(products: PublicProduct[], order: readonly string[] = []) {
-  return planHomePerfumeRows(products, order).scentGroups;
+export function getHomeScentGroups(products: PublicProduct[], order: readonly string[] = [], viewed: readonly string[] = []) {
+  return planHomePerfumeRows(products, order, viewed).scentGroups;
 }
 
-export function getHomeCollections(products: PublicProduct[], order: readonly string[] = []) {
-  return planHomePerfumeRows(products, order).collections;
+export function getHomeCollections(products: PublicProduct[], order: readonly string[] = [], viewed: readonly string[] = []) {
+  return planHomePerfumeRows(products, order, viewed).collections;
 }
 
 /** «Armá tu set» under Ritual Matero (owner request 10/12): mates and bombillas that go straight to the cart
