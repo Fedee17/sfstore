@@ -18,7 +18,7 @@ export const brand = {
   priceRange: "$2.000–$150.000",
   // Owner, 10/12: what buyers can expect from pickup and shipping, shown on the product, checkout, receipt and help.
   delivery: {
-    pickup: "Retirás el mismo día que se acredita el pago, en el horario del local.",
+    pickup: "Una vez acreditado el pago, podés retirar tu pedido en el horario de atención.",
     dispatch: "Si el pago se acredita hasta las 13 hs de un día hábil, el envío sale ese día; si no, el día hábil siguiente.",
     transit: "Andreani lo entrega en 2 a 5 días hábiles.",
     tracking: "Cuando lo despachamos, te mandamos el código de seguimiento por WhatsApp.",
