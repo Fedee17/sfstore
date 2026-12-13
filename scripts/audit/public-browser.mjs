@@ -129,7 +129,7 @@ async function auditPublicPages(page,width) {
             const summary=page.getByRole('complementary',{name:'Resumen de compra'});
             await summary.waitFor({timeout:12000});
             const subtotal=await rowPrice(summary,'Subtotal de lista');
-            const total=money(await summary.locator('strong').last().innerText({timeout:7000}));
+            const total=money(await summary.getByText(/^Total\s*·\s*Productos a precio de contado$/).locator('..').locator('strong').innerText({timeout:7000}));
             note('carrito contado '+item.slug,within(total,transfer)&&within(subtotal,list)?'PASS':'FAIL',JSON.stringify({product:heading,subtotal,total,expected:transfer}), 'critical');
             await screenshot(page,'cart-mobile');
             // Cart → delivery step (20/11) → pickup link → checkout. Links only; nothing is submitted.
