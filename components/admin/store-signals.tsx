@@ -28,10 +28,10 @@ export async function StoreSignals() {
   catch { return <section className={panel}><h3 className="text-xl font-semibold">De dónde llegan</h3><p role="alert" className="mt-3 text-sm text-sf-danger">No pudimos leer los datos de la tienda. El resto del informe no se ve afectado.</p></section>; }
   const days = `Últimos ${FUNNEL_WINDOW_DAYS} días`;
   return <>
-    <Panel title="De dónde llegan" note={`${days}, por pestaña. En la bio de Instagram usá el enlace con ?utm_source=instagram para que no figure como directo.`}>
+    <Panel title="De dónde llegan" note={`${days}, por pestaña. Una señal de compra es abrir WhatsApp o crear un pedido web; no confirma una venta. En la bio de Instagram usá el enlace con ?utm_source=instagram para que no figure como directo.`}>
       {data.sources.length ? <ol className="grid gap-1 text-sm">{data.sources.map(source => <li key={source.source} className={row}>
         <span className="font-semibold">{source.label}</span>
-        <span className="text-sf-muted">{count(source.visits, "visita", "visitas")} · {count(source.orders, "pedido", "pedidos")}</span>
+        <span className="text-sf-muted">{count(source.visits, "visita", "visitas")} · {count(source.orders, "señal de compra", "señales de compra")}</span>
       </li>)}</ol> : <Empty>Todavía no hay visitas medidas.</Empty>}
     </Panel>
     <Panel title="Consultas sin stock" note={`${days}: veces que tocaron «Sin stock: consultar» o «Consultar disponibilidad».`}>
