@@ -32,6 +32,8 @@
 .leaves[data-leaf-small]::before { inline-size: clamp(7rem, 10vw, 10rem); transform: scaleX(-1) rotate(28deg); }
 .leaves[data-leaf-small]::after { inline-size: clamp(7rem, 10vw, 10rem); transform: rotate(-24deg); }
 @media (width < 1280px) { .leaves::before, .leaves::after { display: none; } }
+/* Christmas (owner request 14/12): no loose branches while the garlands hang. */
+:global(html[data-season="navidad"]) .leaves::before, :global(html[data-season="navidad"]) .leaves::after { display: none; }
 
 .panel {
   border: 1px solid var(--boutique-border);
@@ -74,3 +76,54 @@
 .adviceButton { background: var(--boutique-action); color: var(--boutique-surface); }
 .adviceButton:hover { background: var(--color-sf-olive-strong); }
 .adviceButton:focus-visible { outline: 2px solid var(--boutique-action); outline-offset: 2px; }
+
+/* Christmas (owner decisions 14/12): the gifts come up under the benefits, framed and hung with the bauble garland, and
+   each photo is wrapped with a ribbon and a bow. Only rendered in season (app/page.tsx). */
+.giftsFrame {
+  position: relative;
+  padding: 64px 30px 30px;
+  border: 1px solid #e3c98f;
+  border-radius: 28px;
+  background: linear-gradient(160deg, #fbf3e6, #f6e6cf);
+  box-shadow: 0 12px 30px #6b3a1f18;
+}
+.giftsFrame::before {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: -14px;
+  block-size: 92px;
+  background: url("/navidad/guirnalda-esferas-quieta.svg") repeat-x center top / 240px 92px;
+  filter: drop-shadow(0 4px 4px #3b1a1440);
+  pointer-events: none;
+  content: "";
+}
+.giftsFrame::after { position: absolute; inset: 10px; border: 1px dashed #c9a24a70; border-radius: 20px; pointer-events: none; content: ""; }
+.giftsXmas h2 { color: #7d1626; }
+.giftsXmas h2::before {
+  display: inline-block;
+  inline-size: .7em;
+  block-size: .7em;
+  margin-inline-end: .45em;
+  background: url("/navidad/estrella.svg") center / contain no-repeat;
+  vertical-align: .02em;
+  content: "";
+}
+.giftsXmas .giftPhoto { position: relative; }
+.giftsXmas .giftPhoto::before {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(225deg, transparent 10%, #7d1626 10%, #a32436 13.5%, #7d1626 17%, transparent 17%);
+  content: "";
+}
+.giftBow { position: absolute; z-index: 2; inset-block-start: 16px; inset-inline-end: 15px; inline-size: 66px; block-size: 48px; filter: drop-shadow(0 3px 3px #3b0f1666); }
+.giftsXmas .giftFrom { padding: 2px 10px; border-radius: 999px; background: #f3e2b8; color: #6b4a14; }
+@media (width < 768px) {
+  .giftsFrame { padding: 52px 16px 18px; }
+  .giftsFrame::before { block-size: 58px; background-size: 150px 58px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes gift-bow { 0%, 100% { rotate: 0deg; } 25% { rotate: -9deg; } 55% { rotate: 7deg; } 80% { rotate: -3deg; } }
+  .giftsFrame::before { background-image: url("/navidad/guirnalda-esferas.svg"); }
+  .giftCard:hover .giftBow { transform-origin: 50% 55%; animation: gift-bow .9s ease-in-out; }
+}

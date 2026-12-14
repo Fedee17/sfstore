@@ -11,6 +11,8 @@ import floatingStyles from "./whatsapp-floating-button.module.css";
 import { CatalogSearchBox } from "./catalog-search-box";
 import { CartDrawer } from "./cart-drawer";
 import { useMateMenuCategories } from "./mate-menu-context";
+import { ChristmasDaysLeft } from "./christmas-days-left";
+import { ChristmasSparks } from "./christmas-sparks";
 
 const desktopLink = `${styles.desktopLink} shrink-0 whitespace-nowrap rounded-full transition hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-white`;
 
@@ -35,6 +37,10 @@ type DropdownMenuProps = {
   setOpenMenu: Dispatch<SetStateAction<MenuKey>>;
   current: boolean;
 };
+
+function ChristmasStar() {
+  return <svg aria-hidden="true" viewBox="0 0 24 24" className="xmas-star"><path d="M12 1.5l2.6 7.9H23l-6.8 4.9 2.6 7.9L12 17.3l-6.8 4.9 2.6-7.9L1 9.4h8.4z" fill="#d4a64a" /></svg>;
+}
 
 function SearchIcon() {
   return (
@@ -153,6 +159,12 @@ export function SiteHeader({ searchQuery = "" }: { searchQuery?: string }) {
   return <>
     {/* Review 21/11 (WCAG 2.4.1): keyboard users skip the header and menus. */}
     <a href="#contenido" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[60] focus:rounded-full focus:bg-[var(--boutique-surface,#fffcf6)] focus:px-4 focus:py-3 focus:text-sm focus:font-semibold focus:text-[var(--boutique-olive,#444f25)] focus:shadow-lg focus:outline-2 focus:outline-[var(--boutique-focus,#637134)]">Saltar al contenido</a>
+    {/* Owner decisions 14/12: Christmas ribbon until the 26th (app/navidad.css shows it only in season). */}
+    <p className="xmas-only xmas-ribbon">
+      <ChristmasSparks count={14} />
+      <span className="xmas-pedidos"><ChristmasStar />Comprá hasta el <b>jueves 18/12</b> y te llega antes de Navidad<ChristmasStar /><ChristmasDaysLeft /></span>
+      <span className="xmas-fiestas"><ChristmasStar />¡Felices fiestas! Gracias por elegirnos este año<ChristmasStar /></span>
+    </p>
     <header ref={headerRef} className="relative z-30 font-sans">
       <div data-storefront-chrome="" className={`${styles.headerBar} text-white`}>
         <div className={`${styles.headerRow} grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 px-4 py-2 sm:px-8 lg:grid-cols-[100px_minmax(0,1fr)_auto] lg:gap-5 lg:px-10 lg:py-3`}>
@@ -256,6 +268,8 @@ export function SiteHeader({ searchQuery = "" }: { searchQuery?: string }) {
             Ayuda
           </a>
         </div>
+        {/* Owner request 14/12: a draped garland instead of loose branches. */}
+        <div className="xmas-only xmas-garland" aria-hidden="true" />
     </nav>
   </>;
 }

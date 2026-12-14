@@ -9,7 +9,9 @@ import { Suspense } from "react";
 import { shareImage } from "@/lib/seo/share-image";
 import { openGraphBase } from "@/lib/seo/metadata";
 import { getSiteUrl } from "@/lib/seo/site-url";
+import { christmasSeasonScript } from "@/lib/seasonal/christmas";
 import "./globals.css";
+import "./navidad.css";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -66,7 +68,12 @@ export default async function RootLayout({
     <html
       lang="es-AR"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      // The season script below marks this element before React hydrates it.
+      suppressHydrationWarning
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: christmasSeasonScript() }} />
+      </head>
       <body className="min-h-full flex flex-col">
         <MateMenuProvider categories={await getMateMenuCategories()}>{children}</MateMenuProvider>
         <SiteFooter />
