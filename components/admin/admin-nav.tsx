@@ -14,7 +14,7 @@ const groups=[
   {label:"Catálogo",links:[["/admin/productos","Productos"],["/admin/productos/familias","Familias y variantes"],["/admin/productos/componentes","Cargadores"],["/admin/productos/precios","Ajustar precios"],["/admin/productos/dolar","Precios en dólares"],["/admin/productos/masivo","Cambiar estado en lote"]]},
   {label:"Stock y compras",links:[["/admin/consulta","Consulta rápida"],["/admin/inventario","Disponibilidad y reposición"],["/admin/inventario?view=movements","Movimientos"],["/admin/compras","Compras"],["/admin/proveedores","Proveedores"]]},
   {label:"Tienda",links:[["/admin/configuracion/banners","Banners de portada"],["/admin/configuracion/destacados","Destacados de portada"],["/admin/configuracion","Datos de la tienda"]]},
-  {label:"Informes",links:[["/admin/analytics","Resumen mensual"],["/admin/analytics#ultimos-dias","Rotación, horarios y embudo"]]},
+  {label:"Informes",links:[["/admin/analytics","Resumen mensual"],["/admin/analytics#ultimos-dias","Rotación y horarios"],["/admin/analytics/comportamiento","Comportamiento de clientes"]]},
 ];
 const icons:Record<string,AdminIconName>={"Vender":"receipt","Catálogo":"package","Stock y compras":"box","Tienda":"store","Informes":"chart"};
 const item="flex min-h-10 w-full items-center gap-3 rounded-xl px-3 text-sm font-medium text-sf-muted transition-colors hover:bg-sf-olive-soft/60 hover:text-sf-heading focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sf-olive";

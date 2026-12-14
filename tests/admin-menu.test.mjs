@@ -16,7 +16,7 @@ test('each group holds the screens of its task', () => {
   assert.deepEqual(hrefs['Catálogo'], ['/admin/productos', '/admin/productos/familias', '/admin/productos/componentes', '/admin/productos/precios', '/admin/productos/dolar', '/admin/productos/masivo']);
   assert.deepEqual(hrefs['Stock y compras'], ['/admin/consulta', '/admin/inventario', '/admin/inventario?view=movements', '/admin/compras', '/admin/proveedores']);
   assert.deepEqual(hrefs['Tienda'], ['/admin/configuracion/banners', '/admin/configuracion/destacados', '/admin/configuracion']);
-  assert.deepEqual(hrefs['Informes'], ['/admin/analytics', '/admin/analytics#ultimos-dias']);
+  assert.deepEqual(hrefs['Informes'], ['/admin/analytics', '/admin/analytics#ultimos-dias', '/admin/analytics/comportamiento']);
 });
 
 test('links with a query or an anchor never steal the current page mark', () => {

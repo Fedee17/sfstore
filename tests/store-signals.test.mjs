@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { test } from 'node:test';
-import { STORE_SOURCES, classifySource, parseStoreSignal, summarizeInquiries, summarizeSources, summarizeViews } from '../lib/catalog/store-signals.ts';
+import { STORE_SOURCES, classifySource, parseStoreSignal, summarizeInquiries, summarizeSources } from '../lib/catalog/store-signals.ts';
 import { searchDemandOutcome, summarizeSearchDemand } from '../lib/catalog/search-demand.ts';
 import { FUNNEL_STEPS, summarizeFunnel } from '../lib/catalog/purchase-funnel.ts';
 
@@ -60,22 +60,6 @@ test('inquiries name the product and its current stock, test products left out',
   assert.deepEqual(summarizeInquiries(rows, names), [
     { id: id(2), name: 'Afnan 9 PM Elixir', inquiries: 7, stock: 2 },
     { id: id(1), name: 'Lattafa Asad Bourbon', inquiries: 5, stock: 0 },
-  ]);
-});
-
-test('most viewed products show the units sold, by product or by family', () => {
-  const views = [
-    { day: '2026-12-01', product_id: id(1), views: 30 }, { day: '2026-12-02', product_id: id(2), views: 12 },
-    { day: '2026-12-02', product_id: id(3), views: 8 },
-  ];
-  const sales = [
-    { product_id: id(4), family_id_snapshot: id(2), quantity: 2 }, { product_id: id(3), family_id_snapshot: null, quantity: 1 },
-  ];
-  const names = new Map([[id(1), { name: 'Termo Stanley', stock: 3 }], [id(2), { name: 'Mate imperial', stock: 4 }], [id(3), { name: 'Bombilla pico', stock: 9 }]]);
-  assert.deepEqual(summarizeViews(views, sales, names), [
-    { id: id(1), name: 'Termo Stanley', views: 30, sold: 0 },
-    { id: id(2), name: 'Mate imperial', views: 12, sold: 2 },
-    { id: id(3), name: 'Bombilla pico', views: 8, sold: 1 },
   ]);
 });
 

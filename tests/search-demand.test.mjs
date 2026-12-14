@@ -80,7 +80,7 @@ test('the store records after the response and never blocks the search', () => {
   assert.match(service, /rpc\("record_search_demand"/);
   const report = service.slice(service.indexOf('export async function getSearchDemand'));
   assert.match(report, /^export async function getSearchDemand[^]*?await requireAdminSession\(\);\s*const client = getSupabaseAdminClient\(\);/);
-  assert.match(read('app/admin/analytics/page.tsx'), /<SearchDemand \/>/);
+  assert.match(read('app/admin/analytics/comportamiento/page.tsx'), /<SearchDemand \/>/);
 });
 
 // Owner request 08/12: searches made while testing the store are not demand.

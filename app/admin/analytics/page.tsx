@@ -1,11 +1,7 @@
 import Link from "next/link";
-import { Suspense } from "react";
-import { SearchDemand, SearchDemandFallback } from "@/components/admin/search-demand";
 import { SalesBreakdownChart, type BreakdownView } from "@/components/admin/analytics/sales-breakdown-chart";
 import { SalesHeatmapView } from "@/components/admin/analytics/sales-heatmap-view";
 import { TrendChart } from "@/components/admin/analytics/trend-chart";
-import { PurchaseFunnel, PurchaseFunnelFallback } from "@/components/admin/purchase-funnel";
-import { StoreSignals, StoreSignalsFallback } from "@/components/admin/store-signals";
 import { adminMoneyFromCents } from "@/lib/admin/money";
 import { AdminNav } from "@/components/admin/admin-nav";
 import { requireAdminSession } from "@/lib/admin-session";
@@ -57,12 +53,9 @@ export default async function AdminAnalyticsPage({ searchParams }: { searchParam
       {analytics && <Dashboard data={analytics} />}
       <section id="ultimos-dias" className="mt-12 border-t border-sf-border pt-8" aria-labelledby="recent-title">
         <h2 id="recent-title" className="text-2xl font-semibold tracking-tight">Últimos días</h2>
-        <p className="mt-2 max-w-3xl text-sm leading-6 text-sf-muted">La rotación mira los últimos {ABC_WINDOW_DAYS} días; el embudo y las búsquedas, los últimos 30, hasta hoy. Los horarios se pueden ver de los últimos {ABC_WINDOW_DAYS} días o de todo el historial. No cambian con el mes elegido arriba.</p>
+        <p className="mt-2 max-w-3xl text-sm leading-6 text-sf-muted">La rotación mira los últimos {ABC_WINDOW_DAYS} días, hasta hoy. Los horarios se pueden ver de los últimos {ABC_WINDOW_DAYS} días o de todo el historial. No cambian con el mes elegido arriba. Lo que hacen los clientes en la tienda está en <Link className="font-semibold text-sf-olive underline-offset-4 hover:underline" href="/admin/analytics/comportamiento">Comportamiento de clientes</Link>.</p>
         {analytics && <Rotation data={analytics.rotation} error={analytics.rotationError} />}
         {analytics && <Heatmap data={analytics.heatmap} />}
-        <Suspense fallback={<PurchaseFunnelFallback />}><PurchaseFunnel /></Suspense>
-        <Suspense fallback={<StoreSignalsFallback />}><StoreSignals /></Suspense>
-        <Suspense fallback={<SearchDemandFallback />}><SearchDemand /></Suspense>
       </section>
     </section>
   </main>;
