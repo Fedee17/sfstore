@@ -8,7 +8,7 @@ import { commercialDate } from "@/lib/commercial-reporting/periods";
 import { isTestOrder, type FunnelOrder } from "@/lib/catalog/purchase-funnel";
 import { summarizeCampaigns, summarizeInquiries, summarizeSources, type StoreSignalRow } from "@/lib/catalog/store-signals";
 import {
-  BEHAVIOR_WINDOW_DAYS, summarizeDevices, summarizeProducts, summarizeVisitHours, summarizeWeek,
+  BEHAVIOR_WINDOW_DAYS, campaignHighlights, deviceGap, suggestActions, summarizeDevices, summarizeProducts, summarizeVisitHours, summarizeWeek,
   type CatalogItem, type ProductMeta, type SoldLine, type ViewRow,
 } from "@/lib/catalog/customer-behavior";
 
@@ -35,7 +35,7 @@ const chunks = (ids: string[]) => Array.from({ length: Math.ceil(ids.length / ID
 /** Name, current stock and category of products and family publications (a family adds the stock of its variants). */
 async function readProducts(ids: string[]) {
   const client = getSupabaseAdminClient();
-  const raw = new Map<string, { name: string; stock: number; categoryId: string | null }>();
+  const raw = new Map<string, { name: string; stock: number; categoryId: string | null; family?: true }>();
   for (const chunk of chunks(ids)) {
     const [products, families, variants] = await Promise.all([
       client.from("products").select("id,name,stock,category_id").in("id", chunk),
@@ -46,7 +46,7 @@ async function readProducts(ids: string[]) {
     for (const row of products.data ?? []) raw.set(row.id, { name: row.name, stock: Number(row.stock) || 0, categoryId: row.category_id });
     for (const row of families.data ?? []) {
       const stock = (variants.data ?? []).filter(variant => variant.family_id === row.id).reduce((sum, variant) => sum + (Number(variant.stock) || 0), 0);
-      raw.set(row.id, { name: row.name, stock, categoryId: row.category_id });
+      raw.set(row.id, { name: row.name, stock, categoryId: row.category_id, family: true });
     }
   }
   const categoryIds = [...new Set([...raw.values()].flatMap(row => row.categoryId ? [row.categoryId] : []))];
@@ -56,7 +56,7 @@ async function readProducts(ids: string[]) {
     if (error) throw new Error("BEHAVIOR_CATEGORIES_READ_FAILED");
     for (const row of data ?? []) names.set(row.id, row.name);
   }
-  return new Map<string, ProductMeta>([...raw].map(([id, row]) => [id, { name: row.name, stock: row.stock, category: row.categoryId ? names.get(row.categoryId) ?? null : null }]));
+  return new Map<string, ProductMeta>([...raw].map(([id, row]) => [id, { name: row.name, stock: row.stock, category: row.categoryId ? names.get(row.categoryId) ?? null : null, ...(row.family ? { family: true as const } : {}) }]));
 }
 
 /** What the store shows today with stock: single products and family publications (variants added up). */
@@ -105,14 +105,20 @@ export const getCustomerBehavior = cache(async () => {
     ...sales.flatMap(line => [line.product_id, line.family_id_snapshot].filter((id): id is string => !!id)),
   ])];
   const products = await readProducts(ids);
+  const campaigns = summarizeCampaigns(signals), highlights = campaignHighlights(campaigns);
+  const items = summarizeProducts(views, signals, sales, products, catalog);
+  const hours = summarizeVisitHours(signals), devices = summarizeDevices(signals), inquiries = summarizeInquiries(signals, products);
+  const actions = suggestActions({ inquiries, items: items.items, peak: hours.peak, best: campaigns.find(row => row.campaign === highlights.best) ?? null })
+    .map(action => action.kind === "review"
+      ? { ...action, href: products.get(action.id)?.family ? `/admin/productos/familias/${action.id}` : `/admin/productos/${action.id}/editar` }
+      : action);
   return {
     since, today,
     week: summarizeWeek(signals, today),
     sources: summarizeSources(signals),
-    campaigns: summarizeCampaigns(signals),
-    products: summarizeProducts(views, signals, sales, products, catalog),
-    hours: summarizeVisitHours(signals),
-    devices: summarizeDevices(signals),
-    inquiries: summarizeInquiries(signals, products),
+    campaigns, highlights,
+    products: items,
+    hours, devices, gap: deviceGap(devices),
+    inquiries, actions,
   };
 });

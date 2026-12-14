@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { test } from 'node:test';
 import { campaignTag, deviceOf, deviceSignal, parseStoreSignal, summarizeCampaigns } from '../lib/catalog/store-signals.ts';
-import { summarizeDevices, summarizeProducts, summarizeVisitHours, summarizeWeek } from '../lib/catalog/customer-behavior.ts';
+import { campaignHighlights, deviceGap, suggestActions, summarizeDevices, summarizeProducts, summarizeVisitHours, summarizeWeek } from '../lib/catalog/customer-behavior.ts';
 
 const root = resolve(import.meta.dirname, '..');
 const read = path => readFileSync(resolve(root, path), 'utf8');
@@ -46,6 +46,8 @@ test('the week compares the last 7 days with the 7 before and lists 30 days', ()
   assert.deepEqual(week.current, { visits: 50, orders: 2, conversion: 4 });
   assert.deepEqual(week.previous, { visits: 25, orders: 1, conversion: 4 });
   assert.equal(week.measuredDays, 3);
+  assert.deepEqual(week.bestDay, { day: '2026-12-11', weekday: 4, visits: 40 });
+  assert.equal(summarizeWeek([], '2026-12-11').bestDay, null);
   assert.equal(summarizeWeek([], '2026-12-11').current.conversion, null);
 });
 
@@ -77,14 +79,57 @@ test('products show visits, carts and units sold, by category, and the stock nob
   const catalog = [{ id: id(1), name: 'Termo Stanley', stock: 3 }, { id: id(5), name: 'Yerbera', stock: 6 }, { id: id(6), name: 'Matero sin stock', stock: 0 }, { id: id(7), name: 'Azucarera', stock: 2 }];
   const result = summarizeProducts(views, signals, sales, products, catalog);
   assert.deepEqual(result.items, [
-    { id: id(1), name: 'Termo Stanley', views: 30, carts: 0, sold: 0, stock: 3 },
-    { id: id(2), name: 'Mate imperial', views: 12, carts: 4, sold: 2, stock: 4 },
-    { id: id(3), name: 'Bombilla pico', views: 0, carts: 1, sold: 1, stock: 9 },
+    { id: id(1), name: 'Termo Stanley', views: 30, carts: 0, sold: 0, stock: 3, zone: 'stuck' },
+    { id: id(2), name: 'Mate imperial', views: 12, carts: 4, sold: 2, stock: 4, zone: 'quiet' },
+    { id: id(3), name: 'Bombilla pico', views: 0, carts: 1, sold: 1, stock: 9, zone: 'quiet' },
   ]);
   assert.deepEqual(result.categories, [
     { name: 'Termos', views: 30, carts: 0, sold: 0 }, { name: 'Mates', views: 12, carts: 4, sold: 2 }, { name: 'Bombillas', views: 0, carts: 1, sold: 1 },
   ]);
   assert.deepEqual(result.unseen, { count: 2, items: [{ id: id(5), name: 'Yerbera', stock: 6 }, { id: id(7), name: 'Azucarera', stock: 2 }] });
+});
+
+test('product zones split by the median of visits and the overall sales per visit', () => {
+  const products = new Map([1, 2, 3, 4].map(n => [id(n), { name: `P${n}`, stock: 1, category: null }]));
+  const views = [[1, 100], [2, 80], [3, 10], [4, 5]].map(([n, v]) => ({ day: '2026-12-01', product_id: id(n), views: v }));
+  const sales = [[1, 10], [3, 2]].map(([n, q]) => ({ product_id: id(n), family_id_snapshot: null, quantity: q }));
+  const zones = Object.fromEntries(summarizeProducts(views, [], sales, products, []).items.map(item => [item.name, item.zone]));
+  assert.deepEqual(zones, { P1: 'star', P2: 'stuck', P3: 'quiet', P4: 'low' });
+});
+
+test('campaign highlights: the one that converts best (20 visits or more) and the one that brings most', () => {
+  const rows = [{ campaign: 'reel', visits: 640, orders: 9 }, { campaign: 'historia', visits: 415, orders: 11 }, { campaign: 'prueba', visits: 10, orders: 5 }];
+  assert.deepEqual(campaignHighlights(rows), { best: 'historia', widest: 'reel' });
+  assert.deepEqual(campaignHighlights([{ campaign: 'reel', visits: 50, orders: 0 }]), { best: null, widest: 'reel' });
+  assert.deepEqual(campaignHighlights([]), { best: null, widest: null });
+});
+
+test('the device gap names the step where the phone loses most against the computer', () => {
+  const device = (label, steps) => ({ device: label === 'Celular' ? 'movil' : 'compu', label, steps, conversion: null });
+  const gap = deviceGap([
+    device('Celular', { visita: 4120, product: 2380, cart: 290, checkout: 118, pedido: 66 }),
+    device('Computadora', { visita: 1007, product: 702, cart: 95, checkout: 51, pedido: 35 }),
+  ]);
+  assert.equal(gap.from, 'cart');
+  assert.equal(gap.to, 'checkout');
+  assert.equal(Math.round(gap.phone), 41);
+  assert.equal(Math.round(gap.compu), 54);
+  assert.equal(deviceGap([device('Celular', { visita: 5, product: 1, cart: 0, checkout: 0, pedido: 0 }), device('Computadora', { visita: 5, product: 4, cart: 0, checkout: 0, pedido: 0 })]), null);
+});
+
+test('suggested actions follow fixed rules: restock, when to post, which page to review', () => {
+  const actions = suggestActions({
+    inquiries: [{ id: id(1), name: 'Asad', inquiries: 17, stock: 0 }, { id: id(2), name: 'Yara', inquiries: 9, stock: 0 }],
+    items: [{ id: id(1), name: 'Asad', views: 412, carts: 38, sold: 14, stock: 0 }, { id: id(3), name: 'Mate', views: 184, carts: 7, sold: 0, stock: 12 }],
+    peak: { weekday: 2, hour: 21, visits: 66 },
+    best: { campaign: 'historia', visits: 415, orders: 11 },
+  });
+  assert.deepEqual(actions, [
+    { kind: 'restock', id: id(1), name: 'Asad', inquiries: 17, views: 412 },
+    { kind: 'post', weekday: 2, hour: 21, campaign: { campaign: 'historia', visits: 415, orders: 11 } },
+    { kind: 'review', id: id(3), name: 'Mate', views: 184 },
+  ]);
+  assert.deepEqual(suggestActions({ inquiries: [{ id: id(1), name: 'A', inquiries: 3, stock: 2 }], items: [{ id: id(3), name: 'M', views: 19, carts: 0, sold: 0, stock: 1 }], peak: null, best: null }), []);
 });
 
 test('visit hours fill a weekday × hour grid and name the busiest slot', () => {
@@ -125,10 +170,10 @@ test('the store sends cart adds and campaigns once per tab; the routes add the d
 test('the page has the five blocks and moved the funnel and searches out of the monthly report', () => {
   const page = read('app/admin/analytics/comportamiento/page.tsx');
   assert.match(page, /requireAdminSession\(\)/);
-  for (const block of ['<BehaviorWeek', '<BehaviorSources', '<BehaviorProducts', '<BehaviorHours', '<PurchaseFunnel', '<BehaviorFriction', '<SearchDemand'])
+  for (const block of ['<BehaviorWeek', '<BehaviorSources', '<BehaviorProducts', '<BehaviorHours', '<BehaviorFriction', '<BehaviorInquiries', '<SearchDemand', '<PurchaseFunnel'])
     assert.match(page, new RegExp(block), block);
   const view = read('components/admin/customer-behavior.tsx');
-  for (const title of ['Cómo va la semana', 'Qué trae clientes', 'Qué miran y qué compran', 'Cuándo entran', 'Celular y computadora', 'Consultas sin stock', 'Ver como tabla'])
+  for (const title of ['Cómo va la semana', 'Qué hacer esta semana', 'Qué trae clientes', 'Qué miran y qué compran', 'Cuándo entran', 'Celular y computadora', 'Consultas sin stock', 'Ver como tabla', 'Ahí se pierde más'])
     assert.ok(view.includes(title), title);
   const monthly = read('app/admin/analytics/page.tsx');
   assert.doesNotMatch(monthly, /PurchaseFunnel|SearchDemand|StoreSignals/);

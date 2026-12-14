@@ -6,7 +6,7 @@ import { isKnownFixture } from "../commercial-reporting/evidence.ts";
 import { DEVICE_STEPS, STORE_SIGNALS_TOP, addHits, type DeviceStep, type StoreSignalRow } from "./store-signals.ts";
 
 export const BEHAVIOR_WINDOW_DAYS = 30;
-export type ProductMeta = { name: string; stock: number; category: string | null };
+export type ProductMeta = { name: string; stock: number; category: string | null; family?: true };
 export type ViewRow = { day: string; product_id: string; views: number };
 export type SoldLine = { product_id: string | null; family_id_snapshot: string | null; quantity: number };
 export type CatalogItem = { id: string; name: string; stock: number };
@@ -30,7 +30,28 @@ export function summarizeWeek(rows: StoreSignalRow[], today: string, windowDays 
     const sum = { visits: slice.reduce((n, d) => n + d.visits, 0), orders: slice.reduce((n, d) => n + d.orders, 0) };
     return { ...sum, conversion: rate(sum.orders, sum.visits) };
   };
-  return { days, current: total(0, 7), previous: total(7, 14), measuredDays: days.filter(d => d.visits > 0).length };
+  const best = days.slice(-7).reduce<(typeof days)[number] | null>((top, d) => d.visits > 0 && (!top || d.visits > top.visits) ? d : top, null);
+  const bestDay = best ? { day: best.day, weekday: (new Date(`${best.day}T12:00:00Z`).getUTCDay() + 6) % 7, visits: best.visits } : null;
+  return { days, current: total(0, 7), previous: total(7, 14), measuredDays: days.filter(d => d.visits > 0).length, bestDay };
+}
+
+/**
+ * Where a product sits on the «Qué miran y qué compran» map: visits above or below the median of the listed products,
+ * and sales per visit above or below the overall ratio. star = many visits and sells; stuck = many visits, sells little;
+ * quiet = few visits but sells; low = few visits, sells little.
+ */
+export type ProductZone = "star" | "stuck" | "quiet" | "low";
+function withZones<T extends { views: number; sold: number }>(items: T[]): { items: (T & { zone: ProductZone })[]; split: { views: number; rate: number } } {
+  const seen = items.filter(item => item.views > 0).map(item => item.views).sort((a, b) => a - b);
+  const middle = Math.floor(seen.length / 2);
+  const median = seen.length ? (seen.length % 2 ? seen[middle] : (seen[middle - 1] + seen[middle]) / 2) : 0;
+  const views = items.reduce((n, item) => n + (item.views > 0 ? item.views : 0), 0);
+  const overall = views ? items.reduce((n, item) => n + (item.views > 0 ? item.sold : 0), 0) / views : 0;
+  return { split: { views: median, rate: overall }, items: items.map(item => {
+    const many = item.views > 0 && item.views >= median;
+    const sells = item.views > 0 ? item.sold > 0 && item.sold / item.views >= overall : item.sold > 0;
+    return { ...item, zone: (many ? (sells ? "star" : "stuck") : (sells ? "quiet" : "low")) as ProductZone };
+  }) };
 }
 
 /**
@@ -63,8 +84,9 @@ export function summarizeProducts(views: ViewRow[], signals: StoreSignalRow[], s
   }).sort((a, b) => b.views - a.views || b.carts - a.carts || a.name.localeCompare(b.name, "es-AR"));
   const unseen = catalog.filter(item => item.stock > 0 && !viewed.has(item.id) && !isKnownFixture("product", item.id))
     .sort((a, b) => b.stock - a.stock || a.name.localeCompare(b.name, "es-AR"));
+  const zoned = withZones(items.slice(0, STORE_SIGNALS_TOP));
   return {
-    items: items.slice(0, STORE_SIGNALS_TOP),
+    items: zoned.items, split: zoned.split,
     categories: [...categories].map(([name, totals]) => ({ name, ...totals }))
       .filter(row => row.views || row.carts || row.sold).sort((a, b) => b.views - a.views || b.sold - a.sold || a.name.localeCompare(b.name, "es-AR")),
     unseen: { count: unseen.length, items: unseen.slice(0, STORE_SIGNALS_TOP) },
@@ -98,4 +120,56 @@ export function summarizeDevices(rows: StoreSignalRow[]) {
     }
     return { device, label: DEVICE_LABELS[device], steps, conversion: rate(steps.pedido, steps.visita) };
   });
+}
+
+/** Campaigns need at least this many visits before their sales per visit count as «la que mejor convierte». */
+export const CAMPAIGN_MIN_VISITS = 20;
+type Campaign = { campaign: string; visits: number; orders: number };
+
+/** The campaign that converts best (with enough visits and some order) and the one that brought most visits. */
+export function campaignHighlights(rows: Campaign[]) {
+  const best = rows.filter(row => row.visits >= CAMPAIGN_MIN_VISITS && row.orders > 0)
+    .reduce<Campaign | null>((top, row) => !top || row.orders / row.visits > top.orders / top.visits ? row : top, null);
+  const widest = rows.reduce<Campaign | null>((top, row) => !top || row.visits > top.visits ? row : top, null);
+  return { best: best?.campaign ?? null, widest: widest?.campaign ?? null };
+}
+
+/** Each device needs at least this many tabs on a step before its next step is compared. */
+export const DEVICE_MIN_TABS = 20;
+
+/** The step where the phone keeps the fewest tabs against the computer (per 100 that reached the step before), if any. */
+export function deviceGap(devices: ReturnType<typeof summarizeDevices>) {
+  const phone = devices.find(d => d.device === "movil"), compu = devices.find(d => d.device === "compu");
+  if (!phone || !compu) return null;
+  let gap: { from: DeviceStep; to: DeviceStep; phone: number; compu: number } | null = null;
+  DEVICE_STEPS.slice(1).forEach((to, index) => {
+    const from = DEVICE_STEPS[index];
+    if (phone.steps[from] < DEVICE_MIN_TABS || compu.steps[from] < DEVICE_MIN_TABS) return;
+    const p = phone.steps[to] / phone.steps[from] * 100, c = compu.steps[to] / compu.steps[from] * 100;
+    if (c > p && (!gap || c - p > gap.compu - gap.phone)) gap = { from, to, phone: p, compu: c };
+  });
+  return gap as { from: DeviceStep; to: DeviceStep; phone: number; compu: number } | null;
+}
+
+/** A product page needs at least this many visits without a sale before it is suggested for review. */
+export const REVIEW_MIN_VIEWS = 20;
+type Inquiry = { id: string; name: string; inquiries: number; stock: number };
+type Item = { id: string; name: string; views: number; sold: number };
+export type BehaviorAction =
+  | { kind: "restock"; id: string; name: string; inquiries: number; views: number }
+  | { kind: "post"; weekday: number; hour: number; campaign: Campaign | null }
+  | { kind: "review"; id: string; name: string; views: number };
+
+/**
+ * «Qué hacer esta semana», by fixed rules: restock the most asked-for product without stock; post before the busiest
+ * hour (naming the campaign that converts best); review the most visited page with no sale.
+ */
+export function suggestActions({ inquiries, items, peak, best }: { inquiries: Inquiry[]; items: Item[]; peak: { weekday: number; hour: number } | null; best: Campaign | null }) {
+  const actions: BehaviorAction[] = [];
+  const restock = inquiries.find(row => row.stock <= 0);
+  if (restock) actions.push({ kind: "restock", id: restock.id, name: restock.name, inquiries: restock.inquiries, views: items.find(item => item.id === restock.id)?.views ?? 0 });
+  if (peak) actions.push({ kind: "post", weekday: peak.weekday, hour: peak.hour, campaign: best });
+  const review = items.filter(item => item.sold === 0 && item.views >= REVIEW_MIN_VIEWS).sort((a, b) => b.views - a.views)[0];
+  if (review) actions.push({ kind: "review", id: review.id, name: review.name, views: review.views });
+  return actions;
 }
