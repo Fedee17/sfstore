@@ -123,6 +123,7 @@ test('an order sent by WhatsApp counts as an order, and web payments are compare
   assert.deepEqual([paid.label, paid.count, paid.fromPrevious], ['Pagaron en la web', 1, 50]);
   assert.equal(summary.overall, 12.5);
   assert.equal(summary.days, 2);
+  assert.deepEqual(summary.outcome, { quoted: 0, web: 2, whatsapp: 3, paid: 1 });
 });
 
 test('the checkout counts the WhatsApp order and the migration only widens the allowed steps', () => {
@@ -132,5 +133,5 @@ test('the checkout counts the WhatsApp order and the migration only widens the a
   const sql = read('supabase/migrations/202612110003_funnel_whatsapp_step.sql').replace(/^--.*$/gm, '');
   assert.match(sql, /check \(step in \('product', 'cart', 'checkout', 'whatsapp'\)\)/);
   assert.doesNotMatch(sql, /\b(insert|update|delete|drop table)\b/i);
-  assert.match(read('components/admin/purchase-funnel.tsx'), /step\.detail/);
+  assert.match(read('components/admin/customer-behavior.tsx'), /funnel\.outcome/);
 });

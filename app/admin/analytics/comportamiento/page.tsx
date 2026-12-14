@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 import { AdminNav } from "@/components/admin/admin-nav";
 import { BehaviorFallback, BehaviorFriction, BehaviorHours, BehaviorInquiries, BehaviorProducts, BehaviorSources, BehaviorWeek } from "@/components/admin/customer-behavior";
-import { PurchaseFunnel, PurchaseFunnelFallback } from "@/components/admin/purchase-funnel";
 import { SearchDemand, SearchDemandFallback } from "@/components/admin/search-demand";
 import { requireAdminSession } from "@/lib/admin-session";
 
@@ -25,7 +24,6 @@ export default async function CustomerBehaviorPage() {
           <Suspense fallback={<BehaviorFallback title="Consultas sin stock" />}><BehaviorInquiries /></Suspense>
           <Suspense fallback={<SearchDemandFallback />}><SearchDemand /></Suspense>
         </div>
-        <Suspense fallback={<PurchaseFunnelFallback />}><PurchaseFunnel /></Suspense>
       </section>
     </section>
   </main>;

@@ -170,8 +170,9 @@ test('the store sends cart adds and campaigns once per tab; the routes add the d
 test('the page has the five blocks and moved the funnel and searches out of the monthly report', () => {
   const page = read('app/admin/analytics/comportamiento/page.tsx');
   assert.match(page, /requireAdminSession\(\)/);
-  for (const block of ['<BehaviorWeek', '<BehaviorSources', '<BehaviorProducts', '<BehaviorHours', '<BehaviorFriction', '<BehaviorInquiries', '<SearchDemand', '<PurchaseFunnel'])
+  for (const block of ['<BehaviorWeek', '<BehaviorSources', '<BehaviorProducts', '<BehaviorHours', '<BehaviorFriction', '<BehaviorInquiries', '<SearchDemand'])
     assert.match(page, new RegExp(block), block);
+  assert.doesNotMatch(page, /PurchaseFunnel/, 'the phone and computer lanes replace the general funnel');
   const view = read('components/admin/customer-behavior.tsx');
   for (const title of ['Cómo va la semana', 'Qué hacer esta semana', 'Qué trae clientes', 'Qué miran y qué compran', 'Cuándo entran', 'Celular y computadora', 'Consultas sin stock', 'Ver como tabla', 'Ahí se pierde más'])
     assert.ok(view.includes(title), title);

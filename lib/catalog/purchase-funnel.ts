@@ -70,5 +70,7 @@ export function summarizeFunnel(rows: FunnelRow[], allOrders: FunnelOrder[]) {
     entry("order", ordered, percent(ordered, totals.checkout), totals.whatsapp > 0 ? `${orders.length} por la web · ${totals.whatsapp} por WhatsApp` : null),
     entry("paid", paid, percent(paid, orders.length)),
   ];
-  return { steps, overall: percent(ordered, totals.product), days: days.size };
+  // What the phone and computer lanes do not show: shipping quotes, where the orders went, and web payments.
+  const outcome = { quoted: totals.quote, web: orders.length, whatsapp: totals.whatsapp, paid };
+  return { steps, outcome, overall: percent(ordered, totals.product), days: days.size };
 }

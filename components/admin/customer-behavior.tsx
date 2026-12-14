@@ -4,6 +4,7 @@ import { WEEKDAYS } from "@/lib/admin/sales-heatmap";
 import { CAMPAIGN_MIN_VISITS, type ProductZone } from "@/lib/catalog/customer-behavior";
 import type { DeviceStep } from "@/lib/catalog/store-signals";
 import { getCustomerBehavior } from "@/services/customer-behavior";
+import { getPurchaseFunnel } from "@/services/purchase-funnel";
 
 type Behavior = Awaited<ReturnType<typeof getCustomerBehavior>>;
 
@@ -300,7 +301,7 @@ const GAP_TO: Record<DeviceStep, [string, string]> = {
 
 /** Block 5 (part): every buying step per 100 tabs that came in, phone against computer, naming where the phone loses most. */
 export async function BehaviorFriction() {
-  const data = await load();
+  const [data, funnel] = await Promise.all([load(), getPurchaseFunnel().catch(() => null)]);
   if (!data) return <Panel title="Celular y computadora">{readError}</Panel>;
   const phone = data.devices.find(d => d.device === "movil"), compu = data.devices.find(d => d.device === "compu");
   const all = (phone?.steps.visita ?? 0) + (compu?.steps.visita ?? 0);
@@ -327,6 +328,11 @@ export async function BehaviorFriction() {
     {gap ? <p className="rounded-r-xl border-l-4 border-sf-warning bg-sf-warning-soft px-4 py-2.5 text-sm font-semibold text-sf-warning">
       {`Desde el celular, ${per100(gap.phone)} de cada 100 que ${GAP_FROM[gap.from]} ${GAP_TO[gap.to][0]}; desde la compu, ${per100(gap.compu)}. Ahí se pierde más: revisá ${GAP_TO[gap.to][1]} en el teléfono.`}
     </p> : <p className="text-sm text-sf-muted">{`Visitas que terminan en pedido: celular ${pct(phone.conversion)}, computadora ${pct(compu.conversion)}.`}</p>}
+    {funnel ? <p className="text-sm text-sf-muted">{[
+      funnel.outcome.quoted ? count(funnel.outcome.quoted, "cotizó el envío", "cotizaron el envío") : null,
+      `${count(funnel.outcome.web + funnel.outcome.whatsapp, "pedido", "pedidos")}: ${number.format(funnel.outcome.web)} por la web y ${number.format(funnel.outcome.whatsapp)} por WhatsApp`,
+      `${number.format(funnel.outcome.paid)} ${funnel.outcome.paid === 1 ? "pagó" : "pagaron"} en la web`,
+    ].filter(Boolean).join(" · ")}</p> : null}
   </Panel>;
 }
 
