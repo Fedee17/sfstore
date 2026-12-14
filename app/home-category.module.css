@@ -24,7 +24,9 @@
   width: 42%;
   height: 100%;
   object-fit: cover;
-  object-position: 85% center;
+  object-position: center var(--photo-y, center);
+  transform: scale(var(--photo-zoom, 1));
+  transform-origin: right center;
 }
 .copy {
   position: relative;
@@ -45,6 +47,6 @@
 @media (width >= 1024px) {
   .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .photoCard { grid-template-columns: minmax(0, 1fr); align-items: end; aspect-ratio: 1.35; }
-  .photo { width: 100%; object-position: 78% center; }
+  .photo { width: 100%; object-position: var(--photo-x, 78%) center; transform: none; }
   .copy { grid-column: 1; background: color-mix(in srgb, var(--boutique-action-hover) 94%, transparent); }
 }

@@ -99,11 +99,12 @@ function BenefitCard({ benefit }: { benefit: (typeof benefits)[number] }) {
 }
 
 // «Elegí un regalo a tu manera» (owner decision 10/12): the boutique mockup's three cards, each with its themed scene
-// (`image`, 960 and 1600 px wide) and the lowest cash price of what it leads to.
+// (`image`, 960 and 1600 px wide) and the lowest cash price of what it leads to. `focus` frames the 2:1 scene on its
+// products inside the 4:3 photo (owner feedback 14/12: they sat off to one side).
 const giftWays = [
-  { key: "perfumes", href: "/perfumes", title: "Un perfume", lead: "Para alguien que ya sabés cómo le gusta oler.", image: "regalo-perfumes" },
-  { key: "mates", href: "/mates", title: "Un mate", lead: "Para el que toma todos los días o recién arranca.", image: "regalo-mates" },
-  { key: "detalles", href: "/mates?categoria=bombillas", title: "Un detalle", lead: "Bombillas y accesorios para sumar a otro regalo.", image: "regalo-complementos" },
+  { key: "perfumes", href: "/perfumes", title: "Un perfume", lead: "Para alguien que ya sabés cómo le gusta oler.", image: "regalo-perfumes", focus: "92% center" },
+  { key: "mates", href: "/mates", title: "Un mate", lead: "Para el que toma todos los días o recién arranca.", image: "regalo-mates", focus: "92% center" },
+  { key: "detalles", href: "/mates?categoria=bombillas", title: "Un detalle", lead: "Bombillas y accesorios para sumar a otro regalo.", image: "regalo-complementos", focus: "right center" },
 ] as const;
 
 /** The «desde» price streams in on its own, so the cards and their links never wait for the catalog. */
@@ -115,11 +116,11 @@ async function GiftFrom({ kind }: { kind: (typeof giftWays)[number]["key"] }) {
 function HomeGiftWays() {
   return (
     <ul className={sections.giftGrid}>
-      {giftWays.map(({ key, href, title, lead, image }) => (
+      {giftWays.map(({ key, href, title, lead, image, focus }) => (
         <li key={key}>
           <Link href={href} className={sections.giftCard}>
             <span aria-hidden="true" className={sections.giftPhoto}>
-              <img src={`/home/${image}-960.webp`} srcSet={`/home/${image}-960.webp 960w, /home/${image}-1600.webp 1600w`} sizes="(width >= 768px) 360px, 100vw" width={960} height={480} alt="" loading="lazy" decoding="async" />
+              <img src={`/home/${image}-960.webp`} srcSet={`/home/${image}-960.webp 960w, /home/${image}-1600.webp 1600w`} sizes="(width >= 768px) 360px, 100vw" width={960} height={480} alt="" loading="lazy" decoding="async" style={{ objectPosition: focus }} />
             </span>
             <span className={sections.giftHead}>
               <span className={sections.giftTitle}>{title}</span>
@@ -133,12 +134,14 @@ function HomeGiftWays() {
   );
 }
 
-function CategoryCard({ href, title, description, imageSrc }: {
-  href: string; title: string; description: string; imageSrc: string;
+/** `focus` frames the scene on its products: `y` and `zoom` (from the right edge, where the products stand) while the
+ * card is a wide strip, `x` once it is the tall desktop card. */
+function CategoryCard({ href, title, description, imageSrc, focus }: {
+  href: string; title: string; description: string; imageSrc: string; focus: { x: string; y: string; zoom: number };
 }) {
   return (
     <Link href={href} className={categoryStyles.photoCard}>
-      <img src={imageSrc} alt="" width={1080} height={608} loading="lazy" decoding="async" className={categoryStyles.photo} />
+      <img src={imageSrc} alt="" width={1080} height={608} loading="lazy" decoding="async" className={categoryStyles.photo} style={{ "--photo-x": focus.x, "--photo-y": focus.y, "--photo-zoom": focus.zoom } as CSSProperties} />
       <div className={categoryStyles.copy}>
         <h3>{title}</h3>
         <p>{description}</p>
@@ -241,10 +244,10 @@ export default async function Home() {
         <section id="explorar" data-leaf="left" data-leaf-small="" className={`${sections.leaves} mx-auto max-w-6xl px-5 py-5 sm:px-8 lg:py-8`} aria-labelledby="explore-title">
           <h2 id="explore-title" className={featuredStyles.sectionTitle}>¿Qué estás buscando?</h2>
           <div className={categoryStyles.grid}>
-            <CategoryCard href="/perfumes" title="Perfumes árabes" description="Encontrá tu próxima fragancia." imageSrc="/home/category-perfumes.webp" />
-            <CategoryCard href="/mates" title="Mates" description="Tradición en cada cebada" imageSrc="/home/category-mates.webp" />
-            <CategoryCard href="/mates?categoria=termos" title="Termos" description="Compañeros en cada aventura" imageSrc="/home/category-termos.webp" />
-            <CategoryCard href="/mates" title="Accesorios materos" description="Todo para acompañar tu ritual" imageSrc="/home/category-accesorios.webp" />
+            <CategoryCard href="/perfumes" title="Perfumes árabes" description="Encontrá tu próxima fragancia." imageSrc="/home/category-perfumes.webp" focus={{ x: "100%", y: "50%", zoom: 1.2 }} />
+            <CategoryCard href="/mates" title="Mates" description="Tradición en cada cebada" imageSrc="/home/category-mates.webp" focus={{ x: "100%", y: "bottom", zoom: 1.3 }} />
+            <CategoryCard href="/mates?categoria=termos" title="Termos" description="Compañeros en cada aventura" imageSrc="/home/category-termos.webp" focus={{ x: "92%", y: "20%", zoom: 1 }} />
+            <CategoryCard href="/mates" title="Accesorios materos" description="Todo para acompañar tu ritual" imageSrc="/home/category-accesorios.webp" focus={{ x: "100%", y: "80%", zoom: 1.3 }} />
           </div>
         </section>
 
