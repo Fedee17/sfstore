@@ -28,3 +28,14 @@ test('the banner carousel layout and its dots are gone with the banners',()=>{
  assert.doesNotMatch(source('app/home-featured.module.css'),/data-layout="banner"|\.dots/);
  assert.doesNotMatch(source('app/home-sections.module.css'),/\.giftBanner|\.giftMore/);
 });
+
+// Owner feedback 14/12: the photos sat off to one side. Each scene is framed on its products, not on the image's middle.
+test('each gift photo and category photo is framed on its products',()=>{
+ const page=source('app/page.tsx');
+ for (const [image,focus] of [['regalo-perfumes','92% center'],['regalo-mates','92% center'],['regalo-complementos','right center']]) assert.match(page,new RegExp(`image: "${image}", focus: "${focus}"`));
+ assert.match(page,/style=\{\{ objectPosition: focus \}\}/);
+ for (const [image,x,y,zoom] of [['category-perfumes','100%','50%','1.2'],['category-mates','100%','bottom','1.3'],['category-termos','92%','20%','1'],['category-accesorios','100%','80%','1.3']]) assert.match(page,new RegExp(`imageSrc="/home/${image}\\.webp" focus=\\{\\{ x: "${x}", y: "${y}", zoom: ${zoom.replace('.','\\.')} \\}\\}`));
+ const css=source('app/home-category.module.css');
+ assert.match(css,/\.photo \{[^}]*object-position: center var\(--photo-y, center\);\s*transform: scale\(var\(--photo-zoom, 1\)\);\s*transform-origin: right center;/);
+ assert.match(css,/\.photo \{ width: 100%; object-position: var\(--photo-x, 78%\) center; transform: none; \}/);
+});
