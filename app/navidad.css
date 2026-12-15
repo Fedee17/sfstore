@@ -1,0 +1,164 @@
+/* Christmas look (owner decisions 14/12), shared by every storefront page. The head script of app/layout.tsx marks
+   <html data-season="navidad" data-xmas-phase="pedidos|fiestas"> while it runs (lib/seasonal/christmas.ts); without
+   that mark every decoration stays hidden, so the look ends by itself on the 27th. */
+.xmas-only { display: none; }
+html[data-season="navidad"] .xmas-only { display: revert; }
+html[data-xmas-phase="fiestas"] .xmas-pedidos, html[data-xmas-phase="pedidos"] .xmas-fiestas { display: none; }
+
+html[data-season="navidad"] {
+  --xmas-berry: #7d1626;
+  --xmas-berry-deep: #5e101c;
+  --xmas-gold: #d4a64a;
+  --xmas-gold-soft: #f3e2b8;
+}
+
+/* Gold dust over the boutique canvas. */
+html[data-season="navidad"] main[data-storefront-theme="boutique"] {
+  background-image: url("/navidad/destellos.svg"), var(--boutique-page-background);
+  background-size: 260px 260px, auto;
+}
+
+/* Ribbon above the header: the order deadline, then season's greetings. */
+html[data-season="navidad"] .xmas-only.xmas-ribbon {
+  position: relative;
+  z-index: 31;
+  display: block;
+  overflow: hidden;
+  margin: 0;
+  padding: 9px 16px;
+  border-block-end: 1px solid #c79a3d80;
+  background: linear-gradient(90deg, var(--xmas-berry-deep), var(--xmas-berry) 50%, var(--xmas-berry-deep));
+  color: #fbeee0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+}
+.xmas-ribbon b { color: var(--xmas-gold-soft); }
+.xmas-ribbon .xmas-star { display: inline-block; inline-size: 13px; block-size: 13px; margin-inline: 8px; vertical-align: -1px; }
+.xmas-count {
+  display: inline-block;
+  margin-inline-start: 12px;
+  padding: 2px 10px;
+  border: 1px solid #d4a64a99;
+  border-radius: 999px;
+  color: var(--xmas-gold-soft);
+  font-size: 12.5px;
+}
+@media (width < 768px) {
+  html[data-season="navidad"] .xmas-only.xmas-ribbon { padding: 7px 10px; font-size: 12.5px; }
+  .xmas-ribbon .xmas-star, .xmas-count { display: none; }
+}
+
+/* Twinkling stars on the ribbon and the footer band. */
+.xmas-spark { position: absolute; inline-size: var(--spark-size, 9px); block-size: var(--spark-size, 9px); pointer-events: none; opacity: .7; }
+.xmas-spark svg { display: block; inline-size: 100%; block-size: 100%; }
+
+/* Draped garland hanging from the bottom of the navigation. */
+html[data-season="navidad"] .xmas-only.xmas-garland {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: calc(100% - 14px);
+  z-index: 25;
+  display: block;
+  block-size: 66px;
+  background: url("/navidad/guirnalda-quieta.svg") repeat-x center top / 240px 66px;
+  filter: drop-shadow(0 4px 4px #1b211455);
+  pointer-events: none;
+}
+@media (width < 768px) {
+  html[data-season="navidad"] .xmas-only.xmas-garland { inset-block-start: calc(100% - 9px); block-size: 42px; background-size: 150px 42px; }
+}
+
+/* Footer band with the bauble garland. */
+html[data-season="navidad"] .xmas-only.xmas-footer {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  padding: 70px 16px 26px;
+  background: linear-gradient(90deg, var(--xmas-berry-deep), var(--xmas-berry) 50%, var(--xmas-berry-deep));
+  color: #fbeee0;
+  font-size: 15px;
+  line-height: 1.5;
+  text-align: center;
+}
+.xmas-footer::before {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: -14px;
+  block-size: 92px;
+  background: url("/navidad/guirnalda-esferas-quieta.svg") repeat-x 40px 0 / 260px 100px;
+  filter: drop-shadow(0 4px 4px #0005);
+  content: "";
+}
+.xmas-footer strong { display: block; margin-block-end: 2px; color: var(--xmas-gold-soft); font-size: 26px; letter-spacing: -.01em; }
+
+/* Santa hat on the floating WhatsApp button. */
+html[data-season="navidad"] .xmas-only.xmas-hat {
+  position: absolute;
+  inset-block-start: -19px;
+  inset-inline-end: -7px;
+  display: block;
+  inline-size: 38px;
+  block-size: 30px;
+  rotate: 18deg;
+  pointer-events: none;
+}
+
+/* Gift tag hanging over the home banner. */
+html[data-season="navidad"] .xmas-only.xmas-tag {
+  position: absolute;
+  inset-block-start: 20px;
+  inset-inline-end: 3.5rem;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  rotate: 4deg;
+  text-decoration: none;
+}
+.xmas-tag::before { inline-size: 2px; block-size: 34px; background: linear-gradient(var(--xmas-gold), #a9802f); content: ""; }
+.xmas-tag span {
+  position: relative;
+  padding: 14px 16px 12px;
+  border: 1.5px solid var(--xmas-gold);
+  border-radius: 6px 6px 14px 14px;
+  background: #fdf6ea;
+  box-shadow: 0 8px 18px #3b1a1430;
+  color: var(--xmas-berry);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+}
+.xmas-tag span::before {
+  position: absolute;
+  inset-block-start: 5px;
+  inset-inline-start: 50%;
+  inline-size: 7px;
+  block-size: 7px;
+  margin-inline-start: -3.5px;
+  border: 1.5px solid var(--xmas-gold);
+  border-radius: 50%;
+  background: #fff;
+  content: "";
+}
+.xmas-tag small { display: block; margin-block-start: 3px; color: #6b4b3c; font-size: 12px; font-weight: 500; }
+.xmas-tag:focus-visible { outline: none; }
+.xmas-tag:focus-visible span { outline: 2px solid var(--boutique-focus, #637134); outline-offset: 3px; }
+@media (width < 768px) {
+  html[data-season="navidad"] .xmas-only.xmas-tag { inset-inline-end: 2rem; inset-block-start: 14px; }
+  .xmas-tag span { padding: 12px 10px 8px; font-size: 12.5px; }
+  .xmas-tag small { display: none; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes xmas-twinkle { 0%, 100% { opacity: .15; scale: .6; } 50% { opacity: 1; scale: 1; } }
+  @keyframes xmas-swing { 0%, 100% { rotate: 6deg; } 50% { rotate: -4deg; } }
+  @keyframes xmas-pom { 0%, 100% { rotate: 18deg; } 50% { rotate: 8deg; } }
+  .xmas-spark { animation: xmas-twinkle 3s ease-in-out infinite; }
+  html[data-season="navidad"] .xmas-only.xmas-garland { background-image: url("/navidad/guirnalda.svg"); }
+  .xmas-footer::before { background-image: url("/navidad/guirnalda-esferas.svg"); }
+  html[data-season="navidad"] .xmas-only.xmas-tag { transform-origin: 50% 0; animation: xmas-swing 4.6s ease-in-out infinite; }
+  html[data-season="navidad"] .xmas-only.xmas-hat { transform-origin: 20% 90%; animation: xmas-pom 2.4s ease-in-out infinite; }
+}

@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { brand, brandLinks } from "@/lib/brand";
 import { CONSUMER_COMPLAINTS_URL } from "@/lib/legal/consumer";
 import styles from "./site-footer.module.css";
+import { ChristmasSparks } from "./christmas-sparks";
 
 /** Element the measurement preferences line renders into, as the footer's last row. */
 export const CONSENT_SLOT_ID = "site-footer-consent";
@@ -14,6 +15,13 @@ export function SiteFooter() {
   const pathname = usePathname();
   if (pathname?.startsWith("/admin")) return null;
   return (
+    <>
+    {/* Christmas (owner decisions 14/12): greetings band until the 26th (app/navidad.css). */}
+    <div className="xmas-only xmas-footer">
+      <ChristmasSparks count={14} />
+      <strong>Felices fiestas</strong>
+      Gracias por elegirnos este año. Te esperamos en el local: {brand.hours.toLowerCase()}.
+    </div>
     <footer data-storefront-chrome="" className={styles.footer}>
       <div className={styles.columns}>
         <section aria-labelledby="footer-store">
@@ -56,5 +64,6 @@ export function SiteFooter() {
         </div>
       </div>
     </footer>
+    </>
   );
 }

@@ -179,6 +179,8 @@ async function renderHome(products = [], featuredSelection = selection, hero, is
   modules['./home-set-builder'] = { HomeSetBuilder: () => null };
   modules['@/lib/catalog/availability-order'] = ordering;
   modules['@/lib/seo/local-business'] = { buildLocalBusinessJsonLd: () => ({}), serializeJsonLd: JSON.stringify };
+  // Out of season, so the render does not depend on today's date (the Christmas look is covered by navidad.test.mjs).
+  modules['@/lib/seasonal/christmas'] = { christmasPhase: () => null };
   modules['@/lib/checkout/free-shipping'] = load('lib/checkout/free-shipping.ts', { '@/lib/brand': load('lib/brand.ts', {}), '@/lib/web-transfer-pricing': prices });
   Object.assign(modules, pageMetadataStubs);
   if (hero) modules['@/components/home-hero-slider'] = { HomeHeroSlider: hero };

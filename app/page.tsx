@@ -20,6 +20,7 @@ import { RitualMatero } from "./ritual-matero";
 import { HomeSetBuilder } from "./home-set-builder";
 import { availableFirst } from "@/lib/catalog/availability-order";
 import { buildLocalBusinessJsonLd, serializeJsonLd } from "@/lib/seo/local-business";
+import { christmasPhase } from "@/lib/seasonal/christmas";
 import surface from "@/components/storefront-surface.module.css";
 import categoryStyles from "./home-category.module.css";
 import featuredStyles from "./home-featured.module.css";
@@ -113,7 +114,7 @@ async function GiftFrom({ kind }: { kind: (typeof giftWays)[number]["key"] }) {
   return from !== null ? <span className={sections.giftFrom}>desde <strong>{formatWebPrice(from)}</strong></span> : null;
 }
 
-function HomeGiftWays() {
+function HomeGiftWays({ christmas }: { christmas: boolean }) {
   return (
     <ul className={sections.giftGrid}>
       {giftWays.map(({ key, href, title, lead, image, focus }) => (
@@ -121,6 +122,7 @@ function HomeGiftWays() {
           <Link href={href} className={sections.giftCard}>
             <span aria-hidden="true" className={sections.giftPhoto}>
               <img src={`/home/${image}-960.webp`} srcSet={`/home/${image}-960.webp 960w, /home/${image}-1600.webp 1600w`} sizes="(width >= 768px) 360px, 100vw" width={960} height={480} alt="" loading="lazy" decoding="async" style={{ objectPosition: focus }} />
+              {christmas ? <svg viewBox="0 0 58 42" className={sections.giftBow}><path d="M29 22C16 2 2 6 6 18c3 8 14 6 23 4z" fill="#9e1b2c" /><path d="M29 22C42 2 56 6 52 18c-3 8-14 6-23 4z" fill="#8a1626" /><path d="M29 22 20 40h4l5-12 5 12h4z" fill="#7d1626" /><circle cx="29" cy="21" r="5.5" fill="#b8283c" /></svg> : null}
             </span>
             <span className={sections.giftHead}>
               <span className={sections.giftTitle}>{title}</span>
@@ -215,12 +217,29 @@ async function HomeRitualMatero() {
 }
 
 export default async function Home() {
+  // The home renders per request, so the Christmas look (owner decisions 14/12) is decided here, on today's date.
+  await connection();
+  const christmas = christmasPhase(new Date());
 
   const generalWhatsAppLink = buildWhatsAppUrl(
     "Hola SFSTORE, quiero hacer un regalo y necesito ayuda para elegir.",
   );
   // Banners edited from the admin (Datos de la tienda → Banners de portada), with their dates applied now.
   const heroSlides = await getHomeSlides();
+
+  const giftsSection = (
+    <section id="regalos" data-leaf="both" data-leaf-small="" className={`${sections.leaves} ${christmas ? sections.giftsXmas : ""} mx-auto max-w-6xl px-5 py-6 sm:px-8 lg:py-10`} aria-labelledby="gifts-title">
+      <div className={christmas ? sections.giftsFrame : undefined}>
+        <h2 id="gifts-title" className={`${sections.heading} text-2xl font-semibold sm:text-3xl`}>{christmas ? "Regalos para esta Navidad" : "Elegí un regalo a tu manera"}</h2>
+        <p className={`${sections.text} mt-2 text-sm leading-6`}>
+          {christmas === "pedidos" ? "Perfumes, mates y sets listos para regalar. Pedí hasta el jueves 18/12 y llegan antes de Navidad."
+            : christmas ? "Perfumes, mates y sets listos para regalar." : "Explorá opciones según sus gustos y tu presupuesto."}
+        </p>
+        {/* WhatsApp help is the «¿No sabés qué elegir?» block right below, not repeated here. */}
+        <HomeGiftWays christmas={christmas !== null} />
+      </div>
+    </section>
+  );
 
   return (
     <main data-storefront-theme="boutique" className={`${surface.pageBackground} ${sections.page} min-h-screen font-sans`}>
@@ -229,7 +248,10 @@ export default async function Home() {
 
       <h1 className="sr-only">Perfumes árabes, mates y regalos</h1>
 
-      <HomeHeroSlider slides={heroSlides} />
+      <div className="relative mx-auto max-w-6xl">
+        <HomeHeroSlider slides={heroSlides} />
+        {christmas ? <a href="#regalos" className="xmas-only xmas-tag"><span>Regalos de Navidad<small>Elegí por quién lo recibe</small></span></a> : null}
+      </div>
 
 
       <section data-leaf="right" data-leaf-small="" className={`${sections.leaves} mx-auto max-w-6xl px-5 py-3 sm:px-8 lg:py-4`}>
@@ -239,6 +261,9 @@ export default async function Home() {
           ))}
         </div>
       </section>
+
+      {/* Christmas (owner decisions 14/12): the gifts come up, right under the benefits. */}
+      {christmas ? giftsSection : null}
 
       <div data-storefront-theme="boutique" className={[featuredStyles.discovery, sections.leaves, "font-sans"].join(" ")} data-leaf="right" style={{ "--leaf-right": "62%" } as CSSProperties}>
         <section id="explorar" data-leaf="left" data-leaf-small="" className={`${sections.leaves} mx-auto max-w-6xl px-5 py-5 sm:px-8 lg:py-8`} aria-labelledby="explore-title">
@@ -276,12 +301,7 @@ export default async function Home() {
         </Suspense>
       </div>
 
-      <section id="regalos" data-leaf="both" data-leaf-small="" className={`${sections.leaves} mx-auto max-w-6xl px-5 py-6 sm:px-8 lg:py-10`} aria-labelledby="gifts-title">
-        <h2 id="gifts-title" className={`${sections.heading} text-2xl font-semibold sm:text-3xl`}>Elegí un regalo a tu manera</h2>
-        <p className={`${sections.text} mt-2 text-sm leading-6`}>Explorá opciones según sus gustos y tu presupuesto.</p>
-        {/* WhatsApp help is the «¿No sabés qué elegir?» block right below, not repeated here. */}
-        <HomeGiftWays />
-      </section>
+      {christmas ? null : giftsSection}
 
       <section data-leaf="left" style={{ "--leaf-left": "30%" } as CSSProperties} className={`${sections.leaves} mx-auto max-w-6xl px-5 pb-16 pt-4 sm:px-8`} aria-labelledby="advice-title">
         <div className={`${sections.advice} flex flex-col items-start gap-5 rounded-[1.25rem] px-6 py-7 sm:flex-row sm:items-center sm:justify-between lg:px-10`}>

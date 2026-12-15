@@ -134,3 +134,14 @@
 @media (width >= 1024px) { .deepBand { margin-block-end: 3rem; padding-block: 3.5rem; } }
 .discovery .deepBand .sectionTitle { color: var(--boutique-on-deep); }
 .discovery .deepBand .sectionTitle::before, .discovery .deepBand .sectionTitle::after { background: color-mix(in srgb, var(--boutique-on-deep) 35%, transparent); }
+
+/* Christmas (owner decisions 14/12): a gold star before each section title while the season lasts. */
+:global(html[data-season="navidad"]) .sectionTitle::before {
+  display: inline-block;
+  inline-size: .7em;
+  block-size: .7em;
+  margin-inline-end: .45em;
+  background: url("/navidad/estrella.svg") center / contain no-repeat;
+  vertical-align: .02em;
+  content: "";
+}
