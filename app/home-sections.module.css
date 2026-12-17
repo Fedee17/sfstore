@@ -32,8 +32,8 @@
 .leaves[data-leaf-small]::before { inline-size: clamp(7rem, 10vw, 10rem); transform: scaleX(-1) rotate(28deg); }
 .leaves[data-leaf-small]::after { inline-size: clamp(7rem, 10vw, 10rem); transform: rotate(-24deg); }
 @media (width < 1280px) { .leaves::before, .leaves::after { display: none; } }
-/* Christmas (owner request 14/12): no loose branches while the garlands hang. */
-:global(html[data-season="navidad"]) .leaves::before, :global(html[data-season="navidad"]) .leaves::after { display: none; }
+/* Christmas (owner request 14/12) and New Year: no loose branches while the garlands hang. */
+:global(html[data-season]) .leaves::before, :global(html[data-season]) .leaves::after { display: none; }
 
 .panel {
   border: 1px solid var(--boutique-border);
@@ -122,8 +122,69 @@
   .giftsFrame { padding: 52px 16px 18px; }
   .giftsFrame::before { block-size: 58px; background-size: 150px 58px; }
 }
+/* New Year (mockup approved 17/12): the same place for the gifts, on a champagne card hung with gold tinsel and stars;
+   each photo gets confetti and a «2027» badge. */
+.giftsFrameNewYear {
+  position: relative;
+  padding: 70px 30px 30px;
+  border: 1px solid #e0c890;
+  border-radius: 28px;
+  background: radial-gradient(120% 90% at 50% 0%, #fdf8ee, #f3e9d6);
+  box-shadow: 0 12px 30px #0b122618;
+}
+.giftsFrameNewYear::before {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: -12px;
+  block-size: 94px;
+  background: url("/anio-nuevo/espumillon-estrellas-quieta.svg") repeat-x center top / 240px 94px;
+  filter: drop-shadow(0 3px 3px #0b122640);
+  pointer-events: none;
+  content: "";
+}
+.giftsFrameNewYear::after { position: absolute; inset: 10px; border: 1px solid #c9a24a55; border-radius: 20px; pointer-events: none; content: ""; }
+.giftsNewYear h2 { color: #131d36; }
+.giftsNewYear h2::before {
+  display: inline-block;
+  inline-size: .62em;
+  block-size: .62em;
+  margin-inline-end: .45em;
+  background: url("/anio-nuevo/destello.svg") center / contain no-repeat;
+  vertical-align: .04em;
+  content: "";
+}
+.giftsNewYear .giftPhoto { position: relative; }
+.giftsNewYear .giftPhoto::after {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: url("/anio-nuevo/confeti-regalo.svg") right 8px top 8px / 90px 90px no-repeat;
+  pointer-events: none;
+  content: "";
+}
+.giftYear {
+  position: absolute;
+  z-index: 3;
+  inset-block-start: 12px;
+  inset-inline-start: 12px;
+  padding: 4px 10px;
+  border: 1px solid #d4a64a99;
+  border-radius: 999px;
+  background: #131d36e6;
+  color: #f3e2b8;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: .02em;
+}
+.giftsNewYear .giftFrom { padding: 2px 10px; border-radius: 999px; background: #f3e2b8; color: #6b4a14; }
+@media (width < 768px) {
+  .giftsFrameNewYear { padding: 52px 16px 18px; }
+  .giftsFrameNewYear::before { block-size: 60px; background-size: 150px 60px; }
+}
 @media (prefers-reduced-motion: no-preference) {
   @keyframes gift-bow { 0%, 100% { rotate: 0deg; } 25% { rotate: -9deg; } 55% { rotate: 7deg; } 80% { rotate: -3deg; } }
   .giftsFrame::before { background-image: url("/navidad/guirnalda-esferas.svg"); }
+  .giftsFrameNewYear::before { background-image: url("/anio-nuevo/espumillon-estrellas.svg"); }
   .giftCard:hover .giftBow { transform-origin: 50% 55%; animation: gift-bow .9s ease-in-out; }
 }

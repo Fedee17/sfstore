@@ -1,0 +1,91 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {readFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+import ts from 'typescript';
+
+// New Year look (mockup approved 17/12): from the 27th, right after Christmas, until 1/1 inclusive; Reyes gets its own.
+const root=resolve(import.meta.dirname,'..');
+const source=file=>readFileSync(resolve(root,file),'utf8');
+const load=file=>import(`data:text/javascript;base64,${Buffer.from(ts.transpileModule(source(file),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText).toString('base64')}`);
+const {newYearPhase,newYearCountdownLabel,newYearSeasonScript}=await load('lib/seasonal/new-year.ts');
+const {christmasPhase}=await load('lib/seasonal/christmas.ts');
+const at=iso=>new Date(iso);
+
+test('the look runs from the 27th until 1/1, Argentina time, right after Christmas and never with it',()=>{
+ assert.equal(newYearPhase(at('2026-12-26T23:59:00-03:00')),null);
+ assert.equal(newYearPhase(at('2026-12-27T00:00:00-03:00')),'despedida');
+ assert.equal(newYearPhase(at('2026-12-31T23:59:00-03:00')),'despedida');
+ assert.equal(newYearPhase(at('2027-01-01T00:00:00-03:00')),'feliz');
+ assert.equal(newYearPhase(at('2027-01-01T23:59:00-03:00')),'feliz');
+ assert.equal(newYearPhase(at('2027-01-02T00:00:00-03:00')),null);
+ for (let hour=0; hour<24*40; hour+=1) {
+  const now=new Date(Date.parse('2026-11-30T00:00:00-03:00')+hour*3_600_000);
+  assert.ok(!(christmasPhase(now) && newYearPhase(now)), now.toISOString());
+ }
+ assert.ok(christmasPhase(at('2026-12-26T23:59:00-03:00')) && newYearPhase(at('2026-12-27T00:00:00-03:00')),'no gap between the two looks');
+});
+
+test('the ribbon counts the days to 2027',()=>{
+ assert.equal(newYearCountdownLabel(at('2026-12-27T09:00:00-03:00')),'Faltan 5 días para el 2027');
+ assert.equal(newYearCountdownLabel(at('2026-12-28T09:00:00-03:00')),'Faltan 4 días para el 2027');
+ assert.equal(newYearCountdownLabel(at('2026-12-31T09:00:00-03:00')),'Último día del 2026');
+ assert.equal(newYearCountdownLabel(at('2027-01-01T09:00:00-03:00')),null);
+});
+
+test('the head script marks the page exactly when newYearPhase does',()=>{
+ for (const iso of ['2026-12-26T23:59:00-03:00','2026-12-27T00:00:00-03:00','2026-12-31T23:59:00-03:00','2027-01-01T00:00:00-03:00','2027-01-02T00:00:00-03:00']) {
+  const dataset={};
+  new Function('document','Date',newYearSeasonScript())({documentElement:{dataset}},{now:()=>at(iso).getTime()});
+  const phase=newYearPhase(at(iso));
+  assert.equal(dataset.season,phase?'anio-nuevo':undefined,iso);
+  assert.equal(dataset.nyPhase,phase??undefined,iso);
+ }
+});
+
+test('the layout loads the shared, Christmas and New Year styles',()=>{
+ const layout=source('app/layout.tsx');
+ assert.match(layout,/import "\.\/temporadas\.css";\nimport "\.\/navidad\.css";\nimport "\.\/anio-nuevo\.css";/);
+});
+
+test('every decoration stays hidden unless the page is marked, and moves only without reduced motion',()=>{
+ for (const file of ['app/anio-nuevo.css','app/temporadas.css']) {
+  const css=source(file);
+  const [still, moving]=css.split('@media (prefers-reduced-motion: no-preference)');
+  assert.ok(moving, `${file}: motion is grouped under prefers-reduced-motion`);
+  assert.doesNotMatch(still,/animation:/, file);
+ }
+ const css=source('app/anio-nuevo.css');
+ assert.match(css,/\.ny-only \{ display: none; \}/);
+ assert.match(css,/html\[data-season="anio-nuevo"\] \.ny-only \{ display: revert; \}/);
+ assert.match(css,/html\[data-ny-phase="feliz"\] \.ny-despedida, html\[data-ny-phase="despedida"\] \.ny-feliz \{ display: none; \}/);
+ assert.doesNotMatch(source('app/navidad.css'),/xmas-spark|twinkle/);
+});
+
+test('the tinsel tiles exist in a moving and a still version',()=>{
+ for (const name of ['espumillon','espumillon-estrellas']) {
+  assert.match(source(`public/anio-nuevo/${name}.svg`),/@keyframes/);
+  assert.doesNotMatch(source(`public/anio-nuevo/${name}-quieta.svg`),/@keyframes|animation/);
+ }
+});
+
+test('ribbon, garland, footer band and party hat are on every storefront page',()=>{
+ const header=source('components/site-header.tsx');
+ assert.match(header,/className="ny-only ny-ribbon"/);
+ assert.match(header,/Cerrá el año con un regalo: <b>envío gratis desde \{formatWebPrice\(FREE_SHIPPING_FROM\)\}<\/b>/);
+ assert.match(header,/<SeasonCountdown label=\{newYearCountdownLabel\} className="ny-count" \/>/);
+ assert.match(header,/className="ny-only ny-garland" aria-hidden="true"/);
+ const footer=source('components/site-footer.tsx');
+ assert.match(footer,/className="ny-only ny-footer"/);
+ assert.match(footer,/<strong>¡Feliz 2027!<\/strong>/);
+ assert.match(source('components/whatsapp-floating-button.tsx'),/className="ny-only ny-hat"/);
+});
+
+test('in season the home brings the gifts up with the New Year title, tag and badges',()=>{
+ const page=source('app/page.tsx');
+ assert.match(page,/const newYear = newYearPhase\(new Date\(\)\);/);
+ assert.match(page,/newYear \? "Regalos para empezar el 2027"/);
+ assert.match(page,/className="ny-only ny-tag"><span>Brindá con estilo<small>Regalos para empezar el año<\/small>/);
+ assert.match(page,/season === "anio-nuevo" \? <span className=\{sections\.giftYear\}>2027<\/span>/);
+ assert.match(page,/newYear \? sections\.giftsFrameNewYear/);
+});

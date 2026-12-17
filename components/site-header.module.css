@@ -186,5 +186,6 @@
   .suggestions { inset-inline: -34px -28px; }
 }
 
-/* Christmas (owner request 14/12): the garland of app/navidad.css replaces the header foliage while the season lasts. */
-:global(html[data-season="navidad"]) .headerBar::before { display: none; }
+/* Christmas (owner request 14/12) and New Year: the garland of app/navidad.css or app/anio-nuevo.css replaces the header
+   foliage while the season lasts. */
+:global(html[data-season]) .headerBar::before { display: none; }

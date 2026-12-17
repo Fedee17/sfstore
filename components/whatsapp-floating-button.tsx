@@ -43,6 +43,8 @@ export function WhatsAppFloatingButton() {
       <span className={`hidden [@media(min-height:701px)]:inline ${styles.label}`}>WhatsApp</span>
       {/* Christmas (owner decisions 14/12): Santa hat while the season lasts (app/navidad.css). */}
       <svg aria-hidden="true" viewBox="0 0 38 30" className="xmas-only xmas-hat"><path d="M5 22C8 9 18 2 30 6c-3 4-4 9-3 16z" fill="#b3202f" /><rect x="2" y="20" width="28" height="7" rx="3.5" fill="#fdf6ea" /><circle cx="31" cy="6" r="4" fill="#fdf6ea" /></svg>
+      {/* New Year (mockup approved 17/12): party hat from the 27th until 1/1 (app/anio-nuevo.css). */}
+      <svg aria-hidden="true" viewBox="0 0 30 36" className="ny-only ny-hat"><path d="M15 4 L27 32 H3Z" fill="#131d36" /><path d="M15 4 L9.5 16.5 H20.5Z" fill="#d4a64a" opacity=".9" /><path d="M7 23 H23 L24.6 26.6 H5.4Z" fill="#d4a64a" /><rect x="2" y="30" width="26" height="4.5" rx="2.2" fill="#f3e2b8" /><circle cx="15" cy="4" r="3.6" fill="#f3e2b8" /></svg>
     </a>
   );
 }

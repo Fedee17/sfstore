@@ -50,10 +50,6 @@ html[data-season="navidad"] .xmas-only.xmas-ribbon {
   .xmas-ribbon .xmas-star, .xmas-count { display: none; }
 }
 
-/* Twinkling stars on the ribbon and the footer band. */
-.xmas-spark { position: absolute; inline-size: var(--spark-size, 9px); block-size: var(--spark-size, 9px); pointer-events: none; opacity: .7; }
-.xmas-spark svg { display: block; inline-size: 100%; block-size: 100%; }
-
 /* Draped garland hanging from the bottom of the navigation. */
 html[data-season="navidad"] .xmas-only.xmas-garland {
   position: absolute;
@@ -153,10 +149,8 @@ html[data-season="navidad"] .xmas-only.xmas-tag {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  @keyframes xmas-twinkle { 0%, 100% { opacity: .15; scale: .6; } 50% { opacity: 1; scale: 1; } }
   @keyframes xmas-swing { 0%, 100% { rotate: 6deg; } 50% { rotate: -4deg; } }
   @keyframes xmas-pom { 0%, 100% { rotate: 18deg; } 50% { rotate: 8deg; } }
-  .xmas-spark { animation: xmas-twinkle 3s ease-in-out infinite; }
   html[data-season="navidad"] .xmas-only.xmas-garland { background-image: url("/navidad/guirnalda.svg"); }
   .xmas-footer::before { background-image: url("/navidad/guirnalda-esferas.svg"); }
   html[data-season="navidad"] .xmas-only.xmas-tag { transform-origin: 50% 0; animation: xmas-swing 4.6s ease-in-out infinite; }

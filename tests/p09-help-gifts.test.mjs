@@ -26,6 +26,7 @@ const modules = {
   '@/lib/seo/local-business': { buildLocalBusinessJsonLd: () => ({}), serializeJsonLd: JSON.stringify },
   // Out of season, so the render does not depend on today's date (the Christmas look is covered by navidad.test.mjs).
   '@/lib/seasonal/christmas': { christmasPhase: () => null },
+  '@/lib/seasonal/new-year': { newYearPhase: () => null },
   ...pageMetadataStubs,
   'react/jsx-runtime': jsx,
   'next/link': { default: ({ children, ...props }) => React.createElement('a', props, children) },

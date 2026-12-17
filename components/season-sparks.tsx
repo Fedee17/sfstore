@@ -1,9 +1,9 @@
 import type { CSSProperties } from "react";
 
-/** Gold stars twinkling over the Christmas ribbon and footer band (app/navidad.css), at fixed spots. */
-export function ChristmasSparks({ count }: { count: number }) {
+/** Gold stars twinkling over the seasonal ribbons and footer bands (app/temporadas.css), at fixed spots. */
+export function SeasonSparks({ count }: { count: number }) {
   return Array.from({ length: count }, (_, index) => (
-    <span key={index} aria-hidden="true" className="xmas-spark" style={{
+    <span key={index} aria-hidden="true" className="season-spark" style={{
       insetInlineStart: `${4 + ((index * 37) % 92)}%`,
       insetBlockStart: `${10 + ((index * 53) % 75)}%`,
       animationDelay: `${-((index * 0.43) % 3).toFixed(2)}s`,
