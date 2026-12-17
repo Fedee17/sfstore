@@ -89,3 +89,17 @@ test('in season the home brings the gifts up with the New Year title, tag and ba
  assert.match(page,/season === "anio-nuevo" \? <span className=\{sections\.giftYear\}>2027<\/span>/);
  assert.match(page,/newYear \? sections\.giftsFrameNewYear/);
 });
+
+test('in season the whole store, never the admin, swaps olive for midnight blue and gold',()=>{
+  const css=source('app/anio-nuevo.css');
+  const palette=css.match(/html\[data-season="anio-nuevo"\] body:not\(:has\(\[data-admin-theme\]\)\) \{([^}]*)\}/);
+  assert.ok(palette,'the palette is scoped to the season and skips the admin');
+  for(const [token,value] of [['olive','#1c2a4d'],['olive-strong','#131d36'],['deep','#131d36'],['heading','#131d36'],['highlight','#f3e2b8']])
+    assert.match(palette[1],new RegExp(`--color-sf-${token}: ${value};`));
+  const boutique=css.match(/html\[data-season="anio-nuevo"\] :is\(\[data-storefront-theme="boutique"\], \[data-storefront-chrome\]\) \{([\s\S]*?)\n\}/);
+  assert.ok(boutique,'the boutique literals follow the season too');
+  for(const token of ['buy-background','header-olive','header-background','nav-background','title-line','highlight','focus'])
+    assert.match(boutique[1],new RegExp(`--boutique-${token}:`));
+  assert.doesNotMatch(boutique[1],/#(444f25|59682c|45541c|7a8a48|637134)/i);
+  assert.match(source('app/admin/layout.tsx'),/data-admin-theme=/);
+});

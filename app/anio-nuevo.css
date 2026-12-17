@@ -12,6 +12,49 @@ html[data-season="anio-nuevo"] {
   --ny-gold-soft: #f3e2b8;
 }
 
+/* Owner request 17/12: during the season the whole store (never the admin) swaps olive and cream for midnight blue and
+   champagne gold. The business palette is re-pointed once here; the boutique tokens that are literals follow below. */
+html[data-season="anio-nuevo"] body:not(:has([data-admin-theme])) {
+  --color-sf-olive: #1c2a4d;
+  --color-sf-olive-strong: #131d36;
+  --color-sf-olive-soft: #e3e7f0;
+  --color-sf-deep: #131d36;
+  --color-sf-on-deep: #f7efe4;
+  --color-sf-on-deep-muted: #c9ccd6;
+  --color-sf-highlight: #f3e2b8;
+  --color-sf-brown: #9a7428;
+  --color-sf-brown-soft: #f4ead2;
+  --color-sf-canvas: #faf7f1;
+  --color-sf-surface: #fffdf8;
+  --color-sf-border: #e2dccd;
+  --color-sf-heading: #131d36;
+  --color-sf-ink: #27304a;
+  --color-sf-muted: #5a6276;
+  --sf-perfume-olive: #1c2a4d;
+  --sf-perfume-olive-dark: #131d36;
+}
+html[data-season="anio-nuevo"] :is([data-storefront-theme="boutique"], [data-storefront-chrome]) {
+  --boutique-soft: #ebe8df;
+  --boutique-focus: #2f4f8f;
+  --boutique-deep-hover: #22325a;
+  --boutique-deep-shadow: 0 4px 12px #0b122640;
+  --boutique-highlight: #d4a64a;
+  --boutique-photo: #f2eee6;
+  --boutique-title-line: #d4a64a;
+  --boutique-buy-background: linear-gradient(157deg, #2b3d68 0%, #1c2a4d 45%, #0f1830 100%);
+  --boutique-buy-hover: linear-gradient(157deg, #24355e, #15213f 66%, #0b1226);
+  --boutique-buy-shadow: inset 0 1px 0 #f3e2b84d, inset 0 -1px 0 #0b122670, 0 3px 7px #131d3633;
+  --boutique-contact-border: #c9b27a;
+  --boutique-header-olive: linear-gradient(108deg, #0f1830, #1c2a4d 66%, #0b1226);
+  --boutique-header-background:
+    radial-gradient(ellipse at 69% 0%, #d4a64a2e, transparent 64%),
+    var(--boutique-header-olive);
+  --boutique-nav-background: linear-gradient(180deg, #0b122624, #0b12263b), var(--boutique-header-olive);
+  --boutique-nav-line: #d4a64a55;
+  --boutique-header-control: linear-gradient(165deg, var(--boutique-surface), #ece6d6);
+  --boutique-header-cart-ink: #131d36;
+}
+
 /* Gold and silver confetti over the boutique canvas. */
 html[data-season="anio-nuevo"] main[data-storefront-theme="boutique"] {
   background-image: url("/anio-nuevo/confeti.svg"), var(--boutique-page-background);
