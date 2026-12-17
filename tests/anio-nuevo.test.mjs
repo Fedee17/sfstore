@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {readFileSync} from 'node:fs';
+import {existsSync, readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import ts from 'typescript';
 
@@ -102,4 +102,13 @@ test('in season the whole store, never the admin, swaps olive for midnight blue 
     assert.match(boutique[1],new RegExp(`--boutique-${token}:`));
   assert.doesNotMatch(boutique[1],/#(444f25|59682c|45541c|7a8a48|637134)/i);
   assert.match(source('app/admin/layout.tsx'),/data-admin-theme=/);
+});
+
+test('in season every storefront canvas gets confetti, the corner gets gold stars and catalog titles a spark',()=>{
+  const css=source('app/anio-nuevo.css');
+  assert.match(css,/html\[data-season="anio-nuevo"\] \[data-storefront-theme="boutique"\] \{\s*--boutique-page-background:\s*url\("\/anio-nuevo\/confeti\.svg"\)/);
+  assert.match(css,/--sf-botanical-corner: url\("\/anio-nuevo\/rincon-estrellas\.svg"\);/);
+  assert.match(css,/html\[data-season="anio-nuevo"\] \.catalog-title::before \{[^}]*destello\.svg/);
+  assert.ok(existsSync(resolve(root,'public/anio-nuevo/rincon-estrellas.svg')));
+  assert.doesNotMatch(css,/main\[data-storefront-theme="boutique"\] \{\s*background-image/,'the home no longer adds its own confetti layer');
 });

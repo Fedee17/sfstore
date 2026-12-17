@@ -32,6 +32,8 @@ html[data-season="anio-nuevo"] body:not(:has([data-admin-theme])) {
   --color-sf-muted: #5a6276;
   --sf-perfume-olive: #1c2a4d;
   --sf-perfume-olive-dark: #131d36;
+  /* Hanging gold stars replace the olive leaves in the corner of every catalog, cart and help page. */
+  --sf-botanical-corner: url("/anio-nuevo/rincon-estrellas.svg");
 }
 html[data-season="anio-nuevo"] :is([data-storefront-theme="boutique"], [data-storefront-chrome]) {
   --boutique-soft: #ebe8df;
@@ -54,12 +56,25 @@ html[data-season="anio-nuevo"] :is([data-storefront-theme="boutique"], [data-sto
   --boutique-header-control: linear-gradient(165deg, var(--boutique-surface), #ece6d6);
   --boutique-header-cart-ink: #131d36;
 }
-
-/* Gold and silver confetti over the boutique canvas. */
-html[data-season="anio-nuevo"] main[data-storefront-theme="boutique"] {
-  background-image: url("/anio-nuevo/confeti.svg"), var(--boutique-page-background);
-  background-size: 300px 300px, auto;
+/* Gold and silver confetti over every storefront canvas (home, catalog, product, cart, checkout and help). */
+html[data-season="anio-nuevo"] [data-storefront-theme="boutique"] {
+  --boutique-page-background:
+    url("/anio-nuevo/confeti.svg") 0 0 / 300px 300px,
+    radial-gradient(ellipse at 88% 0, #ecdcb64d, transparent 540px),
+    radial-gradient(ellipse at 7% 29rem, #fffdf8, transparent 46rem),
+    linear-gradient(180deg, #f8f3ea, var(--boutique-canvas) 39rem, #f6f1e7);
 }
+/* A gold spark before every catalog title. */
+html[data-season="anio-nuevo"] .catalog-title::before {
+  display: inline-block;
+  inline-size: .55em;
+  block-size: .55em;
+  margin-inline-end: .3em;
+  vertical-align: .2em;
+  background: url("/anio-nuevo/destello.svg") center / contain no-repeat;
+  content: "";
+}
+
 
 /* Ribbon above the header: free shipping and the countdown to the new year. */
 html[data-season="anio-nuevo"] .ny-only.ny-ribbon {
