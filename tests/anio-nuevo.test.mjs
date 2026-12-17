@@ -112,3 +112,12 @@ test('in season every storefront canvas gets confetti, the corner gets gold star
   assert.ok(existsSync(resolve(root,'public/anio-nuevo/rincon-estrellas.svg')));
   assert.doesNotMatch(css,/main\[data-storefront-theme="boutique"\] \{\s*background-image/,'the home no longer adds its own confetti layer');
 });
+
+test('in season home section titles get gold streamers and every product card gets confetti',()=>{
+  const home=source('app/home-featured.module.css');
+  const card=source('components/product-card.module.css');
+  assert.match(home,/:global\(html\[data-season="anio-nuevo"\]\) \.discovery \.sectionTitle::before \{[^}]*destello\.svg/);
+  assert.match(home,/:global\(html\[data-season="anio-nuevo"\]\) \.discovery \.sectionTitle::after \{[^}]*destello\.svg/);
+  assert.match(card,/:global\(html\[data-season="anio-nuevo"\]\) \.photo::after \{[^}]*confeti-regalo\.svg/);
+  assert.match(card,/:global\(html\[data-season="anio-nuevo"\]\) \.card \{ border-color: #e4d3a8; \}/);
+});

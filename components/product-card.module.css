@@ -225,3 +225,17 @@
 }
 /* Title size follows the card width, like the price (container units), not the window. */
 .card:is([data-home-layout="featured"], [data-boutique-card]) .body { container-type: inline-size; }
+
+/* New Year (owner request 17/12): every product card gets a champagne edge and gold and silver confetti on its photo. */
+:global(html[data-season="anio-nuevo"]) .card { border-color: #e4d3a8; }
+:global(html[data-season="anio-nuevo"]) .photo::after {
+  position: absolute;
+  z-index: 1;
+  inset: 6px 6px auto auto;
+  inline-size: 64px;
+  block-size: 64px;
+  background: url("/anio-nuevo/confeti-regalo.svg") center / contain no-repeat;
+  filter: drop-shadow(0 1px 1px #0b122640);
+  pointer-events: none;
+  content: "";
+}
