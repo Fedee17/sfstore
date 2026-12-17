@@ -212,3 +212,12 @@ test("products without stored or pending images have explicit empty states", () 
   assert.match(form, /todavía no tiene imágenes cargadas/);
   assert.match(form, /pendingImages\.length > 0/);
 });
+
+test("the photo uploader opens the form instead of hiding in «Ver otros datos del producto»", () => {
+  const form = readFileSync(new URL("../components/admin/products/product-form.tsx", import.meta.url), "utf8");
+  const uploader = form.indexOf('name="productImages"');
+  const collapsed = form.indexOf("<ProductFormFields collapsed=");
+  assert.ok(uploader > 0 && collapsed > 0);
+  assert.ok(uploader < collapsed, "the uploader must render before the collapsible section");
+  assert.ok(uploader > form.indexOf("<form\n"), "the uploader stays inside the product form");
+});
