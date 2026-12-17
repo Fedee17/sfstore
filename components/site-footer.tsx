@@ -5,7 +5,8 @@ import { usePathname } from "next/navigation";
 import { brand, brandLinks } from "@/lib/brand";
 import { CONSUMER_COMPLAINTS_URL } from "@/lib/legal/consumer";
 import styles from "./site-footer.module.css";
-import { ChristmasSparks } from "./christmas-sparks";
+import { SeasonSparks } from "./season-sparks";
+import { NewYearFireworks } from "./new-year-fireworks";
 
 /** Element the measurement preferences line renders into, as the footer's last row. */
 export const CONSENT_SLOT_ID = "site-footer-consent";
@@ -18,9 +19,16 @@ export function SiteFooter() {
     <>
     {/* Christmas (owner decisions 14/12): greetings band until the 26th (app/navidad.css). */}
     <div className="xmas-only xmas-footer">
-      <ChristmasSparks count={14} />
+      <SeasonSparks count={14} />
       <strong>Felices fiestas</strong>
       Gracias por elegirnos este año. Te esperamos en el local: {brand.hours.toLowerCase()}.
+    </div>
+    {/* New Year (mockup approved 17/12): toast band with tinsel and fireworks from the 27th until 1/1 (app/anio-nuevo.css). */}
+    <div className="ny-only ny-footer">
+      <NewYearFireworks />
+      <SeasonSparks count={14} />
+      <strong>¡Feliz 2027!</strong>
+      <p>Gracias por elegirnos en 2026. Brindamos por un año lleno de aromas y buenos mates.</p>
     </div>
     <footer data-storefront-chrome="" className={styles.footer}>
       <div className={styles.columns}>

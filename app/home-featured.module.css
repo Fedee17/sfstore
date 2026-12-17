@@ -145,3 +145,20 @@
   vertical-align: .02em;
   content: "";
 }
+
+/* New Year (owner request 17/12): the title lines become gold streamers that end in a spark on each side. */
+:global(html[data-season="anio-nuevo"]) .discovery .sectionTitle::before,
+:global(html[data-season="anio-nuevo"]) .discovery .sectionTitle::after {
+  inline-size: min(9vw, 6.5rem);
+  block-size: 16px;
+}
+:global(html[data-season="anio-nuevo"]) .discovery .sectionTitle::before {
+  background:
+    url("/anio-nuevo/destello.svg") left center / 15px 15px no-repeat,
+    linear-gradient(90deg, #d4a64a33, var(--boutique-title-line)) right center / calc(100% - 20px) 1.5px no-repeat;
+}
+:global(html[data-season="anio-nuevo"]) .discovery .sectionTitle::after {
+  background:
+    url("/anio-nuevo/destello.svg") right center / 15px 15px no-repeat,
+    linear-gradient(90deg, var(--boutique-title-line), #d4a64a33) left center / calc(100% - 20px) 1.5px no-repeat;
+}

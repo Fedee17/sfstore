@@ -1,0 +1,8 @@
+/* Shared by the seasonal looks (app/navidad.css, app/anio-nuevo.css): stars twinkling over the ribbons and footer bands. */
+.season-spark { position: absolute; inline-size: var(--spark-size, 9px); block-size: var(--spark-size, 9px); pointer-events: none; opacity: .7; }
+.season-spark svg { display: block; inline-size: 100%; block-size: 100%; }
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes season-twinkle { 0%, 100% { opacity: .15; scale: .6; } 50% { opacity: 1; scale: 1; } }
+  .season-spark { animation: season-twinkle 3s ease-in-out infinite; }
+}

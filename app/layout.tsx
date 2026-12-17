@@ -10,8 +10,11 @@ import { shareImage } from "@/lib/seo/share-image";
 import { openGraphBase } from "@/lib/seo/metadata";
 import { getSiteUrl } from "@/lib/seo/site-url";
 import { christmasSeasonScript } from "@/lib/seasonal/christmas";
+import { newYearSeasonScript } from "@/lib/seasonal/new-year";
 import "./globals.css";
+import "./temporadas.css";
 import "./navidad.css";
+import "./anio-nuevo.css";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -73,6 +76,7 @@ export default async function RootLayout({
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: christmasSeasonScript() }} />
+        <script dangerouslySetInnerHTML={{ __html: newYearSeasonScript() }} />
       </head>
       <body className="min-h-full flex flex-col">
         <MateMenuProvider categories={await getMateMenuCategories()}>{children}</MateMenuProvider>

@@ -11,8 +11,12 @@ import floatingStyles from "./whatsapp-floating-button.module.css";
 import { CatalogSearchBox } from "./catalog-search-box";
 import { CartDrawer } from "./cart-drawer";
 import { useMateMenuCategories } from "./mate-menu-context";
-import { ChristmasDaysLeft } from "./christmas-days-left";
-import { ChristmasSparks } from "./christmas-sparks";
+import { orderDeadlineLabel } from "@/lib/seasonal/christmas";
+import { newYearCountdownLabel } from "@/lib/seasonal/new-year";
+import { FREE_SHIPPING_FROM } from "@/lib/checkout/free-shipping";
+import { formatWebPrice } from "@/lib/web-transfer-pricing";
+import { SeasonCountdown } from "./season-countdown";
+import { SeasonSparks } from "./season-sparks";
 
 const desktopLink = `${styles.desktopLink} shrink-0 whitespace-nowrap rounded-full transition hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-white`;
 
@@ -37,6 +41,11 @@ type DropdownMenuProps = {
   setOpenMenu: Dispatch<SetStateAction<MenuKey>>;
   current: boolean;
 };
+
+/** Four-point gold spark of the New Year ribbon. */
+function NewYearSpark() {
+  return <svg aria-hidden="true" viewBox="0 0 24 24" className="ny-spark"><path d="M12 0l2.2 9.8L24 12l-9.8 2.2L12 24l-2.2-9.8L0 12l9.8-2.2z" fill="#d4a64a" /></svg>;
+}
 
 function ChristmasStar() {
   return <svg aria-hidden="true" viewBox="0 0 24 24" className="xmas-star"><path d="M12 1.5l2.6 7.9H23l-6.8 4.9 2.6 7.9L12 17.3l-6.8 4.9 2.6-7.9L1 9.4h8.4z" fill="#d4a64a" /></svg>;
@@ -161,9 +170,15 @@ export function SiteHeader({ searchQuery = "" }: { searchQuery?: string }) {
     <a href="#contenido" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[60] focus:rounded-full focus:bg-[var(--boutique-surface,#fffcf6)] focus:px-4 focus:py-3 focus:text-sm focus:font-semibold focus:text-[var(--boutique-olive,#444f25)] focus:shadow-lg focus:outline-2 focus:outline-[var(--boutique-focus,#637134)]">Saltar al contenido</a>
     {/* Owner decisions 14/12: Christmas ribbon until the 26th (app/navidad.css shows it only in season). */}
     <p className="xmas-only xmas-ribbon">
-      <ChristmasSparks count={14} />
-      <span className="xmas-pedidos"><ChristmasStar />Comprá hasta el <b>jueves 18/12</b> y te llega antes de Navidad<ChristmasStar /><ChristmasDaysLeft /></span>
+      <SeasonSparks count={14} />
+      <span className="xmas-pedidos"><ChristmasStar />Comprá hasta el <b>jueves 18/12</b> y te llega antes de Navidad<ChristmasStar /><SeasonCountdown label={orderDeadlineLabel} className="xmas-count" /></span>
       <span className="xmas-fiestas"><ChristmasStar />¡Felices fiestas! Gracias por elegirnos este año<ChristmasStar /></span>
+    </p>
+    {/* New Year (mockup approved 17/12): midnight-blue ribbon from the 27th until 1/1 (app/anio-nuevo.css). */}
+    <p className="ny-only ny-ribbon">
+      <SeasonSparks count={12} />
+      <span className="ny-despedida"><NewYearSpark />Cerrá el año con un regalo: <b>envío gratis desde {formatWebPrice(FREE_SHIPPING_FROM)}</b><NewYearSpark /><SeasonCountdown label={newYearCountdownLabel} className="ny-count" /></span>
+      <span className="ny-feliz"><NewYearSpark />¡Feliz 2027! <b>Envío gratis desde {formatWebPrice(FREE_SHIPPING_FROM)}</b><NewYearSpark /></span>
     </p>
     <header ref={headerRef} className="relative z-30 font-sans">
       <div data-storefront-chrome="" className={`${styles.headerBar} text-white`}>
@@ -270,6 +285,8 @@ export function SiteHeader({ searchQuery = "" }: { searchQuery?: string }) {
         </div>
         {/* Owner request 14/12: a draped garland instead of loose branches. */}
         <div className="xmas-only xmas-garland" aria-hidden="true" />
+        {/* New Year: gold tinsel draped from the navigation. */}
+        <div className="ny-only ny-garland" aria-hidden="true" />
     </nav>
   </>;
 }

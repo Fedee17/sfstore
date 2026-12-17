@@ -42,7 +42,7 @@ test('the head script marks the page exactly when christmasPhase does',()=>{
 test('the layout runs the script before paint and loads the theme styles',()=>{
  const layout=source('app/layout.tsx');
  assert.match(layout,/<html[^>]*suppressHydrationWarning/);
- assert.match(layout,/<head>\s*<script dangerouslySetInnerHTML=\{\{ __html: christmasSeasonScript\(\) \}\} \/>\s*<\/head>/);
+ assert.match(layout,/<head>\s*<script dangerouslySetInnerHTML=\{\{ __html: christmasSeasonScript\(\) \}\} \/>\s*<script dangerouslySetInnerHTML=\{\{ __html: newYearSeasonScript\(\) \}\} \/>\s*<\/head>/);
  assert.match(layout,/import "\.\/navidad\.css";/);
 });
 
@@ -60,12 +60,13 @@ test('header ribbon and garland, footer band and WhatsApp hat are on every store
  const header=source('components/site-header.tsx');
  assert.match(header,/className="xmas-only xmas-ribbon"/);
  assert.match(header,/Comprá hasta el <b>jueves 18\/12<\/b> y te llega antes de Navidad/);
- assert.match(header,/<ChristmasDaysLeft \/>/);
+ assert.match(header,/<SeasonCountdown label=\{orderDeadlineLabel\} className="xmas-count" \/>/);
  assert.match(header,/className="xmas-only xmas-garland" aria-hidden="true"/);
  assert.match(source('components/site-footer.tsx'),/className="xmas-only xmas-footer"/);
  assert.match(source('components/whatsapp-floating-button.tsx'),/className="xmas-only xmas-hat"/);
- assert.match(source('components/site-header.module.css'),/:global\(html\[data-season="navidad"\]\) \.headerBar::before \{ display: none; \}/);
- assert.match(source('app/home-sections.module.css'),/:global\(html\[data-season="navidad"\]\) \.leaves::before, :global\(html\[data-season="navidad"\]\) \.leaves::after \{ display: none; \}/);
+ // Every season (Christmas, New Year) hides the header foliage and the loose branches.
+ assert.match(source('components/site-header.module.css'),/:global\(html\[data-season\]\) \.headerBar::before \{ display: none; \}/);
+ assert.match(source('app/home-sections.module.css'),/:global\(html\[data-season\]\) \.leaves::before, :global\(html\[data-season\]\) \.leaves::after \{ display: none; \}/);
 });
 
 test('the garland tiles exist in a moving and a still version',()=>{
@@ -82,9 +83,10 @@ test('the garland tiles exist in a moving and a still version',()=>{
 test('in season the home brings the gifts up, under the benefits, with the Christmas title',()=>{
  const page=source('app/page.tsx');
  assert.match(page,/await connection\(\);\s*const christmas = christmasPhase\(new Date\(\)\);/);
- assert.match(page,/\{christmas \? giftsSection : null\}\s*\n\s*<div data-storefront-theme="boutique"/);
- assert.match(page,/\{christmas \? null : giftsSection\}/);
- assert.match(page,/christmas \? "Regalos para esta Navidad" : "Elegí un regalo a tu manera"/);
+ assert.match(page,/const season = christmas \? "navidad" : newYear \? "anio-nuevo" : null;/);
+ assert.match(page,/\{season \? giftsSection : null\}\s*\n\s*<div data-storefront-theme="boutique"/);
+ assert.match(page,/\{season \? null : giftsSection\}/);
+ assert.match(page,/christmas \? "Regalos para esta Navidad" : newYear/);
  assert.match(page,/Pedí hasta el jueves 18\/12 y llegan antes de Navidad\./);
  assert.match(page,/className="xmas-only xmas-tag"/);
 });
