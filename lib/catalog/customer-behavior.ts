@@ -10,47 +10,73 @@ export type ProductMeta = { name: string; stock: number; category: string | null
 export type ViewRow = { day: string; product_id: string; views: number };
 export type SoldLine = { product_id: string | null; family_id_snapshot: string | null; quantity: number };
 export type CatalogItem = { id: string; name: string; stock: number };
+/** A paid, non-test sale of the window: its Buenos Aires day and whether it came in through the web checkout. */
+export type SaleDay = { day: string; web: boolean };
+
+/**
+ * Days of measured visits needed before the page draws conclusions from them (best day, best hour, weekends):
+ * two full weeks, so every weekday was seen at least twice (owner request 17/12/2026).
+ */
+export const BEHAVIOR_MIN_DAYS = 14;
 
 const shiftDay = (day: string, days: number) => new Date(Date.parse(`${day}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 const rate = (orders: number, visits: number) => visits > 0 ? orders / visits * 100 : null;
 
-/** Visits and orders per day of the window (oldest first) and the last 7 days against the 7 before. */
-export function summarizeWeek(rows: StoreSignalRow[], today: string, windowDays = BEHAVIOR_WINDOW_DAYS) {
-  const visits = new Map<string, number>(), orders = new Map<string, number>();
-  for (const row of rows) {
-    if (row.kind === "source") addHits(visits, row.day, row.hits);
-    else if (row.kind === "source_order") addHits(orders, row.day, row.hits);
-  }
-  const days = Array.from({ length: windowDays }, (_, index) => {
-    const day = shiftDay(today, index + 1 - windowDays);
-    return { day, visits: visits.get(day) ?? 0, orders: orders.get(day) ?? 0 };
-  });
-  const total = (from: number, to: number) => {
-    const slice = days.slice(Math.max(0, days.length - to), days.length - from);
-    const sum = { visits: slice.reduce((n, d) => n + d.visits, 0), orders: slice.reduce((n, d) => n + d.orders, 0) };
-    return { ...sum, conversion: rate(sum.orders, sum.visits) };
-  };
-  const best = days.slice(-7).reduce<(typeof days)[number] | null>((top, d) => d.visits > 0 && (!top || d.visits > top.visits) ? d : top, null);
-  const bestDay = best ? { day: best.day, weekday: (new Date(`${best.day}T12:00:00Z`).getUTCDay() + 6) % 7, visits: best.visits } : null;
-  return { days, current: total(0, 7), previous: total(7, 14), measuredDays: days.filter(d => d.visits > 0).length, bestDay };
+/** First day with measured visits: before it the store did not count them, so those days are not «zero visits». */
+export function measurementStart(rows: StoreSignalRow[]) {
+  return rows.reduce<string | null>((first, row) => row.kind === "source" && row.hits > 0 && (!first || row.day < first) ? row.day : first, null);
 }
 
 /**
- * Where a product sits on the «Qué miran y qué compran» map: visits above or below the median of the listed products,
- * and sales per visit above or below the overall ratio. star = many visits and sells; stuck = many visits, sells little;
- * quiet = few visits but sells; low = few visits, sells little.
+ * Visits and real sales per measured day of the window (oldest first), the last 7 days and, only when they were fully
+ * measured, the 7 before. Sales are the paid orders of every channel; `web` counts those of the web checkout.
  */
-export type ProductZone = "star" | "stuck" | "quiet" | "low";
+export function summarizeWeek(rows: StoreSignalRow[], sales: SaleDay[], today: string, windowDays = BEHAVIOR_WINDOW_DAYS) {
+  const visits = new Map<string, number>(), sold = new Map<string, number>(), web = new Map<string, number>();
+  for (const row of rows) if (row.kind === "source") addHits(visits, row.day, row.hits);
+  for (const sale of sales) { addHits(sold, sale.day, 1); if (sale.web) addHits(web, sale.day, 1); }
+  const windowStart = shiftDay(today, 1 - windowDays);
+  const measured = measurementStart(rows);
+  const start = measured && measured > windowStart ? measured : windowStart;
+  const days = Array.from({ length: windowDays }, (_, index) => shiftDay(windowStart, index)).filter(day => day >= start)
+    .map(day => ({ day, visits: visits.get(day) ?? 0, sales: sold.get(day) ?? 0, web: web.get(day) ?? 0 }));
+  const total = (from: string, to: string) => {
+    const slice = days.filter(d => d.day >= from && d.day <= to);
+    return { visits: slice.reduce((n, d) => n + d.visits, 0), sales: slice.reduce((n, d) => n + d.sales, 0), web: slice.reduce((n, d) => n + d.web, 0) };
+  };
+  const weekStart = shiftDay(today, -6), previousStart = shiftDay(today, -13);
+  const fullWeek = !!measured && measured <= weekStart;
+  const best = fullWeek ? days.filter(d => d.day >= weekStart).reduce<(typeof days)[number] | null>((top, d) => d.visits > 0 && (!top || d.visits > top.visits) ? d : top, null) : null;
+  return {
+    days, start: measured ? start : null,
+    current: total(weekStart, today),
+    previous: measured && measured <= previousStart ? total(previousStart, shiftDay(today, -7)) : null,
+    measuredDays: measured ? days.length : 0,
+    bestDay: best ? { day: best.day, weekday: (new Date(`${best.day}T12:00:00Z`).getUTCDay() + 6) % 7, visits: best.visits } : null,
+  };
+}
+
+/** A product needs at least this many page visits before the map places it (owner request 17/12/2026). */
+export const MAP_MIN_VIEWS = 10;
+
+/**
+ * Where a product sits on the «Qué miran y qué compran» map, only once it has MAP_MIN_VIEWS visits: visits above or
+ * below the median of those products, and units sold per visit above or below their overall ratio. star = many visits
+ * and sells; stuck = many visits, sells little; quiet = fewer visits but sells; low = fewer visits, sells little;
+ * few = not enough visits yet to say.
+ */
+export type ProductZone = "star" | "stuck" | "quiet" | "low" | "few";
 function withZones<T extends { views: number; sold: number }>(items: T[]): { items: (T & { zone: ProductZone })[]; split: { views: number; rate: number } } {
-  const seen = items.filter(item => item.views > 0).map(item => item.views).sort((a, b) => a - b);
+  const placed = items.filter(item => item.views >= MAP_MIN_VIEWS);
+  const seen = placed.map(item => item.views).sort((a, b) => a - b);
   const middle = Math.floor(seen.length / 2);
   const median = seen.length ? (seen.length % 2 ? seen[middle] : (seen[middle - 1] + seen[middle]) / 2) : 0;
-  const views = items.reduce((n, item) => n + (item.views > 0 ? item.views : 0), 0);
-  const overall = views ? items.reduce((n, item) => n + (item.views > 0 ? item.sold : 0), 0) / views : 0;
+  const views = placed.reduce((n, item) => n + item.views, 0);
+  const overall = views ? placed.reduce((n, item) => n + item.sold, 0) / views : 0;
   return { split: { views: median, rate: overall }, items: items.map(item => {
-    const many = item.views > 0 && item.views >= median;
-    const sells = item.views > 0 ? item.sold > 0 && item.sold / item.views >= overall : item.sold > 0;
-    return { ...item, zone: (many ? (sells ? "star" : "stuck") : (sells ? "quiet" : "low")) as ProductZone };
+    if (item.views < MAP_MIN_VIEWS) return { ...item, zone: "few" as ProductZone };
+    const sells = item.sold > 0 && item.sold / item.views >= overall;
+    return { ...item, zone: (item.views >= median ? (sells ? "star" : "stuck") : (sells ? "quiet" : "low")) as ProductZone };
   }) };
 }
 

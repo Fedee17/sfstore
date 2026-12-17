@@ -32,23 +32,33 @@ test('the device is only «movil» or «compu», read on the server', () => {
   assert.deepEqual(deviceSignal('iPhone', 'cart'), { kind: 'device_step', key: 'movil:cart' });
 });
 
-test('the week compares the last 7 days with the 7 before and lists 30 days', () => {
+// Owner review 17/12/2026: the week counted browser beacons as orders («0 pedidos» with real sales) and drew 30 days
+// although visits were measured for a few: it now counts paid orders of every channel, from the first measured day.
+test('the week counts real sales from the first measured day and compares only fully measured weeks', () => {
   const rows = [
     { day: '2026-12-11', kind: 'source', key: 'instagram', hits: 30 }, { day: '2026-12-11', kind: 'source', key: 'directo', hits: 10 },
-    { day: '2026-12-05', kind: 'source', key: 'google', hits: 10 }, { day: '2026-12-11', kind: 'source_order', key: 'instagram', hits: 2 },
-    { day: '2026-12-04', kind: 'source', key: 'instagram', hits: 25 }, { day: '2026-11-28', kind: 'source_order', key: 'directo', hits: 1 },
-    { day: '2026-12-11', kind: 'cart_add', key: id(1), hits: 99 },
+    { day: '2026-12-05', kind: 'source', key: 'google', hits: 10 }, { day: '2026-12-11', kind: 'source_order', key: 'instagram', hits: 9 },
+    { day: '2026-12-04', kind: 'source', key: 'instagram', hits: 25 }, { day: '2026-12-11', kind: 'cart_add', key: id(1), hits: 99 },
   ];
-  const week = summarizeWeek(rows, '2026-12-11');
-  assert.equal(week.days.length, 30);
-  assert.equal(week.days.at(-1).day, '2026-12-11');
-  assert.equal(week.days[0].day, '2026-11-12');
-  assert.deepEqual(week.current, { visits: 50, orders: 2, conversion: 4 });
-  assert.deepEqual(week.previous, { visits: 25, orders: 1, conversion: 4 });
-  assert.equal(week.measuredDays, 3);
+  const sales = [{ day: '2026-12-11', web: true }, { day: '2026-12-11', web: false }, { day: '2026-12-04', web: false }, { day: '2026-11-20', web: false }];
+  const week = summarizeWeek(rows, sales, '2026-12-11');
+  assert.equal(week.start, '2026-12-04');
+  assert.deepEqual([week.days[0].day, week.days.at(-1).day, week.days.length], ['2026-12-04', '2026-12-11', 8]);
+  assert.deepEqual(week.days.at(-1), { day: '2026-12-11', visits: 40, sales: 2, web: 1 });
+  assert.deepEqual(week.current, { visits: 50, sales: 2, web: 1 });
+  assert.equal(week.previous, null, 'the week before was not measured');
+  assert.equal(week.measuredDays, 8);
   assert.deepEqual(week.bestDay, { day: '2026-12-11', weekday: 4, visits: 40 });
-  assert.equal(summarizeWeek([], '2026-12-11').bestDay, null);
-  assert.equal(summarizeWeek([], '2026-12-11').current.conversion, null);
+
+  const recent = summarizeWeek([{ day: '2026-12-10', kind: 'source', key: 'directo', hits: 5 }], [], '2026-12-11');
+  assert.deepEqual([recent.days.length, recent.measuredDays, recent.bestDay], [2, 2, null], 'no best day before a whole week');
+
+  const older = summarizeWeek([{ day: '2026-11-01', kind: 'source', key: 'directo', hits: 5 }, { day: '2026-12-01', kind: 'source', key: 'directo', hits: 7 }], [], '2026-12-11');
+  assert.equal(older.days.length, 30);
+  assert.deepEqual(older.previous, { visits: 7, sales: 0, web: 0 });
+
+  const empty = summarizeWeek([], [{ day: '2026-12-10', web: false }], '2026-12-11');
+  assert.deepEqual([empty.start, empty.measuredDays, empty.bestDay, empty.current.sales], [null, 0, null, 1]);
 });
 
 test('campaigns add visits and orders per tag', () => {
@@ -81,7 +91,7 @@ test('products show visits, carts and units sold, by category, and the stock nob
   assert.deepEqual(result.items, [
     { id: id(1), name: 'Termo Stanley', views: 30, carts: 0, sold: 0, stock: 3, zone: 'stuck' },
     { id: id(2), name: 'Mate imperial', views: 12, carts: 4, sold: 2, stock: 4, zone: 'quiet' },
-    { id: id(3), name: 'Bombilla pico', views: 0, carts: 1, sold: 1, stock: 9, zone: 'quiet' },
+    { id: id(3), name: 'Bombilla pico', views: 0, carts: 1, sold: 1, stock: 9, zone: 'few' },
   ]);
   assert.deepEqual(result.categories, [
     { name: 'Termos', views: 30, carts: 0, sold: 0 }, { name: 'Mates', views: 12, carts: 4, sold: 2 }, { name: 'Bombillas', views: 0, carts: 1, sold: 1 },
@@ -89,12 +99,15 @@ test('products show visits, carts and units sold, by category, and the stock nob
   assert.deepEqual(result.unseen, { count: 2, items: [{ id: id(5), name: 'Yerbera', stock: 6 }, { id: id(7), name: 'Azucarera', stock: 2 }] });
 });
 
-test('product zones split by the median of visits and the overall sales per visit', () => {
+test('product zones split by the median of visits and the overall sales per visit, from 10 visits up', () => {
   const products = new Map([1, 2, 3, 4].map(n => [id(n), { name: `P${n}`, stock: 1, category: null }]));
   const views = [[1, 100], [2, 80], [3, 10], [4, 5]].map(([n, v]) => ({ day: '2026-12-01', product_id: id(n), views: v }));
   const sales = [[1, 10], [3, 2]].map(([n, q]) => ({ product_id: id(n), family_id_snapshot: null, quantity: q }));
   const zones = Object.fromEntries(summarizeProducts(views, [], sales, products, []).items.map(item => [item.name, item.zone]));
-  assert.deepEqual(zones, { P1: 'star', P2: 'stuck', P3: 'quiet', P4: 'low' });
+  assert.deepEqual(zones, { P1: 'star', P2: 'stuck', P3: 'quiet', P4: 'few' });
+  const low = summarizeProducts([[1, 40], [2, 30], [3, 20]].map(([n, v]) => ({ day: '2026-12-01', product_id: id(n), views: v })), [],
+    [{ product_id: id(1), family_id_snapshot: null, quantity: 4 }, { product_id: id(3), family_id_snapshot: null, quantity: 1 }], products, []);
+  assert.deepEqual(low.items.map(item => item.zone), ['star', 'stuck', 'low']);
 });
 
 test('campaign highlights: the one that converts best (20 visits or more) and the one that brings most', () => {
@@ -179,6 +192,10 @@ test('the page has the five blocks and moved the funnel and searches out of the 
   const monthly = read('app/admin/analytics/page.tsx');
   assert.doesNotMatch(monthly, /PurchaseFunnel|SearchDemand|StoreSignals/);
   assert.match(read('services/customer-behavior.ts'), /await requireAdminSession\(\)/);
+  const service = read('services/customer-behavior.ts');
+  assert.match(service, /summarizeWeek\(signals, real\.map\(order => \(\{ day: commercialDate\(order\.created_at\), web: order\.channel === "web" \}\)\), today\)/, 'the week counts paid orders, not beacons');
+  assert.match(service, /const hours = enough \? visitHours : \{ \.\.\.visitHours, peak: null \}/, 'no best hour before two measured weeks');
+  assert.doesNotMatch(view, /hace 30 días|puntos: días con pedidos|al carrito \/ /);
 });
 
 test('the migration widens the kinds, validates every key and writes the visit hour itself', () => {

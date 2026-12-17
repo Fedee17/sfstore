@@ -8,7 +8,7 @@ import { commercialDate } from "@/lib/commercial-reporting/periods";
 import { isTestOrder, type FunnelOrder } from "@/lib/catalog/purchase-funnel";
 import { summarizeCampaigns, summarizeInquiries, summarizeSources, type StoreSignalRow } from "@/lib/catalog/store-signals";
 import {
-  BEHAVIOR_WINDOW_DAYS, campaignHighlights, deviceGap, suggestActions, summarizeDevices, summarizeProducts, summarizeVisitHours, summarizeWeek,
+  BEHAVIOR_MIN_DAYS, BEHAVIOR_WINDOW_DAYS, campaignHighlights, deviceGap, suggestActions, summarizeDevices, summarizeProducts, summarizeVisitHours, summarizeWeek,
   type CatalogItem, type ProductMeta, type SoldLine, type ViewRow,
 } from "@/lib/catalog/customer-behavior";
 
@@ -79,7 +79,7 @@ async function readCatalog(): Promise<CatalogItem[]> {
   return items;
 }
 
-type SoldOrder = FunnelOrder & { order_items?: (SoldLine & { products: { category_id: string | null } | null })[] | null };
+type SoldOrder = FunnelOrder & { created_at: string; channel: string | null; order_items?: (SoldLine & { products: { category_id: string | null } | null })[] | null };
 
 /** Informes › Comportamiento: anonymous store totals of the last days. Throws on any read error. */
 export const getCustomerBehavior = cache(async () => {
@@ -93,12 +93,16 @@ export const getCustomerBehavior = cache(async () => {
     readAll<ViewRow>((from, to) => client.from("product_views_daily").select("day,product_id,views").gte("day", since)
       .order("day").order("product_id").range(from, to), "PRODUCT_VIEWS_READ_FAILED"),
     readAll<SoldOrder>((from, to) => client.from("orders")
-      .select("id,payment_status,order_items(product_id,family_id_snapshot,quantity,products(category_id))").eq("payment_status", "paid")
+      .select("id,payment_status,created_at,channel,order_items(product_id,family_id_snapshot,quantity,products(category_id))").eq("payment_status", "paid")
       .gte("created_at", `${since}T00:00:00-03:00`).order("created_at").order("id").range(from, to) as unknown as PromiseLike<{ data: SoldOrder[] | null; error: unknown }>,
     "BEHAVIOR_ORDERS_READ_FAILED"),
     readCatalog(),
   ]);
-  const sales = orders.filter(order => !isTestOrder(order)).flatMap(order => order.order_items ?? []);
+  const real = orders.filter(order => !isTestOrder(order));
+  const sales = real.flatMap(order => order.order_items ?? []);
+  const week = summarizeWeek(signals, real.map(order => ({ day: commercialDate(order.created_at), web: order.channel === "web" })), today);
+  // Best hour and its Instagram tip only once every weekday was measured twice.
+  const enough = week.measuredDays >= BEHAVIOR_MIN_DAYS;
   const ids = [...new Set([
     ...signals.filter(row => row.kind === "inquiry" || row.kind === "cart_add").map(row => row.key),
     ...views.map(row => row.product_id),
@@ -107,14 +111,16 @@ export const getCustomerBehavior = cache(async () => {
   const products = await readProducts(ids);
   const campaigns = summarizeCampaigns(signals), highlights = campaignHighlights(campaigns);
   const items = summarizeProducts(views, signals, sales, products, catalog);
-  const hours = summarizeVisitHours(signals), devices = summarizeDevices(signals), inquiries = summarizeInquiries(signals, products);
+  const visitHours = summarizeVisitHours(signals);
+  const hours = enough ? visitHours : { ...visitHours, peak: null };
+  const devices = summarizeDevices(signals), inquiries = summarizeInquiries(signals, products);
   const actions = suggestActions({ inquiries, items: items.items, peak: hours.peak, best: campaigns.find(row => row.campaign === highlights.best) ?? null })
     .map(action => action.kind === "review"
       ? { ...action, href: products.get(action.id)?.family ? `/admin/productos/familias/${action.id}` : `/admin/productos/${action.id}/editar` }
       : action);
   return {
     since, today,
-    week: summarizeWeek(signals, today),
+    week,
     sources: summarizeSources(signals),
     campaigns, highlights,
     products: items,
