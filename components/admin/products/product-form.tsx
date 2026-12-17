@@ -674,6 +674,57 @@ export function ProductForm({
         <UnsavedChangesGuard savedRevision={actionState.status === "success" ? actionState.submissionId : undefined} />
         {product ? <input type="hidden" name="productId" value={product.id} /> : null}
         {connector ? <input type="hidden" name="connector" value={connector} /> : null}
+        {/* Photos open the form, right under «Imágenes actuales», never inside the collapsed details. */}
+        <fieldset disabled={isSubmitting || actionState.retryMode === "retry" || actionState.retryMode === "reload"} className="mb-6 grid min-w-0 gap-3">
+          <span className="text-sm font-semibold">Agregar imágenes</span>
+          <input
+            ref={imageInputRef}
+            name="productImages"
+            type="file"
+            accept={PRODUCT_IMAGE_ACCEPT}
+            multiple
+            disabled={isOptimizingImage}
+            onChange={handleProductImagesChange}
+            className="min-w-0 w-full max-w-full rounded-xl border border-sf-border bg-sf-canvas px-3 py-2 text-sm outline-none transition file:mr-4 file:rounded-xl file:border-0 file:bg-sf-olive file:px-4 file:py-2 file:text-sm file:font-semibold file:text-sf-surface focus:border-sf-olive"
+          />
+          {imageStatus ? (
+            <span role="status" aria-live="polite" aria-atomic="true" className="text-xs font-semibold text-sf-olive">
+              {imageStatus}
+            </span>
+          ) : null}
+          <span className="text-xs text-sf-muted">
+            Subí JPG, PNG, WebP, HEIC o HEIF. Las fotos de iPhone se convierten y todas las imágenes se optimizan antes de guardar.
+          </span>
+          {pendingImages.length > 0 ? (
+            <section className="grid min-w-0 gap-3 rounded-2xl border border-sf-olive/20 bg-sf-canvas p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-semibold text-sf-heading">Nuevas imágenes</h3>
+                <span className="text-xs font-semibold text-sf-olive">
+                  {pendingImages.length} imagen{pendingImages.length === 1 ? "" : "es"} seleccionada{pendingImages.length === 1 ? "" : "s"}
+                </span>
+              </div>
+              <div className="grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+                {pendingImages.map((image, index) => (
+                  <article key={image.id} className="min-w-0 overflow-hidden rounded-xl border border-sf-border bg-sf-surface">
+                    <div className="relative aspect-square overflow-hidden bg-sf-heading">
+                      <Image src={image.previewUrl} alt={`Vista previa ${index + 1}`} fill unoptimized sizes="(min-width: 1024px) 25vw, 50vw" className="h-full w-full object-cover" />
+                    </div>
+                    <div className="grid gap-2 p-3">
+                      <p className="truncate text-xs font-semibold text-sf-muted" title={image.file.name}>{image.file.name}</p>
+                      <button
+                        type="button"
+                        onClick={() => removePendingImage(image.id)}
+                        className="min-h-11 rounded-xl border border-sf-border bg-sf-surface px-3 text-xs font-semibold text-sf-danger transition hover:border-sf-danger/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sf-olive"
+                      >
+                        Quitar
+                      </button>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </section>
+          ) : null}
+        </fieldset>
 
         {calculatePriceEnabled && (
           // Approved calculator (Codex, 26/11/2026). «Aplicar precios» only fills the list and cash fields below;
@@ -955,56 +1006,6 @@ export function ProductForm({
           </label>
 
           </> : null}
-          <div className="grid min-w-0 gap-3 md:col-span-2">
-            <span className="text-sm font-semibold">Agregar imágenes</span>
-            <input
-              ref={imageInputRef}
-              name="productImages"
-              type="file"
-              accept={PRODUCT_IMAGE_ACCEPT}
-              multiple
-              disabled={isOptimizingImage}
-              onChange={handleProductImagesChange}
-              className="min-w-0 w-full max-w-full rounded-xl border border-sf-border bg-sf-canvas px-3 py-2 text-sm outline-none transition file:mr-4 file:rounded-xl file:border-0 file:bg-sf-olive file:px-4 file:py-2 file:text-sm file:font-semibold file:text-sf-surface focus:border-sf-olive"
-            />
-            {imageStatus ? (
-              <span role="status" aria-live="polite" aria-atomic="true" className="text-xs font-semibold text-sf-olive">
-                {imageStatus}
-              </span>
-            ) : null}
-            <span className="text-xs text-sf-muted">
-              Subí JPG, PNG, WebP, HEIC o HEIF. Las fotos de iPhone se convierten y todas las imágenes se optimizan antes de guardar.
-            </span>
-            {pendingImages.length > 0 ? (
-              <section className="grid min-w-0 gap-3 rounded-2xl border border-sf-olive/20 bg-sf-canvas p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-sm font-semibold text-sf-heading">Nuevas imágenes</h3>
-                  <span className="text-xs font-semibold text-sf-olive">
-                    {pendingImages.length} imagen{pendingImages.length === 1 ? "" : "es"} seleccionada{pendingImages.length === 1 ? "" : "s"}
-                  </span>
-                </div>
-                <div className="grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-                  {pendingImages.map((image, index) => (
-                    <article key={image.id} className="min-w-0 overflow-hidden rounded-xl border border-sf-border bg-sf-surface">
-                      <div className="relative aspect-square overflow-hidden bg-sf-heading">
-                        <Image src={image.previewUrl} alt={`Vista previa ${index + 1}`} fill unoptimized sizes="(min-width: 1024px) 25vw, 50vw" className="h-full w-full object-cover" />
-                      </div>
-                      <div className="grid gap-2 p-3">
-                        <p className="truncate text-xs font-semibold text-sf-muted" title={image.file.name}>{image.file.name}</p>
-                        <button
-                          type="button"
-                          onClick={() => removePendingImage(image.id)}
-                          className="min-h-11 rounded-xl border border-sf-border bg-sf-surface px-3 text-xs font-semibold text-sf-danger transition hover:border-sf-danger/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sf-olive"
-                        >
-                          Quitar
-                        </button>
-                      </div>
-                    </article>
-                  ))}
-                </div>
-              </section>
-            ) : null}
-          </div>
         </fieldset>
         </ProductFormFields>
         <div className="mt-8 flex flex-col gap-3 sm:flex-row">
