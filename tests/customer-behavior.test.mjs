@@ -195,6 +195,7 @@ test('the page has the five blocks and moved the funnel and searches out of the 
   const service = read('services/customer-behavior.ts');
   assert.match(service, /summarizeWeek\(signals, real\.map\(order => \(\{ day: commercialDate\(order\.created_at\), web: order\.channel === "web" \}\)\), today\)/, 'the week counts paid orders, not beacons');
   assert.match(service, /const hours = enough \? visitHours : \{ \.\.\.visitHours, peak: null \}/, 'no best hour before two measured weeks');
+  assert.match(view, /title=\{showMap \? "Cada punto es un producto" : "Productos más mirados"\}/, 'no map, no «Ver como tabla»: the list is shown as is');
   assert.doesNotMatch(view, /hace 30 días|puntos: días con pedidos|al carrito \/ |utm_source=|Enlaces con \?utm/);
 });
 
