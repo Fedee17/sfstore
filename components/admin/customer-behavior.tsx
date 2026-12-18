@@ -246,28 +246,36 @@ export async function BehaviorProducts() {
   if (!data) return <Block id="productos" title="Qué miran y qué compran"><Panel>{readError}</Panel></Block>;
   const { items, split, categories, unseen } = data.products;
   const placed = items.filter(item => item.zone !== "few").length;
-  const mostViewed = Math.max(0, ...items.map(item => item.views));
   const widest = Math.max(1, ...categories.map(row => row.views));
+  // Until enough products have visits, the panel is the list of most viewed products, without zones.
+  const showMap = placed >= MAP_MIN_PRODUCTS;
+  const unseenNote = unseen.count ? <p className="text-sm text-sf-muted">{`${count(unseen.count, "producto con stock no tuvo", "productos con stock no tuvieron")} ninguna visita.`}</p> : null;
+  const table = <>
+    <div className="overflow-x-auto"><table className="w-full min-w-[520px] text-left text-sm"><caption className="sr-only">Productos más mirados</caption>
+      <thead><tr>{["Producto", "Lo vieron", "Al carrito", "Vendidos", "Stock hoy"].map((h, i) => <th key={h} scope="col" className={`border-b border-sf-border p-2 ${i ? "text-right" : ""}`}>{h}</th>)}</tr></thead>
+      <tbody>{items.map(row => <tr key={row.id}>
+        <th scope="row" className={`${cell} font-normal`}><span className="font-semibold">{row.name}</span>{showMap ? <span className="block text-xs text-sf-muted">{ZONES[row.zone][0]}</span> : null}</th>
+        <td className={`${cell} text-right tabular-nums`}>{number.format(row.views)}</td><td className={`${cell} text-right tabular-nums`}>{number.format(row.carts)}</td>
+        <td className={`${cell} text-right tabular-nums`}>{number.format(row.sold)}</td>
+        <td className={`${cell} text-right tabular-nums ${row.stock ? "" : "font-semibold text-sf-warning"}`}>{row.stock ? number.format(row.stock) : "Sin stock"}</td></tr>)}</tbody>
+    </table></div><p className="mt-2 text-xs text-sf-muted">Vendidos: unidades de todos los canales (web, WhatsApp y local).</p>
+  </>;
   return <Block id="productos" title="Qué miran y qué compran" aside="Últimos 30 días">
     <div className="grid gap-5 lg:grid-cols-[1.25fr_1fr]">
-      <Panel title="Cada punto es un producto">
-        {placed >= MAP_MIN_PRODUCTS ? <>
+      <Panel title={showMap ? "Cada punto es un producto" : "Productos más mirados"}>
+        {showMap ? <>
           <ProductMap items={items} split={split} />
           <dl className="grid gap-2.5 sm:grid-cols-2">{MAP_ZONES.map(zone => <div key={zone} className="rounded-xl bg-sf-canvas px-3.5 py-3">
             <dt className={`font-semibold ${zone === "stuck" ? "text-sf-warning" : ""}`}>{ZONES[zone][0]}</dt>
             <dd className="text-sm text-sf-muted">{ZONES[zone][1]}</dd>
           </div>)}</dl>
-        </> : <Empty>{`El mapa aparece cuando al menos ${MAP_MIN_PRODUCTS} productos tengan ${MAP_MIN_VIEWS} visitas o más; antes no se puede decir qué interesa y qué no. ${mostViewed ? `Por ahora, el más visto tiene ${count(mostViewed, "visita", "visitas")}.` : "Todavía no hay visitas medidas a productos."}`}</Empty>}
-        {unseen.count ? <p className="text-sm text-sf-muted">{`${count(unseen.count, "producto con stock no tuvo", "productos con stock no tuvieron")} ninguna visita.`}</p> : null}
-        {items.length ? <details><summary className="cursor-pointer text-sm font-semibold text-sf-olive">Ver como tabla</summary>
-          <div className="mt-3 overflow-x-auto"><table className="w-full min-w-[520px] text-left text-sm"><caption className="sr-only">Productos más mirados</caption>
-            <thead><tr>{["Producto", "Lo vieron", "Al carrito", "Vendidos", "Stock hoy"].map((h, i) => <th key={h} scope="col" className={`border-b border-sf-border p-2 ${i ? "text-right" : ""}`}>{h}</th>)}</tr></thead>
-            <tbody>{items.map(row => <tr key={row.id}>
-              <th scope="row" className={`${cell} font-normal`}><span className="font-semibold">{row.name}</span><span className="block text-xs text-sf-muted">{ZONES[row.zone][0]}</span></th>
-              <td className={`${cell} text-right tabular-nums`}>{number.format(row.views)}</td><td className={`${cell} text-right tabular-nums`}>{number.format(row.carts)}</td>
-              <td className={`${cell} text-right tabular-nums`}>{number.format(row.sold)}</td>
-              <td className={`${cell} text-right tabular-nums ${row.stock ? "" : "font-semibold text-sf-warning"}`}>{row.stock ? number.format(row.stock) : "Sin stock"}</td></tr>)}</tbody>
-          </table></div><p className="mt-2 text-xs text-sf-muted">Vendidos: unidades de todos los canales (web, WhatsApp y local).</p></details> : null}
+          {unseenNote}
+          <details><summary className="cursor-pointer text-sm font-semibold text-sf-olive">Ver como tabla</summary><div className="mt-3">{table}</div></details>
+        </> : items.length ? <>
+          {table}
+          <p className="text-xs text-sf-muted">{`El mapa por zonas aparece cuando ${MAP_MIN_PRODUCTS} productos tengan ${MAP_MIN_VIEWS} visitas o más.`}</p>
+          {unseenNote}
+        </> : <><Empty>Todavía no hay visitas medidas a productos.</Empty>{unseenNote}</>}
         {unseen.items.length ? <details><summary className="cursor-pointer text-sm font-semibold text-sf-olive">{`Con stock y sin visitas: ver ${unseen.count > unseen.items.length ? `los ${unseen.items.length} con más stock` : unseen.items.length === 1 ? "el producto" : `los ${unseen.items.length}`}`}</summary>
           <ol className="mt-2 grid gap-1 text-sm">{unseen.items.map(row => <li key={row.id} className="flex flex-wrap justify-between gap-2 rounded-xl bg-sf-canvas px-3 py-2">
             <span className="min-w-0 break-words font-semibold">{row.name}</span><span className="text-sf-muted">{`stock ${number.format(row.stock)}`}</span></li>)}</ol></details> : null}
