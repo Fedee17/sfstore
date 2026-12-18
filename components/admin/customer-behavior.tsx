@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { WEEKDAYS } from "@/lib/admin/sales-heatmap";
-import { CAMPAIGN_MIN_VISITS, type ProductZone } from "@/lib/catalog/customer-behavior";
+import { BEHAVIOR_MIN_DAYS, CAMPAIGN_MIN_VISITS, MAP_MIN_VIEWS, type ProductZone } from "@/lib/catalog/customer-behavior";
 import type { DeviceStep } from "@/lib/catalog/store-signals";
 import { getCustomerBehavior } from "@/services/customer-behavior";
 import { getPurchaseFunnel } from "@/services/purchase-funnel";
@@ -49,28 +49,28 @@ export function BehaviorFallback({ title }: { title: string }) {
   return <section className={`${panel} mt-6`} aria-busy="true"><h3 className="text-lg font-semibold">{title}</h3><p className="mt-3 text-sm text-sf-muted">Cargando…</p></section>;
 }
 
-/** «+3» or «−0,2» next to a figure of the week. */
-function Delta({ current, previous }: { current: number | null; previous: number | null }) {
-  if (current === null || previous === null || current === previous) return null;
+/** «+3» or «−2» next to a figure of the week, against the week before when it was measured. */
+function Delta({ current, previous }: { current: number; previous: number | null }) {
+  if (previous === null || current === previous) return null;
   const diff = current - previous;
   return <i className="ml-2 text-xs not-italic text-sf-highlight">{`${diff > 0 ? "+" : "−"}${decimal.format(Math.abs(diff))}`}</i>;
 }
 
-/** Visits per day for the last 30 days; dots on the days with orders, the current week shaded. */
+/** Visits per measured day (up to 30); dots on the days with sales, the last 7 days shaded. */
 function Pulse({ days }: { days: Behavior["week"]["days"] }) {
   const width = 900, height = 70, max = Math.max(1, ...days.map(d => d.visits)), step = width / Math.max(1, days.length - 1);
   const points = days.map((d, i) => [i * step, height - d.visits / max * (height - 10)] as const);
   const line = points.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`).join("");
-  const weekStart = (days.length - 7) * step;
-  return <svg viewBox={`0 0 ${width} ${height + 18}`} className="h-auto w-full" role="img" aria-label="Visitas por día de los últimos 30 días; los puntos marcan los días con pedidos">
-    <rect x={weekStart} y="0" width={width - weekStart} height={height} className="fill-sf-on-deep/5" />
+  const weekStart = days.length > 7 ? (days.length - 7) * step : null;
+  return <svg viewBox={`0 0 ${width} ${height + 18}`} className="h-auto w-full" role="img" aria-label={`Visitas por día desde el ${short(days[0].day)}; los puntos marcan los días con ventas`}>
+    {weekStart === null ? null : <rect x={weekStart} y="0" width={width - weekStart} height={height} className="fill-sf-on-deep/5" />}
     <path d={`${line} L${width},${height} L0,${height} Z`} className="fill-sf-highlight/10" />
     <path d={line} fill="none" strokeWidth="2" className="stroke-sf-highlight" />
-    {days.map((d, i) => d.orders ? <circle key={d.day} cx={points[i][0]} cy={points[i][1]} r="4" className="fill-sf-highlight">
-      <title>{`${short(d.day)}: ${count(d.visits, "visita", "visitas")} · ${count(d.orders, "pedido", "pedidos")}`}</title></circle> : null)}
-    <text x="0" y={height + 14} className="fill-sf-on-deep-muted text-[10px]">hace 30 días</text>
-    <text x={weekStart + 4} y={height + 14} className="fill-sf-on-deep-muted text-[10px]">esta semana</text>
-    <text x={width} y={height + 14} textAnchor="end" className="fill-sf-on-deep-muted text-[10px]">puntos: días con pedidos</text>
+    {days.map((d, i) => d.sales ? <circle key={d.day} cx={points[i][0]} cy={points[i][1]} r="4" className="fill-sf-highlight">
+      <title>{`${short(d.day)}: ${count(d.visits, "visita", "visitas")} · ${count(d.sales, "venta", "ventas")}`}</title></circle> : null)}
+    <text x="0" y={height + 14} className="fill-sf-on-deep-muted text-[10px]">{`desde el ${short(days[0].day)}`}</text>
+    {weekStart === null ? null : <text x={weekStart + 4} y={height + 14} className="fill-sf-on-deep-muted text-[10px]">últimos 7 días</text>}
+    <text x={width} y={height + 14} textAnchor="end" className="fill-sf-on-deep-muted text-[10px]">puntos: días con ventas</text>
   </svg>;
 }
 
@@ -101,18 +101,20 @@ export async function BehaviorWeek() {
   if (!data) return <Panel title="Cómo va la semana">{readError}</Panel>;
   const { week, actions } = data;
   const { current, previous, bestDay } = week;
-  const change = !previous.visits ? "" : current.visits === previous.visits ? ", igual que la semana pasada"
-    : `, ${decimal.format(Math.abs((current.visits - previous.visits) / previous.visits * 100))} % ${current.visits > previous.visits ? "más" : "menos"} que la semana pasada`;
+  const change = !previous?.visits ? "" : current.visits === previous.visits ? ", igual que la semana pasada"
+    : `, ${number.format(Math.round(Math.abs((current.visits - previous.visits) / previous.visits * 100)))} % ${current.visits > previous.visits ? "más" : "menos"} que la semana pasada`;
+  // Until a whole week was measured, the figures cover the days since the measurement started.
+  const span = bestDay || previous ? "en los últimos 7 días" : week.start ? `desde el ${short(week.start)}, cuando empezó la medición` : "";
   const stats: [string, ReactNode][] = [
-    ["Pedidos", <>{number.format(current.orders)}<Delta current={current.orders} previous={previous.orders} /></>],
-    ["Visitas que terminan en pedido", <>{pct(current.conversion)}<Delta current={current.conversion} previous={previous.conversion} /></>],
-    ["Mejor día", bestDay ? WEEKDAYS[bestDay.weekday] : "—"],
+    ["Ventas", <>{number.format(current.sales)}<Delta current={current.sales} previous={previous?.sales ?? null} /></>],
+    ["De esas, por la web", number.format(current.web)],
+    bestDay ? ["Mejor día", WEEKDAYS[bestDay.weekday]] : ["Días medidos", number.format(week.measuredDays)],
   ];
   return <>
     <section className="mt-3 grid gap-8 rounded-2xl bg-sf-deep p-6 text-sf-on-deep sm:p-9 lg:grid-cols-[1.6fr_1fr] lg:items-end" aria-label="Cómo va la semana">
       {week.measuredDays
         ? <p className="max-w-[24ch] text-2xl font-medium leading-snug tracking-tight sm:text-3xl">
-          Entraron <span className="font-semibold text-sf-highlight">{number.format(current.visits)}</span> visitas{change}.
+          Entraron <span className="font-semibold text-sf-highlight">{number.format(current.visits)}</span> visitas {span}{change}.
           {bestDay ? ` El ${weekday(bestDay.weekday)} fue el mejor día.` : ""}
         </p>
         : <p className="text-xl font-medium">Todavía no hay visitas medidas: se cuentan desde que se activó la medición.</p>}
@@ -122,12 +124,13 @@ export async function BehaviorWeek() {
       {week.measuredDays ? <div className="lg:col-span-2">
         <Pulse days={week.days} />
         <details className="mt-2"><summary className="cursor-pointer text-sm font-semibold text-sf-highlight">Ver como tabla</summary>
-          <div className="mt-3 overflow-x-auto"><table className="w-full min-w-[320px] text-left text-sm"><caption className="sr-only">Visitas y pedidos por día</caption>
-            <thead><tr>{["Día", "Visitas", "Pedidos"].map((h, i) => <th key={h} scope="col" className={`border-b border-sf-on-deep/20 p-2 ${i ? "text-right" : ""}`}>{h}</th>)}</tr></thead>
-            <tbody>{[...week.days].reverse().filter(d => d.visits || d.orders).map(d => <tr key={d.day}>
+          <div className="mt-3 overflow-x-auto"><table className="w-full min-w-[320px] text-left text-sm"><caption className="sr-only">Visitas y ventas por día</caption>
+            <thead><tr>{["Día", "Visitas", "Ventas", "Por la web"].map((h, i) => <th key={h} scope="col" className={`border-b border-sf-on-deep/20 p-2 ${i ? "text-right" : ""}`}>{h}</th>)}</tr></thead>
+            <tbody>{[...week.days].reverse().filter(d => d.visits || d.sales).map(d => <tr key={d.day}>
               <th scope="row" className="border-b border-sf-on-deep/10 p-2 font-normal">{short(d.day)}</th>
               <td className="border-b border-sf-on-deep/10 p-2 text-right tabular-nums">{number.format(d.visits)}</td>
-              <td className="border-b border-sf-on-deep/10 p-2 text-right tabular-nums">{number.format(d.orders)}</td></tr>)}</tbody></table></div>
+              <td className="border-b border-sf-on-deep/10 p-2 text-right tabular-nums">{number.format(d.sales)}</td>
+              <td className="border-b border-sf-on-deep/10 p-2 text-right tabular-nums">{number.format(d.web)}</td></tr>)}</tbody></table></div>
         </details>
       </div> : null}
     </section>
@@ -147,6 +150,8 @@ export async function BehaviorSources() {
   const { sources, campaigns, highlights } = data;
   const total = sources.reduce((n, row) => n + row.visits, 0);
   const best = Math.max(0, ...sources.map(row => row.visits ? row.orders / row.visits : 0));
+  // Only web checkouts carry their origin: with none in the period, every source would read «0 %».
+  const anyOrder = sources.some(row => row.orders > 0);
   return <Block id="fuentes" title="Qué trae clientes" aside="Últimos 30 días">
     <div className="grid gap-5 lg:grid-cols-[1.25fr_1fr]">
       <Panel title="De dónde vienen">
@@ -156,12 +161,19 @@ export async function BehaviorSources() {
               className={`flex items-center overflow-hidden whitespace-nowrap px-2.5 text-xs font-semibold ${SHADES[i] ?? SHADES[SHADES.length - 1]} ${i < 3 ? "text-sf-on-deep" : "text-sf-heading"}`}>
               {row.visits / total > 0.08 ? `${row.label} ${Math.round(row.visits / total * 100)} %` : ""}</div> : null)}
           </div>
-          <p className="text-xs text-sf-muted">Qué parte de las visitas de cada origen termina en pedido</p>
+          {anyOrder ? <>
+          <p className="text-xs text-sf-muted">Qué parte de las visitas de cada origen termina en pedido por la web</p>
           <ul className="grid gap-2 text-sm">{sources.map((row, i) => <li key={row.source} className="grid grid-cols-[minmax(0,9rem)_1fr_4.5rem] items-center gap-3">
             <span className="flex min-w-0 items-center gap-2"><span aria-hidden="true" className={`size-2.5 shrink-0 rounded-sm ${SHADES[i] ?? SHADES[SHADES.length - 1]}`} /><span className="truncate">{row.label}</span></span>
             <span aria-hidden="true" className="h-2 rounded-full bg-sf-canvas"><span className="block h-2 rounded-full bg-sf-olive" style={{ width: `${best ? (row.visits ? row.orders / row.visits : 0) / best * 100 : 0}%` }} /></span>
             <span className="text-right tabular-nums" title={`${count(row.visits, "visita", "visitas")} · ${count(row.orders, "pedido", "pedidos")}`}>{pct(row.visits ? row.orders / row.visits * 100 : null)}</span>
           </li>)}</ul>
+          </> : <>
+            <ul className="grid gap-1.5 text-sm">{sources.map((row, i) => <li key={row.source} className="flex items-center justify-between gap-3">
+              <span className="flex min-w-0 items-center gap-2"><span aria-hidden="true" className={`size-2.5 shrink-0 rounded-sm ${SHADES[i] ?? SHADES[SHADES.length - 1]}`} /><span className="truncate">{row.label}</span></span>
+              <span className="tabular-nums text-sf-muted">{count(row.visits, "visita", "visitas")}</span></li>)}</ul>
+            <Empty>Todavía no hubo pedidos por la web, así que no se sabe qué origen vende más. Las ventas por WhatsApp o en el local no quedan ligadas a un origen.</Empty>
+          </>}
         </> : <Empty>Todavía no hay visitas medidas.</Empty>}
       </Panel>
       <Panel title="Campañas">
@@ -184,18 +196,24 @@ export async function BehaviorSources() {
 const ZONES: Record<ProductZone, [string, string]> = {
   star: ["Estrellas", "Muchas visitas y se venden. Que no falten."],
   stuck: ["Interesa y no se vende", "Revisá foto, precio o descripción."],
-  quiet: ["Se venden solos", "Pocas visitas pero compran. Mostralos más."],
-  low: ["Poco interés", "Pocas visitas y pocas ventas."],
+  quiet: ["Se venden solos", "Menos visitas pero compran. Mostralos más."],
+  low: ["Poco interés", "Menos visitas y pocas ventas."],
+  few: ["Pocas visitas todavía", `Menos de ${MAP_MIN_VIEWS} visitas: todavía no se puede decir.`],
 };
+const MAP_ZONES = ["star", "stuck", "quiet", "low"] as const;
+/** The map needs this many products with enough visits before it says anything. */
+const MAP_MIN_PRODUCTS = 3;
 
 function ProductMap({ items, split }: Pick<Behavior["products"], "items" | "split">) {
-  const seen = items.filter(item => item.views > 0);
+  const placed = items.filter(item => item.zone !== "few");
   const W = 560, H = 340, L = 40, T = 30, B = 28;
-  const maxViews = Math.max(1, ...seen.map(item => item.views)) * 1.08;
-  const maxRate = Math.max(0.01, split.rate * 2, ...seen.map(item => item.sold / item.views)) * 1.15;
+  const maxViews = Math.max(1, ...placed.map(item => item.views)) * 1.08;
+  const maxRate = Math.max(0.01, split.rate * 2, ...placed.map(item => item.sold / item.views)) * 1.15;
   const x = (views: number) => L + views / maxViews * (W - L - 10);
   const y = (rate: number) => T + (1 - Math.min(rate, maxRate) / maxRate) * (H - T - B);
   const midX = x(split.views), midY = y(split.rate);
+  // Names only for the most visited, and never on top of one already written.
+  const labels: { x: number; y: number }[] = [];
   return <svg viewBox={`0 0 ${W} ${H + 14}`} className="h-auto w-full" role="img" aria-label="Productos según visitas y ventas por visita; la lista está debajo">
     <rect x={L} y={T} width={W - L - 10} height={H - T - B} rx="10" className="fill-sf-canvas" />
     <line x1={midX} y1={T} x2={midX} y2={H - B} strokeDasharray="4 4" className="stroke-sf-border" />
@@ -204,13 +222,16 @@ function ProductMap({ items, split }: Pick<Behavior["products"], "items" | "spli
     <text x={W - 12} y={T - 10} textAnchor="end" className="fill-sf-olive text-[13px] font-bold">{ZONES.star[0]}</text>
     <text x={L + 8} y={H - B - 10} className="fill-sf-muted text-[13px] font-bold">{ZONES.low[0]}</text>
     <text x={W - 12} y={H - B - 10} textAnchor="end" className="fill-sf-warning text-[13px] font-bold">{ZONES.stuck[0]}</text>
-    {seen.map((item, index) => {
+    {placed.map((item, index) => {
       const cx = x(item.views), cy = y(item.sold / item.views), right = cx > W - 130;
+      const ly = cy + (cy < T + 20 ? 18 : -10), lx = right ? cx - 10 : cx + 10;
+      const free = index < 8 && !labels.some(other => Math.abs(other.y - ly) < 16 && Math.abs(other.x - lx) < 150);
+      if (free) labels.push({ x: lx, y: ly });
       return <g key={item.id}>
         <circle cx={cx} cy={cy} r={6 + Math.sqrt(item.sold) * 1.6} strokeWidth="2"
           className={item.zone === "stuck" ? "fill-sf-warning-soft stroke-sf-warning" : "fill-sf-olive stroke-sf-surface"}>
           <title>{`${item.name}: ${count(item.views, "visita", "visitas")} · ${count(item.sold, "vendido", "vendidos")}`}</title></circle>
-        {index < 8 ? <text x={right ? cx - 10 : cx + 10} y={cy + (index % 2 ? 16 : -10)} textAnchor={right ? "end" : "start"} className="fill-sf-heading text-[11px] font-semibold">
+        {free ? <text x={lx} y={ly} textAnchor={right ? "end" : "start"} className="fill-sf-heading text-[11px] font-semibold">
           {item.name.length > 22 ? `${item.name.slice(0, 21)}…` : item.name}</text> : null}
       </g>;
     })}
@@ -219,21 +240,25 @@ function ProductMap({ items, split }: Pick<Behavior["products"], "items" | "spli
   </svg>;
 }
 
-/** Block 3: each product placed by visits and sales per visit, the categories per 100 visits, and stock nobody opened. */
+/** Block 3: each product placed by visits and sales per visit, the categories in plain counts, and stock nobody opened. */
 export async function BehaviorProducts() {
   const data = await load();
   if (!data) return <Block id="productos" title="Qué miran y qué compran"><Panel>{readError}</Panel></Block>;
   const { items, split, categories, unseen } = data.products;
-  const rates = categories.filter(row => row.views > 0).map(row => ({ ...row, cart: row.carts / row.views * 100, buy: row.sold / row.views * 100 }));
-  const top = Math.max(1, ...rates.flatMap(row => [row.cart, row.buy]));
+  const placed = items.filter(item => item.zone !== "few").length;
+  const mostViewed = Math.max(0, ...items.map(item => item.views));
+  const widest = Math.max(1, ...categories.map(row => row.views));
   return <Block id="productos" title="Qué miran y qué compran" aside="Últimos 30 días">
     <div className="grid gap-5 lg:grid-cols-[1.25fr_1fr]">
       <Panel title="Cada punto es un producto">
-        {items.some(item => item.views > 0) ? <ProductMap items={items} split={split} /> : <Empty>Todavía no hay visitas medidas a productos.</Empty>}
-        <dl className="grid gap-2.5 sm:grid-cols-2">{(Object.keys(ZONES) as ProductZone[]).map(zone => <div key={zone} className="rounded-xl bg-sf-canvas px-3.5 py-3">
-          <dt className={`font-semibold ${zone === "stuck" ? "text-sf-warning" : ""}`}>{ZONES[zone][0]}</dt>
-          <dd className="text-sm text-sf-muted">{ZONES[zone][1]}{zone === "low" && unseen.count ? ` Aparte, ${count(unseen.count, "producto con stock no tuvo", "productos con stock no tuvieron")} ninguna visita.` : ""}</dd>
-        </div>)}</dl>
+        {placed >= MAP_MIN_PRODUCTS ? <>
+          <ProductMap items={items} split={split} />
+          <dl className="grid gap-2.5 sm:grid-cols-2">{MAP_ZONES.map(zone => <div key={zone} className="rounded-xl bg-sf-canvas px-3.5 py-3">
+            <dt className={`font-semibold ${zone === "stuck" ? "text-sf-warning" : ""}`}>{ZONES[zone][0]}</dt>
+            <dd className="text-sm text-sf-muted">{ZONES[zone][1]}</dd>
+          </div>)}</dl>
+        </> : <Empty>{`El mapa aparece cuando al menos ${MAP_MIN_PRODUCTS} productos tengan ${MAP_MIN_VIEWS} visitas o más; antes no se puede decir qué interesa y qué no. ${mostViewed ? `Por ahora, el más visto tiene ${count(mostViewed, "visita", "visitas")}.` : "Todavía no hay visitas medidas a productos."}`}</Empty>}
+        {unseen.count ? <p className="text-sm text-sf-muted">{`${count(unseen.count, "producto con stock no tuvo", "productos con stock no tuvieron")} ninguna visita.`}</p> : null}
         {items.length ? <details><summary className="cursor-pointer text-sm font-semibold text-sf-olive">Ver como tabla</summary>
           <div className="mt-3 overflow-x-auto"><table className="w-full min-w-[520px] text-left text-sm"><caption className="sr-only">Productos más mirados</caption>
             <thead><tr>{["Producto", "Lo vieron", "Al carrito", "Vendidos", "Stock hoy"].map((h, i) => <th key={h} scope="col" className={`border-b border-sf-border p-2 ${i ? "text-right" : ""}`}>{h}</th>)}</tr></thead>
@@ -242,20 +267,18 @@ export async function BehaviorProducts() {
               <td className={`${cell} text-right tabular-nums`}>{number.format(row.views)}</td><td className={`${cell} text-right tabular-nums`}>{number.format(row.carts)}</td>
               <td className={`${cell} text-right tabular-nums`}>{number.format(row.sold)}</td>
               <td className={`${cell} text-right tabular-nums ${row.stock ? "" : "font-semibold text-sf-warning"}`}>{row.stock ? number.format(row.stock) : "Sin stock"}</td></tr>)}</tbody>
-          </table></div></details> : null}
+          </table></div><p className="mt-2 text-xs text-sf-muted">Vendidos: unidades de todos los canales (web, WhatsApp y local).</p></details> : null}
         {unseen.items.length ? <details><summary className="cursor-pointer text-sm font-semibold text-sf-olive">{`Con stock y sin visitas: ver ${unseen.count > unseen.items.length ? `los ${unseen.items.length} con más stock` : unseen.items.length === 1 ? "el producto" : `los ${unseen.items.length}`}`}</summary>
           <ol className="mt-2 grid gap-1 text-sm">{unseen.items.map(row => <li key={row.id} className="flex flex-wrap justify-between gap-2 rounded-xl bg-sf-canvas px-3 py-2">
             <span className="min-w-0 break-words font-semibold">{row.name}</span><span className="text-sf-muted">{`stock ${number.format(row.stock)}`}</span></li>)}</ol></details> : null}
       </Panel>
       <Panel title="Por categoría">
-        <p className="text-xs text-sf-muted">De cada 100 que miran, cuántos agregan al carrito y cuántos compran</p>
-        {rates.length ? <ul className="grid gap-4">{rates.map(row => <li key={row.name} className="grid grid-cols-[6rem_1fr] items-center gap-3 text-sm">
-          <span className="font-semibold" title={count(row.views, "visita", "visitas")}>{row.name}</span>
-          <span className="grid gap-1">
-            <span className="flex items-center gap-2"><span aria-hidden="true" className="h-5 rounded-md bg-sf-olive/55" style={{ width: `${row.cart / top * 75}%` }} /><span className="text-xs text-sf-muted tabular-nums">{`${per100(row.cart)} al carrito`}</span></span>
-            <span className="flex items-center gap-2"><span aria-hidden="true" className="h-5 rounded-md bg-sf-olive" style={{ width: `${row.buy / top * 75}%` }} /><span className="text-xs text-sf-muted tabular-nums">{`${per100(row.buy)} compran`}</span></span>
-          </span>
-        </li>)}</ul> : <Empty>Sin visitas a productos en el período.</Empty>}
+        <p className="text-xs text-sf-muted">Visitas a la web, veces que lo agregaron al carrito y unidades vendidas por todos los canales</p>
+        {categories.length ? <ul className="grid gap-4">{categories.map(row => <li key={row.name} className="grid gap-1 text-sm">
+          <span className="flex flex-wrap items-baseline justify-between gap-x-3"><span className="font-semibold">{row.name}</span>
+            <span className="text-xs text-sf-muted tabular-nums">{`${count(row.views, "visita", "visitas")} · ${number.format(row.carts)} al carrito · ${count(row.sold, "vendido", "vendidos")}`}</span></span>
+          <span aria-hidden="true" className="h-2 rounded-full bg-sf-canvas"><span className="block h-2 rounded-full bg-sf-olive" style={{ width: `${row.views / widest * 100}%` }} /></span>
+        </li>)}</ul> : <Empty>Sin visitas ni ventas en el período.</Empty>}
       </Panel>
     </div>
   </Block>;
@@ -266,6 +289,7 @@ export async function BehaviorHours() {
   const data = await load();
   if (!data) return <Block id="cuando-entran" title="Cuándo entran"><Panel>{readError}</Panel></Block>;
   const { cells, total, peak } = data.hours;
+  const measured = data.week.measuredDays;
   const active = cells.flatMap(row => row.flatMap((visits, hour) => visits ? [hour] : []));
   const first = active.length ? Math.min(...active) : 0;
   const hours = active.length ? Array.from({ length: Math.max(...active) - first + 1 }, (_, i) => first + i) : [];
@@ -287,7 +311,7 @@ export async function BehaviorHours() {
       {peak ? <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl bg-sf-olive-soft px-4 py-3.5">
         <b className="text-lg text-sf-olive-strong">{`${WEEKDAYS[peak.weekday]} ${hourLabel(peak.hour)}`}</b>
         <span className="text-sm">{`es el momento con más visitas. Publicá un rato antes y tené el WhatsApp a mano.${weekendNote}`}</span>
-      </div> : null}
+      </div> : total ? <Empty>{`Con ${count(measured, "día medido", "días medidos")} todavía no se puede elegir el mejor horario: hacen falta ${BEHAVIOR_MIN_DAYS}, para ver cada día de la semana dos veces.`}</Empty> : null}
     </Panel>
   </Block>;
 }
@@ -318,8 +342,7 @@ export async function BehaviorFriction() {
     <p className="text-xs text-sf-muted">De cada 100 que entran, cuántos llegan a cada paso</p>
     <div className="overflow-x-auto"><table className="w-full min-w-[480px] border-separate border-spacing-y-1.5 text-left text-sm"><caption className="sr-only">Pasos de compra cada 100 visitas, por tipo de dispositivo</caption>
       <thead><tr><th scope="col" className="w-44"><span className="sr-only">Paso</span></th>
-        <th scope="col" className="px-1 font-semibold">{`Celular · ${Math.round(phone.steps.visita / all * 100)} % de las visitas`}</th>
-        <th scope="col" className="px-1 font-semibold">Computadora</th></tr></thead>
+        {[phone, compu].map(device => <th key={device.device} scope="col" className="px-1 font-semibold">{`${device.label} · ${Math.round(device.steps.visita / all * 100)} % de las visitas`}</th>)}</tr></thead>
       <tbody>{(Object.keys(STEP_LABELS) as DeviceStep[]).map(step => <tr key={step} className={gap?.to === step ? "bg-sf-warning-soft" : ""}>
         <th scope="row" className={`py-1 pr-3 font-normal ${gap?.to === step ? "rounded-l-lg pl-2 font-semibold text-sf-warning" : ""}`}>{STEP_LABELS[step]}</th>
         <td className="px-1">{lane(phone, step, "bg-sf-olive/55")}</td>
@@ -327,12 +350,11 @@ export async function BehaviorFriction() {
       </tr>)}</tbody></table></div>
     {gap ? <p className="rounded-r-xl border-l-4 border-sf-warning bg-sf-warning-soft px-4 py-2.5 text-sm font-semibold text-sf-warning">
       {`Desde el celular, ${per100(gap.phone)} de cada 100 que ${GAP_FROM[gap.from]} ${GAP_TO[gap.to][0]}; desde la compu, ${per100(gap.compu)}. Ahí se pierde más: revisá ${GAP_TO[gap.to][1]} en el teléfono.`}
-    </p> : <p className="text-sm text-sf-muted">{`Visitas que terminan en pedido: celular ${pct(phone.conversion)}, computadora ${pct(compu.conversion)}.`}</p>}
+    </p> : <p className="text-sm text-sf-muted">{`Visitas que terminan en pedido por la web: celular ${pct(phone.conversion)}, computadora ${pct(compu.conversion)}.`}</p>}
     {funnel ? <p className="text-sm text-sf-muted">{[
       funnel.outcome.quoted ? count(funnel.outcome.quoted, "cotizó el envío", "cotizaron el envío") : null,
-      `${count(funnel.outcome.web + funnel.outcome.whatsapp, "pedido", "pedidos")}: ${number.format(funnel.outcome.web)} por la web y ${number.format(funnel.outcome.whatsapp)} por WhatsApp`,
-      `${number.format(funnel.outcome.paid)} ${funnel.outcome.paid === 1 ? "pagó" : "pagaron"} en la web`,
-    ].filter(Boolean).join(" · ")}</p> : null}
+      `Desde el checkout de la web: ${count(funnel.outcome.web, "pedido", "pedidos")} (${number.format(funnel.outcome.paid)} ${funnel.outcome.paid === 1 ? "pagado" : "pagados"}) y ${count(funnel.outcome.whatsapp, "pasó", "pasaron")} a WhatsApp`,
+    ].filter(Boolean).join(" · ")}. Las ventas que cerrás por WhatsApp o en el local no se pueden ligar a un dispositivo.</p> : null}
   </Panel>;
 }
 
