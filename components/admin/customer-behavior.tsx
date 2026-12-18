@@ -177,7 +177,7 @@ export async function BehaviorSources() {
         </> : <Empty>Todavía no hay visitas medidas.</Empty>}
       </Panel>
       <Panel title="Campañas">
-        <p className="text-xs text-sf-muted">Enlaces con ?utm_campaign=… · pedidos cada 100 visitas</p>
+        <p className="text-xs text-sf-muted">Visitas y pedidos de cada historia o publicación con link marcado</p>
         {campaigns.length ? <ul className="grid gap-2.5">{campaigns.map(row => {
           const tag = row.campaign === highlights.best ? "la que mejor convierte" : row.campaign === highlights.widest ? "la que más trae"
             : row.visits >= CAMPAIGN_MIN_VISITS && !row.orders ? "trae curiosos" : "";
@@ -187,7 +187,7 @@ export async function BehaviorSources() {
             <span className="text-xs text-sf-muted">{`${count(row.visits, "visita", "visitas")} · ${count(row.orders, "pedido", "pedidos")}`}</span>
             <span className="text-right text-xs text-sf-muted">{tag}</span>
           </li>;
-        })}</ul> : <Empty>Ningún enlace con utm_campaign en el período. Probá con ?utm_source=instagram&utm_campaign=historia-9pm.</Empty>}
+        })}</ul> : <Empty>Para ver cuánto trae una historia o publicación, compartí el link de la tienda con un nombre al final, por ejemplo <b className="break-all">sfstore-ten.vercel.app/?utm_campaign=historia-9pm</b>. Aparece acá como «historia-9pm».</Empty>}
       </Panel>
     </div>
   </Block>;

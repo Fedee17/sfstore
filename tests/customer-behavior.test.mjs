@@ -195,7 +195,7 @@ test('the page has the five blocks and moved the funnel and searches out of the 
   const service = read('services/customer-behavior.ts');
   assert.match(service, /summarizeWeek\(signals, real\.map\(order => \(\{ day: commercialDate\(order\.created_at\), web: order\.channel === "web" \}\)\), today\)/, 'the week counts paid orders, not beacons');
   assert.match(service, /const hours = enough \? visitHours : \{ \.\.\.visitHours, peak: null \}/, 'no best hour before two measured weeks');
-  assert.doesNotMatch(view, /hace 30 días|puntos: días con pedidos|al carrito \/ /);
+  assert.doesNotMatch(view, /hace 30 días|puntos: días con pedidos|al carrito \/ |utm_source=|Enlaces con \?utm/);
 });
 
 test('the migration widens the kinds, validates every key and writes the visit hour itself', () => {
