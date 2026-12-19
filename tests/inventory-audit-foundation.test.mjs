@@ -96,7 +96,7 @@ test("history exposes existing purchase and sale references without inventing mo
 });
 
 test("admin navigation and product history links expose Inventory", () => {
-  assert.match(navigation, /\/admin\/inventario.*Disponibilidad y reposición/);
+  assert.match(navigation, /label:"Stock",links:\[\["\/admin\/inventario","Reponer"\]/);
   assert.match(adjustmentForm, /\/admin\/inventario\?product=/);
   assert.match(productForm, /\/admin\/inventario\?product=/);
 });

@@ -29,10 +29,10 @@ test("web orders and shipping-rate history use the same admin format", async () 
 
 test("admin screens share one money formatter instead of their own copies", () => {
   const files = [
-    "app/admin/analytics/page.tsx", "app/admin/compras/[id]/page.tsx", "app/admin/page.tsx", "app/admin/pedidos/page.tsx",
+    "app/admin/analytics/page.tsx", "app/admin/compras/[id]/page.tsx", "app/admin/pedidos/page.tsx",
     "app/admin/pedidos/[id]/page.tsx", "app/admin/proveedores/page.tsx", "app/admin/proveedores/[id]/page.tsx",
     "app/admin/ventas/[id]/page.tsx", "components/admin/commercial-history-ui.tsx",
-    "components/admin/consulta/consultation-product-card.tsx", "components/admin/consulta/product-quick-actions.tsx",
+    "components/admin/consulta/product-row.tsx", "components/admin/consulta/guide-customer.tsx", "components/admin/home-day.tsx",
     "components/admin/orders/customer-order-form.tsx", "components/admin/products/product-form.tsx",
     "components/admin/purchases/charger-components-preview.tsx", "components/admin/purchases/purchase-draft-form.tsx",
     "components/admin/sales/store-sale-form.tsx", "components/admin/products/family-forms.tsx",

@@ -45,6 +45,20 @@ test('warns about web reservations that expire within six hours and still have n
   assert.match(one.items[0].detail,/no pagó ni avisó el pago/);
 });
 
+test('orders say who is waiting, with the date when it is late',()=>{
+  const named=(id,status,date,customer_name)=>({...order(id,status,date),customer_name});
+  const inbox=buildHomeInbox({checkout:{deliver:0,quotes:0},today:'2026-11-27',now:NOW,reservations:[],coverage:new Map(),products:[],orders:[
+    named('1','ordered','2026-11-20','Cliente Uno'),named('2','ready',null,'Cliente Dos'),named('3','ready',null,'Cliente Tres'),named('4','ready',null,'Cliente Cuatro'),named('5','ready',null,'Cliente Cinco')]});
+  assert.equal(inbox.items.find(i=>i.key==='overdue-orders').detail,'Cliente Uno, para el 20/11');
+  assert.equal(inbox.items.find(i=>i.key==='ready-orders').detail,'Cliente Dos · Cliente Tres · Cliente Cuatro y 1 más');
+});
+
+test('sales of today with amounts that do not add up become a task',()=>{
+  const base={checkout:{deliver:0,quotes:0},today:'2026-11-27',now:NOW,reservations:[],coverage:new Map(),products:[],orders:[]};
+  assert.deepEqual(buildHomeInbox({...base,salesToReview:1}).items.map(i=>[i.key,i.title,i.href]),[['sales-review','Revisar los importes de 1 venta de hoy','/admin/ventas']]);
+  assert.deepEqual(buildHomeInbox({...base,salesToReview:0}).items,[]);
+});
+
 test('reads expiring reservations without touching checkout writes, and fails closed on a partial read',()=>{
   const service=source('services/checkout-manual-admin.ts');
   const block=service.slice(service.indexOf('export async function listExpiringCheckoutReservations'),service.indexOf('export async function listShippingQuotationRequests'));
@@ -57,7 +71,7 @@ test('reads expiring reservations without touching checkout writes, and fails cl
 
 test('home streams the inbox and keeps web payment shortcuts as links only',()=>{
   const page=source('app/admin/page.tsx');
-  assert.match(page,/<Suspense fallback=\{<InboxFallback\/>\}><HomeInbox\/><\/Suspense>/);
+  assert.match(page,/<Suspense fallback=\{<InboxFallback\/>\}><HomeInbox salesToReview=\{data\?\.reviewCount \?\? 0\}\/><\/Suspense>/);
   assert.doesNotMatch(page,/title="Pedidos web por entregar"/);
   assert.match(source('lib/admin/home-inbox.ts'),/key: "web-deliveries", tone: "warning", count: deliver, href: "\/admin\/checkout"/);
   const inbox=source('components/admin/home-inbox.tsx');

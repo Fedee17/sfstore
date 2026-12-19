@@ -29,7 +29,6 @@ export type QuickCatalogProduct = {
 };
 
 export type QuickCatalogFilters = {
-  search?: string;
   categoryId?: string;
   status?: string;
   stock?: "in" | "out";
@@ -44,23 +43,6 @@ export function normalizeQuickCatalogText(value: unknown) {
     .toLowerCase()
     .trim()
     .replace(/\s+/g, " ");
-}
-
-function productMatchesSearch(product: QuickCatalogProduct, search: string) {
-  const searchable = [
-    product.name,
-    product.slug,
-    product.sku,
-    product.category?.name,
-    ...product.attributes.flatMap((attribute) => [
-      attribute.name,
-      attribute.value,
-    ]),
-  ]
-    .map(normalizeQuickCatalogText)
-    .join(" ");
-
-  return search.split(" ").every((term) => searchable.includes(term));
 }
 
 function productHasAttribute(
@@ -85,13 +67,11 @@ export function filterQuickCatalogProducts(
   products: QuickCatalogProduct[],
   filters: QuickCatalogFilters,
 ) {
-  const search = normalizeQuickCatalogText(filters.search);
   const attributeFilters = Object.entries(filters.attributes ?? {}).filter(
     ([, value]) => Boolean(value),
   );
 
   return products.filter((product) => {
-    if (search && !productMatchesSearch(product, search)) return false;
     if (filters.categoryId && product.category?.id !== filters.categoryId) {
       return false;
     }

@@ -34,20 +34,22 @@ test("the admin chrome is a side menu on desktop with a phone menu button, searc
   assert.match(nav, /<aside data-admin-sidebar/);
   assert.match(nav, /aria-label="Abrir menú" aria-expanded=\{open\}/);
   assert.match(nav, /aria-label="Cerrar menú"/);
-  assert.match(nav, /event\.key==="Escape"\)setOpen\(false\)/);
-  assert.match(nav, /useEffect\(\(\)=>setOpen\(false\),\[pathname\]\)/);
-  assert.match(nav, /<details key=\{group\.label\} open=\{here\|\|undefined\}/);
+  assert.match(nav, /event\.key==="Escape"\)setOpenOn\(null\)/);
+  assert.match(nav, /const open=openOn===pathname;/);
+  assert.match(nav, /aria-current=\{current\?"page":undefined\}/);
+  assert.doesNotMatch(nav, /<details/);
   assert.match(nav, /href="\/admin\/ventas\/nueva"[^>]*>.*Nueva venta<\/Link>/);
-  assert.match(source("app/globals.css"), /@media \(width >= 64rem\) \{\s*body:has\(\[data-admin-sidebar\]\) \{\s*padding-left: 15rem;/);
+  assert.match(source("app/globals.css"), /@media \(width >= 64rem\) \{\s*body:has\(\[data-admin-sidebar\]\) \{\s*padding-left: 15.5rem;/);
 });
 
-test("home: one «Nueva venta» entry (top bar), greeting, metric cards and an actionable task list", () => {
+test("home: one «Nueva venta» entry (the menu), the day over a photo and the tasks in two lists", () => {
   const page = source("app/admin/page.tsx");
-  assert.doesNotMatch(page, /Registrar venta/);
-  assert.match(page, /"Hola, buen "\+/);
-  assert.match(page, /function Metric\(/);
+  assert.doesNotMatch(page, /Registrar venta|Nueva venta/);
+  assert.match(page, /<HomeDay data=\{data\} \/>/);
+  assert.match(page, /role="alert"[^>]*><span>No se pudo leer lo vendido y cobrado hoy\.<\/span><RetryButton \/>/);
   const inbox = source("components/admin/home-inbox.tsx");
-  assert.match(inbox, /<span className="sr-only">Prioridad: <\/span>\{toneLabel\[item\.tone\]\}/);
+  assert.match(inbox, /title="Para hacer ahora" items=\{urgent\}/);
+  assert.match(inbox, /title="Cuando puedas" items=\{later\}/);
 });
 
 test("Ventas: header like the home, no second «Nueva venta», sales as rows in one card", () => {
@@ -151,20 +153,11 @@ test("Inventario, inventario interno and the stock adjustment form use the new c
   assert.match(source(files.adjustment), /"bg-sf-danger-soft text-sf-danger" : "bg-sf-success-soft text-sf-success"/);
 });
 
-test("Consulta rápida, the recommendation form and the product card use the new cards and header", () => {
-  const files = {
-    page: "app/admin/consulta/page.tsx",
-    view: "components/admin/consulta/quick-catalog-view.tsx",
-    form: "components/admin/consulta/perfume-recommendation-form.tsx",
-    card: "components/admin/consulta/consultation-product-card.tsx",
-    actions: "components/admin/consulta/product-quick-actions.tsx",
-  };
-  for (const [name, file] of Object.entries(files)) {
-    assert.doesNotMatch(source(file), /shadow-sm|text-4xl|text-sf-heading\/\d|text-sf-ink\/\d|border-sf-brown\/|bg-sf-surface\/\d|uppercase|rounded-md|rounded-lg|text-white|#[0-9A-Fa-f]{6}|bg-sf-danger\/|bg-sf-olive\/10/, name);
+test("Responder a un cliente uses only the shared look and the palette", () => {
+  for (const file of ["app/admin/consulta/page.tsx", ...files("components/admin/consulta")]) {
+    assert.doesNotMatch(source(file), /shadow-sm|text-4xl|text-sf-heading\/\d|text-sf-ink\/\d|border-sf-brown\/|bg-sf-surface\/\d|uppercase|rounded-md|rounded-lg|text-white|#[0-9A-Fa-f]{6}|bg-sf-danger\//, file);
   }
-  assert.match(source(files.page), /<h1 className="text-3xl font-semibold tracking-tight">Consulta rápida<\/h1>/);
-  for (const name of ["view", "form"]) assert.match(source(files[name]), /rounded-2xl border border-sf-border\/80 bg-sf-surface/, name);
-  assert.match(source(files.card), /rounded-2xl border bg-sf-surface/);
+  assert.match(source("app/admin/consulta/page.tsx"), /<h1 className=\{adminUi\.title \+ " mb-5"\}>Responder a un cliente<\/h1>/);
 });
 
 test("Productos uses the new header, filter panel, list rows and detail cards", () => {
@@ -288,7 +281,7 @@ test("Nueva venta: page header, sale form and payment form in the store palette"
 test("Admin: no legacy palette left outside the home tile and the balance-due cards", () => {
   const intentional = new Set(["app/admin/page.tsx"]);
   // Comportamiento: the week summary is a deep card too (approved mockup 14/12/2026).
-  const deepCards = new Set(["app/admin/page.tsx", "app/admin/ventas/[id]/page.tsx", "app/admin/pedidos/[id]/page.tsx", "components/admin/customer-behavior.tsx"]);
+  const deepCards = new Set(["app/admin/page.tsx", "app/admin/ventas/[id]/page.tsx", "app/admin/pedidos/[id]/page.tsx", "components/admin/customer-behavior.tsx", "components/admin/home-day.tsx", "components/admin/consulta/reply-parts.tsx"]);
   for (const file of [...files("app/admin"), ...files("components/admin")]) {
     const text = source(file);
     if (!intentional.has(file)) assert.doesNotMatch(text, /rounded-3xl|rounded-\[2rem\]|shadow-sm|text-4xl|text-sf-heading\/\d|sf-ink|sf-brown|disabled:bg-\[#/, file);

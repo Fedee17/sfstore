@@ -1,18 +1,31 @@
 import Link from "next/link";
-import { AdminIcon } from "@/components/admin/admin-icons";
+import { adminUi } from "@/components/admin/admin-ui";
+import { RetryButton } from "@/components/admin/retry-button";
 import { getAdminProductPublications } from "@/services/admin";
 import { getStockCoverage } from "@/services/commercial-history";
 import { listCustomerOrders } from "@/services/customer-orders";
 import { countCheckoutInboxes, listExpiringCheckoutReservations } from "@/services/checkout-manual-admin";
-import { buildHomeInbox, RESERVATION_WARNING_HOURS, type InboxTone } from "@/lib/admin/home-inbox";
+import { buildHomeInbox, RESERVATION_WARNING_HOURS, type InboxItem } from "@/lib/admin/home-inbox";
 import { commercialDate } from "@/lib/commercial-reporting/periods";
 
-const panel = "min-w-0 rounded-2xl border border-sf-border/80 bg-sf-surface p-5";
-const dot: Record<InboxTone, string> = { critical: "bg-sf-danger", warning: "bg-sf-warning", info: "bg-sf-muted/50" };
-const badge: Record<InboxTone, string> = { critical: "bg-sf-danger-soft text-sf-danger", warning: "bg-sf-warning-soft text-sf-warning", info: "bg-sf-olive-soft text-sf-deep" };
-const toneLabel: Record<InboxTone, string> = { critical: "Urgente", warning: "Hoy", info: "Cuando puedas" };
+/** A label only for what is out of the ordinary; the two lists already say what can wait. */
+function Mark({ item }: { item: InboxItem }) {
+  if (item.tone === "critical") return <span className={adminUi.tag + " bg-sf-danger-soft text-sf-danger"}>Urgente</span>;
+  if (item.key === "expiring-reservations") return <span className={adminUi.tag + " bg-sf-warning-soft text-sf-warning"}>Por vencer</span>;
+  return null;
+}
 
-export async function HomeInbox() {
+function TaskList({ title, items }: { title: string; items: readonly InboxItem[] }) {
+  return <section className="mt-8 lg:mt-10">
+    <h2 className={adminUi.subtitle}>{title}</h2>
+    <ul className={adminUi.list + " mt-3"}>{items.map(item => <li key={item.key} className="border-t border-sf-border first:border-t-0"><Link href={item.href} className="flex min-h-[72px] items-center gap-3 px-3.5 py-3 transition-colors hover:bg-sf-olive-soft/30 focus-visible:outline-2 focus-visible:-outline-offset-3 focus-visible:outline-sf-olive sm:px-[18px]">
+      <span className="min-w-0 flex-1"><span className="block font-semibold">{item.title}</span><span className="mt-0.5 block text-[.9375rem] text-sf-muted">{item.detail}</span></span>
+      <Mark item={item} />
+    </Link></li>)}</ul>
+  </section>;
+}
+
+export async function HomeInbox({ salesToReview }: { salesToReview: number }) {
   // Each source fails on its own: a failure is shown as «No pudimos revisar», never as «nada pendiente».
   const now = new Date().toISOString(), until = new Date(Date.parse(now) + RESERVATION_WARNING_HOURS * 3600000).toISOString();
   const [orders, coverage, products, reservations, checkout] = await Promise.all([
@@ -22,14 +35,12 @@ export async function HomeInbox() {
     listExpiringCheckoutReservations(until).catch(() => null),
     countCheckoutInboxes().catch(() => null),
   ]);
-  const inbox = buildHomeInbox({ today: commercialDate(now), now, orders, coverage, products, reservations, checkout });
-  return <div className="mt-3 grid gap-3">
-    {inbox.items.length ? <ul className="overflow-hidden rounded-2xl border border-sf-border/80 bg-sf-surface">{inbox.items.map(item => <li key={item.key} className="border-t border-sf-border/70 first:border-t-0"><Link href={item.href} className="group flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-sf-olive-soft/30 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-sf-olive">
-      <span aria-hidden="true" className={`size-2.5 shrink-0 rounded-full ${dot[item.tone]}`} />
-      <span className="min-w-0 flex-1"><span className="block font-semibold">{item.title}</span><span className="mt-0.5 block text-sm text-sf-muted">{item.detail}</span></span>
-      <span className={`hidden shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold sm:inline ${badge[item.tone]}`}><span className="sr-only">Prioridad: </span>{toneLabel[item.tone]}</span>
-      <AdminIcon name="chevron" className="size-4 shrink-0 -rotate-90 text-sf-muted transition-transform group-hover:translate-x-0.5" />
-    </Link></li>)}</ul> : inbox.unavailable.length ? null : <p className={`${panel} text-sm text-sf-muted`}>No hay encargos vencidos ni listos, pedidos web por entregar, cotizaciones pendientes, reservas web por vencer, productos por agotarse ni fichas incompletas.</p>}
-    {inbox.unavailable.length ? <p role="alert" className="text-sm text-sf-warning">No pudimos revisar {inbox.unavailable.join(", ")}. Recargá para reintentar.</p> : null}
-  </div>;
+  const inbox = buildHomeInbox({ today: commercialDate(now), now, orders, coverage, products, reservations, checkout, salesToReview });
+  const urgent = inbox.items.filter(item => item.tone !== "info"), later = inbox.items.filter(item => item.tone === "info");
+  return <>
+    {inbox.unavailable.length ? <div role="alert" className="mt-8 flex flex-wrap items-center justify-between gap-x-4 rounded-[14px] bg-sf-warning-soft px-4 py-2 font-medium text-sf-warning"><span>No pudimos revisar {inbox.unavailable.join(", ")}. Puede haber algo pendiente ahí.</span><RetryButton /></div> : null}
+    {urgent.length ? <TaskList title="Para hacer ahora" items={urgent} /> : null}
+    {later.length ? <TaskList title="Cuando puedas" items={later} /> : null}
+    {!inbox.items.length && !inbox.unavailable.length ? <section className="mt-8 lg:mt-10"><h2 className={adminUi.subtitle}>Para hacer ahora</h2><div className={adminUi.list + " mt-3 px-[18px] py-5"}><p className="font-semibold">Nada pendiente</p><p className="mt-0.5 text-[.9375rem] text-sf-muted">Encargos, pedidos web, envíos, reservas, stock y fichas están al día.</p></div></section> : null}
+  </>;
 }

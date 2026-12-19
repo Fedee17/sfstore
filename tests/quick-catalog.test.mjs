@@ -53,26 +53,6 @@ const mate = {
 
 const products = [perfume, mate];
 
-test("search matches names without depending on accents or casing", () => {
-  assert.deepEqual(
-    filterQuickCatalogProducts(products, { search: "LATTAFA" }).map(
-      (product) => product.id,
-    ),
-    ["perfume-1"],
-  );
-});
-
-test("search covers SKU, category and attribute values", () => {
-  for (const search of ["PERF-001", "perfumes", "dulce", "perfume dulce"]) {
-    assert.deepEqual(
-      filterQuickCatalogProducts(products, { search }).map(
-        (product) => product.id,
-      ),
-      ["perfume-1"],
-    );
-  }
-});
-
 test("category and stock filters are applied independently", () => {
   assert.deepEqual(
     filterQuickCatalogProducts(products, { categoryId: "cat-mates" }).map(
@@ -104,7 +84,7 @@ test("managed attribute filters require the selected value", () => {
 });
 
 test("products without images or attributes remain valid results", () => {
-  const result = filterQuickCatalogProducts(products, { search: "imperial" });
+  const result = products.filter((product) => product.name.toLowerCase().includes("imperial"));
   assert.equal(result.length, 1);
   assert.deepEqual(result[0].attributes, []);
   assert.equal(getQuickCatalogPrimaryImage(result[0]), null);
@@ -115,31 +95,14 @@ test("the primary image wins over sort order", () => {
 });
 
 test("the attention page is admin-only and does not expose cost", () => {
-  const page = readFileSync(
-    join(testDirectory, "..", "app", "admin", "consulta", "page.tsx"),
-    "utf8",
-  );
-  const service = readFileSync(
-    join(testDirectory, "..", "services", "admin-catalog.ts"),
-    "utf8",
-  );
-  const productCard = readFileSync(
-    join(
-      testDirectory,
-      "..",
-      "components",
-      "admin",
-      "consulta",
-      "consultation-product-card.tsx",
-    ),
-    "utf8",
-  );
-
+  const read = (...path) => readFileSync(join(testDirectory, "..", ...path), "utf8");
+  const page = read("app", "admin", "consulta", "page.tsx");
+  const service = read("services", "admin-catalog.ts");
   assert.match(page, /await requireAdminSession\(\)/);
-  assert.match(productCard, /Precio lista/);
-  assert.match(productCard, /Efectivo \/ transferencia/);
-  assert.doesNotMatch(page, /product\.cost/);
-  assert.doesNotMatch(productCard, /product\.cost/);
+  assert.equal(page.match(/getQuickCatalogProducts\(\)/g).length, 1);
+  for (const file of ["product-row", "find-product", "guide-customer", "customer-reply"]) {
+    assert.doesNotMatch(read("components", "admin", "consulta", `${file}.tsx`), /\.cost\b/, file);
+  }
   assert.doesNotMatch(service, /^\s*cost,?\s*$/m);
   assert.match(service, /transfer_price/);
 });

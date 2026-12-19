@@ -15,17 +15,6 @@ export type PerfumeRecommendationPreferences = {
   minMatchPercentage?: number;
 };
 
-export type PerfumeRecommendationLimits = {
-  primary?: number;
-  secondary?: number;
-  unavailable?: number;
-  decants?: number;
-};
-
-export type PerfumeRecommendationOptions = {
-  limits?: PerfumeRecommendationLimits;
-};
-
 export type PerfumeRecommendationProduct = {
   id: string;
   name: string;
@@ -85,15 +74,6 @@ export type PerfumeRecommendation<T extends PerfumeRecommendationProduct> = {
   matchedCriteria: Array<keyof PerfumeRecommendationMatches>;
 };
 
-export type GroupedPerfumeRecommendations<
-  T extends PerfumeRecommendationProduct,
-> = {
-  primaryRecommendations: PerfumeRecommendation<T>[];
-  secondaryRecommendations: PerfumeRecommendation<T>[];
-  unavailableRecommendations: PerfumeRecommendation<T>[];
-  decantRecommendations: PerfumeRecommendation<T>[];
-};
-
 export type PerfumeRecommendationTier = "primary" | "secondary" | "hidden";
 
 export const PERFUME_RECOMMENDATION_THRESHOLDS = {
@@ -113,6 +93,11 @@ export function getPerfumeRecommendationTier(
   }
 
   return "hidden";
+}
+
+/** Within the budget counts whole; up to ten percent over counts half. */
+export function budgetScore(price: number, max: number) {
+  return price <= max ? 1 : price <= max * 1.1 + Number.EPSILON ? 0.5 : 0;
 }
 
 type NormalizedPreferences = {
@@ -280,12 +265,7 @@ function scoreProduct<T extends PerfumeRecommendationProduct>(
         ? Number(product.transfer_price)
         : null;
     const validActual = actual !== null && Number.isFinite(actual) ? actual : null;
-    const withinBudget =
-      validActual !== null && validActual <= preferences.maxTransferPrice;
-    const withinTenPercent =
-      validActual !== null &&
-      validActual <= preferences.maxTransferPrice * 1.1 + Number.EPSILON;
-    const criterionScore = withinBudget ? 1 : withinTenPercent ? 0.5 : 0;
+    const criterionScore = validActual === null ? 0 : budgetScore(validActual, preferences.maxTransferPrice);
     score += criterionScore;
     matches.price = {
       max: preferences.maxTransferPrice,
@@ -293,9 +273,9 @@ function scoreProduct<T extends PerfumeRecommendationProduct>(
       relation:
         validActual === null
           ? "unavailable"
-          : withinBudget
+          : criterionScore === 1
             ? "within"
-            : withinTenPercent
+            : criterionScore > 0
               ? "within-10-percent"
               : "over",
       score: criterionScore,
@@ -366,94 +346,4 @@ export function recommendPerfumes<T extends PerfumeRecommendationProduct>(
         : recommendation.score > 0,
     )
     .sort(compareRecommendations);
-}
-
-const DEFAULT_RECOMMENDATION_LIMITS = {
-  primary: 5,
-  secondary: 3,
-  unavailable: 3,
-  decants: 3,
-} as const;
-
-function normalizeLimit(value: number | undefined, fallback: number) {
-  const numericValue = Number(value);
-  return Number.isFinite(numericValue) && numericValue >= 0
-    ? Math.floor(numericValue)
-    : fallback;
-}
-
-export function recommendPerfumeGroups<
-  T extends PerfumeRecommendationProduct,
->(
-  products: T[],
-  preferences: PerfumeRecommendationPreferences,
-  options: PerfumeRecommendationOptions = {},
-): GroupedPerfumeRecommendations<T> {
-  const limits = {
-    primary: normalizeLimit(
-      options.limits?.primary,
-      DEFAULT_RECOMMENDATION_LIMITS.primary,
-    ),
-    secondary: normalizeLimit(
-      options.limits?.secondary,
-      DEFAULT_RECOMMENDATION_LIMITS.secondary,
-    ),
-    unavailable: normalizeLimit(
-      options.limits?.unavailable,
-      DEFAULT_RECOMMENDATION_LIMITS.unavailable,
-    ),
-    decants: normalizeLimit(
-      options.limits?.decants,
-      DEFAULT_RECOMMENDATION_LIMITS.decants,
-    ),
-  };
-  const ranked = recommendPerfumes(products, {
-    ...preferences,
-    inStockOnly: false,
-  });
-  const completePerfumes = ranked.filter(
-    (recommendation) => !isDecantProduct(recommendation.product),
-  );
-  const decants = ranked.filter((recommendation) =>
-    isDecantProduct(recommendation.product),
-  );
-  const availableCompletePerfumes = completePerfumes.filter(
-    (recommendation) => Number(recommendation.product.stock ?? 0) > 0,
-  );
-
-  return {
-    primaryRecommendations: availableCompletePerfumes
-      .filter(
-        (recommendation) =>
-          getPerfumeRecommendationTier(recommendation.matchPercentage) ===
-          "primary",
-      )
-      .slice(0, limits.primary),
-    secondaryRecommendations: availableCompletePerfumes
-      .filter(
-        (recommendation) =>
-          getPerfumeRecommendationTier(recommendation.matchPercentage) ===
-          "secondary",
-      )
-      .slice(0, limits.secondary),
-    unavailableRecommendations: preferences.inStockOnly
-      ? []
-      : completePerfumes
-          .filter(
-            (recommendation) =>
-              Number(recommendation.product.stock ?? 0) <= 0 &&
-              getPerfumeRecommendationTier(recommendation.matchPercentage) ===
-                "primary",
-          )
-          .slice(0, limits.unavailable),
-    decantRecommendations: decants
-      .filter(
-        (recommendation) =>
-          getPerfumeRecommendationTier(recommendation.matchPercentage) !==
-            "hidden" &&
-          (!preferences.inStockOnly ||
-            Number(recommendation.product.stock ?? 0) > 0),
-      )
-      .slice(0, limits.decants),
-  };
 }

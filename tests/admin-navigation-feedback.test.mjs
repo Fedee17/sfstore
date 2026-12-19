@@ -37,32 +37,12 @@ test("admin internal navigation uses Next Link instead of raw anchors", () => {
 });
 
 test("GET navigation forms preserve query params and expose pending feedback", () => {
-  const navigationForm = source(
-    "components",
-    "admin",
-    "get-navigation-form.tsx",
-  );
-  const recommendationForm = source(
-    "components",
-    "admin",
-    "consulta",
-    "perfume-recommendation-form.tsx",
-  );
-  const quickCatalog = source(
-    "components",
-    "admin",
-    "consulta",
-    "quick-catalog-view.tsx",
-  );
-
+  const navigationForm = source("components", "admin", "get-navigation-form.tsx");
   assert.match(navigationForm, /new URLSearchParams\(\)/);
   assert.match(navigationForm, /query\.append\(key, value\)/);
   assert.match(navigationForm, /router\.push\(/);
   assert.match(navigationForm, /submissionInProgress\.current/);
   assert.match(navigationForm, /disabled=\{disabled \|\| isPending\}/);
-  assert.match(recommendationForm, /name="mode" value="recommend"/);
-  assert.match(recommendationForm, /pendingLabel="Recomendando\.\.\."/);
-  assert.match(quickCatalog, /pendingLabel="Buscando\.\.\."/);
 });
 
 test("server action submits use one reusable pending button", () => {
