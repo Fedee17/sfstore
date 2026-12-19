@@ -20,8 +20,8 @@ const unpriced = product("Sin precio", "perfumes", 5, null, [["gender", "masculi
 const mate = product("Mate imperial", "mates", 1, 30_000, [["mate_type", "imperial"], ["material", "cuero"], ["use_case", "para-regalar"]]);
 const termo = product("Termo Stanley 1 L", "termos", 2, 90_000);
 const vaso = product("Vaso cervecero", "vasos-termicos", 2, 25_000, [["caracteristica", "473 ml"]]);
-const cc = product("Cable USB-C a USB-C", "accesorios", 4, 15_000), light = product("Cable USB-C a Lightning", "accesorios", 4, 15_000);
-const head = product("Cabezal iPhone", "accesorios", 4, 22_000), combo = product("Cargador completo USB-C a Lightning", "accesorios", 2, 30_000);
+const cc = product("Cable USB-C a USB-C", "electronica", 4, 15_000), light = product("Cable USB-C a Lightning", "electronica", 4, 15_000);
+const head = product("Cabezal iPhone", "electronica", 4, 22_000), combo = product("Cargador completo USB-C a Lightning", "electronica", 2, 30_000);
 const all = [asad, malibu, yara, khamrah, elixir, decant, draft, unpriced, mate, termo, vaso, cc, light, head, combo];
 const guide = (kind, answers = {}, budget = null) => ({ kind, budget, answers });
 const names = matches => matches.map(match => match.product.name);
@@ -30,6 +30,17 @@ test("the copied price names both prices and says when there is nothing to sell"
   assert.equal(priceText(asad).replace(/\u00a0/g, " ").replace(/\$ /g, "$"), "Asad\nContado: $50.000\nLista: $60.000");
   assert.match(priceText(elixir), /\nSin stock disponible$/);
   assert.match(priceText(draft), /\nSin stock disponible$/);
+});
+
+test("prices for the customer are whole pesos, as the store shows them", () => {
+  const bourbon = product("Asad Bourbon", "perfumes", 2, 89_000, [], { price: 118_666.67 });
+  assert.match(priceText(bourbon), /Lista: \$\s118\.667$/);
+  assert.match(optionsText([bourbon], "¡Hola!"), /Lista \$\s118\.667\n/);
+});
+
+test("the charger guide leaves out the rest of the electronics", () => {
+  const plain = product("Cargador iPhone pata común", "electronica", 2, 14_000), headphones = product("Auriculares JBL", "electronica", 2, 14_000);
+  assert.deepEqual(names(recommendProducts([plain, headphones, cc], guide("cargador"), true).exact), [plain.name, cc.name]);
 });
 
 test("a message with several products names each one and asks to reserve", () => {
@@ -44,8 +55,8 @@ test("the charger connector and piece come only from the name", () => {
   assert.deepEqual(chargerFacts(light), { piece: "cable", connector: "lightning" });
   assert.deepEqual(chargerFacts(head), { piece: "cabezal", connector: null });
   assert.deepEqual(chargerFacts(combo), { piece: "completo", connector: "lightning" });
-  assert.equal(chargerFacts(product("Batería externa", "accesorios", 1, 1)).piece, "bateria");
-  assert.deepEqual(chargerFacts(product("Battery pack MagSafe", "accesorios", 1, 1)), { piece: "bateria", connector: null });
+  assert.equal(chargerFacts(product("Batería externa", "electronica", 1, 1)).piece, "bateria");
+  assert.deepEqual(chargerFacts(product("Battery pack MagSafe", "electronica", 1, 1)), { piece: "bateria", connector: null });
   assert.deepEqual(chargerFacts(asad), { piece: null, connector: null });
 });
 
@@ -115,7 +126,7 @@ test("a product of another connector is never shown, and a head fits any phone",
 });
 
 test("a cable that does not say its connector is offered only with that warning", () => {
-  const unknown = product("Cable reforzado", "accesorios", 2, 9_000);
+  const unknown = product("Cable reforzado", "electronica", 2, 9_000);
   const result = recommendProducts([unknown], guide("cargador", { connector: ["lightning"], piece: ["cable"] }));
   assert.deepEqual(result.exact, []);
   assert.deepEqual(result.partial[0].misses, ["sin conector cargado"]);

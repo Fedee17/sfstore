@@ -71,7 +71,7 @@ export function AdminNav(){
   const here=destination(pathname);
   return <>
     <aside data-admin-sidebar className={(open?"fixed inset-0 z-50 flex bg-sf-night/40":"hidden")+" lg:fixed lg:inset-y-0 lg:right-auto lg:left-0 lg:z-40 lg:flex lg:bg-transparent"} onClick={event=>{if(event.target===event.currentTarget)setOpen(false);}}>
-      <div className="flex h-full w-[280px] max-w-[85vw] flex-col gap-4 overflow-y-auto bg-linear-to-b from-sf-menu to-sf-menu-deep px-3.5 py-5 lg:w-[15.5rem]">
+      <div className="flex h-full w-[280px] max-w-[85vw] flex-col gap-4 overflow-y-auto [scrollbar-width:none] bg-linear-to-b from-sf-menu to-sf-menu-deep px-3.5 py-5 lg:w-[15.5rem]">
         <div className="flex items-center justify-between gap-2 px-2">
           <Link href="/admin" className={"flex items-center gap-3 rounded-xl text-[1.0625rem] font-semibold tracking-wide text-sf-surface "+onMenu}><AdminBrandMark/>SFSTORE</Link>
           <button type="button" aria-label="Cerrar menú" onClick={()=>setOpen(false)} className={"grid size-10 place-items-center rounded-xl text-sf-on-menu hover:bg-sf-surface/10 lg:hidden "+onMenu}><AdminIcon name="close"/></button>

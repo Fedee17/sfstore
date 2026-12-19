@@ -11,12 +11,12 @@ import {
   type CatalogAttributeKey,
 } from "../catalog/attribute-config.ts";
 import { normalizeSearch, searchProductsWithRecovery } from "../catalog/search.ts";
-import { adminMoney } from "./money.ts";
+import { formatWebPrice } from "../web-transfer-pricing.ts";
 import type { QuickCatalogProduct } from "./quick-catalog.ts";
 
 export const STATUS_LABELS: Record<string, string> = { active: "Activo", draft: "Borrador", archived: "Archivado" };
-/** Category slug of chargers, cables and heads. */
-export const ELECTRONICS_CATEGORY = "accesorios";
+/** Category slug of chargers, cables and heads, next to headphones and speakers. */
+export const ELECTRONICS_CATEGORY = "electronica";
 
 const positive = (value: number | null) => value !== null && Number.isFinite(value) && value > 0;
 export const hasPrices = (product: QuickCatalogProduct) => positive(product.price) && positive(product.transfer_price);
@@ -41,6 +41,9 @@ export function chargerFacts(product: QuickCatalogProduct): { piece: ChargerPiec
   const connector = /lightning/.test(name) ? "lightning" : /\b(usb-?)?c a (usb-?)?c\b/.test(name) ? "cc" : null;
   return { piece, connector };
 }
+
+export const isCharger = (product: QuickCatalogProduct) =>
+  product.category?.slug === ELECTRONICS_CATEGORY && (chargerFacts(product).piece !== null || /\bcargador\b/.test(normalizeSearch(product.name)));
 
 const cardFeatures = (product: QuickCatalogProduct) =>
   mateCardFeatures({ category: product.category?.name ?? "", categorySlug: product.category?.slug, attributes: product.attributes });
@@ -123,12 +126,12 @@ export function similarProducts(product: QuickCatalogProduct, products: QuickCat
 }
 
 export function priceText(product: QuickCatalogProduct) {
-  return `${product.name}\nContado: ${adminMoney(Number(product.transfer_price))}\nLista: ${adminMoney(product.price)}${product.status === "active" && product.stock > 0 ? "" : "\nSin stock disponible"}`;
+  return `${product.name}\nContado: ${formatWebPrice(Number(product.transfer_price))}\nLista: ${formatWebPrice(product.price)}${product.status === "active" && product.stock > 0 ? "" : "\nSin stock disponible"}`;
 }
 
 /** WhatsApp message with several products; asterisks are WhatsApp bold. */
 export function optionsText(products: QuickCatalogProduct[], greeting: string) {
   const blocks = products.map(product =>
-    `*${product.name}*\nContado ${adminMoney(Number(product.transfer_price))} · Lista ${adminMoney(product.price)}\n${productTraits(product).join(", ")}${product.stock === 1 ? " (queda 1)" : ""}`);
+    `*${product.name}*\nContado ${formatWebPrice(Number(product.transfer_price))} · Lista ${formatWebPrice(product.price)}\n${productTraits(product).join(", ")}${product.stock === 1 ? " (queda 1)" : ""}`);
   return [greeting, ...blocks, products.length > 1 ? "¿Te reservo alguno?" : "¿Te lo reservo?"].join("\n\n");
 }

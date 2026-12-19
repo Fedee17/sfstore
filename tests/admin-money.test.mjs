@@ -32,7 +32,7 @@ test("admin screens share one money formatter instead of their own copies", () =
     "app/admin/analytics/page.tsx", "app/admin/compras/[id]/page.tsx", "app/admin/pedidos/page.tsx",
     "app/admin/pedidos/[id]/page.tsx", "app/admin/proveedores/page.tsx", "app/admin/proveedores/[id]/page.tsx",
     "app/admin/ventas/[id]/page.tsx", "components/admin/commercial-history-ui.tsx",
-    "components/admin/consulta/product-row.tsx", "components/admin/consulta/guide-customer.tsx", "components/admin/home-day.tsx",
+    "components/admin/consulta/guide-customer.tsx", "components/admin/home-day.tsx",
     "components/admin/orders/customer-order-form.tsx", "components/admin/products/product-form.tsx",
     "components/admin/purchases/charger-components-preview.tsx", "components/admin/purchases/purchase-draft-form.tsx",
     "components/admin/sales/store-sale-form.tsx", "components/admin/products/family-forms.tsx",
@@ -43,4 +43,8 @@ test("admin screens share one money formatter instead of their own copies", () =
     assert.doesNotMatch(text, /Intl\.NumberFormat\("es-AR",\s*\{\s*style:\s*"currency"/, file);
     assert.match(text, /from "@\/lib\/admin\/money"/, file);
   }
+  // Prices told to a customer are the whole pesos the store shows, with the store's own formatter.
+  const row = source("components/admin/consulta/product-row.tsx");
+  assert.doesNotMatch(row, /Intl\.NumberFormat/);
+  assert.match(row, /formatWebPrice.* from "@\/lib\/web-transfer-pricing"/);
 });

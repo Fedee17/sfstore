@@ -17,7 +17,7 @@ import {
 } from "../catalog/attribute-config.ts";
 import { MATERO_ACCESSORIES_CATEGORY, MATERO_SUBCATEGORIES } from "../catalog/matero-taxonomy.ts";
 import { budgetScore, getPerfumeRecommendationTier, isDecantProduct, recommendPerfumes } from "../catalog/perfume-recommendation.ts";
-import { capacityMl, chargerFacts, ELECTRONICS_CATEGORY, hasPrices, optionsText, productTraits } from "./customer-reply.ts";
+import { capacityMl, chargerFacts, ELECTRONICS_CATEGORY, hasPrices, isCharger, optionsText, productTraits } from "./customer-reply.ts";
 import { adminMoney } from "./money.ts";
 import type { QuickCatalogProduct } from "./quick-catalog.ts";
 
@@ -223,7 +223,7 @@ export type GuideResult = { exact: GuideMatch[]; partial: GuideMatch[]; closest:
 export function recommendProducts(products: readonly QuickCatalogProduct[], state: GuideState, showAll = false): GuideResult {
   const categories = state.kind ? kindConfig(state.kind).categories : [];
   const ranked = products
-    .filter(product => product.status === "active" && hasPrices(product) && categories.includes(product.category?.slug ?? ""))
+    .filter(product => product.status === "active" && hasPrices(product) && categories.includes(product.category?.slug ?? "") && (state.kind !== "cargador" || isCharger(product)))
     .flatMap(product => scoreProduct(product, state) ?? [])
     .sort((a, b) => b.percentage - a.percentage || Number(b.product.stock > 0) - Number(a.product.stock > 0)
       || Number(a.product.transfer_price) - Number(b.product.transfer_price) || a.product.name.localeCompare(b.product.name, "es"));
