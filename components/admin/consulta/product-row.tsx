@@ -2,11 +2,11 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { adminMoney } from "@/lib/admin/money";
 import { stockAdjustmentHref } from "@/lib/admin/catalog-review";
 import { canSell, hasPrices, optionsText, priceText, productDetails, productTraits, similarProducts, STATUS_LABELS, units } from "@/lib/admin/customer-reply";
 import { getQuickCatalogPrimaryImage, type QuickCatalogProduct } from "@/lib/admin/quick-catalog";
 import { canOptimizeImage } from "@/lib/images/remote-images";
+import { formatWebPrice } from "@/lib/web-transfer-pricing";
 import { adminUi } from "@/components/admin/admin-ui";
 import { More } from "./reply-parts";
 import { CopiedText, type Copy } from "./use-copy";
@@ -34,8 +34,8 @@ function RowContent({ product, why }: { product: QuickCatalogProduct; why?: read
       <span className="mt-0.5 block text-[.9375rem] text-sf-muted">{[...(showUnits ? [units(product.stock)] : []), ...(why ?? productTraits(product))].join(", ")}</span>
     </span>
     <span className="shrink-0 text-right text-[.9375rem] leading-snug tabular-nums">
-      <span className="block font-semibold">{Number(product.transfer_price) > 0 ? <><span className="max-sm:sr-only">Contado </span>{adminMoney(Number(product.transfer_price))}</> : "Sin precio"}</span>
-      {product.price > 0 ? <span className="block text-sm text-sf-muted">Lista {adminMoney(product.price)}</span> : null}
+      <span className="block font-semibold">{Number(product.transfer_price) > 0 ? <><span className="max-sm:sr-only">Contado </span>{formatWebPrice(Number(product.transfer_price))}</> : "Sin precio"}</span>
+      {product.price > 0 ? <span className="block text-sm text-sf-muted">Lista {formatWebPrice(product.price)}</span> : null}
     </span>
   </>;
 }

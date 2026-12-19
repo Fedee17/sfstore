@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState, type FormEvent } from "react";
 import { adminMoney } from "@/lib/admin/money";
-import { ELECTRONICS_CATEGORY, productTraits } from "@/lib/admin/customer-reply";
+import { isCharger, productTraits } from "@/lib/admin/customer-reply";
 import { answeredSteps, EMPTY_GUIDE, GUIDE_KINDS, guideQuestions, kindConfig, nextGuideStep, offerable, questionsText, recommendProducts, replyText, suggestedIds, type GuideKind, type GuideMatch, type GuideQuestion, type GuideState } from "@/lib/admin/product-guide";
 import { getQuickCatalogPrimaryImage, type QuickCatalogProduct } from "@/lib/admin/quick-catalog";
 import { AdminIcon } from "@/components/admin/admin-icons";
@@ -55,7 +55,7 @@ export function GuideCustomer({ products, openId, setOpenId, copy, onOpenProduct
   const question = guideQuestions(guide).find(({ key }) => key === step);
   const refine = guide.kind ? kindConfig(guide.kind).refine ?? [] : [];
   const refined = refine.flatMap(item => (guide.answers[item.key] ?? []).map(value => item.options.find(option => option.value === value)?.label));
-  const charger = products.filter(product => product.category?.slug === ELECTRONICS_CATEGORY && product.status === "active").map(getQuickCatalogPrimaryImage).find(Boolean);
+  const charger = products.filter(product => isCharger(product) && product.status === "active").map(getQuickCatalogPrimaryImage).find(Boolean);
 
   const group = (title: string, matches: GuideMatch[], pickable = true) => matches.length ? <section className="mt-6">
     <h2 className="mb-2 text-lg font-semibold">{title}</h2>
