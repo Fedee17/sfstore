@@ -5,7 +5,7 @@ import {test} from 'node:test';
 const source=(path)=>readFileSync(new URL(`../${path}`,import.meta.url),'utf8');
 
 test('quick consultation card links every SKU to its stock adjustment and movements',()=>{
-  const card=source('components/admin/consulta/consultation-product-card.tsx');
+  const card=source('components/admin/consulta/product-row.tsx');
   assert.match(card,/import \{ stockAdjustmentHref \} from "@\/lib\/admin\/catalog-review";/);
   assert.match(card,/href=\{stockAdjustmentHref\(product\)\}[\s\S]*?Ajustar stock/);
   assert.match(card,/href=\{`\/admin\/inventario\?view=movements&product=\$\{encodeURIComponent\(product\.id\)\}`\}[\s\S]*?Ver movimientos/);

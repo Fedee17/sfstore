@@ -1,7 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import {
-  recommendPerfumeGroups,
-  type PerfumeRecommendation,
+  recommendPerfumes,
   type PerfumeRecommendationPreferences,
   type PerfumeRecommendationProduct,
 } from "../lib/catalog/perfume-recommendation.ts";
@@ -67,23 +66,6 @@ function firstCategory(row: ProductRow) {
   return Array.isArray(row.categories) ? row.categories[0] : row.categories;
 }
 
-function printGroup(
-  heading: string,
-  recommendations: PerfumeRecommendation<PerfumeRecommendationProduct>[],
-) {
-  console.log(`\n${heading}`);
-  if (recommendations.length === 0) {
-    console.log("Sin resultados");
-    return;
-  }
-
-  recommendations.forEach((recommendation, index) => {
-    console.log(
-      `${index + 1}. ${recommendation.product.name} | ${recommendation.score}/${recommendation.maxScore} | ${recommendation.matchPercentage}% | transferencia: ${recommendation.product.transfer_price ?? "sin precio"} | stock: ${recommendation.product.stock ?? "sin dato"} | coincide: ${recommendation.matchedCriteria.join(", ")}`,
-    );
-  });
-}
-
 async function main() {
   const supabase = createClient(
     requiredEnvironment("NEXT_PUBLIC_SUPABASE_URL"),
@@ -132,22 +114,13 @@ async function main() {
   console.log(`Perfumes leídos: ${products.length}`);
   for (const scenario of scenarios) {
     console.log(`\n${scenario.name}`);
-    const recommendations = recommendPerfumeGroups(
-      products,
-      scenario.preferences,
-    );
-    printGroup(
-      "Perfumes disponibles",
-      recommendations.primaryRecommendations,
-    );
-    printGroup("Otras opciones", recommendations.secondaryRecommendations);
-    if (!scenario.preferences.inStockOnly) {
-      printGroup(
-        "Perfumes sin stock",
-        recommendations.unavailableRecommendations,
+    const recommendations = recommendPerfumes(products, scenario.preferences);
+    if (recommendations.length === 0) console.log("Sin resultados");
+    recommendations.slice(0, 10).forEach((recommendation, index) => {
+      console.log(
+        `${index + 1}. ${recommendation.product.name} | ${recommendation.score}/${recommendation.maxScore} | ${recommendation.matchPercentage}% | transferencia: ${recommendation.product.transfer_price ?? "sin precio"} | stock: ${recommendation.product.stock ?? "sin dato"} | coincide: ${recommendation.matchedCriteria.join(", ")}`,
       );
-    }
-    printGroup("Decants", recommendations.decantRecommendations);
+    });
   }
 }
 

@@ -11,6 +11,12 @@ const paths = {
   logout: "M14 8v-2a2 2 0 0 0 -2 -2h-7a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h7a2 2 0 0 0 2 -2v-2M9 12h12l-3 -3M18 15l3 -3",
   menu: "M4 6l16 0M4 12l16 0M4 18l16 0",
   chevron: "M6 9l6 6l6 -6",
+  chat: "M4 5h16v11H10l-5 4v-4H4zM8 9h8M8 12h5",
+  bottle: "M8.5 9h7a2.5 2.5 0 0 1 2.5 2.5v7a2.5 2.5 0 0 1 -2.5 2.5h-7a2.5 2.5 0 0 1 -2.5 -2.5v-7a2.5 2.5 0 0 1 2.5 -2.5M9.5 9v-3h5v3M10 3h4",
+  warehouse: "M4 20v-11l8 -5l8 5v11M8 20v-7h8v7M8 16.5h8",
+  truck: "M3 7h11v10h-11zM14 10h4l3 3v4h-7M5 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M15 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0",
+  check: "M5 12l5 5l10 -10",
+  filter: "M4 6h16M7 12h10M10 18h4",
   close: "M18 6l-12 12M6 6l12 12",
 } as const;
 

@@ -66,8 +66,8 @@ test('home to-do list counts web orders to deliver and pending quotes; a failed 
   const base = { today: '2026-12-04', now: '2026-12-04T15:00:00Z', orders: [], coverage: new Map(), products: [], reservations: [] };
   const inbox = buildHomeInbox({ ...base, checkout: { deliver: 2, quotes: 1 } });
   assert.deepEqual(inbox.items.map(i => [i.key, i.title, i.href]), [
-    ['web-deliveries', '2 pedidos web por entregar', '/admin/checkout'],
-    ['shipping-quotes', '1 cotización de envío pendiente', '/admin/checkout?view=quotes'],
+    ['web-deliveries', 'Entregar 2 pedidos web', '/admin/checkout'],
+    ['shipping-quotes', 'Cotizar 1 envío', '/admin/checkout?view=quotes'],
   ]);
   assert.deepEqual(buildHomeInbox({ ...base, checkout: { deliver: 0, quotes: 0 } }).items, []);
   assert.deepEqual(buildHomeInbox({ ...base, checkout: null }).unavailable, ['pedidos web']);

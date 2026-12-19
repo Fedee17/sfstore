@@ -159,9 +159,9 @@ test("post-apply recommendation eligibility keeps only active A with stock 1", a
   const finalB = { ...b, status: "archived", featured: false, stock: 0 };
   globalThis.__yaraReadOnlyClient = fakeClient([publicRow(finalA), publicRow(finalB)]);
   const catalog = await import(moduleUrl(source("services/admin-catalog.ts").replace("@/lib/web-transfer-pricing", new URL("../lib/web-transfer-pricing.ts", import.meta.url).href).replace("@/lib/store-sales", new URL("../lib/store-sales.ts", import.meta.url).href).replace("@/lib/products/yara-rosa-consolidation", identityUrl).replace("@/lib/supabase/server", mockUrl)));
-  const query = await import(moduleUrl(source("lib/admin/perfume-recommendation-query.ts")
-    .replace("@/lib/catalog/attribute-config", moduleUrl(source("lib/catalog/attribute-config.ts")))));
-  const eligible = query.getEligiblePerfumeRecommendationProducts((await catalog.getQuickCatalogProducts()).data);
+  const { offerable, recommendProducts } = await import("../lib/admin/product-guide.ts");
+  const guide = { kind: "perfume", budget: null, answers: {} };
+  const eligible = offerable(recommendProducts((await catalog.getQuickCatalogProducts()).data, guide, true)).map(({ product }) => product);
   assert.deepEqual(eligible.map((product) => [product.id, product.stock]), [[a.id, 1]]);
 });
 test("normal admin mutations cannot reactivate B", () => {

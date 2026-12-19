@@ -29,6 +29,19 @@
   --color-sf-success-soft: #e2efd5;
   --color-sf-warning: #7a5a12;
   --color-sf-warning-soft: #fbf0d0;
+  /* Admin look (owner approval 19/12/2026): warm light, bronze details and a deep olive menu. */
+  --color-sf-bronze: #a8763a;
+  --color-sf-bronze-soft: #f3e4cc;
+  --color-sf-sand: #ecd3a0;
+  --color-sf-sand-strong: #f5e1b8;
+  --color-sf-glow: #f7e6c9;
+  --color-sf-night: #2b2110;
+  --color-sf-menu: #39461d;
+  --color-sf-menu-deep: #232c10;
+  --color-sf-on-menu: #d5d9ba;
+  --color-sf-button: #55632f;
+  --color-sf-button-deep: #3d4821;
+  --shadow-sf-lift: 0 1px 2px rgb(53 36 22 / 0.05), 0 10px 28px -14px rgb(53 36 22 / 0.22);
 }
 
 @theme inline {
@@ -52,10 +65,24 @@
   color-scheme: light;
 }
 
+[data-admin-theme="light"] {
+  font-family: var(--font-geist-sans), "Segoe UI", system-ui, sans-serif;
+}
+
+[data-admin-theme="light"] > main {
+  background-image: radial-gradient(900px 480px at 88% -8%, var(--color-sf-glow) 0, transparent 70%);
+  background-attachment: fixed;
+}
+
+/* The browser draws this button in blue, outside the palette. */
+[data-admin-theme="light"] input[type="search"]::-webkit-search-cancel-button {
+  filter: grayscale(1);
+}
+
 /* Admin side menu (owner approval 05/12/2026): pages shift right on desktop so the fixed menu never covers them. */
 @media (width >= 64rem) {
   body:has([data-admin-sidebar]) {
-    padding-left: 15rem;
+    padding-left: 15.5rem;
   }
 }
 
