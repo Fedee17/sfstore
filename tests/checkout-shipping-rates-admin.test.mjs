@@ -155,10 +155,13 @@ test('the screen lists each carrier with its rates, a disabled carrier warning a
   const jsx = await import('react/jsx-runtime');
   const out = {};
   const js = ts.transpileModule(read('components/admin/checkout/shipping-rates-editor.tsx'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText;
-  const styles = new Proxy({}, { get: (_, key) => String(key) });
-  const modules = { react: React, 'react/jsx-runtime': jsx, './checkout-admin.module.css': { default: styles }, '@/app/admin/checkout/actions': { updateShippingRates: () => {} },
+  const presentation = load('lib/admin/checkout-presentation.ts', { './money.ts': adminMoneyModule, '../orders/workflow.ts': load('lib/orders/workflow.ts'), '../brand.ts': load('lib/brand.ts'), '../checkout/shipment.ts': load('lib/checkout/shipment.ts', { './carriers.ts': carriersModule }) });
+  const box = ({ title, children }) => React.createElement('div', null, title, children);
+  const { adminUi } = load('components/admin/admin-ui.ts');
+  const modules = { react: React, 'react/jsx-runtime': jsx, '@/components/admin/admin-ui': { adminUi }, '@/components/admin/consulta/reply-parts': { More: box }, '@/components/admin/orders/side-panel': { PanelButton: box, SidePanel: box },
+    '@/components/admin/orders/list-parts': { RowFigure: ({ amount, detail }) => React.createElement('span', null, amount, detail) }, '@/app/admin/checkout/actions': { updateShippingRates: () => {} },
     '@/components/admin/checkout-manual-forms': { ActionStatus: () => null, ActionField: ({ label, defaultValue, ...props }) => React.createElement('label', null, label, React.createElement('input', { ...props, defaultValue })) },
-    '@/lib/admin/checkout-presentation': load('lib/admin/checkout-presentation.ts', { './money.ts': adminMoneyModule, '../orders/workflow.ts': load('lib/orders/workflow.ts'), '../brand.ts': load('lib/brand.ts'), '../checkout/shipment.ts': load('lib/checkout/shipment.ts', { './carriers.ts': carriersModule }) }), '@/lib/checkout/argentina': argentina, '@/lib/checkout/carriers': carriersModule, '@/lib/checkout/shipping-rates-admin': rates };
+    '@/lib/admin/checkout-presentation': presentation, '@/lib/checkout/argentina': argentina, '@/lib/checkout/carriers': carriersModule, '@/lib/checkout/shipping-rates-admin': rates };
   new Function('require', 'exports', js)(id => modules[id] ?? require(id), out);
   const version = 'a'.repeat(64);
   const html = renderToStaticMarkup(React.createElement(out.ShippingRatesEditor, { version, unsupported: null, checkedAt: future, history: [{ created_at: '2026-11-30T15:00:00Z', summary: 'Andreani: tarifa nueva para Córdoba' }],

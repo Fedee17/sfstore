@@ -73,12 +73,13 @@ test('stock reader invokes only the read-only RPC and rejects partial or malform
   await assert.rejects(readStockSnapshot(client({...f.inventory,products:[{}]})),/INVALID_SNAPSHOT/);
   assert.ok(calls.every(name=>name==='get_stock_health_snapshot'));
 });
-test('stock window ignores selected historical month and stock failures preserve the sales dashboard',()=>{
+test('stock health needs no month, refuses impossible stock and never touches the sales dashboard',()=>{
   const f=stockFixture();const p=f.product('a');f.sale('a');
   const options={kind:'sales',origin:'all',channel:'all',page:1};
-  const result=buildSalesWorkspace(f.commercial,options,'2020-01',f.policy,f.inventory);
-  assert.equal(result.analytics.report.month,'2020-01');assert.equal(result.stockHealth.risk[0].id,'a');
+  const result=buildSalesWorkspace(f.commercial,options,'2020-01',f.policy);
+  assert.equal(result.analytics.report.month,'2020-01');assert.equal(f.run().risk[0].id,'a');
   p.available=-1;
-  const failed=buildSalesWorkspace(f.commercial,options,'2026-11',f.policy,f.inventory);
-  assert.equal(failed.stockHealth,null);assert.equal(failed.analytics.counts.confirmed,1);assert.equal(failed.sales.length,1);
+  assert.throws(()=>f.run());
+  const failed=buildSalesWorkspace(f.commercial,options,'2026-11',f.policy);
+  assert.equal(failed.analytics.counts.confirmed,1);assert.equal(failed.sales.length,1);
 });

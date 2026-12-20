@@ -4,10 +4,10 @@ import { test } from "node:test";
 
 const source = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
-test("local sale: one tap fills a payment with the remaining balance and invalid amounts are explained", () => {
+test("local sale: one tap adds what is missing to a payment and invalid amounts are explained", () => {
   const form = source("components/admin/sales/store-sale-form.tsx");
-  assert.match(form, /Completar con el saldo/);
-  assert.match(form, /fillRemaining\(payment\.key\)/);
+  assert.match(form, /moneyInputText\(parseAmount\(payment\.amount\) \+ remaining\)/);
+  assert.match(form, /Sumar a \{methodLabels\[payment\.method\]\}/);
   assert.match(form, /Escribí el importe como 15000 o 15\.000,50/);
   assert.doesNotMatch(form, /function parseAmount\(value: string\) \{\s*return Number\(value\.replace/);
 });

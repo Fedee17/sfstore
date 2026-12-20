@@ -17,7 +17,7 @@ const checkoutService = source("services", "orders.ts");
 const webhook = source("lib", "payments", "legacy-mercadopago", "webhook.ts");
 const inventoryService = source("services", "inventory.ts");
 const adminActions = source("app", "admin", "pedidos", "actions.ts");
-const adminOrdersPage = source("app", "admin", "pedidos", "page.tsx");
+const customerOrderAgenda = source("lib", "admin", "customer-order-agenda.ts");
 const paymentModel = await import(
   pathToFileURL(join(root, "lib", "order-payments.ts")).href
 );
@@ -207,7 +207,7 @@ test("web checkout supports transfer and gated Mercado Pago only through the ser
 
 test("customer order admin uses the canonical payment ledger states", () => {
   for (const status of ["pending", "partial", "paid", "refunded"]) {
-    assert.match(adminOrdersPage, new RegExp(status, "i"));
+    assert.match(customerOrderAgenda, new RegExp(`${status}: "`));
   }
 
   assert.match(adminActions, /result\.paymentStatus === "paid"/i);

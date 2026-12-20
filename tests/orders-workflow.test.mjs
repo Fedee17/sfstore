@@ -15,6 +15,7 @@ const detailPage = source("app", "admin", "pedidos", "[id]", "page.tsx");
 const editPage = source("app", "admin", "pedidos", "[id]", "editar", "page.tsx");
 const form = source("components", "admin", "orders", "customer-order-form.tsx");
 const actionsUi = source("components", "admin", "orders", "customer-order-actions.tsx");
+const list = source("components", "admin", "orders", "customer-order-list.tsx");
 const webhook = source("lib", "payments", "legacy-mercadopago", "webhook.ts");
 const storeService = source("services", "store-sales.ts");
 const workflow = await import(pathToFileURL(join(root, "lib", "orders", "workflow.ts")).href);
@@ -64,7 +65,7 @@ test("ready is a pure operational transition", () => {
 test("delivery requires ready and paid", () => {
   assert.match(migration, /v_order\.status <> 'ready'[\s\S]+CUSTOMER_ORDER_NOT_READY/i);
   assert.match(migration, /v_order\.payment_status <> 'paid'[\s\S]+CUSTOMER_ORDER_PAYMENT_INCOMPLETE/i);
-  assert.match(actionsUi, /disabled=\{paymentStatus !== "paid"\}/i);
+  assert.match(actionsUi, /disabled=\{paymentStatus !== "paid" \|\| missing\.length > 0\}/i);
 });
 
 test("delivery delegates stock validation and movements to atomic sale inventory", () => {
@@ -96,14 +97,14 @@ test("multiple idempotent payments use the shared ledger", () => {
 
 test("list exposes balances and operational filters", () => {
   assert.match(service, /calculateOrderPaymentSummary/i);
-  assert.match(listPage, /remainingAmount/i);
-  assert.match(listPage, /name="status"/i);
-  assert.match(listPage, /name="paymentStatus"/i);
+  assert.match(list, /remainingAmount/i);
+  assert.match(list, /name="status"/i);
+  assert.match(list, /name="paymentStatus"/i);
 });
 
 test("search covers customer phone order number and products", () => {
   assert.match(service, /order\.customer_name[\s\S]+order\.customer_phone[\s\S]+order\.order_number[\s\S]+item\.product_name/i);
-  assert.match(listPage, /Cliente, teléfono o producto/i);
+  assert.match(list, /Cliente, teléfono o producto/i);
 });
 
 test("WhatsApp links are normalized safely", () => {
@@ -118,7 +119,7 @@ test("WhatsApp links are normalized safely", () => {
   // Incomplete phones give no link instead of a wa.me link to nobody (owner report 02/12/2026: «356»).
   for (const phone of ["356", "351 555", "3515550", "35155500001", "54 351", "+1 415"])
     assert.equal(workflow.getWhatsAppUrl(phone), null, phone);
-  assert.match(detailPage, /Contactar/i);
+  assert.match(detailPage, /getWhatsAppUrl\(order\.customer_phone\)[\s\S]+>WhatsApp</);
 });
 
 test("commercial status graph stays separate from payment status", () => {
@@ -163,7 +164,7 @@ test("web checkout remains explicitly channel web", () => {
 });
 
 test("detail shows products payments balance notes and movements", () => {
-  for (const text of ["Productos", "Pagos", "Saldo", "Notas", "Movimientos de inventario"]) assert.match(detailPage, new RegExp(text, "i"));
+  for (const text of ["Productos", "Pagos", "Falta cobrar", "Notas", "Qué salió del stock"]) assert.match(detailPage, new RegExp(text, "i"));
 });
 
 test("the workflow adds no reservation model", () => {

@@ -1,10 +1,10 @@
 "use client";
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
-import styles from "./checkout-admin.module.css";
+import { adminUi } from "@/components/admin/admin-ui";
 
-export function CheckoutRefreshButton() {
+export function CheckoutRefreshButton({ label = "Actualizar" }: { label?: string }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  return <button className={styles.secondary} disabled={pending} onClick={() => startTransition(() => router.refresh())}>{pending ? "Actualizando..." : "Actualizar"}</button>;
+  return <button type="button" className={adminUi.link} disabled={pending} onClick={() => startTransition(() => router.refresh())}>{pending ? "Actualizando..." : label}</button>;
 }

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { checkoutSituation } from '../lib/admin/checkout-inbox.ts';
 import { checkoutMoney, checkoutRefundView } from '../lib/admin/checkout-presentation.ts';
 
 // Owner request 02/12/2026 (approved mockup): the web order card shows the refund Mercado Pago reported.
@@ -15,8 +16,9 @@ test('no refund, no refund view', () => {
 });
 
 test('full refund before dispatch: cancelled, stock back, WhatsApp message ready', () => {
-  const view = checkoutRefundView({ ...base, state: 'cancelled', payment_status: 'refunded', refund: refund() });
-  assert.deepEqual(view.badges, [{ label: 'Pago reintegrado', tone: 'refund' }, { label: 'Cancelado', tone: 'neutral' }]);
+  const order = { ...base, state: 'cancelled', payment_status: 'refunded', refund: refund() };
+  const view = checkoutRefundView(order);
+  assert.equal(checkoutSituation(order), 'Reembolsado');
   assert.deepEqual([view.tone, view.title, view.body], ['refund', 'Mercado Pago informó el reembolso total.', 'El pedido se canceló y el producto volvió al stock.']);
   assert.equal(view.fact, `Total · ${checkoutMoney(100)}`);
   assert.ok(view.whatsappUrl.startsWith('https://wa.me/5493515550000?text='));
@@ -24,14 +26,16 @@ test('full refund before dispatch: cancelled, stock back, WhatsApp message ready
 });
 
 test('full refund after dispatch: the stock is not touched', () => {
-  const view = checkoutRefundView({ ...base, payment_status: 'refunded', shipment: { tracking_code: null, dispatched_at: '2026-12-01T12:00:00Z', delivered_at: '2026-12-02T12:00:00Z' }, refund: refund({ stock_returned: false }) });
-  assert.deepEqual(view.badges, [{ label: 'Pago reintegrado', tone: 'refund' }, { label: 'Entregado', tone: 'neutral' }]);
+  const order = { ...base, payment_status: 'refunded', shipment: { tracking_code: null, dispatched_at: '2026-12-01T12:00:00Z', delivered_at: '2026-12-02T12:00:00Z' }, refund: refund({ stock_returned: false }) };
+  const view = checkoutRefundView(order);
+  assert.equal(checkoutSituation(order), 'Reembolsado');
   assert.deepEqual([view.title, view.body], ['Reembolso total de un pedido ya despachado.', 'El stock no se toca: el producto está con el cliente.']);
 });
 
 test('partial refund: warning only, the order stays active', () => {
-  const view = checkoutRefundView({ ...base, result: { ...base.result, total: 48900 }, refund: refund({ refunded_amount: 5000, full_refund: false, stock_returned: false }) });
-  assert.deepEqual(view.badges, [{ label: 'Reintegro parcial', tone: 'warning' }, { label: 'Pago acreditado', tone: 'success' }]);
+  const order = { ...base, result: { ...base.result, total: 48900 }, refund: refund({ refunded_amount: 5000, full_refund: false, stock_returned: false }) };
+  const view = checkoutRefundView(order);
+  assert.equal(checkoutSituation(order), 'Por entregar');
   assert.deepEqual([view.tone, view.title, view.body], ['warning', `Mercado Pago devolvió ${checkoutMoney(5000)} de ${checkoutMoney(48900)}.`, 'El pedido sigue activo; no se cambia nada solo.']);
   assert.equal(view.fact, `Parcial · ${checkoutMoney(5000)}`);
   assert.match(text(view.whatsappUrl), /Te devolvimos \$\s5\.000 del pedido/);

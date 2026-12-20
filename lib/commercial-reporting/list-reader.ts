@@ -10,6 +10,8 @@ export type CommercialListOptions = {
   channel?: "all" | "store" | "web" | "order"; paymentStatus?: string; date?: string;
   search?: string; from?: string; to?: string;
   month?: string;
+  /** Sales list only: just what is still owed, and every date instead of the chosen month. */
+  pending?: boolean; allDates?: boolean;
   id?: string;
 };
 export type Scope = { offset: number; limit: number; ids?: readonly string[]; idColumn?: string; parent?: CommercialListOptions };
@@ -27,7 +29,7 @@ export function normalizeListOptions(input: CommercialListOptions): Required<Omi
   const search=(input.search??"").trim();
   const from=input.from?sourceDate(input.from):"",to=input.to?sourceDate(input.to):"";
   if(search.length>100||from&&to&&from>to||date&&(from||to))throw new Error("COMMERCIAL_INVALID_FILTER");
-  return {...input,page,origin,channel,paymentStatus,date,search,from,to,month:input.month??""};
+  return {...input,page,origin,channel,paymentStatus,date,search,from,to,month:input.month??"",pending:input.pending??false,allDates:input.allDates??false};
 }
 /** Exact-count bounded ranges. Handles PostgREST clamps below the UI page size. */
 async function bounded<K extends ReadTable>(read: ScopedPage,key:K,scope:Scope,maximum:number) {

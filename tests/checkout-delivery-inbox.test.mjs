@@ -87,20 +87,18 @@ test('service: paid web orders not delivered, oldest first, fail-closed over the
   assert.match(service, /from\("checkout_mercadopago_payments"\)\.select\("order_id,price_mode,installments"\)\.eq\("status","approved"\)/);
 });
 
-test('page: «Por entregar» opens by default and the transfer tab shows only with pending notices', () => {
+test('page: the inbox opens by default and reads every pending reading on its own', () => {
   const page = source('app/admin/checkout/page.tsx');
-  assert.match(page, /params\.view as Inbox : "entregas"/);
-  assert.match(page, /key !== "payments" \|\| view === "payments" \|\| counts\?\.reports !== 0/);
-  assert.match(page, /getCheckoutOrder\(single\)/);
+  assert.match(page, /params\.view as View : "entregas"/);
+  assert.match(page, /listManualCheckoutOrders\(0, true\)/);
+  assert.match(page, /ReadFailure/);
+  assert.match(page, /getCheckoutOrder\(id\)/);
   assert.match(source('lib/admin/home-inbox.ts'), /key: "web-deliveries", tone: "warning", count: deliver, href: "\/admin\/checkout"/);
 });
 
-test('page: a clicked inbox tab shows it is loading while the next inbox is read', () => {
-  const page = source('app/admin/checkout/page.tsx');
+test('page: a clicked link shows it is loading while the next view is read', () => {
   const hint = source('components/admin/link-pending.tsx');
-  const css = source('components/admin/checkout/checkout-admin.module.css');
-  assert.match(page, /className=\{styles\.tab\}>\{value\.label\}[^<]*<LinkPending\/>/);
+  assert.match(source('components/admin/checkout/inbox.tsx'), /<LinkPending \/>/);
   assert.match(hint, /^"use client";/);
   assert.match(hint, /useLinkStatus\(\)/);
-  assert.match(css, /\.tab:has\(\[data-link-pending\]\)/);
 });

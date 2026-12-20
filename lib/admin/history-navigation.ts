@@ -9,6 +9,8 @@ export function historyReadError(error: unknown) {
 export function historyListHref(options:CommercialListOptions,page=options.page??1) {
   const params=new URLSearchParams({origin:options.origin??"all",page:String(page)});
   for(const key of ["channel","paymentStatus","date","search","from","to","month"] as const)if(options[key])params.set(key,options[key]!);
+  if(options.pending)params.set("pending","1");
+  if(options.allDates)params.set("period","all");
   return `/admin/${options.kind==="sales"?"ventas":"compras"}?${params}`;
 }
 /** One rule for where a sale opens: store and historical sales in Ventas, encargos in Pedidos, web orders in Pedidos de la web. */

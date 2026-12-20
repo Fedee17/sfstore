@@ -16,7 +16,7 @@ const sections=[
   {label:"Ventas",links:[["/admin/ventas","Ventas"]]},
   {label:"Pedidos",links:[["/admin/checkout","De la web"],["/admin/pedidos","Encargos"]]},
   {label:"Productos",links:[["/admin/productos","Productos"],["/admin/productos/familias","Familias"],["/admin/productos/componentes","Cargadores"],["/admin/productos/precios","Precios por porcentaje"],["/admin/productos/dolar","Precios en dólares"],["/admin/productos/masivo","Cambiar estado en lote"]]},
-  {label:"Stock",links:[["/admin/inventario","Reponer"],["/admin/inventario?view=movements","Movimientos"]]},
+  {label:"Stock",links:[["/admin/inventario","Reponer"],["/admin/inventario?view=health","Qué revisar"],["/admin/inventario?view=movements","Movimientos"]]},
   {label:"Compras",links:[["/admin/compras","Compras"],["/admin/proveedores","Proveedores"]]},
   {label:"Tienda online",links:[["/admin/configuracion/banners","Banners de portada"],["/admin/configuracion/destacados","Destacados de portada"],["/admin/configuracion","Datos de la tienda"]]},
   {label:"Informes",links:[["/admin/analytics","Resumen del mes"],["/admin/analytics#ultimos-dias","Rotación y horarios"],["/admin/analytics/comportamiento","Comportamiento de clientes"]]},

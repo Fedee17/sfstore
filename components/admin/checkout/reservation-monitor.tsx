@@ -1,17 +1,37 @@
+import { adminUi } from "@/components/admin/admin-ui";
 import { ReleaseCheckoutReservationsForm } from "@/components/admin/checkout-manual-forms";
-import type { CheckoutExpirationHealth } from "@/services/checkout-manual-admin";
-import { checkoutDate } from "@/lib/admin/checkout-presentation";
-import styles from "./checkout-admin.module.css";
+import { More } from "@/components/admin/consulta/reply-parts";
+import { dangerNote, Facts, RowFigure, rowClass, rowItem } from "@/components/admin/orders/list-parts";
+import { PanelButton } from "@/components/admin/orders/side-panel";
+import { checkoutBuyerName, checkoutItemsText, orderPanelId, reservationsNeedAttention } from "@/lib/admin/checkout-inbox";
+import { checkoutDate, checkoutMoney } from "@/lib/admin/checkout-presentation";
+import type { AdminCheckoutRow, CheckoutExpirationHealth } from "@/services/checkout-manual-admin";
+import { ReadFailure } from "./inbox";
+import { CheckoutOrderPanel } from "./order-card";
 
-export function ReservationMonitor({ health }: { health: CheckoutExpirationHealth | null }) {
-  return <section className={styles.panel} aria-label="Supervisión de reservas">
-    <h2 className="text-xl font-semibold">Control de reservas</h2>
-    {!health?<p role="alert" className={styles.notice} data-tone="warning">No se pudo consultar el estado. Actualizá la pantalla antes de operar.</p>:<>
-      <dl className={styles.facts}><div><dt>Vencidas para liberar</dt><dd>{health.due}</dd></div><div><dt>Con pago informado, protegidas</dt><dd>{health.protectedReports}</dd></div><div><dt>Última ejecución</dt><dd>{checkoutDate(health.lastProgressAt)}</dd></div></dl>
-      <p className={styles.muted}>{health.monitoringEnabled?`Ejecución automática configurada cada ${health.intervalSeconds} segundos.`:"La ejecución automática no está activada."}</p>
-      {health.heartbeatOverdue||health.backlogOverdue||["partial","failed"].includes(health.lastRunStatus??"")?<p role="alert" className={styles.notice} data-tone="warning">Hay atrasos o errores que requieren revisión. Consultá las últimas ejecuciones antes de continuar.</p>:null}
-      <details className={styles.disclosure}><summary>Últimas ejecuciones</summary>{health.recentRuns.length?<ol className={styles.history}>{health.recentRuns.map((run,index)=><li key={index}>{checkoutDate(run.finished_at)} · {run.status} · Liberadas: {run.released} · Pendientes: {run.due_after} · Errores: {run.failed_orders}</li>)}</ol>:<p className={styles.muted}>Sin ejecuciones registradas.</p>}</details>
-    </>}
-    <details className={styles.disclosure}><summary>Liberar reservas vencidas manualmente</summary><ReleaseCheckoutReservationsForm/></details>
-  </section>;
+const runStatus: Record<string, string> = { completed: "Bien", partial: "A medias", failed: "Falló", skipped_running: "Salteada: ya había otra en curso" };
+
+export function ReservationMonitor({ health, orders, now }: { health: CheckoutExpirationHealth | null; orders: AdminCheckoutRow[] | null; now: string }) {
+  const trouble = health ? reservationsNeedAttention(health) : true;
+  const release = Boolean(health && (health.due > 0 || trouble));
+  return <>
+    {!health ? <ReadFailure message="No se pudo consultar el control de reservas. Reintentá antes de liberar." /> : null}
+    {health && trouble ? <p role="alert" className={dangerNote + " mt-5"}>{health.due ? `Hay ${health.due} ${health.due === 1 ? "reserva vencida" : "reservas vencidas"} sin liberar.` : "El control automático tiene atrasos o errores."} Mirá las últimas veces antes de seguir.</p> : null}
+    {release ? <div className="mt-5"><ReleaseCheckoutReservationsForm primary /></div> : null}
+    {!orders ? <ReadFailure message="No pudimos cargar las reservas. No se muestran resultados parciales." />
+      : orders.length ? <ul className={adminUi.list + " mt-6"}>{orders.map(order => {
+        const reported = order.report?.status === "pending", expired = Date.parse(order.expires_at) <= Date.parse(now);
+        return <li key={order.order_id} className={rowItem}><PanelButton panel={orderPanelId(order.order_id)} className={rowClass}>
+          <span className="min-w-0 flex-1"><span className="block font-semibold wrap-anywhere">{checkoutBuyerName(order)}</span><span className="block text-[.9375rem] wrap-anywhere text-sf-muted">{checkoutItemsText(order.items)}</span></span>
+          <RowFigure amount={checkoutMoney(order.result.total)} detail={reported ? "Avisó que pagó" : `${expired ? "Venció" : "Vence"} ${checkoutDate(order.expires_at)}`} tone={expired && !reported ? "warning" : undefined} />
+        </PanelButton></li>;
+      })}</ul> : <p className={adminUi.empty + " mt-6"}>Ninguna reserva en espera</p>}
+    {health ? <More title="Control automático" hint={trouble ? "con errores" : health.monitoringEnabled ? "al día" : "apagado"} className="mt-8">
+      <Facts rows={[["Vencidas para liberar", health.due], ["Con pago informado, protegidas", health.protectedReports], ["Última ejecución", checkoutDate(health.lastProgressAt)], ["Se ejecuta", health.monitoringEnabled ? `Cada ${health.intervalSeconds} segundos` : "La ejecución automática no está activada."]]} />
+      <h3 className="mt-6 mb-1 font-semibold">Últimas veces</h3>
+      {health.recentRuns.length ? <ol className="grid gap-2">{health.recentRuns.map((run, index) => <li key={index}>{checkoutDate(run.finished_at)}: {runStatus[run.status] ?? run.status}<span className="block text-sm text-sf-muted">Liberadas {run.released}, pendientes {run.due_after}, errores {run.failed_orders}</span></li>)}</ol> : <p className="text-sf-muted">Sin ejecuciones registradas.</p>}
+      {release ? null : <div className="mt-6"><ReleaseCheckoutReservationsForm /></div>}
+    </More> : null}
+    {orders?.map(order => <CheckoutOrderPanel key={order.order_id} order={order} now={now} />)}
+  </>;
 }

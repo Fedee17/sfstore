@@ -19,7 +19,7 @@ test('known fixture exclusions apply before history pagination and totals; rows 
   const f=fixture();for(let i=0;i<22;i++)f.sale('real-'+i);
   f.sale('fixture');f.sale('by-product',{product:'fixture-product'});f.sale('by-category',{product:'category-product'});
   const before=structuredClone(f.snapshot),first=f.run(),second=f.run({page:2});
-  assert.equal(first.total,22);assert.equal(first.sales.length,20);assert.equal(second.sales.length,2);assert.equal(first.pages,2);
+  assert.equal(first.total,22);assert.equal(first.sales.length,20);assert.equal(second.sales.length,22); // «Ver más» adds to what is already on screen.
   assert.equal(first.analytics.counts.confirmed,22);assert.equal(first.analytics.report.totals.confirmedSalesCents,220000);
   assert.deepEqual(f.snapshot,before);
 });

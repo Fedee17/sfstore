@@ -64,13 +64,35 @@ export async function listManualCheckoutOrders(page=0,pendingOnly=false) {
     pendingIds=result.data.map(row=>row.order_id);
     if(!pendingIds.length)return [];
   }
-  let query=client.from("checkout_operations").select(OPERATION_COLUMNS).order("state",{ascending:false}).order("created_at",{ascending:true}).order("order_id");
+  let query=client.from("checkout_operations").select(OPERATION_COLUMNS).order("created_at",{ascending:pendingOnly}).order("order_id");
   if(pendingIds)query=query.in("order_id",pendingIds);
   const offset=pendingIds?0:page*100;
   const { data, error } = await query.range(offset,offset+99);
   if (error) throw new Error("No se pudieron leer los pedidos web.");
   if(pendingIds&&data?.length!==pendingIds.length)throw new Error("Los avisos cambiaron durante la consulta. Recargá la bandeja.");
   return hydrateCheckoutRows(client,(data??[]) as CheckoutOperationRow[]);
+}
+
+/** Every web order still waiting for its payment, the first to expire on top. A partial read throws. */
+export async function listUnpaidCheckoutOrders() {
+  await requireAdminActionSession();
+  const client=getSupabaseAdminClient();
+  const { data, count, error } = await client.from("checkout_operations").select(OPERATION_COLUMNS,{count:"exact"}).eq("state","pending").order("expires_at").order("order_id").limit(200);
+  if(error||!data||count!==data.length)throw new Error("No se pudieron leer todas las reservas sin pagar.");
+  return hydrateCheckoutRows(client,data as CheckoutOperationRow[]);
+}
+
+/** Orders Mercado Pago refunded in full since `since`, to tell their buyers. Read only; a partial read throws. */
+export async function listRecentCheckoutRefunds(since:string) {
+  await requireAdminActionSession();
+  const client=getSupabaseAdminClient();
+  const refunds=await client.from("checkout_mercadopago_refunds").select("order_id",{count:"exact"}).eq("full_refund",true).gte("detected_at",since).order("detected_at",{ascending:false}).limit(100);
+  if(refunds.error||!refunds.data||refunds.count!==refunds.data.length)throw new Error("No se pudieron leer los reembolsos recientes.");
+  const ids=[...new Set(refunds.data.map(row=>row.order_id as string))];
+  if(!ids.length)return [];
+  const { data, error } = await client.from("checkout_operations").select(OPERATION_COLUMNS).in("order_id",ids);
+  if(error||data?.length!==ids.length)throw new Error("No se pudieron leer los pedidos reembolsados.");
+  return hydrateCheckoutRows(client,data as CheckoutOperationRow[]);
 }
 
 /** One web order by id, for the admin search link. Null when it is not a web order. */
@@ -196,13 +218,6 @@ export async function listMercadoPagoReviews(): Promise<MercadoPagoReview[]> {
     .eq("status", "review").order("resolved_at", { ascending: false, nullsFirst: true }).order("created_at", { ascending: false }).limit(100);
   if (error) throw new Error("No se pudieron leer los pagos de Mercado Pago a revisar.");
   return (data ?? []) as unknown as MercadoPagoReview[];
-}
-export async function countOpenMercadoPagoReviews(): Promise<number> {
-  await requireAdminActionSession();
-  const { count, error } = await getSupabaseAdminClient().from("checkout_mercadopago_payments").select("provider_payment_id", { count: "exact", head: true })
-    .eq("status", "review").or("resolved_at.is.null,and(review_kind.eq.refund,refund_verified_at.is.null)");
-  if (error) throw new Error("No se pudieron contar los pagos de Mercado Pago a revisar.");
-  return count ?? 0;
 }
 
 /** Owner request 02/12/2026: dispatch (with the carrier code for shipping orders) and delivery of paid web orders. */

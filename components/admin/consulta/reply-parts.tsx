@@ -18,7 +18,7 @@ export const tileGrid = "grid grid-cols-2 gap-2.5 lg:gap-3.5";
 export function More({ title, hint, className = "", children }: { title: string; hint?: string; className?: string; children: ReactNode }) {
   return <details className={"border-t border-sf-border " + className}>
     <summary className="flex min-h-12 cursor-pointer items-center gap-2 font-semibold text-sf-olive select-none focus-visible:outline-2 focus-visible:outline-sf-olive">
-      {title}{hint ? <span className="min-w-0 truncate font-normal text-sf-muted">{hint}</span> : null}
+      <span className="max-w-full shrink-0">{title}</span>{hint ? <span className="min-w-0 truncate font-normal text-sf-muted">{hint}</span> : null}
     </summary>
     <div className="pb-4">{children}</div>
   </details>;

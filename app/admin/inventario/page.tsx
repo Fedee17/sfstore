@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+import { StockHealthDashboard } from "@/components/admin/sales/stock-health";
+import { getStockHealth } from "@/services/commercial-history";
 import { AdminNav } from "@/components/admin/admin-nav";
 import { InventoryAvailability } from "@/components/admin/inventory-availability";
 import {
@@ -76,13 +78,14 @@ export default async function AdminInventoryPage({
   const from = getParam(params, "from").trim();
   const to = getParam(params, "to").trim();
   const type = isMovementType(typeParam) ? typeParam : undefined;
-  const view = getParam(params, "view") === "movements" || Boolean(product || type || from || to) ? "movements" : "availability";
+  const view = getParam(params, "view") === "movements" || Boolean(product || type || from || to) ? "movements" : getParam(params, "view") === "health" ? "health" : "availability";
   const shell = "mx-auto max-w-6xl px-4 py-8 sm:px-8";
   const field = "grid gap-2 text-sm font-semibold";
   const input = "h-11 min-w-0 rounded-xl border border-sf-border bg-sf-canvas px-3 font-normal";
   const pager = "inline-flex min-h-11 items-center rounded-xl border border-sf-border bg-sf-surface px-4 font-semibold text-sf-olive hover:border-sf-olive/40";
   const header = (subtitle: string) => <><h1 className="text-3xl font-semibold tracking-tight">Inventario</h1><p className="mt-1 text-sm text-sf-muted">{subtitle}</p>
-    <nav aria-label="Inventario" className="mt-5 flex flex-wrap gap-2">{[["availability","Disponibilidad y reposición"],["movements","Movimientos"]].map(([key,label])=><Link key={key} href={key==="movements"?"/admin/inventario?view=movements":"/admin/inventario"} aria-current={view===key?"page":undefined} className={`inline-flex min-h-11 items-center rounded-xl border px-4 text-sm font-semibold transition ${view===key?"border-sf-olive bg-sf-olive text-sf-surface":"border-sf-border bg-sf-surface text-sf-olive hover:border-sf-olive/40"}`}>{label}</Link>)}</nav></>;
+    <nav aria-label="Inventario" className="mt-5 flex flex-wrap gap-2">{[["availability","Disponibilidad y reposición"],["health","Qué revisar"],["movements","Movimientos"]].map(([key,label])=><Link key={key} href={key==="availability"?"/admin/inventario":`/admin/inventario?view=${key}`} aria-current={view===key?"page":undefined} className={`inline-flex min-h-11 items-center rounded-xl border px-4 text-sm font-semibold transition ${view===key?"border-sf-olive bg-sf-olive text-sf-surface":"border-sf-border bg-sf-surface text-sf-olive hover:border-sf-olive/40"}`}>{label}</Link>)}</nav></>;
+  if (view === "health") return <main className="min-h-screen bg-sf-canvas text-sf-heading"><AdminNav/><section className={shell}>{header("Lo que se puede agotar y lo que lleva tiempo sin venderse.")}<StockHealthDashboard health={await getStockHealth().catch(()=>null)}/></section></main>;
   if (view === "availability") return <main className="min-h-screen bg-sf-canvas text-sf-heading"><AdminNav/><section className={shell}>{header("De menor a mayor stock, con los días que alcanza al ritmo actual.")}<InventoryAvailability search={search} stock={getParam(params,"stock")}/></section></main>;
   const rawPage=Number(getParam(params,"page")||1);
   const page=Number.isSafeInteger(rawPage)&&rawPage>0&&rawPage<=1000000?rawPage:1;
