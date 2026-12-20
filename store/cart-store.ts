@@ -36,7 +36,7 @@ type CartState = {
   /** Adds one unit with the post-purchase offer. False when the product is unavailable or already in the cart with more units. */
   addOffer: (product: Product, offer: { id: string; expiresAt: string }) => boolean;
   addComponents: (head: Product, cable: Product) => boolean;
-  addCombo: (presentationId: string, name: string, connector: CableConnector, listPrice: number, version: string, head: Product, cable: Product, presentation?: Product) => boolean;
+  addCombo: (presentationId: string, name: string, connector: CableConnector, listPrice: number, cashPrice: number, version: string, head: Product, cable: Product, presentation?: Product) => boolean;
   removeItem: (productId: string) => void;
   increaseQuantity: (productId: string) => void;
   decreaseQuantity: (productId: string) => void;
@@ -108,12 +108,12 @@ export const useCartStore = create<CartState>()(
       items: [],
       totalItems: 0,
       subtotal: 0,
-      addCombo: (id, name, connector, price, version, head, cable, presentation) => {
+      addCombo: (id, name, connector, price, cash, version, head, cable, presentation) => {
         let added = false;
         set(state => {
-          if (!version || !hasValidWebPrice(price) || !hasValidWebPrice(head.price) || !hasValidWebPrice(cable.price) || head.id === cable.id) return state;
+          if (!version || !hasValidWebPrice(price) || !hasValidWebPrice(cash) || cash > price || !hasValidWebPrice(head.price) || !hasValidWebPrice(cable.price) || head.id === cable.id) return state;
           const key = commercialLineKey(id, connector), index = state.items.findIndex(i => cartItemKey(i) === key);
-          const item: CartItem = { productId: id, name: `${name} · ${connector === "cc" ? "USB-C a USB-C" : "USB-C a Lightning"}`, slug: componentPublicationSlug(id, connector), category: head.category, price, transferPrice: getWebTransferPrice(price), quantity: (index < 0 ? 0 : state.items[index].quantity) + 1, stock: Math.min(head.stock, cable.stock), comboConnector: connector, comboPriceVersion: version, components: [head, cable].map(p => ({ productId: p.id, stock: p.stock })) };
+          const item: CartItem = { productId: id, name: `${name} · ${connector === "cc" ? "USB-C a USB-C" : "USB-C a Lightning"}`, slug: componentPublicationSlug(id, connector), category: head.category, price, transferPrice: cash, quantity: (index < 0 ? 0 : state.items[index].quantity) + 1, stock: Math.min(head.stock, cable.stock), comboConnector: connector, comboPriceVersion: version, components: [head, cable].map(p => ({ productId: p.id, stock: p.stock })) };
           const items = state.items.map(i => ({ ...i }));
           if (presentation?.combo?.presentationId === id && presentation.combo.connector === connector) Object.assign(item, getCartPresentation(presentation));
           if (index < 0) items.push(item); else items[index] = item;
@@ -145,7 +145,7 @@ export const useCartStore = create<CartState>()(
         if (product.kind !== "combo" && !hasValidWebPrice(product.transferPrice)) return;
         if (product.kind === "combo") {
           const c = product.combo;
-          if (c) get().addCombo(c.presentationId, "Cargador completo", c.connector, product.price, c.priceVersion, c.head, c.cable, product);
+          if (c) get().addCombo(c.presentationId, "Cargador completo", c.connector, product.price, product.transferPrice ?? 0, c.priceVersion, c.head, c.cable, product);
           return;
         }
         set((state) => {

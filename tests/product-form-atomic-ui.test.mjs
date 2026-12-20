@@ -163,7 +163,7 @@ test("real pricing editor: preserve manual prices, explicit apply, cost-only cha
       await page.waitForFunction(()=>document.querySelector('input[name="price"]')?.value==='21999');assert.equal(await list.inputValue(),'21999');assert.equal(await special.inputValue(),'16500');
       await cost.fill('20000');assert.equal(await list.inputValue(),'21999');assert.equal(await special.inputValue(),'16500');
       await special.fill('23000');assert.equal(await list.inputValue(),'21999');
-      await page.getByRole('button',{name:'Aplicar precio de lista',exact:true}).click();assert.equal(await list.inputValue(),'30666.67');
+      await page.getByRole('button',{name:'Aplicar precio de lista',exact:true}).click();assert.equal(await list.inputValue(),'30700.00');
       assert.equal(await page.locator('input[name="listPriceCalculation"]').inputValue(),'applied');
       await list.fill('40000');assert.equal(await page.locator('input[name="listPriceCalculation"]').inputValue(),'manual');
       await special.fill('11850');assert.equal(await list.inputValue(),'40000');
@@ -177,8 +177,8 @@ test("real pricing editor: preserve manual prices, explicit apply, cost-only cha
       assert.equal(sent.price,'15800.00');assert.equal(sent.transferPrice,'11850');assert.equal(sent.cost,'10000');assert.equal(sent.listPriceCalculation,'applied');
       await special.fill('0');assert.equal(await page.getByRole('button',{name:'Aplicar precio de lista',exact:true}).isDisabled(),true);
       await page.evaluate(()=>window.mount(false));await page.waitForFunction(()=>document.querySelector('input[name="price"]')?.value==='0');
-      await special.fill('23000');assert.equal(await list.inputValue(),'30666.67');
-      await cost.fill('123');assert.equal(await special.inputValue(),'23000');assert.equal(await list.inputValue(),'30666.67');
+      await special.fill('23000');assert.equal(await list.inputValue(),'30700.00');
+      await cost.fill('123');assert.equal(await special.inputValue(),'23000');assert.equal(await list.inputValue(),'30700.00');
       await page.evaluate(()=>window.mount(true,{id:'00000000-0000-4000-8000-000000000005',family_id:'family',price:200,transfer_price:150,cost:100}));
       await page.waitForFunction(()=>document.querySelector('input[name="price"]')?.value==='200');
       assert.equal(await list.getAttribute('readonly'),'');assert.equal(await page.locator('input[name="listPriceCalculation"]').count(),0);

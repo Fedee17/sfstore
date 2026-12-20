@@ -94,7 +94,7 @@ test('catalog addItem routes each publication to existing UUID + connector and r
  useCartStore.getState().increaseQuantity(cartItemKey(items[0]));assert.equal(useCartStore.getState().items[0].quantity,1);
 });
 test('legacy selector and standalone carts merge safely without another head or discount',()=>{
- useCartStore.getState().clearCart();useCartStore.getState().addCombo(id,'LEGACY','cc',30666.67,'v1',physical[0],physical[1]);useCartStore.getState().addItem(pubs()[0]);
+ useCartStore.getState().clearCart();useCartStore.getState().addCombo(id,'LEGACY','cc',30666.67,23000,'v1',physical[0],physical[1]);useCartStore.getState().addItem(pubs()[0]);
  assert.equal(useCartStore.getState().items.length,1);assert.equal(useCartStore.getState().items[0].quantity,2);
  useCartStore.getState().clearCart();useCartStore.getState().addItem(physical[0]);useCartStore.getState().addItem(pubs()[0]);useCartStore.getState().addItem(pubs()[1]);
  assert.equal(useCartStore.getState().items.length,2);assert.equal(pricing.calculateStoreSalePricing([{price:30666.67,quantity:2}],['cash','transfer']).total,46000);
