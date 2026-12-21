@@ -21,20 +21,13 @@ function load(file, modules = {}) {
   return out;
 }
 const loadSelection = () => load('lib/catalog/home-selection.ts', { '../products/public-families': availability, '../web-transfer-pricing': prices, './perfume-recommendation': recommendations, './attribute-config': attributes });
-const { moveInOrder, parseFeaturedOrder } = load('lib/catalog/home-featured-order.ts', { '../checkout/contract.ts': load('lib/checkout/contract.ts',{'../orders/workflow.ts':whatsAppWorkflow}) });
+const { parseFeaturedOrder } = load('lib/catalog/home-featured-order.ts', { '../checkout/contract.ts': load('lib/checkout/contract.ts',{'../orders/workflow.ts':whatsAppWorkflow}) });
 
 const root = resolve(import.meta.dirname, '..');
 const read = path => readFileSync(resolve(root, path), 'utf8');
 const migration = 'supabase/migrations/202611290010_home_featured_order.sql';
-const A = '0f8fad5b-d9cb-469f-a165-70867728950e', B = '7c9e6679-7425-40de-944b-e07fc1f90ae7', C = '16fd2706-8baf-433b-82eb-8c7fada847da';
-
-test('moving a product swaps it with its neighbour and never leaves the list', () => {
-  assert.deepEqual(moveInOrder([A, B, C], B, 'up'), [B, A, C]);
-  assert.deepEqual(moveInOrder([A, B, C], B, 'down'), [A, C, B]);
-  assert.deepEqual(moveInOrder([A, B, C], A, 'up'), [A, B, C]);
-  assert.deepEqual(moveInOrder([A, B, C], C, 'down'), [A, B, C]);
-  assert.equal(moveInOrder([A, B], C, 'up'), null);
-});
+const A = '0f8fad5b-d9cb-469f-a165-70867728950e', B = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
+// Moving a product: tests/admin-home-featured-view.test.mjs.
 
 test('only a list of unique product ids is accepted', () => {
   assert.deepEqual(parseFeaturedOrder([A, B]), [A, B]);
@@ -77,6 +70,6 @@ test('the order is a single guarded row, read through a tagged cache with a safe
   assert.match(page, /getHomeFeaturedOrder\(\)/);
   assert.match(page, /sortFeaturedForDisplay\(/);
   const actions = read('app/admin/configuracion/destacados/actions.ts');
-  for (const guard of ['requireAdminActionSession()', 'parseFeaturedOrder(', 'moveInOrder(', 'revalidateTag(FEATURED_ORDER_CACHE_TAG']) assert.ok(actions.includes(guard), guard);
+  for (const guard of ['requireAdminActionSession()', 'parseFeaturedOrder(', 'moveTo(', 'revalidateTag(FEATURED_ORDER_CACHE_TAG']) assert.ok(actions.includes(guard), guard);
   assert.match(read('components/admin/admin-nav.tsx'), /\["\/admin\/configuracion\/destacados","Destacados de portada"\]/);
 });

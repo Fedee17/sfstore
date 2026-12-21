@@ -5,7 +5,7 @@ import { adminUi } from "@/components/admin/admin-ui";
 export const rowClass = "flex min-h-14 w-full min-w-0 items-center gap-3 px-3.5 py-3 text-left transition-colors hover:bg-sf-olive-soft/30 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-sf-olive motion-reduce:transition-none sm:gap-4 sm:px-4";
 export const rowItem = "border-b border-sf-border last:border-b-0";
 export const dangerNote = "rounded-2xl bg-sf-danger-soft px-4 py-3 font-medium text-sf-danger";
-export const dangerButton = adminUi.secondary + " text-sf-danger";
+export const dangerButton = adminUi.secondary + " text-sf-danger!";
 
 export type Fact = [label: string, value: ReactNode, detail?: ReactNode] | false | null | undefined;
 export function Facts({ rows }: { rows: Fact[] }) {

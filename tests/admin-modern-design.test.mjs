@@ -232,23 +232,30 @@ test("search dialog, search page, login and error screen use the new cards, fiel
   assert.match(source(files.search), /role="alert" className="[^"]*text-sf-danger/);
 });
 
-test("store settings, banners and featured order use the new cards, fields and header", () => {
+test("banners: list with side panels and an editor written on the banner, in the admin pieces", () => {
   const files = {
-    settings: "app/admin/configuracion/page.tsx",
     banners: "app/admin/configuracion/banners/page.tsx",
     newBanner: "app/admin/configuracion/banners/nuevo/page.tsx",
     editBanner: "app/admin/configuracion/banners/[id]/page.tsx",
     form: "components/admin/banners/banner-form.tsx",
-    featured: "app/admin/configuracion/destacados/page.tsx",
+    front: "components/admin/banners/banner-front.tsx",
+    remove: "components/admin/banners/banner-delete.tsx",
   };
   for (const [name, file] of Object.entries(files)) {
-    const text = source(file);
-    assert.doesNotMatch(text, /rounded-\[[0-9.]+rem\]|rounded-3xl|rounded-full border|rounded-full bg-sf-olive(?!-soft)|shadow-sm|text-4xl|text-sf-heading\/\d|text-sf-ink\/\d|border-sf-ink\/|border-sf-brown\/|bg-sf-brown\/|bg-sf-surface\/\d|bg-black\/|uppercase|tracking-\[|text-white|amber-\d|bg-sf-olive\/\d|bg-sf-heading|text-sf-brown\b|← /, name);
-    if (name !== "form") assert.match(text, /<h1 className="(mt-2 )?(mb-6 )?(mt-2 )?text-3xl font-semibold tracking-tight">/, name);
-    if (!["settings", "form"].includes(name)) assert.match(text, /<AdminIcon name="chevron" className="size-4 rotate-90"\/>Volver a /, name);
-    if (!["newBanner", "editBanner"].includes(name)) assert.match(text, /rounded-2xl border border-sf-border\/80 bg-sf-surface/, name);
+    assert.doesNotMatch(source(file), /rounded-3xl|shadow-sm|text-4xl|text-sf-heading\/\d|text-sf-ink\/\d|border-sf-brown\/|bg-sf-brown\/|bg-sf-surface\/\d|uppercase|text-white|amber-\d|red-\d|bg-sf-olive\/\d|text-sf-brown\b|← /, name);
   }
-  assert.match(source(files.form), /h-11 min-w-0 rounded-xl border border-sf-border bg-sf-canvas/);
+  for (const name of ["newBanner", "editBanner"]) assert.match(source(files[name]), /<section className=\{adminUi\.screen/, name);
+  const list = source(files.banners), form = source(files.form);
+  assert.match(list, /<h1 className=\{adminUi\.title\}>Tienda online<\/h1>/);
+  assert.match(list, /<ol className=\{adminUi\.list/);
+  assert.match(list, /<PanelButton panel=\{`banner-\$\{banner\.id\}`\}/);
+  assert.match(list, /<SidePanel key=\{banner\.id\} id=\{`banner-\$\{banner\.id\}`\}/);
+  assert.match(form, /<h1 className=\{adminUi\.title\}>\{banner \? "Editar banner" : "Nuevo banner"\}<\/h1>/);
+  assert.match(form, /<AdminIcon name="chevron" className="size-4 rotate-90" \/>Volver a banners/);
+  assert.match(form, /<UnsavedChangesGuard /);
+  assert.match(form, /className=\{adminUi\.field\}/);
+  assert.match(form, /<More title="Cuándo se ve"/);
+  assert.match(source(files.remove), /className=\{dangerNote/);
 });
 
 test("Análisis: report panels, month filter and charts in the store palette", () => {
@@ -286,4 +293,19 @@ test("Admin: no legacy palette left outside the home tile and the balance-due ca
     if (!deepCards.has(file)) assert.doesNotMatch(text, /sf-on-deep/, file);
   }
   assert.match(source("components/admin/access-denied.tsx"), /<h1 className="mt-2 text-3xl font-semibold tracking-tight">Acceso denegado<\/h1>/);
+});
+
+test("Destacados and Datos de la tienda: the shared admin look, one list each, a panel per product", () => {
+  const settings = source("app/admin/configuracion/page.tsx");
+  assert.match(settings, /<h1 className=\{adminUi\.title\}>Tienda online<\/h1>/);
+  assert.match(settings, /adminUi\.list/);
+  for (const field of ["brand.whatsapp", "brand.instagram", "brand.address", "brand.hours"]) assert.ok(settings.includes(field), field);
+  assert.match(settings, /Sólo consulta/);
+  const board = source("components/admin/storefront/featured-board.tsx");
+  assert.match(board, /<h1 className=\{adminUi\.title \+ " mr-auto"\}>Tienda online<\/h1>/);
+  for (const text of ["Se ven en la portada", "Quedan afuera", "No se pueden mostrar", "Muy visitado", "Volver al orden automático", "Restableciendo…", "Ver destacados en Productos", "Sumar perfume", "Sacar de destacados"]) assert.ok(board.includes(text), text);
+  assert.doesNotMatch(board, /los más caros primero|primero los más caros/i, "the old promise is gone");
+  for (const file of ["app/admin/configuracion/page.tsx", "app/admin/configuracion/destacados/page.tsx", "components/admin/storefront/featured-board.tsx", "components/admin/storefront/copy-value.tsx"]) {
+    assert.doesNotMatch(source(file), /rounded-3xl|shadow-sm|text-4xl|uppercase|text-white|amber-\d|sf-ink|sf-brown|← /, file);
+  }
 });
