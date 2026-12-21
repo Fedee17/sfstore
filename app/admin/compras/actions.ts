@@ -11,7 +11,7 @@ import {
   savePurchaseDraft,
 } from "@/services/purchases";
 import type { PurchaseProduct } from "@/services/purchases";
-import { createOrReuseSupplier } from "@/services/suppliers";
+import { createOrReuseSupplier, type Supplier } from "@/services/suppliers";
 
 export type CreatePurchaseProductActionResult = {
   status: "idle" | "created" | "existing" | "error";
@@ -19,9 +19,22 @@ export type CreatePurchaseProductActionResult = {
   product?: PurchaseProduct;
 };
 
+export type CreatePurchaseSupplierActionResult = {
+  status: "created" | "existing" | "error";
+  message: string;
+  supplier?: Pick<Supplier, "id" | "name" | "is_active">;
+};
+
+export type SavePurchaseDraftActionState = {
+  status: "idle" | "error";
+  message: string;
+};
+
 export type ConfirmPurchaseActionState = {
   status: "idle" | "success" | "error";
   message: string;
+  /** Confirm only: it was already confirmed, nothing was added twice. */
+  already?: boolean;
 };
 
 function readPurchaseLines(formData: FormData) {
@@ -43,19 +56,30 @@ function readPurchaseLines(formData: FormData) {
   }));
 }
 
-export async function createSupplierAction(formData: FormData) {
+export async function createSupplierAction(input: { name: string; notes: string }): Promise<CreatePurchaseSupplierActionResult> {
   await requireAdminActionSession();
-  const result = await createOrReuseSupplier({
-    name: String(formData.get("name") ?? ""),
-    notes: String(formData.get("notes") ?? ""),
-  });
 
-  revalidateAfterWrite("proveedor", ["/admin/compras/nueva"]);
-  redirect(
-    result.created
-      ? "/admin/compras/nueva?supplierCreated=1"
-      : "/admin/compras/nueva?supplierExisting=1",
-  );
+  try {
+    const result = await createOrReuseSupplier({ name: input.name, notes: input.notes });
+    const { id, name, is_active } = result.supplier;
+
+    revalidateAfterWrite("proveedor", ["/admin/compras/nueva", "/admin/proveedores"]);
+
+    return {
+      status: result.created ? "created" : "existing",
+      message: result.created
+        ? "Proveedor creado y elegido."
+        : is_active
+          ? "Ese proveedor ya existía y se reutilizó: quedó elegido."
+          : "Ese proveedor ya existe y está inactivo. Activalo en Proveedores para comprarle.",
+      supplier: { id, name, is_active },
+    };
+  } catch (error) {
+    return {
+      status: "error",
+      message: error instanceof Error ? error.message : "No se pudo crear el proveedor.",
+    };
+  }
 }
 
 export async function createPurchaseProductAction(input: {
@@ -89,32 +113,52 @@ export async function createPurchaseProductAction(input: {
   }
 }
 
-export async function savePurchaseDraftAction(formData: FormData) {
+export async function savePurchaseDraftAction(
+  _previousState: SavePurchaseDraftActionState,
+  formData: FormData,
+): Promise<SavePurchaseDraftActionState> {
   const user = await requireAdminActionSession();
   const purchaseId = String(formData.get("purchaseId") ?? "").trim();
-  const savedId = await savePurchaseDraft({
-    purchaseId: purchaseId || undefined,
-    supplierId: String(formData.get("supplierId") ?? ""),
-    purchaseDate: String(formData.get("purchaseDate") ?? ""),
-    shippingCost: String(formData.get("shippingCost") ?? "0"),
-    notes: String(formData.get("notes") ?? ""),
-    createdBy: user.id,
-    lines: readPurchaseLines(formData),
-  });
+  let savedId: string;
+
+  // Server refusals (a product archived meanwhile, an inactive supplier) come back to the same window, keeping what was loaded.
+  try {
+    savedId = await savePurchaseDraft({
+      purchaseId: purchaseId || undefined,
+      supplierId: String(formData.get("supplierId") ?? ""),
+      purchaseDate: String(formData.get("purchaseDate") ?? ""),
+      shippingCost: String(formData.get("shippingCost") ?? "0"),
+      notes: String(formData.get("notes") ?? ""),
+      createdBy: user.id,
+      lines: readPurchaseLines(formData),
+    });
+  } catch (error) {
+    return {
+      status: "error",
+      message: error instanceof Error ? error.message : "No se pudo guardar el borrador.",
+    };
+  }
 
   revalidateAfterWrite("compra", ["/admin/compras", `/admin/compras/${savedId}`]);
-  redirect(`/admin/compras/${savedId}`);
+  redirect(`/admin/compras/${savedId}?aviso=guardado`);
 }
 
-export async function cancelPurchaseDraftAction(formData: FormData) {
+export async function cancelPurchaseDraftAction(
+  _previousState: ConfirmPurchaseActionState,
+  formData: FormData,
+): Promise<ConfirmPurchaseActionState> {
   await requireAdminActionSession();
   const purchaseId = String(formData.get("purchaseId") ?? "").trim();
 
   if (!purchaseId) {
-    throw new Error("Falta el ID de la compra.");
+    return { status: "error", message: "Falta el identificador de la compra." };
   }
 
-  await cancelPurchaseDraft(purchaseId);
+  try {
+    await cancelPurchaseDraft(purchaseId);
+  } catch (error) {
+    return { status: "error", message: error instanceof Error ? error.message : "No se pudo cancelar el borrador." };
+  }
   revalidateAfterWrite("compra", ["/admin/compras", `/admin/compras/${purchaseId}`]);
   redirect(`/admin/compras/${purchaseId}`);
 }
@@ -138,6 +182,7 @@ export async function confirmPurchaseAction(
 
     return {
       status: "success",
+      already: result.status === "already_confirmed",
       message:
         result.status === "already_confirmed"
           ? "La compra ya estaba confirmada; no se duplicaron stock ni movimientos."

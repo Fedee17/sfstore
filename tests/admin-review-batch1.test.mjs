@@ -48,7 +48,8 @@ test("amount inputs are prefilled without «,00» and keep real cents", () => {
 test("quick wins: no duplicated home tasks, real movement total, confirmations and search links", () => {
   assert.doesNotMatch(source("app/admin/page.tsx"), /También revisá|function Task\(/);
   assert.match(source("app/admin/inventario/page.tsx"), /const totalMovements = result\.total \?\? movements\.length/);
-  assert.match(source("app/admin/compras/[id]/page.tsx"), /confirmMessage="[^"]+"[^>]*>Cancelar borrador/);
+  // Cancelling a purchase draft asks in a panel that says what is cancelled, not in a browser box.
+  assert.match(source("components/admin/purchases/confirm-purchase-form.tsx"), /<SidePanel id="cancelar-compra" title="¿Cancelar el borrador\?"[\s\S]+>Cancelar borrador<\/Submit>/);
   assert.match(source("components/admin/orders/customer-order-actions.tsx"), /title="¿Cancelar este encargo\?">[\s\S]+name="nextStatus" value="cancelled"/);
   assert.match(source("app/admin/buscar/page.tsx"), /group\.more \? <Link href=\{group\.allHref\}/);
 });

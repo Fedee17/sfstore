@@ -108,7 +108,7 @@ test("draft editing and confirmation remain separate actions", () => {
   const detail = source("app", "admin", "compras", "[id]", "page.tsx");
   assert.match(form, /Guardar borrador/);
   assert.doesNotMatch(form, /Confirmar compra/);
-  assert.match(detail, /ConfirmPurchaseForm/);
+  assert.match(detail, /<ConfirmPurchaseBar /);
   assert.match(actions, /confirmPurchaseAction/);
 });
 

@@ -8,6 +8,7 @@ import {
   assertPurchaseIsDraft,
   type PurchaseStatus,
 } from "@/lib/purchases/lifecycle";
+import { purchaseBlockMessage } from "@/lib/admin/purchase-view";
 import { slugifyProductValue } from "@/lib/products/slug";
 import { YARA_ROSA } from "@/lib/products/yara-rosa-consolidation";
 import { getSupabaseAdminClient } from "@/lib/supabase/server";
@@ -20,6 +21,7 @@ export type PurchaseProduct = {
   sku: string | null;
   cost: number | string | null;
   status: string;
+  category_id?: string | null;
 };
 
 export type PurchaseItem = {
@@ -85,6 +87,27 @@ export type ConfirmPurchaseResult = {
   movements_created: number;
 };
 
+/** Per supplier, the products bought before (newest first, without repeats), to offer them in Nueva compra. */
+export async function listSupplierProductHistory(perSupplier = 24) {
+  const supabase = getSupabaseAdminClient();
+  const { data, error } = await supabase
+    .from("purchases")
+    .select("supplier_id, purchase_items(product_id)")
+    .neq("status", "cancelled")
+    .order("purchase_date", { ascending: false })
+    .order("created_at", { ascending: false })
+    .limit(400);
+  if (error) throw new Error(error.message);
+  const history: Record<string, string[]> = {};
+  for (const purchase of (data ?? []) as { supplier_id: string; purchase_items: { product_id: string | null }[] | null }[]) {
+    const ids = (history[purchase.supplier_id] ??= []);
+    for (const item of purchase.purchase_items ?? []) {
+      if (item.product_id && !ids.includes(item.product_id) && ids.length < perSupplier) ids.push(item.product_id);
+    }
+  }
+  return history;
+}
+
 export async function listPurchaseProducts(includeProductIds: string[] = []) {
   const supabase = getSupabaseAdminClient();
   const { data: componentRecipes, error: componentError } = await supabase.from("component_recipes").select("source_product").order("id").limit(101);
@@ -92,7 +115,7 @@ export async function listPurchaseProducts(includeProductIds: string[] = []) {
   const sourceIds = (componentRecipes ?? []).map(r => r.source_product as string);
   const { data: activeProducts, error } = await supabase
     .from("products")
-    .select("id, name, commercial_label, slug, sku, cost, status")
+    .select("id, name, commercial_label, slug, sku, cost, status, category_id")
     .eq("historical_identity", false)
     .neq("id", YARA_ROSA.archivedId)
     .or("status.eq.active,and(status.eq.draft,family_id.not.is.null)")
@@ -114,7 +137,7 @@ export async function listPurchaseProducts(includeProductIds: string[] = []) {
   if (retainedIds.length > 0) {
     const { data: retainedProducts, error: retainedError } = await supabase
       .from("products")
-      .select("id, name, commercial_label, slug, sku, cost, status")
+      .select("id, name, commercial_label, slug, sku, cost, status, category_id")
       .eq("historical_identity", false)
       .in("id", retainedIds);
 
@@ -139,7 +162,7 @@ function cleanProductName(value: string) {
 async function findPurchaseProductBySlug(slug: string) {
   const { data, error } = await getSupabaseAdminClient()
     .from("products")
-    .select("id, name, commercial_label, slug, sku, cost, status")
+    .select("id, name, commercial_label, slug, sku, cost, status, category_id")
     .eq("historical_identity", false)
     .eq("slug", slug)
     .maybeSingle();
@@ -154,7 +177,7 @@ async function findPurchaseProductBySlug(slug: string) {
 async function findPurchaseProductByName(name: string) {
   const { data, error } = await getSupabaseAdminClient()
     .from("products")
-    .select("id, name, commercial_label, slug, sku, cost, status")
+    .select("id, name, commercial_label, slug, sku, cost, status, category_id")
     .eq("historical_identity", false)
     .neq("id", YARA_ROSA.archivedId)
     .ilike("name", name)
@@ -247,7 +270,7 @@ export async function createPurchaseProduct(
       featured: false,
       status: "draft",
     })
-    .select("id, name, commercial_label, slug, sku, cost, status")
+    .select("id, name, commercial_label, slug, sku, cost, status, category_id")
     .single();
 
   if (error) {
@@ -482,13 +505,7 @@ export async function confirmPurchase(
   );
 
   if (error) {
-    const componentMessages: Record<string, string> = {
-      COMPONENT_COMPOSITION_REQUIRED: "Guardá cuántos cables de cada tipo recibís antes de confirmar los conjuntos.",
-      COMPONENT_COMPOSITION_INVALID: "La cantidad de cables debe coincidir con los conjuntos de la compra.",
-      COMPONENT_SOURCE_STOCK_NOT_EMPTY: "Hay conjuntos anteriores sin convertir. Conciliá esa existencia antes de recibir más.",
-      COMPONENT_OPENING_COST_UNKNOWN: "No se puede ponderar un costo anterior desconocido. Revisá su procedencia antes de confirmar.",
-    };
-    throw new Error(componentMessages[error.message] ?? error.message);
+    throw new Error(purchaseBlockMessage(error.message));
   }
 
   if (!data || typeof data !== "object" || Array.isArray(data)) {

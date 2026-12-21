@@ -51,8 +51,8 @@ test("daily Argentina filter preserves half-open midnight boundaries",()=>{
  assert.deepEqual(commercialDayBounds("2026-10-31"),{startInclusive:"2026-10-31T03:00:00.000Z",endExclusive:"2026-11-01T03:00:00.000Z"});
 });
 test("details branch to readonly components before operational forms",()=>{
- for(const kind of ["compras","ventas"]){const text=readFileSync(new URL(`../app/admin/${kind}/[id]/page.tsx`,import.meta.url),"utf8");assert.ok(text.indexOf("return <HistoricalDetail")<text.indexOf(kind==="compras"?"await getPurchaseById":"await getStoreSaleById"));}
- const ui=readFileSync(new URL("../components/admin/commercial-history-ui.tsx",import.meta.url),"utf8");const detail=ui.slice(ui.indexOf("export function HistoricalDetail"));assert.doesNotMatch(detail,/<form|ConfirmPurchaseForm|StoreSalePaymentForm/);assert.match(detail,/Costo no disponible|displayMoney/);
+ for(const kind of ["compras","ventas"]){const text=readFileSync(new URL(`../app/admin/${kind}/[id]/page.tsx`,import.meta.url),"utf8");const historical=kind==="compras"?"return <HistoricalPurchase":"return <HistoricalSale";assert.ok(text.indexOf(historical)>0&&text.indexOf(historical)<text.indexOf(kind==="compras"?"await getPurchaseById":"await getStoreSaleById"),kind);}
+ const detail=readFileSync(new URL("../components/admin/purchases/historical-purchase.tsx",import.meta.url),"utf8");assert.doesNotMatch(detail,/<form|ConfirmPurchase|StoreSalePaymentForm|"use client"/);assert.match(detail,/displayMoney/);
 });
 test("mutating entry points explicitly guard historical payment and confirmation",()=>{
  for(const[file,rpc]of[["store-sales.ts","record_store_sale_payment_atomic"],["purchases.ts","confirm_purchase"]]){const s=readFileSync(new URL(`../services/${file}`,import.meta.url),"utf8");const guard=s.indexOf('await assertCurrentCommercialOperation');assert.ok(guard>0);assert.ok(guard<s.indexOf(`"${rpc}"`,guard));}

@@ -32,7 +32,6 @@ function supplierInput(formData: FormData, includeStatus = false) {
 function revalidateSupplier(supplierId: string) {
   revalidatePath("/admin/proveedores");
   revalidatePath(`/admin/proveedores/${supplierId}`);
-  revalidatePath(`/admin/proveedores/${supplierId}/editar`);
   revalidatePath("/admin/compras/nueva");
   revalidatePath("/admin/compras");
 }

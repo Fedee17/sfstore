@@ -102,11 +102,15 @@ test("the server action requires admin and revalidates affected views", () => {
   }
 });
 
-test("confirmation UI warns, reports pending and prevents duplicate submission", () => {
-  assert.match(confirmationForm, /window\.confirm\(CONFIRMATION_MESSAGE\)/);
-  assert.match(confirmationForm, /Confirmando\.\.\./);
+test("confirmation UI says what changes, reports pending and prevents duplicate submission", () => {
+  assert.doesNotMatch(confirmationForm, /window\.confirm/);
+  assert.match(confirmationForm, /<SidePanel id="confirmar-compra" title="¿Confirmar la compra\?"/);
+  assert.match(confirmationForm, /Una vez confirmada no se puede editar\./);
+  assert.match(confirmationForm, /pending="Confirmando…"/);
   assert.match(confirmationForm, /disabled=\{pending\}/);
-  assert.match(confirmationForm, /role=\{state\.status === "error" \? "alert" : "status"\}/);
+  assert.match(confirmationForm, /role="alert"/);
+  // What the database would refuse is said before, and the button waits for it to be solved.
+  assert.match(confirmationForm, /disabled=\{blocked\}/);
 });
 
 test("the migration does not impose a global positive quantity check on legacy movement types", () => {

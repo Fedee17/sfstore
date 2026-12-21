@@ -84,9 +84,9 @@ const require=createRequire(import.meta.url);
 const source=readFileSync(new URL("../components/admin/purchases/charger-components-preview.tsx",import.meta.url),"utf8");
 const js=ts.transpileModule(source,{compilerOptions:{jsx:ts.JsxEmit.ReactJSX,module:ts.ModuleKind.ESNext}}).outputText.replace('"react/jsx-runtime"',JSON.stringify(pathToFileURL(require.resolve("react/jsx-runtime")).href)).replace('"@/lib/admin/money"',JSON.stringify(new URL("../lib/admin/money.ts",import.meta.url).href));
 const {ChargerComponentsPreview}=await import(`data:text/javascript;base64,${Buffer.from(js).toString("base64")}`);
-test("preview shows pending prices, reclassification and residuals, with no apply control",()=>{
+test("preview says nothing changes, shows the difference with the purchase and the rounding, with no apply control",()=>{
   const html=renderToStaticMarkup(React.createElement(ChargerComponentsPreview,{plan:plan()}));
-  for(const text of ["Precios de venta pendientes", "49", "257.131,50", "Reclasificación propuesta", "Residual a conservar", "21 unidades"])assert.ok(html.includes(text),text);
+  for(const text of ["ni los precios de venta", "49 piezas", "257.131,50", "Diferencia con la compra", "Diferencia por redondeo", "21 unidades"])assert.ok(html.includes(text),text);
   assert.doesNotMatch(html,/<form|<button|<input/);
 });
 test("page enforces admin session before purchase reads and does not expose mutations",()=>{
@@ -103,6 +103,7 @@ const pageJs=ts.transpileModule(pageSource,{compilerOptions:{jsx:ts.JsxEmit.Reac
   .replace('"@/components/admin/purchases/charger-components-preview"',JSON.stringify(moduleUrl(js)))
   .replace('"@/lib/admin-session"',JSON.stringify(moduleUrl("export async function requireAdminSession(){if(!globalThis.__componentAdmin)throw new Error('denied')}")))
   .replace('"@/lib/purchases/charger-components"',JSON.stringify(new URL("../lib/purchases/charger-components.ts",import.meta.url).href))
+  .replace('"@/lib/admin/money"',JSON.stringify(new URL("../lib/admin/money.ts",import.meta.url).href))
   .replace('"@/services/commercial-history-guards"',JSON.stringify(moduleUrl("export async function assertCurrentCommercialOperation(){globalThis.__componentReads++;if(globalThis.__componentHistorical)throw new Error('historical')}")))
   .replace('"@/services/purchases"',JSON.stringify(moduleUrl("export async function getPurchaseById(){globalThis.__componentReads++;return globalThis.__componentPurchase}")));
 const {default:Page}=await import(moduleUrl(pageJs));
@@ -115,9 +116,9 @@ test("actual page renders a read-only proposal and reports historical/inconsiste
   globalThis.__componentAdmin=true;globalThis.__componentHistorical=false;globalThis.__componentReads=0;
   const a=acquisition();a.id="10000000-0000-4000-8000-000000000001";a.purchase_items[0].id="20000000-0000-4000-8000-000000000001";globalThis.__componentPurchase=a;
   const before=JSON.stringify(a);const html=renderToStaticMarkup(await Page(args()));
-  assert.match(html,/257\.131,50/);assert.match(html,/Simulación de solo lectura/);assert.equal(JSON.stringify(a),before);
+  assert.match(html,/257\.131,50/);assert.match(html,/Es sólo una cuenta/);assert.equal(JSON.stringify(a),before);
   globalThis.__componentHistorical=true;const error=renderToStaticMarkup(await Page(args()));
-  assert.match(error,/role="alert"/);assert.doesNotMatch(error,/Huella de la propuesta/);
+  assert.match(error,/role="alert"/);assert.doesNotMatch(error,/Código de esta cuenta/);
   globalThis.__componentHistorical=false;globalThis.__componentPurchase={...a,total_cost:"1.00"};
-  assert.match(renderToStaticMarkup(await Page(args())),/No se pudo conciliar/);
+  assert.match(renderToStaticMarkup(await Page(args())),/importes no cierran/);
 });

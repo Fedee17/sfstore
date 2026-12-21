@@ -55,7 +55,7 @@ test("new purchases expose active products and draft variants while edit keeps r
     editPage,
     /\(purchase\.purchase_items \?\? \[\]\)\.map\(\(item\) => item\.product_id\)/,
   );
-  assert.match(form, /archivado en este borrador/);
+  assert.match(source("components", "admin", "purchases", "draft", "product-picker.tsx"), /product\.status === "archived" \? "archivado"/);
 });
 
 test("duplicates resolve to the existing product instead of inserting again", () => {
@@ -66,11 +66,12 @@ test("duplicates resolve to the existing product instead of inserting again", ()
 });
 
 test("the inline UI creates, selects and prepares the purchase line", () => {
-  assert.match(form, /\+ Crear producto nuevo/);
-  assert.match(form, /Crear y agregar/);
-  assert.match(form, /Creando\.\.\./);
-  assert.match(form, /selectProduct\(lineKey, product\)/);
-  assert.match(form, /quantityInputRefs\.current\[lineKey\]\?\.focus\(\)/);
+  const quick = source("components", "admin", "purchases", "draft", "quick-create.tsx");
+  assert.match(source("components", "admin", "purchases", "draft", "product-picker.tsx"), /Crear «\{query\.trim\(\)\}»/);
+  assert.match(quick, /Crear y agregar/);
+  assert.match(quick, /Creando\.\.\./);
+  assert.match(form, /if \(line\) pickForLine\(line, product, result\.message\);\s*else pickEntry\(product, result\.message\);/);
+  assert.match(form, /focusLater\(entryQtyRef, true\)/);
 });
 
 test("new and draft edit pages provide real active categories", () => {

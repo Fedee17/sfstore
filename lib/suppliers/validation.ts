@@ -1,7 +1,11 @@
 import {
   cleanSupplierName,
   normalizeSupplierName,
-} from "@/lib/purchases/supplier";
+} from "../purchases/supplier.ts";
+
+/** One rule for each: saving checks them, and the supplier window only links what passes them. */
+export const SUPPLIER_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export const SUPPLIER_WEB_PROTOCOLS = ["http:", "https:"];
 
 export type SupplierFormInput = {
   name: string;
@@ -29,14 +33,14 @@ export function validateSupplierInput(input: SupplierFormInput) {
     throw new Error("El nombre del proveedor es requerido.");
   }
 
-  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+  if (email && !SUPPLIER_EMAIL.test(email)) {
     throw new Error("El email del proveedor no es valido.");
   }
 
   if (website) {
     try {
       const url = new URL(website);
-      if (!['http:', 'https:'].includes(url.protocol)) {
+      if (!SUPPLIER_WEB_PROTOCOLS.includes(url.protocol)) {
         throw new Error();
       }
     } catch {

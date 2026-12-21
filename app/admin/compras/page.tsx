@@ -1,32 +1,122 @@
 import Link from "next/link";
-import {historyDetailHref,historyReadError} from "@/lib/admin/history-navigation";
 import { AdminNav } from "@/components/admin/admin-nav";
-import { AdminIcon } from "@/components/admin/admin-icons";
+import { adminUi } from "@/components/admin/admin-ui";
+import { displayCents, listOptions, type HistoryParams } from "@/components/admin/commercial-history-ui";
+import { LinkPending } from "@/components/admin/link-pending";
+import { RowFigure, rowClass, rowItem } from "@/components/admin/orders/list-parts";
+import { PurchaseFinder } from "@/components/admin/purchases/purchase-finder";
+import { PurchaseTags, purchaseDay } from "@/components/admin/purchases/purchase-parts";
 import { requireAdminSession } from "@/lib/admin-session";
+import { checkoutAge } from "@/lib/admin/checkout-presentation";
+import { adminMoney } from "@/lib/admin/money";
+import { historyDetailHref, historyListHref, historyReadError } from "@/lib/admin/history-navigation";
+import { purchaseItemsText } from "@/lib/admin/purchase-view";
+import type { PurchaseFact } from "@/lib/commercial-reporting/contracts";
 import { getCommercialList } from "@/services/commercial-history";
-import { HistoryFilters,HistoryPagination,OriginLabel,DateQualityLabel,displayDate,displayCents,listOptions,type HistoryParams } from "@/components/admin/commercial-history-ui";
+import { listPurchaseDrafts, type PurchaseDraftRow } from "@/services/purchase-detail";
 
-const shell="mx-auto max-w-6xl px-4 py-8 sm:px-8";
-const labels:Record<string,string>={draft:"Borrador",confirmed:"Confirmada",cancelled:"Cancelada",historical:"Histórica"};
-function Header(){
- return <div className="flex flex-wrap items-end justify-between gap-4"><div><h1 className="text-3xl font-semibold tracking-tight">Compras</h1><p className="mt-1 text-sm text-sf-muted">Actuales e históricas. Las históricas son de solo lectura.</p></div><Link href="/admin/compras/nueva" className="inline-flex h-11 items-center rounded-xl bg-sf-olive px-5 text-sm font-semibold text-sf-surface hover:bg-sf-olive-strong">Nueva compra</Link></div>;
+/** «Ver más» keeps what was already on screen: page N shows the first N pages. */
+const MAX_PAGES = 25;
+const count = (value: number, one: string, many: string) => `${value} ${value === 1 ? one : many}`;
+const supplier = (name: string | null | undefined) => name?.trim() || "Proveedor sin nombre";
+function monthTitle(month: string, year: string) {
+  const text = new Intl.DateTimeFormat("es-AR", { timeZone: "UTC", month: "long", ...(month.startsWith(year) ? {} : { year: "numeric" }) }).format(new Date(month + "-01T12:00:00Z"));
+  return text[0].toUpperCase() + text.slice(1);
 }
 
-export default async function AdminPurchasesPage({searchParams}:HistoryParams){
- await requireAdminSession();const options=listOptions("purchases",searchParams?await searchParams:{});
- let result;try{result=await getCommercialList(options);}catch(error){return <main className="min-h-screen bg-sf-canvas text-sf-heading"><AdminNav/><section className={shell}><Header/><HistoryFilters options={options}/><p role="alert" className="mt-6 text-sf-danger">{historyReadError(error)}</p><Link className="mt-4 inline-flex min-h-11 items-center font-semibold text-sf-olive underline" href="/admin/compras">Restablecer consulta</Link></section></main>;}
- return <main className="min-h-screen bg-sf-canvas text-sf-heading"><AdminNav/><section className={shell}>
-  <Header/>
-  <HistoryFilters options={result.options}/><p className="mt-2 text-xs text-sf-muted">Actuales primero; históricos por fecha original. Las fechas imputadas se identifican.</p>
-  {!result.purchases.length?<p className="mt-3 rounded-2xl border border-sf-border/80 bg-sf-surface p-8 text-center text-sm text-sf-muted">No hay compras para este filtro.</p>:<ul className="mt-3 overflow-hidden rounded-2xl border border-sf-border/80 bg-sf-surface">{result.purchases.map(fact=><li key={fact.id} data-record-id={fact.id} className="border-t border-sf-border/70 first:border-t-0"><Link href={historyDetailHref(`/admin/compras/${fact.id}`,result.options)} className="group flex items-center gap-4 px-4 py-3.5 transition-colors hover:bg-sf-olive-soft/30 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-sf-olive">
-   <span className="min-w-0 flex-1">
-    <span className="block break-words font-semibold">{fact.original.supplier_name_snapshot??"Proveedor sin nombre"}</span>
-    <span className="mt-0.5 block break-words text-sm text-sf-muted">{labels[fact.original.status]??fact.original.status} · {displayDate(fact.occurredOn)} · {fact.lines.length} productos · {fact.original.total_units??fact.lines.reduce((n,l)=>n+l.quantity,0)} unidades</span>
-    <span className="mt-1.5 flex flex-wrap items-center gap-2 text-xs"><OriginLabel historical={fact.original.historical_import} excluded={fact.excluded}/><DateQualityLabel quality={fact.dateQuality}/></span>
-   </span>
-   <span className="shrink-0 text-right font-semibold">{displayCents(fact.totalCents)}</span>
-   <AdminIcon name="chevron" className="size-4 shrink-0 -rotate-90 text-sf-muted transition-transform group-hover:translate-x-0.5"/>
-  </Link></li>)}</ul>}
-  <HistoryPagination {...result} options={result.options}/>
- </section></main>;
+function Header() {
+  return <header className="flex flex-wrap items-center justify-between gap-3">
+    <h1 className={adminUi.title}>Compras</h1>
+    <Link href="/admin/compras/nueva" className={adminUi.primary}>Nueva compra</Link>
+  </header>;
+}
+
+/** Drafts go first, apart: no search or filter hides them. */
+function Drafts({ drafts, error, now }: { drafts: PurchaseDraftRow[]; error: string | null; now: string }) {
+  if (error) return <p role="alert" className={adminUi.note + " mt-6"}>{error}</p>;
+  if (!drafts.length) return null;
+  return <section aria-labelledby="borradores" className="mt-6 rounded-[18px] border border-sf-olive/45 bg-sf-surface p-1.5 shadow-sf-lift">
+    <h2 id="borradores" className="px-3.5 pt-3 pb-1 font-semibold sm:px-4">Falta confirmar {count(drafts.length, "compra", "compras")}</h2>
+    <ul>{drafts.map(draft => <li key={draft.id} className={rowItem}><Link href={`/admin/compras/${draft.id}`} className={rowClass + " rounded-xl"}>
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold wrap-anywhere">{supplier(draft.supplier_name_snapshot)}</span>
+        <span className="block text-[.9375rem] wrap-anywhere text-sf-muted">{purchaseItemsText(draft.purchase_items)} · {count(draft.total_units, "unidad", "unidades")}</span>
+        {draft.missingCables ? <span className={adminUi.tag + " mt-1.5 bg-sf-warning-soft text-sf-warning"}>Falta indicar qué cables vinieron</span> : null}
+      </span>
+      <LinkPending />
+      <RowFigure amount={adminMoney(Number(draft.total_cost))} detail={checkoutAge(draft.created_at, now)?.label.toLowerCase()} />
+    </Link></li>)}</ul>
+  </section>;
+}
+
+/** When a product was searched, the row says how many came and at how much each, this time. */
+function searchedLine(purchase: PurchaseFact, search: string) {
+  const term = search.trim().toLocaleLowerCase("es");
+  const line = term ? purchase.lines.find(item => item.product_name_snapshot.toLocaleLowerCase("es").includes(term)) : undefined;
+  if (!line) return null;
+  const each = line.effective_unit_cost == null ? "sin costo registrado" : `a ${adminMoney(Number(line.effective_unit_cost))} con envío`;
+  return `${line.product_name_snapshot}: ${count(line.quantity, "unidad", "unidades")} ${each}`;
+}
+
+function PurchaseRow({ purchase, href, search, year }: { purchase: PurchaseFact; href: string; search: string; year: string }) {
+  const units = purchase.original.total_units ?? purchase.lines.reduce((sum, line) => sum + line.quantity, 0);
+  return <li data-record-id={purchase.id} className={rowItem}><Link href={href} className={rowClass}>
+    <span className="min-w-0 flex-1">
+      <span className="block font-semibold wrap-anywhere">{supplier(purchase.original.supplier_name_snapshot)}</span>
+      <span className="block text-[.9375rem] wrap-anywhere text-sf-muted">{searchedLine(purchase, search) ?? `${purchaseItemsText(purchase.lines)} · ${count(units, "unidad", "unidades")}`}</span>
+      <PurchaseTags purchase={purchase} />
+    </span>
+    <LinkPending />
+    <RowFigure amount={displayCents(purchase.totalCents)} detail={purchaseDay(purchase.occurredOn, year)} />
+  </Link></li>;
+}
+
+export default async function AdminPurchasesPage({ searchParams }: HistoryParams) {
+  await requireAdminSession();
+  const options = { ...listOptions("purchases", searchParams ? await searchParams : {}), settled: true };
+  const now = new Date().toISOString(), year = now.slice(0, 4);
+  const draftsRead = listPurchaseDrafts().then(
+    rows => ({ rows, error: null }),
+    (error: unknown) => ({ rows: [] as PurchaseDraftRow[], error: error instanceof Error ? error.message : "No se pudieron consultar las compras sin confirmar." }),
+  );
+  const shown = Math.min(Math.max(1, Math.trunc(options.page ?? 1) || 1), MAX_PAGES);
+  const pagesRead = Promise.all(Array.from({ length: shown }, (_, index) => getCommercialList({ ...options, page: index + 1 }))).then(
+    pages => ({ pages, error: null }),
+    (error: unknown) => ({ pages: null, error }),
+  );
+  const [drafts, { pages, error }] = await Promise.all([draftsRead, pagesRead]);
+
+  if (!pages) return <main className="min-h-screen bg-sf-canvas text-sf-heading"><AdminNav /><section className={adminUi.screen}>
+    <Header />
+    <Drafts drafts={drafts.rows} error={drafts.error} now={now} />
+    <PurchaseFinder options={options}>
+      <div className="mt-6"><p role="alert" className={adminUi.note}>{historyReadError(error)}</p>
+        <Link href="/admin/compras" className={adminUi.secondary + " mt-4"}>Empezar de nuevo</Link></div>
+    </PurchaseFinder>
+  </section></main>;
+
+  const last = pages.at(-1)!;
+  const purchases = pages.flatMap(page => page.purchases), search = last.options.search ?? "";
+  const narrowed = Boolean(search || last.options.origin !== "all" || last.options.from || last.options.to || last.options.date);
+  const months = [...new Set(purchases.map(purchase => purchase.occurredOn.slice(0, 7)))];
+
+  return <main className="min-h-screen bg-sf-canvas text-sf-heading"><AdminNav /><section className={adminUi.screen}>
+    <Header />
+    <Drafts drafts={drafts.rows} error={drafts.error} now={now} />
+    <PurchaseFinder options={last.options}>
+      {narrowed && last.total ? <p aria-live="polite" className="mt-4 text-sf-muted">{count(last.total, "compra", "compras")}</p> : null}
+      {months.map(month => <section key={month} aria-labelledby={"mes-" + month} className="mt-6">
+        <h2 id={"mes-" + month} className="px-1 font-semibold text-sf-muted">{monthTitle(month, year)}</h2>
+        <ul className={adminUi.list + " mt-2"}>{purchases.filter(purchase => purchase.occurredOn.startsWith(month)).map(purchase =>
+          <PurchaseRow key={purchase.id} purchase={purchase} search={search} year={year} href={historyDetailHref(`/admin/compras/${purchase.id}`, { ...last.options, page: last.page })} />)}</ul>
+      </section>)}
+      {last.total ? null : <div className={adminUi.empty + " mt-6"}>
+        <p className="font-semibold text-sf-heading">{narrowed ? "No hay compras con esa búsqueda" : "Todavía no hay compras confirmadas"}</p>
+        {narrowed ? <Link href="/admin/compras" className={adminUi.link + " mt-2 inline-flex"}>Ver todas</Link> : null}
+      </div>}
+      {purchases.length < last.total && last.page < MAX_PAGES ? <div className="mt-5 flex justify-center">
+        <Link href={historyListHref(last.options, last.page + 1)} replace scroll={false} className={adminUi.secondary}>Ver más ({purchases.length} de {last.total})<LinkPending /></Link>
+      </div> : null}
+    </PurchaseFinder>
+  </section></main>;
 }
