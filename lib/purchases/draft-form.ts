@@ -78,3 +78,41 @@ export function supplierSuggestions<T extends { id: string }>(products: T[], bou
   const loaded = new Set(loadedIds);
   return (boughtIds ?? []).filter((id) => !loaded.has(id)).map((id) => byId.get(id)).filter((product): product is T => Boolean(product)).slice(0, limit);
 }
+
+/** What is being loaded, kept in this browser so a reload, a new version of the site or an expired session lose nothing. */
+export type DraftSnapshot = {
+  savedAt: number;
+  /** updated_at of the draft being edited («» for a new purchase): a snapshot of an older version is not restored. */
+  base: string;
+  supplierId: string;
+  purchaseDate: string;
+  notes: string;
+  shipping: string;
+  lines: { key: string; productId: string; query: string; quantity: string; cost: string }[];
+  entry: { productId: string; query: string; quantity: string; cost: string };
+  /** The products of the lines, so one created a moment ago comes back even if the catalog list does not bring it. */
+  products: { id: string; name: string; slug: string; sku: string | null; cost: number | string | null; status: string; category_id?: string | null }[];
+};
+
+export const DRAFT_SNAPSHOT_DAYS = 7;
+
+export function draftSnapshotKey(purchaseId?: string) {
+  return `sfstore:compra:${purchaseId ?? "nueva"}`;
+}
+
+/** A stored snapshot worth restoring: well formed, of the same draft version, recent, and with something loaded. */
+export function readDraftSnapshot(text: string | null, base: string, now: number): DraftSnapshot | null {
+  if (!text) return null;
+  let value: DraftSnapshot;
+  try {
+    value = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  const strings = (object: unknown, keys: string[]) => typeof object === "object" && object !== null && keys.every((key) => typeof (object as Record<string, unknown>)[key] === "string");
+  if (!value || typeof value.savedAt !== "number" || value.base !== base || now - value.savedAt > DRAFT_SNAPSHOT_DAYS * 86_400_000) return null;
+  if (!strings(value, ["supplierId", "purchaseDate", "notes", "shipping"]) || !strings(value.entry, ["productId", "query", "quantity", "cost"])) return null;
+  if (!Array.isArray(value.lines) || !value.lines.every((line) => strings(line, ["key", "productId", "query", "quantity", "cost"]))) return null;
+  if (!Array.isArray(value.products) || !value.products.every((product) => strings(product, ["id", "name"]))) return null;
+  return value.lines.length || value.entry.query.trim() ? value : null;
+}

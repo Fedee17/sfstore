@@ -9,6 +9,7 @@ import { Facts, RowFigure, rowClass, rowItem } from "@/components/admin/orders/l
 import { PanelButton, SidePanel } from "@/components/admin/orders/side-panel";
 import { ComponentCompositionForm } from "@/components/admin/purchases/component-composition-form";
 import { CancelPurchaseDraft, ConfirmPurchaseBar, type ConfirmSummary } from "@/components/admin/purchases/confirm-purchase-form";
+import { ForgetDraftSnapshot } from "@/components/admin/purchases/forget-draft-snapshot";
 import { HistoricalPurchase } from "@/components/admin/purchases/historical-purchase";
 import { requireAdminSession } from "@/lib/admin-session";
 import { adminMoney } from "@/lib/admin/money";
@@ -71,6 +72,7 @@ async function Draft({ purchase, returnTo, saved }: { purchase: Purchase; return
   const line = `${day(purchase.purchase_date)} · ${count(items.length, "producto", "productos")} · ${count(preview.units, "unidad", "unidades")}`;
 
   return <>
+    {saved ? <ForgetDraftSnapshot purchaseId={purchase.id} /> : null}
     {saved ? <p role="status" className="mb-4 rounded-2xl bg-sf-success-soft px-4 py-3 font-semibold text-sf-success">Borrador guardado. Revisá qué cambia y confirmalo cuando llegue la mercadería.</p> : null}
     <Head purchase={purchase} returnTo={returnTo} line={line} actions={<>
       <Link href={`/admin/compras/${purchase.id}/editar`} className={adminUi.secondary}>Editar</Link>
