@@ -55,13 +55,38 @@ test('manual adjustments replace the suggestion; invalid or zero amounts leave n
   assert.throws(() => model.readCosts({ purchase: '-1', acquisition: '', selling: '' }));
 });
 
-test('the approved screen renders the suggested prices with both disclosures closed', () => {
+test('the price row offers the suggestion once and keeps fees and costs folded (owner mockup 21/12)', () => {
   const html = renderToStaticMarkup(React.createElement(PriceCalculatorPreview, { purchase: '40000', onPurchaseChange() {}, onApply() {}, onKeep() {} }));
   const t = text(html);
-  for (const expected of ['Calculadora de precios', '¿Cuánto te costó?', '¿Cuánto querés ganar?', 'Precios sugeridos', 'Precio de lista', '$ 64.800', '3 de $ 21.600', 'Precio de contado', '$ 56.100', 'Ahorrás $ 8.700 (13,43%)', 'Aplicar precios', 'Opciones avanzadas', 'Ver detalles del cálculo']) {
+  for (const expected of ['¿Cuánto te costó?', '¿Cuánto querés ganar?', 'O en % sobre el costo', 'Para ganar lo que querés', '$ 56.100', 'contado', '$ 64.800', 'lista', 'Usar estos precios', 'Gastos y comisiones', 'Sin gastos extra']) {
     assert.ok(t.includes(expected), expected);
   }
   assert.doesNotMatch(html, /<details[^>]*open/);
+  assert.equal((t.match(/¿Cuánto te costó\?/g) ?? []).length, 1, 'the cost is asked once');
+});
+
+test('typed prices are told in what they leave; a loss or less than wanted is said plainly', () => {
+  const render = props => text(renderToStaticMarkup(React.createElement(PriceCalculatorPreview, { purchase: '40000', onPurchaseChange() {}, onApply() {}, onKeep() {}, ...props })));
+  const fine = render({ prices: { list: '64800', cash: '56100' }, current: { list: B(6480000), cash: B(5610000) } });
+  assert.match(fine, /Te quedan \$\s?\d/);
+  assert.doesNotMatch(fine, /Usar estos precios/, 'no suggestion when the typed prices are the suggestion');
+  assert.doesNotMatch(fine, /Volver a los precios de hoy/);
+  const loss = render({ prices: { list: '42000', cash: '40000' }, current: { list: B(6480000), cash: B(5610000) } });
+  assert.match(loss, /Perdés \$\s?\d/);
+  assert.match(loss, /Volver a los precios de hoy/);
+  const low = render({ prices: { list: '60000', cash: '52000' }, current: { list: B(6480000), cash: B(5610000) } });
+  assert.match(low, /Es menos de lo que querías ganar/);
+  // The form's own cost field replaces the calculator's.
+  const slot = render({ cost: React.createElement('input', { name: 'cost' }) });
+  assert.doesNotMatch(slot, /¿Cuánto te costó\?/);
+});
+
+test('installments and cash saving read the same whole pesos', () => {
+  assert.equal(text(model.installmentText(B(6480000))), '3 de $ 21.600');
+  assert.deepEqual(model.cashSaving(B(6480000), B(5610000)), { cents: B(870000), percentage: 13.43 });
+  assert.equal(model.cashSaving(B(5610000), B(5610000)), undefined);
+  assert.equal(model.methodShortName('mercadopago-3'), '3 cuotas');
+  assert.equal(model.methodShortName('mercadopago-1'), '1 pago');
 });
 
 test('the 15% budget sets the list price while the real Mercado Pago costs stay separate; a higher real cost prevails', () => {

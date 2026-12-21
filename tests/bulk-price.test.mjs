@@ -109,7 +109,7 @@ test('the action re-plans after the session guard and sends what the preview sho
   assert.match(page, /await requireAdminSession\(\)/);
   assert.match(page, /Redondeo/);
   assert.match(page, /action=\{applyBulkPrice\}/);
-  assert.match(read('app/admin/productos/page.tsx'), /href="\/admin\/productos\/precios"/);
+  assert.match(read('components/admin/admin-nav.tsx'), /\["\/admin\/productos\/precios","Precios"\]/);
 });
 
 test('a product whose prices round back to the same amounts is skipped, not "changed"', () => {

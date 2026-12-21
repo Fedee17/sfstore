@@ -1,12 +1,11 @@
 import type { AdminProduct } from "../../services/admin.ts";
-import type { StockCoverage } from "./stock-health.ts";
 
 export const LOW_STOCK_LIMIT = 3;
 
 // The audited stock adjustment lives in the products list ("Edición rápida"); other screens link there and land
 // on the product's card. Family SKUs come without slug; their unique SKU finds the same card.
 export function stockAdjustmentHref(product: { id: string; slug?: string; sku?: string | null }) {
-  return `/admin/productos?search=${encodeURIComponent(product.slug ?? product.sku ?? "")}&status=all&view=details#producto-${product.id}`;
+  return `/admin/productos?search=${encodeURIComponent(product.slug ?? product.sku ?? "")}&status=all&producto=${encodeURIComponent(product.id)}`;
 }
 export function catalogIssues(product: AdminProduct): string[] {
   const issues: string[] = [];
@@ -30,13 +29,4 @@ export function listingQuality(product: AdminProduct): { score: number; missing:
   ];
   const missing = checks.filter(([, ok]) => !ok).map(([label]) => label);
   return { score: (checks.length - missing.length) * 25, missing };
-}
-
-export function availabilityRows(products: AdminProduct[], filter: string, coverage?: ReadonlyMap<string, StockCoverage> | null) {
-  const rows = products.filter(product => product.status !== "archived");
-  // "risk" fails closed: without sales coverage nothing is claimed to run out.
-  if (filter === "risk") return rows.filter(product => coverage?.get(product.id)?.risk)
-    .sort((a, b) => coverage!.get(a.id)!.coverageDays! - coverage!.get(b.id)!.coverageDays! || a.name.localeCompare(b.name, "es-AR"));
-  return rows.filter(product => filter === "out" ? product.stock <= 0 : filter === "low" ? product.stock > 0 && product.stock <= LOW_STOCK_LIMIT : true)
-    .sort((a, b) => a.stock - b.stock || a.name.localeCompare(b.name, "es-AR"));
 }

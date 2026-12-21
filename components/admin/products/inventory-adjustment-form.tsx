@@ -1,37 +1,32 @@
 "use client";
 
-import Link from "next/link";
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 
+import { adminUi } from "@/components/admin/admin-ui";
 import {
   updateProductStock,
   type InventoryAdjustmentActionState,
 } from "@/app/admin/productos/actions";
+import { STOCK_REASON_SUGGESTIONS as REASON_SUGGESTIONS } from "@/lib/admin/stock-reasons";
 
 const INITIAL_STATE: InventoryAdjustmentActionState = {
   status: "idle",
   message: "",
 };
 
-const REASON_SUGGESTIONS = [
-  "Conteo físico",
-  "Producto dañado",
-  "Error de carga",
-  "Diferencia de inventario",
-  "Otro",
-];
-
 function AdjustStockButton({ pending }: { pending: boolean }) {
   return (
-    <button
-      type="submit"
-      disabled={pending}
-      aria-disabled={pending}
-      className="h-11 w-full rounded-xl bg-sf-olive px-5 text-sm font-semibold text-sf-surface transition hover:bg-sf-olive-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sf-olive disabled:cursor-not-allowed disabled:opacity-60"
-    >
+    <button type="submit" disabled={pending} aria-disabled={pending} className={adminUi.primary + " w-full sm:w-auto sm:justify-self-start"}>
       {pending ? "Ajustando..." : "Guardar ajuste"}
     </button>
   );
+}
+
+/** «Pasa de 4 a 6: suma 2», before saving, so a wrong digit is seen in time. */
+function changePreview(current: number, typed: string) {
+  if (!/^\d+$/.test(typed.trim())) return "";
+  const next = Number(typed), delta = next - current;
+  return delta ? `Pasa de ${current} a ${next}: ${delta > 0 ? "suma" : "resta"} ${Math.abs(delta)}` : "";
 }
 
 export function InventoryAdjustmentForm({
@@ -51,6 +46,8 @@ export function InventoryAdjustmentForm({
     INITIAL_STATE,
   );
   const displayedStock = state.newStock ?? currentStock;
+  const [typed, setTyped] = useState<{ base: number; value: string } | null>(null);
+  const preview = typed && typed.base === displayedStock ? changePreview(displayedStock, typed.value) : "";
 
   useEffect(() => {
     if (state.status === "success" || state.status === "no_change") {
@@ -59,56 +56,52 @@ export function InventoryAdjustmentForm({
   }, [state.movementId, state.newStock, state.status]);
 
   return (
-    <div className="grid min-w-0 gap-3">
-      <form ref={formRef} action={formAction} className="grid min-w-0 gap-3">
-        <input type="hidden" name="productId" value={productId} />
-        <input type="hidden" name="slug" value={productSlug} />
+    <form ref={formRef} action={formAction} className="grid min-w-0 gap-3.5">
+      <input type="hidden" name="productId" value={productId} />
+      <input type="hidden" name="slug" value={productSlug} />
 
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div className="grid gap-2 text-sm font-semibold">
-            Stock actual
-            <p className="flex h-11 items-center rounded-xl border border-sf-border/80 bg-sf-olive-soft/30 px-3 text-base">{displayedStock}</p>
-          </div>
-          <label className="grid gap-2 text-sm font-semibold">
-            Nuevo stock
-            <input
-              key={displayedStock}
-              name="newStock"
-              type="number"
-              min="0"
-              step="1"
-              required
-              defaultValue={displayedStock}
-              aria-label={`Nuevo stock de ${productName}`}
-              className="h-11 w-full min-w-0 rounded-xl border border-sf-border bg-sf-canvas px-3 font-semibold outline-none transition focus:border-sf-olive"
-            />
-          </label>
-        </div>
-
-        <label className="grid gap-2 text-sm font-semibold">
-          Motivo del ajuste
+      <div className="grid grid-cols-[7.5rem_minmax(0,1fr)] items-end gap-3">
+        <label className="grid min-w-0 gap-1.5 text-[.9375rem] font-semibold">
+          Nuevo stock
+          <input
+            key={displayedStock}
+            name="newStock"
+            type="number"
+            inputMode="numeric"
+            min="0"
+            step="1"
+            required
+            defaultValue={displayedStock}
+            onChange={(event) => setTyped({ base: displayedStock, value: event.target.value })}
+            aria-label={`Nuevo stock de ${productName}`}
+            className={adminUi.field + " tabular-nums"}
+          />
+        </label>
+        <label className="grid min-w-0 gap-1.5 text-[.9375rem] font-semibold">
+          Motivo
           <input
             name="reason"
             list={`inventory-reasons-${productId}`}
             required
             minLength={2}
-            placeholder="Ej: Conteo físico"
-            className="h-11 w-full min-w-0 rounded-xl border border-sf-border bg-sf-canvas px-3 font-normal outline-none transition focus:border-sf-olive"
+            autoComplete="off"
+            placeholder="Ej.: Conteo físico"
+            className={adminUi.field}
           />
-          <datalist id={`inventory-reasons-${productId}`}>
-            {REASON_SUGGESTIONS.map((reason) => (
-              <option key={reason} value={reason} />
-            ))}
-          </datalist>
         </label>
+        <datalist id={`inventory-reasons-${productId}`}>
+          {REASON_SUGGESTIONS.map((reason) => (
+            <option key={reason} value={reason} />
+          ))}
+        </datalist>
+      </div>
 
-        <AdjustStockButton pending={isPending} />
-      </form>
+      <p role="status" className="text-[.9375rem] text-sf-muted empty:hidden">{preview}</p>
 
       {state.message ? (
         <p
           role={state.status === "error" ? "alert" : "status"}
-          className={`rounded-xl px-3 py-2 text-sm font-semibold ${
+          className={`rounded-2xl px-4 py-3 font-medium ${
             state.status === "error" ? "bg-sf-danger-soft text-sf-danger" : "bg-sf-success-soft text-sf-success"
           }`}
         >
@@ -116,12 +109,7 @@ export function InventoryAdjustmentForm({
         </p>
       ) : null}
 
-      <Link
-        href={`/admin/inventario?product=${productId}`}
-        className="text-center text-sm font-semibold text-sf-olive underline-offset-4 hover:underline"
-      >
-        Ver movimientos
-      </Link>
-    </div>
+      <AdjustStockButton pending={isPending} />
+    </form>
   );
 }

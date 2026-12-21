@@ -15,8 +15,8 @@ const sections=[
   {label:"Responder a un cliente",links:[["/admin/consulta","Responder a un cliente"]]},
   {label:"Ventas",links:[["/admin/ventas","Ventas"]]},
   {label:"Pedidos",links:[["/admin/checkout","De la web"],["/admin/pedidos","Encargos"]]},
-  {label:"Productos",links:[["/admin/productos","Productos"],["/admin/productos/familias","Familias"],["/admin/productos/componentes","Cargadores"],["/admin/productos/precios","Precios por porcentaje"],["/admin/productos/dolar","Precios en dólares"],["/admin/productos/masivo","Cambiar estado en lote"]]},
-  {label:"Stock",links:[["/admin/inventario","Reponer"],["/admin/inventario?view=health","Qué revisar"],["/admin/inventario?view=movements","Movimientos"]]},
+  {label:"Productos",links:[["/admin/productos","Productos"],["/admin/productos/familias","Familias"],["/admin/productos/componentes","Cargadores"],["/admin/productos/precios","Precios"]]},
+  {label:"Stock",links:[["/admin/inventario","Reponer"],["/admin/inventario?view=movements","Movimientos"]]},
   {label:"Compras",links:[["/admin/compras","Compras"],["/admin/proveedores","Proveedores"]]},
   {label:"Tienda online",links:[["/admin/configuracion/banners","Banners de portada"],["/admin/configuracion/destacados","Destacados de portada"],["/admin/configuracion","Datos de la tienda"]]},
   {label:"Informes",links:[["/admin/analytics","Resumen del mes"],["/admin/analytics#ultimos-dias","Rotación y horarios"],["/admin/analytics/comportamiento","Comportamiento de clientes"]]},
@@ -38,8 +38,11 @@ const quick="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-[.9375
 const topButton="grid size-11 shrink-0 place-items-center rounded-xl border border-sf-border bg-sf-surface text-sf-heading focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sf-olive";
 
 /** Tabs of the current section. Only on its own screens: a product or an order keeps its «Volver». */
+// Screens that belong to another tab: «En dólares» is part of Precios.
+const tabAliases:Record<string,string>={"/admin/productos/dolar":"/admin/productos/precios"};
 function SectionTabs(){
-  const pathname=usePathname();
+  const realPath=usePathname();
+  const pathname=realPath?tabAliases[realPath]??realPath:realPath;
   const params=useSearchParams();
   const section=sections.find(({links})=>links.length>1&&links.some(([href])=>href===pathname));
   if(!section)return null;

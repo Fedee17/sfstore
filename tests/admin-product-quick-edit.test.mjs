@@ -76,8 +76,12 @@ test("a save with nothing new fails instead of writing", () => {
 test("the products list edits each product in place with one guarded save action", () => {
   const page = source("app/admin/productos/page.tsx");
   const actions = source("app/admin/productos/actions.ts");
-  assert.match(page, /<QuickEditProductCard/);
-  assert.doesNotMatch(page, /InventoryAdjustmentForm|toggleProductFeatured|archiveProduct/);
+  const panel = source("components/admin/products/quick-edit-panel.tsx");
+  assert.match(page, /<ProductList /);
+  assert.match(source("components/admin/products/product-list.tsx"), /<QuickEditPanel /);
+  assert.match(panel, /useActionState\(/);
+  assert.match(panel, /quickEditProduct\(/);
+  for (const text of [page, panel]) assert.doesNotMatch(text, /InventoryAdjustmentForm|toggleProductFeatured|archiveProduct/);
   assert.match(actions, /export async function quickEditProduct\(/);
   assert.match(actions, /planQuickEdit\(/);
   assert.match(actions, /\.eq\("updated_at", expectedUpdatedAt\)/);

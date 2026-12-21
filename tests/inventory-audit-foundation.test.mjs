@@ -10,6 +10,9 @@ const migration = source("supabase", "migrations", "202609170002_inventory_audit
 const actions = source("app", "admin", "productos", "actions.ts");
 const service = source("services", "inventory.ts");
 const page = source("app", "admin", "inventario", "page.tsx");
+const finder = source("components", "admin", "inventory", "movement-finder.tsx");
+const stockPanel = source("components", "admin", "inventory", "stock-replenish.tsx");
+const internalPage = source("app", "admin", "inventario", "interno", "[slug]", "page.tsx");
 const adjustmentForm = source("components", "admin", "products", "inventory-adjustment-form.tsx");
 const productForm = source("components", "admin", "products", "product-form.tsx");
 const navigation = source("components", "admin", "admin-nav.tsx");
@@ -80,10 +83,10 @@ test("adjustment UI requires the new balance and a reason with pending feedback"
 
 test("inventory history is protected and supports product, type and date filters", () => {
   assert.match(page, /await requireAdminSession\(\)/);
-  assert.match(page, /name="search"/);
-  assert.match(page, /name="type"/);
-  assert.match(page, /name="from"/);
-  assert.match(page, /name="to"/);
+  assert.match(finder, /name="search"/);
+  assert.match(finder, /name="type"/);
+  assert.match(finder, /name="from"/);
+  assert.match(finder, /name="to"/);
   assert.match(service, /\.eq\("product_id", filters\.productId\)/);
   assert.match(service, /\.eq\("movement_type", filters\.type\)/);
 });
@@ -97,8 +100,10 @@ test("history exposes existing purchase and sale references without inventing mo
 
 test("admin navigation and product history links expose Inventory", () => {
   assert.match(navigation, /label:"Stock",links:\[\["\/admin\/inventario","Reponer"\]/);
-  assert.match(adjustmentForm, /\/admin\/inventario\?product=/);
-  assert.match(productForm, /\/admin\/inventario\?product=/);
+  // The adjustment form lives inside the Stock panel and the internal record; both link to its movements.
+  assert.match(stockPanel, /\/admin\/inventario\?view=movements&product=/);
+  assert.match(internalPage, /\/admin\/inventario\?view=movements&product=/);
+  assert.match(productForm, /\/admin\/inventario\?view=movements&product=/);
 });
 
 test("purchase and sale movement shapes remain compatible", () => {

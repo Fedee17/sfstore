@@ -8,11 +8,11 @@ const source = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "u
 test("a family SKU without slug opens the audited stock adjustment by its SKU", () => {
   assert.equal(
     stockAdjustmentHref({ id: "v1", sku: "LATA-MATERA-BLANCO" }),
-    "/admin/productos?search=LATA-MATERA-BLANCO&status=all&view=details#producto-v1",
+    "/admin/productos?search=LATA-MATERA-BLANCO&status=all&producto=v1",
   );
   assert.equal(
     stockAdjustmentHref({ id: "p1", slug: "mate algarrobo", sku: "MATE-1" }),
-    "/admin/productos?search=mate%20algarrobo&status=all&view=details#producto-p1",
+    "/admin/productos?search=mate%20algarrobo&status=all&producto=p1",
   );
 });
 

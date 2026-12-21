@@ -26,5 +26,5 @@ test('«Por entregar»: list and counters skip known fixtures from the same id s
 test('Productos: the category filter hides known fixture categories', () => {
   const page = source('app/admin/productos/page.tsx');
   assert.match(page, /import \{ isKnownFixture \} from "@\/lib\/commercial-reporting\/evidence";/);
-  assert.match(page, /\(categoriesResult\.data \?\? \[\]\)\.filter\(\(category\) => !isKnownFixture\("category", category\.id\)\)/);
+  assert.match(page, /\(categoriesResult\.data \?\? \[\]\)\.filter\(category => !isKnownFixture\("category", category\.id\)\)/);
 });

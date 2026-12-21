@@ -36,7 +36,7 @@ export type InventoryMovement = {
   created_at: string;
   products: { id: string; name: string; slug: string; sku: string | null } | null;
   purchases: { id: string; supplier_name_snapshot: string } | null;
-  orders: { id: string; order_number: string } | null;
+  orders: { id: string; order_number: string; channel: string | null } | null;
 };
 
 type RelationOne<T> = T | T[] | null;
@@ -154,7 +154,7 @@ export async function listInventoryMovements(filters: {
         created_at,
         products (id, name, slug, sku),
         purchases (id, supplier_name_snapshot),
-        orders (id, order_number)
+        orders (id, order_number, channel)
       `, {count:"exact"})
       .order("created_at", { ascending: false })
       .order("id", { ascending: false })

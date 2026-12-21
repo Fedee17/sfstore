@@ -139,14 +139,18 @@ test("Inventario, inventario interno and the stock adjustment form use the new c
     adjustment: "components/admin/products/inventory-adjustment-form.tsx",
     internal: "app/admin/inventario/interno/[slug]/page.tsx",
     internalForm: "app/admin/inventario/interno/[slug]/inventory-form.tsx",
+    replenish: "components/admin/inventory/stock-replenish.tsx",
+    finder: "components/admin/inventory/movement-finder.tsx",
+    movements: "components/admin/inventory/movement-list.tsx",
   };
   for (const [name, file] of Object.entries(files)) {
     assert.doesNotMatch(source(file), /rounded-\[2rem\]|shadow-sm|text-4xl|rounded-full|text-sf-heading\/\d|text-sf-ink\/\d|border-sf-brown\/|bg-sf-surface\/\d|uppercase|red-\d|amber-\d|text-white/, name);
   }
-  assert.match(source(files.page), /<h1 className="text-3xl font-semibold tracking-tight">Inventario<\/h1>/);
-  assert.match(source(files.availability), /rounded-2xl border border-sf-border\/80 bg-sf-surface/);
-  assert.match(source(files.availability), /bg-sf-warning-soft/);
-  assert.match(source(files.internal), /<AdminIcon name="chevron" className="size-4 rotate-90"\/>Volver al inventario/);
+  assert.match(source(files.availability), /<h1 className=\{adminUi\.title \+ " mr-auto"\}>Stock<\/h1>/);
+  assert.match(source(files.page), /<h1 className=\{adminUi\.title \+ " mr-auto"\}>Movimientos<\/h1>/);
+  assert.match(source(files.replenish), /className=\{adminUi\.list\}/);
+  assert.match(source(files.replenish), /adminUi\.note/);
+  assert.match(source(files.internal), /<AdminIcon name="chevron" className="size-4 rotate-90"\/>Volver a Stock/);
   assert.match(source(files.adjustment), /"bg-sf-danger-soft text-sf-danger" : "bg-sf-success-soft text-sf-success"/);
 });
 
@@ -157,18 +161,15 @@ test("Responder a un cliente uses only the shared look and the palette", () => {
   assert.match(source("app/admin/consulta/page.tsx"), /<h1 className=\{adminUi\.title \+ " mb-5"\}>Responder a un cliente<\/h1>/);
 });
 
-test("Productos uses the new header, filter panel, list rows and detail cards", () => {
+test("Productos uses the shared look: header, search, one list and side panels", () => {
   const page = source("app/admin/productos/page.tsx");
-  assert.doesNotMatch(page, /rounded-\[[0-9.]+rem\]|rounded-3xl|shadow-sm|text-4xl|text-sf-heading\/\d|text-sf-ink\/\d|border-sf-brown\/|bg-sf-brown\/|bg-sf-surface\/\d|bg-sf-canvas\/\d|uppercase|tracking-\[|rounded-md|rounded-lg|text-white|bg-sf-olive\/\d|text-sf-on-deep/);
-  assert.match(page, /<h1 className="text-3xl font-semibold tracking-tight">Productos<\/h1>/);
-  assert.match(page, /rounded-2xl border border-sf-border\/80 bg-sf-surface p-4/);
-  assert.match(page, /rounded-2xl bg-sf-danger-soft p-4 text-sm text-sf-danger/);
-  assert.match(page, /border-sf-olive bg-sf-olive text-sf-surface/);
-  const card = source("components/admin/products/quick-edit-product-card.tsx");
-  assert.doesNotMatch(card, /rounded-\[[0-9.]+rem\]|rounded-3xl|shadow-sm|text-4xl|uppercase|tracking-\[|rounded-md|rounded-lg|text-white|bg-sf-olive\/\d|text-sf-on-deep/);
-  assert.match(card, /"bg-sf-danger-soft text-sf-danger"/);
-  assert.match(card, /"bg-sf-warning-soft text-sf-warning"/);
-  assert.match(card, /"bg-sf-success-soft text-sf-success"/);
+  assert.match(page, /<h1 className=\{adminUi\.title\}>Productos<\/h1>/);
+  for (const file of ["app/admin/productos/page.tsx", "components/admin/products/product-list.tsx", "components/admin/products/quick-edit-panel.tsx", "components/admin/products/bulk-status-panel.tsx"]) {
+    assert.doesNotMatch(source(file), /rounded-\[[0-9.]+rem\]|rounded-3xl|shadow-sm|text-4xl|text-sf-heading\/\d|text-sf-ink\/\d|border-sf-brown\/|bg-sf-brown\/|bg-sf-surface\/\d|uppercase|tracking-\[|rounded-md|rounded-lg|text-white|bg-sf-olive\/\d|text-sf-on-deep|#[0-9A-Fa-f]{6}/, file);
+  }
+  assert.match(source("components/admin/products/product-list.tsx"), /className=\{adminUi\.list \+ " mt-3"\}/);
+  assert.match(source("components/admin/products/quick-edit-panel.tsx"), /<SidePanel id="producto-panel" open onClose=\{onClose\}/);
+  assert.match(source("components/admin/products/bulk-status-panel.tsx"), /<SidePanel id="estado-panel" open onClose=\{onClose\}/);
 });
 
 test("the product form, its pages, gallery, calculator and history use the new cards and header", () => {
@@ -183,19 +184,19 @@ test("the product form, its pages, gallery, calculator and history use the new c
   for (const [name, file] of Object.entries(files)) {
     assert.doesNotMatch(source(file), /rounded-\[[0-9.]+rem\]|rounded-3xl|rounded-full border|rounded-full bg-sf-olive(?!-soft)|shadow-sm|text-4xl|text-sf-heading\/\d|text-sf-ink\/\d|border-sf-brown\/|bg-sf-brown\/|bg-sf-surface\/\d|uppercase|tracking-\[|rounded-md|rounded-lg|text-white|red-\d|amber-\d|bg-sf-olive\/\d|text-sf-on-deep/, name);
   }
-  assert.match(source(files.create), /<h1 className="mt-2 text-3xl font-semibold tracking-tight">Nuevo producto<\/h1>/);
-  assert.match(source(files.edit), /<h1 className="mt-2 text-3xl font-semibold tracking-tight">Editar producto<\/h1>/);
+  assert.match(source(files.create), /<h1 className=\{`mt-2 \$\{adminUi\.title\}`\}>Nuevo producto<\/h1>/);
+  assert.match(source(files.edit), /<h1 className=\{`mt-2 \$\{adminUi\.title\}`\}>\{product\?\.name \?\? "Producto"\}<\/h1>/);
   for (const name of ["create", "edit"]) assert.match(source(files[name]), /<AdminIcon name="chevron" className="size-4 rotate-90"\/>Volver a productos/, name);
-  assert.match(source(files.form), /rounded-2xl border border-sf-border\/80 bg-sf-surface/);
+  // The sheet is rows, not cards (approved mockup 21/12): no card inside the form or the history.
+  for (const name of ["form", "history"]) assert.doesNotMatch(source(files[name]), /rounded-2xl border border-sf-border\/80 bg-sf-surface/, name);
   assert.match(source(files.form), /\? "text-sf-danger" : "text-sf-success"/);
-  assert.match(source(files.history), /rounded-2xl border border-sf-border\/80 bg-sf-surface/);
+  assert.match(source(files.history), /<SheetRow label="Historial"/);
 });
 
-test("bulk price, bulk status and family pages use the new cards, fields and header", () => {
+test("bulk price and family pages use the new cards, fields and header", () => {
   const files = {
     prices: "app/admin/productos/precios/page.tsx",
     familyPrices: "app/admin/productos/familias/precios/page.tsx",
-    bulkStatus: "app/admin/productos/masivo/page.tsx",
     families: "app/admin/productos/familias/page.tsx",
     family: "app/admin/productos/familias/[id]/page.tsx",
     forms: "components/admin/products/family-forms.tsx",
@@ -204,11 +205,13 @@ test("bulk price, bulk status and family pages use the new cards, fields and hea
     const text = source(file);
     assert.doesNotMatch(text, /rounded-\[[0-9.]+rem\]|rounded-3xl|rounded-full border|rounded-full bg-sf-olive|shadow-sm|text-4xl|text-sf-heading\/\d|text-sf-ink\/\d|border-sf-brown\/|bg-sf-brown\/|bg-sf-surface\/\d|uppercase|tracking-\[|rounded-md|rounded-lg|text-white|red-\d|amber-\d|bg-sf-olive\/\d|text-sf-on-deep|<label>/, name);
     if (name !== "forms") {
-      assert.match(text, /<h1 className="(mt-2 )?text-3xl font-semibold tracking-tight">/, name);
-      assert.match(text, /<AdminIcon name="chevron" className="size-4 rotate-90"\/>Volver a /, name);
+      // Part 3 of the simple admin (19/12/2026): the shared title of Ventas and Pedidos; the pages below a tab keep «Volver a».
+      assert.match(text, /<h1 className=\{adminUi\.title/, name);
+      if (name === "familyPrices" || name === "family") assert.match(text, /<AdminIcon name="chevron" className="size-4 rotate-90"\/>Volver a /, name);
     }
   }
-  assert.match(source(files.forms), /rounded-2xl border border-sf-border\/80 bg-sf-surface/);
+  // The family forms open inside the side panel, so they carry no card of their own.
+  assert.doesNotMatch(source(files.forms), /rounded-2xl border border-sf-border\/80 bg-sf-surface/);
 });
 
 test("search dialog, search page, login and error screen use the new cards, fields and buttons", () => {

@@ -8,17 +8,18 @@ const source = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "u
 test("stock adjustment is one tap away from the editor and from availability", () => {
   assert.equal(
     stockAdjustmentHref({ id: "p1", slug: "mate algarrobo" }),
-    "/admin/productos?search=mate%20algarrobo&status=all&view=details#producto-p1",
+    "/admin/productos?search=mate%20algarrobo&status=all&producto=p1",
   );
   assert.match(source("app/admin/productos/[id]/editar/page.tsx"), /href=\{stockAdjustmentHref\(product\)\}[\s\S]{0,300}Ajustar stock/);
-  assert.match(source("components/admin/inventory-availability.tsx"), /href=\{stockAdjustmentHref\(product\)\}>Ajustar stock/);
+  // In Stock the audited adjustment opens in the product's panel, without leaving the list.
+  assert.match(source("components/admin/inventory/stock-replenish.tsx"), /Ajustar stock<\/h3>\s*<InventoryAdjustmentForm key=\{item\.id\}/);
 });
 
 test("the products list hides archived rows by default and still offers them", () => {
-  const page = source("app/admin/productos/page.tsx");
-  assert.match(page, /excludeArchived: selectedFilters\.status === "" \|\| undefined/);
-  assert.match(page, /<option value="">Activos y borradores<\/option>/);
-  assert.match(page, /<option value="all">Todos \(incluye archivados\)<\/option>/);
+  const page = source("lib/admin/product-list.ts");
+  assert.match(page, /excludeArchived: options\.status === "" \|\| undefined/);
+  assert.match(page, /\["", "Activos y borradores"\]/);
+  assert.match(page, /\["all", "Todos, también archivados"\]/);
   const service = source("services/admin.ts");
   assert.match(service, /\} else if \(filters\.excludeArchived\) \{\s*query = query\.neq\("status", "archived"\);/);
   assert.match(service, /lte\("stock", LOW_STOCK_LIMIT\)/);

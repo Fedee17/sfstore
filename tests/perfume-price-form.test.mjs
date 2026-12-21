@@ -11,7 +11,7 @@ test('existing perfume editor never recalculates on open and recalculates the 40
  h.change('cost','30000');assert.equal(h.input('price').props.value,'56000.00');assert.equal(h.input('transferPrice').props.value,'42000.00');assert.equal(h.input('perfumePricePolicy').props.value,'applied');
  // An incomplete or invalid cost keeps the last prices and never saves them as the policy.
  for(const value of ['','0','1.001']){h.change('cost',value);assert.equal(h.input('price').props.value,'56000.00');assert.equal(h.input('perfumePricePolicy').props.value,'manual');}
- assert.equal(h.button('Calcular precio sugerido (+40%)').props.disabled,true,'no policy without a valid cost');
+ assert.equal(h.button('Usar costo + 40 %').props.disabled,true,'no policy without a valid cost');
 });
 
 test('outside full perfumes a cost change never touches the prices',()=>{
@@ -19,11 +19,11 @@ test('outside full perfumes a cost change never touches the prices',()=>{
 });
 
 test('manual list/special edits preserve exceptions and clear the applied-policy flag',()=>{
- const h=pricingFormHarness();h.click('Calcular precio sugerido (+40%)');h.change('price','19999');assert.equal(h.input('perfumePricePolicy').props.value,'manual');assert.equal(h.input('price').props.value,'19999');
+ const h=pricingFormHarness();h.click('Usar costo + 40 %');h.change('price','19999');assert.equal(h.input('perfumePricePolicy').props.value,'manual');assert.equal(h.input('price').props.value,'19999');
  h.change('transferPrice','17000');assert.equal(h.input('price').props.value,'19999');
 });
 
 test('the existing editor excludes decants, other categories and family SKUs and disables invalid costs',()=>{
- for(const options of [{type:'Decant'},{category:'mates'},{category:'accesorios'},{family:true}])assert.equal(pricingFormHarness(options).button('Calcular precio sugerido (+40%)'),undefined);
- const h=pricingFormHarness();for(const value of ['','0','-1','1.001']){h.change('cost',value);assert.equal(h.button('Calcular precio sugerido (+40%)').props.disabled,true);}
+ for(const options of [{type:'Decant'},{category:'mates'},{category:'accesorios'},{family:true}])assert.equal(pricingFormHarness(options).button('Usar costo + 40 %'),undefined);
+ const h=pricingFormHarness();for(const value of ['','0','-1','1.001']){h.change('cost',value);assert.equal(h.button('Usar costo + 40 %').props.disabled,true);}
 });
