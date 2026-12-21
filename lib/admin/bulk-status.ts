@@ -11,13 +11,15 @@ export function parseBulkTarget(value: unknown): ProductStatus | null {
   return typeof value === "string" && (PRODUCT_STATUSES as readonly string[]).includes(value) ? value as ProductStatus : null;
 }
 
+export const COMBO_SKIP_REASON = "Combo de cargador: se administra en Cargadores";
+
 /** The same rules decide the preview and, re-read from the database, the write. */
 export function planBulkStatus(rows: BulkStatusRow[], target: ProductStatus, presentationIds: ReadonlySet<string>): BulkStatusPlan {
   const plan: BulkStatusPlan = { change: [], skip: [], tooMany: false };
   for (const row of rows) {
     const reason = row.historical_identity !== false ? "Identidad histórica: no admite cambios"
       : isSupersededYaraRosa(row) ? "Se conserva sólo para trazabilidad"
-      : presentationIds.has(row.id) ? "Combo de cargador: se administra en Cargadores"
+      : presentationIds.has(row.id) ? COMBO_SKIP_REASON
       : row.status === target ? `Ya está en ${productStatusLabel(target)}`
       : null;
     if (reason) plan.skip.push({ row, reason });

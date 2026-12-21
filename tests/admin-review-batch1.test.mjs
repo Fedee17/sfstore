@@ -26,7 +26,7 @@ test("a new purchase proposes today's date in Argentina, not the UTC date", () =
 
 test("statuses read in Spanish: product form, inventory list and sale detail", () => {
   assert.match(source("components/admin/products/product-form.tsx"), /\{productStatusLabel\(productStatus\)\}/);
-  assert.match(source("components/admin/inventory-availability.tsx"), /productStatusLabel\(product\.status\)/);
+  assert.match(source("lib/admin/stock-replenish.ts"), /productStatusLabel\(item\.status\)/);
   const sale = source("components/admin/sales/sale-detail.tsx");
   assert.doesNotMatch(sale, />\{payment\.status\}</);
   assert.match(sale, /paymentLabels\[payment\.status\]/);

@@ -3,7 +3,6 @@ import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {stockFixture} from './fixtures/stock-health-data.mjs';
 import {coverageDaysLabel,stockCoverageById,STOCK_RISK_DAYS} from '../lib/admin/stock-health.ts';
-import {availabilityRows} from '../lib/admin/catalog-review.ts';
 
 const source=(path)=>readFileSync(new URL(`../${path}`,import.meta.url),'utf8');
 
@@ -27,29 +26,17 @@ test('coverage label floors days and keeps tiny values readable',()=>{
   assert.equal(coverageDaysLabel(0.05),'menos de 0,1 días');
 });
 
-test('availability filter "risk" lists SKUs that run out in under 10 days, fastest first',()=>{
-  const product=(id,stock)=>({id,name:id,slug:id,status:'active',price:1,stock});
-  const rows=[product('a',5),product('b',1),product('c',9),product('d',0)];
-  const coverage=new Map([
-    ['a',{coverageDays:6,soldUnits:25,risk:true}],
-    ['b',{coverageDays:1,soldUnits:30,risk:true}],
-    ['c',{coverageDays:90,soldUnits:3,risk:false}],
-    ['d',{coverageDays:0,soldUnits:4,risk:true}],
-  ]);
-  assert.deepEqual(availabilityRows(rows,'risk',coverage).map(row=>row.id),['d','b','a']);
-  assert.deepEqual(availabilityRows(rows,'risk',null).map(row=>row.id),[]);
-  assert.deepEqual(availabilityRows(rows,'').map(row=>row.id),['d','b','a','c']);
+test('the risk filter keeps the 10-day rule (fastest first, fail closed) in tests/stock-replenish.test.mjs',()=>{
   assert.equal(STOCK_RISK_DAYS,10);
+  const lib=source('lib/admin/stock-replenish.ts');
+  assert.match(lib,/risk: `Alcanza menos de \$\{STOCK_RISK_DAYS\} días`/);
 });
 
 test('availability screen shows coverage per SKU and fails closed when sales cannot be read',()=>{
-  const ui=source('components/admin/inventory-availability.tsx');
-  assert.match(ui,/getStockCoverage\(\)/);
-  assert.match(ui,/<option value="risk">Por agotarse \(menos de \{STOCK_RISK_DAYS\} días\)<\/option>/);
-  assert.match(ui,/Alcanza para \{coverageDaysLabel\(/);
-  assert.match(ui,/Sin ventas en los últimos 30 días/);
+  assert.match(source('components/admin/inventory-availability.tsx'),/getStockHealth\(\)\.catch\(\(\) => null\)/);
+  const ui=source('components/admin/inventory/stock-replenish.tsx'),lib=source('lib/admin/stock-replenish.ts');
+  assert.match(lib,/alcanza" : "Alcanza"\} para \$\{days\}|Alcanza para \$\{days\}/);
+  assert.match(lib,/days = item\.coverageDays === null \? "" : coverageDaysLabel\(item\.coverageDays\)/);
+  assert.match(lib,/Sin ventas en 30 días/);
   assert.match(ui,/No pudimos calcular cuántos días alcanza el stock/);
-  const sales=source('components/admin/sales/stock-health.tsx');
-  assert.match(sales,/coverageDaysLabel\(row\.coverageDays!\)/);
-  assert.doesNotMatch(sales,/new Intl\.NumberFormat\('es-AR',\{style:'unit'/);
 });

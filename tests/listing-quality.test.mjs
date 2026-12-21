@@ -26,9 +26,9 @@ test('short description counts when long enough; combos are not scored',()=>{
 });
 
 test('products list offers the listing filter and shows the score',()=>{
-  const page=source('app/admin/productos/page.tsx');
-  assert.match(page,/name="quality" value="low"/);
-  assert.match(page,/Ficha \{quality\.score\} %/);
+  assert.match(source('components/admin/products/product-list.tsx'),/Fichas por completar/);
+  assert.match(source('lib/admin/product-list.ts'),/ficha \$\{row\.quality\.score\} %/);
+  assert.match(source('components/admin/products/quick-edit-panel.tsx'),/Ficha \$\{row\.quality\.score\} %/);
   const service=source('services/admin.ts').split('export async function getAdminProducts')[1].split('export async function')[0];
   assert.match(service,/product_attributes \(/);
 });

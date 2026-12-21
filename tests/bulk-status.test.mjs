@@ -67,12 +67,18 @@ test('the write re-plans after the session guard and uses one guarded statement'
   assert.doesNotMatch(action, /price|stock|category_id:/, 'status only');
 });
 
-test('the preview page lists what changes and what is skipped before any write', () => {
-  const page = read('app/admin/productos/masivo/page.tsx');
-  assert.match(page, /await requireAdminSession\(\)/);
-  assert.match(page, /planFromRows\(/);
-  assert.match(page, /Se van a cambiar/);
-  assert.match(page, /No se cambian/);
-  assert.match(page, /action=\{applyBulkStatus\}/);
-  assert.match(read('app/admin/productos/page.tsx'), /href="\/admin\/productos\/masivo"/);
+test('the products list previews what changes and what is skipped before any write', () => {
+  const panel = read('components/admin/products/bulk-status-panel.tsx');
+  const actions = read('app/admin/productos/masivo/actions.ts');
+  const preview = actions.split('export async function previewBulkStatus')[1].split('function back(')[0];
+  assert.ok(preview.indexOf('await requireAdminActionSession()') < preview.indexOf('getSupabaseAdminClient()'), 'session guard before the privileged client');
+  assert.match(preview, /every\(id => typeof id === "string" && isUuid\(id\)\)/);
+  assert.match(preview, /planFromRows\(/);
+  assert.doesNotMatch(preview, /\.update\(/, 'the preview only reads');
+  assert.match(panel, /previewBulkStatus\(ids, value\)/);
+  assert.match(panel, /Se van a cambiar/);
+  assert.match(panel, /No se cambian/);
+  assert.match(panel, /action=\{applyBulkStatus\}/);
+  assert.match(read('components/admin/products/product-list.tsx'), /Elegir varios/);
+  assert.match(actions, /redirect\(`\/admin\/productos\?/);
 });

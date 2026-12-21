@@ -34,9 +34,12 @@ test('duplicates and missing physical references fail explicitly; other products
 });
 test('admin list uses the normal Edit link and does not expose inventory actions for virtual rows',()=>{
  const page=readFileSync(new URL('../app/admin/productos/page.tsx',import.meta.url),'utf8');
- assert.match(page,/getAdminProductPublications\(productsFilters\)/);
- assert.match(page,/href=\{`\/admin\/productos\/\$\{product.id\}\/editar`\}/);
- assert.match(page,/const editable = !product.component_offer && !readOnly/);
+ const panel=readFileSync(new URL('../components/admin/products/quick-edit-panel.tsx',import.meta.url),'utf8');
+ const lib=readFileSync(new URL('../lib/admin/product-list.ts',import.meta.url),'utf8');
+ assert.match(page,/getAdminProductPublications\(productReadFilters\(options\)\)/);
+ assert.match(panel,/href=\{`\/admin\/productos\/\$\{row.id\}\/editar`\}/);
+ assert.match(panel,/row\.combo \|\| row\.readOnly \? null : <Link href=\{`\/admin\/inventario/);
+ assert.match(lib,/editable: !product.component_offer && !readOnly/);
  const editor=readFileSync(new URL('../app/admin/productos/[id]/editar/page.tsx',import.meta.url),'utf8');
  assert.match(editor,/parseComponentPublicationSlug\(editorId\)/);
  assert.doesNotMatch(editor,/<nav|conector=/);

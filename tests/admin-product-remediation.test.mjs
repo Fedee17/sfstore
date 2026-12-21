@@ -77,7 +77,9 @@ test("the product action returns and the form reconciles persisted status", () =
   assert.match(productActions, /persistedProduct: persistedProductState\(persisted\)/);
   assert.match(productActions, /updatedAt: row\.updated_at/);
   assert.match(productForm, /function ProductStatusControl/);
-  assert.match(productForm, /name="status"[\s\S]+value=\{status\}/);
+  // Status chips are radios: a failed save restores them like any other field.
+  assert.match(productForm, /type="radio" name="status" value=\{productStatus\} defaultChecked=\{productStatus === initialStatus\}/);
+  assert.match(productForm, /element\.type === "checkbox" \|\| element\.type === "radio"/);
   assert.match(productForm, /key=\{[\s\S]+actionState\.submissionId/);
   assert.match(
     productForm,

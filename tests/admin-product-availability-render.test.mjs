@@ -1,4 +1,4 @@
-// Renders the real admin product list with synthetic rows: what an admin actually sees for each dimension.
+// Renders the real admin product list and quick-edit panel with synthetic rows: what an admin actually sees for each dimension.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -6,9 +6,10 @@ import { test } from "node:test";
 import ts from "typescript";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import * as availabilityRule from "../lib/products/product-availability.ts";
-import * as prices from "../lib/web-transfer-pricing.ts";
-import * as internalInventory from "../lib/admin/internal-inventory.ts";
+import * as productList from "../lib/admin/product-list.ts";
+import * as stockReasons from "../lib/admin/stock-reasons.ts";
+import * as adminPrice from "../lib/products/admin-price-calculation.ts";
+import * as commercialPricing from "../lib/products/commercial-pricing.ts";
 import { isKnownFixture } from "../lib/commercial-reporting/evidence.ts";
 
 const require = createRequire(import.meta.url);
@@ -17,17 +18,26 @@ function load(file, modules = {}) {
   const output = ts.transpileModule(readFileSync(new URL("../" + file, import.meta.url), "utf8"), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022, esModuleInterop: true },
   }).outputText;
-  new Function("require", "exports", output)((name) => (Object.hasOwn(modules, name) ? modules[name] : require(name)), exports);
+  new Function("require", "exports", output)((name) => (Object.hasOwn(modules, name) ? modules[name] : name.startsWith("@/") ? loadAlias(name, modules) : require(name)), exports);
   return exports;
+}
+// Unmocked project files (shared look, list parts, pricing rules) load as they are.
+function loadAlias(name, modules) {
+  const base = name.slice(2);
+  for (const file of [base + ".ts", base + ".tsx"]) {
+    try { readFileSync(new URL("../" + file, import.meta.url)); } catch { continue; }
+    return load(file, modules);
+  }
+  return require(name);
 }
 
 const h = React.createElement;
-const children = ({ children: content }) => h(React.Fragment, null, content);
-const summary = load("components/admin/products/product-availability-summary.tsx");
+const link = { __esModule: true, default: ({ href, children: content, ...rest }) => h("a", { href, ...rest }, content) };
 const category = { name: "Mates", slug: "mates", is_active: true };
 const product = (id, extra) => ({
   id, name: `Producto ${id}`, slug: id, sku: `SKU-${id}`, status: "active", price: 10000, transfer_price: null, cost: 5000, stock: 2,
-  featured: false, web_visible: true, commercial_blocked: false, historical_identity: false, categories: category, product_images: [], updated_at: "2026-12-10T12:00:00+00:00", ...extra,
+  featured: false, web_visible: true, commercial_blocked: false, historical_identity: false, categories: category,
+  product_images: [{ url: "https://x/y.jpg", is_primary: true, sort_order: 0, alt: "" }], updated_at: "2026-12-10T12:00:00+00:00", ...extra,
 });
 const operational = [
   product("habilitado"),
@@ -37,19 +47,14 @@ const operational = [
 ];
 const historical = [product("historico", { historical_identity: true, status: "archived" })];
 
-function renderPage(params) {
+async function renderPage(params) {
   const calls = [];
+  let rows = [];
   const { default: Page } = load("app/admin/productos/page.tsx", {
     "@/components/admin/admin-nav": { AdminNav: () => null },
-    "@/lib/web-transfer-pricing": prices,
-    "next/link": { __esModule: true, default: ({ href, children: content, ...rest }) => h("a", { href, ...rest }, content) },
-    "@/lib/admin/catalog-review": { catalogIssues: () => [], listingQuality: () => null, LOW_STOCK_LIMIT: 3 },
-    "@/components/admin/get-navigation-form": { GetNavigationForm: ({ children: content }) => h("form", null, content), GetNavigationSubmitButton: children },
-    "@/components/admin/products/quick-edit-product-card": { QuickEditProductCard: ({ product: row, editable, lockedNote, summary: note, editHref }) =>
-      h("section", null, h("h2", null, row.name), `${editable ? "EDITABLE" : "LECTURA"}:${row.id}`, note, lockedNote, editHref ? h("a", { href: editHref }, "Editar") : null) },
-    "@/components/admin/products/product-availability-summary": summary,
-    "@/lib/products/product-availability": availabilityRule,
-    "@/lib/admin/internal-inventory": internalInventory,
+    "next/link": link,
+    "@/components/admin/products/product-list": { ProductList: (props) => { rows = props.rows; return h("ul", null, props.rows.map(row => h("li", { key: row.id }, row.name))); } },
+    "@/lib/admin/product-list": productList,
     "@/lib/admin-session": { requireAdminSession: async () => ({}) },
     "@/lib/commercial-reporting/evidence": { isKnownFixture },
     "@/services/admin": {
@@ -57,23 +62,41 @@ function renderPage(params) {
       getAdminCategories: async () => ({ data: [], error: null }),
     },
   });
-  return Page({ searchParams: Promise.resolve(params) }).then((element) => ({ html: renderToStaticMarkup(element), calls }));
+  const html = renderToStaticMarkup(await Page({ searchParams: Promise.resolve(params) }));
+  return { html, calls, rows };
+}
+
+function renderPanel(row) {
+  const { QuickEditPanel } = load("components/admin/products/quick-edit-panel.tsx", {
+    "next/link": link,
+    "@/app/admin/productos/actions": { quickEditProduct: async () => ({ status: "idle", message: "" }) },
+    "@/components/admin/orders/side-panel": { SidePanel: ({ title, subtitle, children: content, footer }) => h("dialog", null, h("h2", null, title), h("p", null, subtitle), content, footer) },
+    "@/lib/admin/stock-reasons": stockReasons,
+    "@/lib/products/admin-price-calculation": adminPrice,
+    "@/lib/products/commercial-pricing": commercialPricing,
+  });
+  return renderToStaticMarkup(h(QuickEditPanel, { row, onClose: () => {} }));
 }
 
 const rendered = (html, id) => html.includes(`Producto ${id}`);
+const byId = (rows, id) => rows.find(row => row.id === id);
 
-test("each row explains its status, web visibility and new-sale availability with its reasons", async () => {
-  const { html, calls } = await renderPage({});
+test("each row carries why it cannot be sold or seen, and the panel says only that", async () => {
+  const { rows, calls } = await renderPage({});
   assert.equal(calls[0].historical, undefined);
-  assert.match(html, /Venta nueva:<\/span> <span[^>]*>Habilitada/);
-  assert.match(html, /Bloqueado para nuevas ventas/);
-  assert.match(html, /Borrador/);
-  assert.match(html, /En borrador · Sin stock/);
-  assert.match(html, /Oculto en la web/);
-  for (const id of ["habilitado", "bloqueado", "borrador-oculto"]) assert.match(html, new RegExp(`/admin/productos/${id}/editar`));
+  assert.equal(byId(rows, "habilitado").notSold, null);
+  assert.equal(byId(rows, "habilitado").notOnWeb, null);
+  assert.ok(byId(rows, "bloqueado").notSold.includes("Bloqueado para nuevas ventas"));
+  assert.ok(byId(rows, "borrador-oculto").notOnWeb.includes("Oculto en la web"));
   // A component combo keeps its row, without a single-product availability that would misstate its rules.
-  assert.ok(html.includes("Cargador combo"));
-  assert.equal((html.match(/Venta nueva:/g) ?? []).length, 3);
+  assert.equal(byId(rows, "combo-cc").notSold, null);
+  assert.equal(byId(rows, "combo-cc").combo, true);
+
+  const plain = renderPanel(byId(rows, "habilitado"));
+  assert.doesNotMatch(plain, /No se puede vender|No se ve en la web/);
+  assert.match(plain, /href="\/admin\/productos\/habilitado\/editar"/);
+  assert.match(renderPanel(byId(rows, "bloqueado")), /No se puede vender: [^<]*bloqueado para nuevas ventas/);
+  assert.match(renderPanel(byId(rows, "borrador-oculto")), /No se ve en la web: [^<]*oculto en la web/);
 });
 
 test("the availability filter separates enabled, not enabled and hidden products", async () => {
@@ -93,20 +116,23 @@ test("the availability filter separates enabled, not enabled and hidden products
 });
 
 test("historical identities can be consulted read-only, without edit, stock, featured or archive actions", async () => {
-  for (const view of ["", "details"]) {
-    const { html, calls } = await renderPage({ availability: "historical", view });
-    assert.equal(calls[0].historical, true);
-    assert.ok(rendered(html, "historico"));
-    assert.match(html, /Identidad histórica/);
-    assert.doesNotMatch(html, /\/admin\/productos\/historico\/editar/);
-    assert.doesNotMatch(html, /EDITABLE:historico/);
-  }
+  const { rows, calls } = await renderPage({ availability: "historical" });
+  assert.equal(calls[0].historical, true);
+  const row = byId(rows, "historico");
+  assert.equal(row.readOnly, true);
+  assert.equal(row.editable, false);
+  const html = renderPanel(row);
+  assert.match(html, /Registro viejo: sólo consulta/);
+  assert.doesNotMatch(html, /\/admin\/productos\/historico\/editar|<form|name="newStock"|Destacado|Guardar/);
 });
 
-test("the quick edit view edits operational products in place and leaves combos read-only", async () => {
-  const { html } = await renderPage({ view: "details" });
-  assert.match(html, /EDITABLE:habilitado/);
-  assert.match(html, /LECTURA:combo-cc/);
-  assert.match(html, /Combo: sus precios/);
-  assert.match(html, /Venta nueva:/);
+test("the quick edit panel edits operational products and leaves combos read-only", async () => {
+  const { rows } = await renderPage({});
+  const editable = renderPanel(byId(rows, "habilitado"));
+  assert.match(editable, /<form/);
+  assert.match(editable, /name="productId" value="habilitado"/);
+  const combo = renderPanel(byId(rows, "combo-cc"));
+  assert.doesNotMatch(combo, /<form/);
+  assert.match(combo, /Combo: sus precios/);
+  assert.doesNotMatch(combo, /Ver movimientos/);
 });

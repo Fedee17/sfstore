@@ -69,9 +69,9 @@ test("server action submits use one reusable pending button", () => {
 
   assert.match(pendingButton, /useFormStatus\(\)/);
   assert.match(pendingButton, /disabled=\{disabled \|\| pending\}/);
-  assert.match(productPage, /QuickEditProductCard/);
+  assert.match(productPage, /<ProductList /);
   assert.match(inventoryAdjustmentForm, /Ajustando\.\.\./);
-  assert.match(source("components", "admin", "products", "quick-edit-product-card.tsx"), /pending \? "Guardando\.\.\." : "Guardar"/);
+  assert.match(source("components", "admin", "products", "quick-edit-panel.tsx"), /pending \? "Guardando…" : "Guardar"/);
   assert.match(orderActions, /pendingLabel="Registrando\.\.\."/);
   assert.match(orderActions, /pendingLabel="Entregando\.\.\."/);
   assert.match(loginPage, /AdminLoginForm/);

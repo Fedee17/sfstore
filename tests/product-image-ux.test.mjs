@@ -203,21 +203,23 @@ test("saved images support explicit primary, ordering and deletion", () => {
   assert.match(form, /Principal/);
   assert.match(form, /setPrimaryProductImage/);
   assert.match(form, /moveProductImage/);
-  assert.match(form, /direction" value="previous"/);
-  assert.match(form, /direction" value="next"/);
+  assert.match(form, /run\(moveProductImage, selected\.id, "previous"\)/);
+  assert.match(form, /run\(moveProductImage, selected\.id, "next"\)/);
+  assert.match(form, /data\.set\("direction", direction\)/);
+  assert.match(form, /data\.set\("returnTo", returnTo\)/);
   assert.match(form, /deleteProductImage/);
 });
 
 test("products without stored or pending images have explicit empty states", () => {
-  assert.match(form, /todavía no tiene imágenes cargadas/);
+  assert.match(form, /product \? "Sin fotos"/);
   assert.match(form, /pendingImages\.length > 0/);
 });
 
-test("the photo uploader opens the form instead of hiding in «Ver otros datos del producto»", () => {
+test("the photo uploader is its own row of the product sheet, inside the form", () => {
   const form = readFileSync(new URL("../components/admin/products/product-form.tsx", import.meta.url), "utf8");
   const uploader = form.indexOf('name="productImages"');
-  const collapsed = form.indexOf("<ProductFormFields collapsed=");
-  assert.ok(uploader > 0 && collapsed > 0);
-  assert.ok(uploader < collapsed, "the uploader must render before the collapsible section");
-  assert.ok(uploader > form.indexOf("<form\n"), "the uploader stays inside the product form");
+  assert.ok(uploader > form.indexOf("const photoRow = ("), "the uploader lives in the Fotos row");
+  assert.ok(uploader < form.indexOf("const nameRow ="));
+  assert.match(form, /\["photos", photoRow\]/);
+  assert.match(form, /<form\n[\s\S]+rows\.map/, "the rows stay inside the product form");
 });

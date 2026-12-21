@@ -156,18 +156,20 @@ test("the editor reads the commercial columns of the product it shows", () => {
     assert.match(editor, new RegExp(`\\b${column}\\b`), column);
   }
   const page = source("app", "admin", "productos", "[id]", "editar", "page.tsx");
-  assert.match(page, /ProductAvailabilitySummary/);
+  // Only what is wrong shows, above the sheet (approved sheet mockup 21/12).
+  assert.match(page, /<AvailabilityStrip availability=\{availability\} \/>/);
+  assert.match(page, /readOnly=\{Boolean\(availability\?\.historical\) && !connector\}/);
 });
 
 test("the admin list shows the reason and filters by availability through the shared rule", () => {
-  const page = source("app", "admin", "productos", "page.tsx");
+  const page = source("lib", "admin", "product-list.ts");
   assert.match(page, /adminProductAvailability\(/);
-  assert.match(page, /ProductAvailabilitySummary/);
   for (const value of ["sellable", "unavailable", "hidden", "historical"]) {
     assert.match(page, new RegExp(`"${value}"`), value);
   }
   // Historical identities are read-only: no edit link, stock adjustment, featured toggle or archive.
   assert.match(page, /readOnly/);
+  assert.match(source("components", "admin", "products", "quick-edit-panel.tsx"), /No se puede vender: /);
 });
 
 test("the quick edit re-checks the historical guard in the write and fails closed when nothing was updated", () => {

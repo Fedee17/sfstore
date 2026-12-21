@@ -80,7 +80,7 @@ export default async function AdminSalesPage({ searchParams }: HistoryParams) {
       <details className="relative">
         <summary className={adminUi.secondary + " cursor-pointer list-none [&::-webkit-details-marker]:hidden"}>Más</summary>
         <ul className={adminUi.list + " absolute right-0 z-10 mt-2 w-72"}>
-          {[["/admin/analytics?month=" + month, "Informe del mes"], ["/admin/inventario?view=health#stock-risk-title", "Qué hay que reponer"], ["/admin/inventario?view=health#stock-idle-title", "Productos sin venderse hace 60 días"]].map(([to, text]) => <li key={to} className={rowItem}><Link href={to} className={rowClass + " min-h-12 text-[.9375rem] font-semibold"}>{text}</Link></li>)}
+          {[["/admin/analytics?month=" + month, "Informe del mes"], ["/admin/inventario#stock-risk-title", "Qué hay que reponer"], ["/admin/inventario#stock-idle-title", "Productos sin venderse hace 60 días"]].map(([to, text]) => <li key={to} className={rowItem}><Link href={to} className={rowClass + " min-h-12 text-[.9375rem] font-semibold"}>{text}</Link></li>)}
         </ul>
       </details>
     </header>

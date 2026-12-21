@@ -1,5 +1,5 @@
 import { adminMoneyText, parseAdminMoneyInput } from "@/lib/products/admin-price-calculation";
-import { calculateCommercialPrices, effectiveRatePpm, evaluateCommercialPrice, SFSTORE_PAYMENT_COSTS } from "@/lib/products/commercial-pricing";
+import { calculateCommercialPrices, effectiveRatePpm, evaluateCommercialPrice, MAX_INSTALLMENTS, SFSTORE_PAYMENT_COSTS } from "@/lib/products/commercial-pricing";
 import type { PaymentCostTable } from "@/lib/products/commercial-pricing";
 
 const zero = BigInt(0);
@@ -11,6 +11,28 @@ const decimal = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 6 });
 export const money = (cents: bigint) => currency.format(Number(cents) / 100);
 export const percent = (value: number) => decimal.format(value) + "%";
 export type PricePair = { list: string; cash: string };
+
+/** «3 de $X», or with a one-peso difference when the price does not split evenly. */
+export function installmentText(price: bigint) {
+  const count = BigInt(MAX_INSTALLMENTS);
+  const installment = price / count;
+  const remainder = Number(price % count);
+  if (!remainder) return `${MAX_INSTALLMENTS} de ${money(installment)}`;
+  return `${count - BigInt(remainder)} de ${money(installment)} y ${remainder} de ${money(installment + BigInt(1))}`;
+}
+
+/** Cash saving against the list price; undefined when the cash price is not below it. */
+export function cashSaving(list: bigint, cash: bigint) {
+  if (list <= zero || cash >= list) return undefined;
+  return { cents: list - cash, percentage: Math.round(Number(list - cash) / Number(list) * 10_000) / 100 };
+}
+
+/** Short name of a payment method inside a sentence: «1 pago», «3 cuotas», «transferencia». */
+export function methodShortName(id: string) {
+  const installments = /^mercadopago-(\d+)$/.exec(id)?.[1];
+  if (installments) return installments === "1" ? "1 pago" : `${installments} cuotas`;
+  return id === "transfer" ? "transferencia" : id === "cash" ? "efectivo" : id;
+}
 export type ProfitInput = { unit: "money" | "percent"; value: string };
 type CostInputs = {
   purchase: string;
