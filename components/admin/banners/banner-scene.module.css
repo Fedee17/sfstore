@@ -1,0 +1,39 @@
+/* The home banner as the store draws it (components/home-hero-slider.module.css), sized by its own width instead of
+   the window: «Computadora» scales the 1088 px desktop banner; «Celular» is the store below 640 px (square photo and
+   the copy on the olive panel). «auto» follows the space it has, like the store. Colors come from the boutique tokens. */
+.canvas { width: 100%; container-type: inline-size; }
+.auto, .cel { container: banner / inline-size; }
+.cel { max-width: 360px; margin-inline: auto; }
+
+.frame { overflow: hidden; border: 1px solid var(--boutique-border); border-radius: 2rem; background: var(--boutique-surface); box-shadow: var(--boutique-shadow); }
+.scene { position: relative; isolation: isolate; display: flex; align-items: center; aspect-ratio: 1600 / 616; background: var(--boutique-action-hover); }
+.media { position: absolute; inset: 0; }
+.photo { display: block; width: 100%; height: 100%; object-fit: cover; object-position: var(--banner-position, right center); }
+.photoCel { display: none; }
+.blank { width: 100%; height: 100%; background: var(--boutique-muted); }
+.shade { position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(to right, rgba(0,0,0,.65), rgba(0,0,0,.52) 37%, transparent 44%); }
+.copy { position: relative; z-index: 2; display: flex; width: 43.66cqw; flex-direction: column; align-items: flex-start; gap: 1.47cqw; padding: 3.68cqw; color: white; }
+.title { width: 100%; max-width: 36.3cqw; font-size: 3.68cqw; line-height: 1.1; font-weight: 600; overflow-wrap: anywhere; }
+.description { width: 100%; max-width: 33.1cqw; font-size: 1.65cqw; line-height: 1.45; overflow-wrap: anywhere; }
+.cta { display: inline-flex; max-width: 100%; align-items: center; border: 1px solid var(--boutique-contact-border); border-radius: 999px; padding: 1.1cqw 1.84cqw; background: var(--boutique-contact-background); box-shadow: var(--boutique-contact-shadow); color: var(--boutique-olive); font-size: 1.29cqw; font-weight: 600; white-space: nowrap; }
+
+@container banner (width < 640px) {
+  .scene { display: flex; flex-direction: column; align-items: stretch; aspect-ratio: auto; background: var(--boutique-buy-background); }
+  .media { position: relative; inset: auto; order: 1; aspect-ratio: 1; overflow: hidden; }
+  .photo { object-position: center 62%; }
+  .photoPc { display: none; }
+  .photoCel { display: block; }
+  .shade { display: none; }
+  .copy { order: 2; width: 100%; gap: 8px; padding: 16px 18px 18px; color: var(--boutique-surface); }
+  .title { max-width: none; min-block-size: 52px; font-size: 22px; line-height: 26px; font-weight: 750; letter-spacing: -.02em; }
+  .description { max-width: none; font-size: 14px; line-height: 20px; }
+  .cta { min-height: 44px; padding: 11px 20px; font-size: 14px; }
+}
+
+/* Editor: the texts are written on the banner itself. */
+.editable { display: block; width: 100%; min-width: 0; resize: none; overflow: hidden; border: 0; border-radius: 3px; background: none; padding: 0; color: inherit; font: inherit; letter-spacing: inherit; field-sizing: content; outline: 1px dashed color-mix(in srgb, currentColor 55%, transparent); outline-offset: 4px; }
+.editable:hover { outline-color: currentColor; }
+.editable:focus { outline: 2px solid currentColor; }
+.editable[aria-invalid="true"] { outline: 2px solid var(--boutique-danger); }
+.editable::placeholder { color: color-mix(in srgb, currentColor 75%, transparent); }
+.cta .editable { width: auto; min-width: 6ch; text-align: center; }

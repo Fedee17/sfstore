@@ -15,6 +15,7 @@ import {
 export type BannerFormState = { status: "idle" } | { status: "error"; message: string; errors?: Partial<Record<BannerField | "desktopImage" | "mobileImage", string>> };
 
 const LIST = "/admin/configuracion/banners";
+const SORTING = `${LIST}?orden=1`;
 const EXTENSIONS: Record<string, string> = { "image/webp": "webp", "image/jpeg": "jpg", "image/png": "png" };
 
 function refresh() {
@@ -99,29 +100,29 @@ export async function saveHomeBanner(_: BannerFormState, form: FormData): Promis
   // Only images this banner no longer uses, and only inside banners/: the original /home images are never touched.
   await removeObjects(replaced.filter(url => url && url !== desktopUrl && url !== mobileUrl));
   refresh();
-  redirect(`${LIST}?guardado=1`);
+  redirect(`${LIST}?guardado=${bannerId}`);
 }
 
-/** Moves a banner one place up or down and renumbers the whole list 1..n. */
+/** Moves a banner one place up or down and renumbers the whole list 1..n. The list stays in «Cambiar orden». */
 export async function moveHomeBanner(form: FormData) {
   await requireAdminActionSession();
   const id = String(form.get("id") ?? ""), direction = form.get("direction");
-  if (!isUuid(id) || (direction !== "up" && direction !== "down")) redirect(`${LIST}?error=1`);
+  if (!isUuid(id) || (direction !== "up" && direction !== "down")) redirect(`${SORTING}&error=1`);
   const client = getSupabaseAdminClient();
   const { data, error } = await client.from("home_banners").select("id,sort_order").order("sort_order").order("id");
-  if (error || !data) redirect(`${LIST}?error=1`);
+  if (error || !data) redirect(`${SORTING}&error=1`);
   const ids = data.map(row => row.id as string), from = ids.indexOf(id), to = from + (direction === "up" ? -1 : 1);
-  if (from < 0) redirect(`${LIST}?error=1`);
+  if (from < 0) redirect(`${SORTING}&error=1`);
   if (to >= 0 && to < ids.length) {
     [ids[from], ids[to]] = [ids[to], ids[from]];
     for (const [index, rowId] of ids.entries()) {
       if (data.find(row => row.id === rowId)?.sort_order === index + 1) continue;
       const { error: writeError } = await client.from("home_banners").update({ sort_order: index + 1 }).eq("id", rowId);
-      if (writeError) { refresh(); redirect(`${LIST}?error=1`); }
+      if (writeError) { refresh(); redirect(`${SORTING}&error=1`); }
     }
     refresh();
   }
-  redirect(LIST);
+  redirect(SORTING);
 }
 
 /** Pauses or shows a banner again; its dates still apply when it is on. */
@@ -132,7 +133,7 @@ export async function toggleHomeBanner(form: FormData) {
   const { error } = await getSupabaseAdminClient().from("home_banners").update({ active, updated_at: new Date().toISOString() }).eq("id", id);
   if (error) redirect(`${LIST}?error=1`);
   refresh();
-  redirect(LIST);
+  redirect(`${LIST}?cambiado=${id}`);
 }
 
 /** Deletes a banner and its uploaded images. */

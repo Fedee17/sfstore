@@ -32,7 +32,7 @@ test('admin login with real local Supabase, official Turnstile test widget and p
       await page.getByText('Email o contraseña incorrectos.',{exact:true}).waitFor();
       await page.waitForFunction(()=>document.querySelector('[name=captchaToken]')?.value?.length>0);
       await page.locator('[name=email]').fill(email);await page.locator('[name=password]').fill(password);await page.getByRole('button',{name:'Entrar',exact:true}).click();await page.waitForURL(base+'/admin');
-      await page.goto(base+'/admin/configuracion');await page.getByRole('heading',{name:'Datos de la tienda',exact:true}).waitFor();await context.close();
+      await page.goto(base+'/admin/configuracion');await page.getByRole('heading',{name:'Lo que ven tus clientes',exact:true}).waitFor();await context.close();
     });
     await t.test('valid credentials from a non-allowlisted buyer never authorize admin',async()=>{
       const buyerEmail='buyer-admin-captcha-'+randomUUID()+'@staging.invalid',buyerPassword=randomBytes(24).toString('hex');

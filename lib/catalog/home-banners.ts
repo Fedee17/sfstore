@@ -40,7 +40,7 @@ export function isInternalHref(href: unknown): href is string {
 
 const LOCAL = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/;
 /** «2026-12-01T00:00» typed in Argentina → ISO instant; null when empty; undefined when invalid. */
-function fromLocalInput(value: unknown): string | null | undefined {
+export function fromLocalInput(value: unknown): string | null | undefined {
   const text = typeof value === "string" ? value.trim() : "";
   if (!text) return null;
   const m = LOCAL.exec(text);
