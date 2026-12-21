@@ -57,7 +57,7 @@ test('simple products and the two virtual connectors keep only their own photogr
  for(const connector of ['cc','lightning']) useCartStore.getState().addItem({...head,id:`virtual-${connector}`,kind:'combo',familyName:undefined,name:`Combo ${connector}`,images:[photo(`/combo-${connector}.svg`)],price:30666.67,transferPrice:23000,combo:{presentationId:'recipe',connector,priceVersion:'v1',recipeName:'Test',head,cable:{...cable,id:connector}}});
  assert.deepEqual(useCartStore.getState().items.map(i=>[cartItemKey(i),i.primaryImageUrl]),[['recipe:cc','/combo-cc.svg'],['recipe:lightning','/combo-lightning.svg']]);
  assert.equal(prices.getWebTransferSubtotal(useCartStore.getState().items),46000);
- useCartStore.getState().clearCart();useCartStore.getState().addCombo('recipe','Legacy','cc',30666.67,'v1',head,cable);
+ useCartStore.getState().clearCart();useCartStore.getState().addCombo('recipe','Legacy','cc',30666.67,23000,'v1',head,cable);
  assert.equal(useCartStore.getState().items[0].primaryImageUrl,undefined);
 });
 

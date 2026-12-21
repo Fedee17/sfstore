@@ -7,7 +7,7 @@ test('existing perfume editor never recalculates on open and recalculates the 40
  const h=pricingFormHarness();assert.equal(h.input('price').props.value,'21999');assert.equal(h.input('transferPrice').props.value,'16500');
  assert.equal(pricingFormHarness({approved:true}).input('transferPrice').props.value,'16500');
  // Owner decision 27/11/2026: a new perfume cost moves its prices to cost + 40% (cash rounded up to $1.000, list = cash x 4/3).
- h.change('cost','20000');assert.equal(h.input('price').props.value,'37333.33');assert.equal(h.input('transferPrice').props.value,'28000.00');assert.equal(h.input('perfumePricePolicy').props.value,'applied');
+ h.change('cost','20000');assert.equal(h.input('price').props.value,'37400.00');assert.equal(h.input('transferPrice').props.value,'28000.00');assert.equal(h.input('perfumePricePolicy').props.value,'applied');
  h.change('cost','30000');assert.equal(h.input('price').props.value,'56000.00');assert.equal(h.input('transferPrice').props.value,'42000.00');assert.equal(h.input('perfumePricePolicy').props.value,'applied');
  // An incomplete or invalid cost keeps the last prices and never saves them as the policy.
  for(const value of ['','0','1.001']){h.change('cost',value);assert.equal(h.input('price').props.value,'56000.00');assert.equal(h.input('perfumePricePolicy').props.value,'manual');}

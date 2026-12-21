@@ -181,7 +181,7 @@ export async function POST(request:Request){try{
   const offers=(await probe({op:'offers',head:f.head})).data;
   let order;
   await check('real cart -> serializer -> checkout HTTP -> real Auth -> PostgREST -> RPC -> frozen receipt',async()=>{
-   for(const connector of ['cc','lightning']){const offer=offers.find(o=>o.connector===connector);assert.equal(useCartStore.getState().addCombo(offer.presentationId,offer.name,connector,offer.listPrice,offer.priceVersion,offer.head,offer.cable),true);}
+   for(const connector of ['cc','lightning']){const offer=offers.find(o=>o.connector===connector);assert.equal(useCartStore.getState().addCombo(offer.presentationId,offer.name,connector,offer.listPrice,offer.transferPrice,offer.priceVersion,offer.head,offer.cable),true);}
    const input={customer:{fullName:'SYNTHETIC',phone:'TEST'},paymentMethod:'transfer',shipping:{method:'pickup'},items:useCartStore.getState().items};
    order=await createOrderFromCheckout(input);assert.equal(order.total,46000);assert.equal(order.subtotal,61333.34);
    const before=await stock(f.head),retry=await createOrderFromCheckout(input);assert.equal(retry.id,order.id);assert.equal(await stock(f.head),before);

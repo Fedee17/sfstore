@@ -68,8 +68,8 @@ test('simple SKU, selected variants, individual components and combos cannot byp
     assert.equal(useCartStore.getState().items.length,0);
     const head=product(22000,{id:'head'}),cable=product(15800,{id:'cc'});
     assert.equal(useCartStore.getState().addComponents({...head,price},cable),false);
-    assert.equal(useCartStore.getState().addCombo('combo','Combo','cc',price,'v1',head,cable),false);
-    assert.equal(useCartStore.getState().addCombo('combo','Combo','cc',30666.67,'v1',{...head,price},cable),false);
+    assert.equal(useCartStore.getState().addCombo('combo','Combo','cc',price,23000,'v1',head,cable),false);
+    assert.equal(useCartStore.getState().addCombo('combo','Combo','cc',30666.67,23000,'v1',{...head,price},cable),false);
     assert.equal(useCartStore.getState().subtotal,0);
   }
   useCartStore.getState().addItem(product(100));useCartStore.getState().increaseQuantity('test');
