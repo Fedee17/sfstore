@@ -1,11 +1,13 @@
 "use client";
 
-import { startTransition, useActionState, useMemo, useRef, useState, useTransition, type FormEvent, type KeyboardEvent, type RefObject } from "react";
+import { startTransition, useActionState, useEffect, useMemo, useRef, useState, useTransition, type FormEvent, type KeyboardEvent, type RefObject } from "react";
 
 import {
   createPurchaseProductAction,
   createSupplierAction,
   savePurchaseDraftAction,
+  type CreatePurchaseProductActionResult,
+  type CreatePurchaseSupplierActionResult,
   type SavePurchaseDraftActionState,
 } from "@/app/admin/compras/actions";
 import { adminUi } from "@/components/admin/admin-ui";
@@ -16,7 +18,7 @@ import { adminMoney, adminMoneyFromCents } from "@/lib/admin/money";
 import { commercialDate } from "@/lib/commercial-reporting/periods";
 import { parseMoneyInputCents } from "@/lib/money-input";
 import { calculatePurchaseDraft } from "@/lib/purchases/calculation";
-import { draftCostText, draftDateHint, draftLineProblem, guessDraftCategory, supplierSuggestions, validDraftQuantity } from "@/lib/purchases/draft-form";
+import { draftCostText, draftDateHint, draftLineProblem, draftSnapshotKey, guessDraftCategory, readDraftSnapshot, supplierSuggestions, validDraftQuantity, type DraftSnapshot } from "@/lib/purchases/draft-form";
 import type { AdminCategory } from "@/services/admin";
 import type { Purchase, PurchaseProduct } from "@/services/purchases";
 import type { Supplier } from "@/services/suppliers";
@@ -31,6 +33,7 @@ type Message = { at: string; text: string; bad?: boolean } | null;
 const ENTRY = "entry";
 const EMPTY_ENTRY = { productId: "", query: "", quantity: "1", cost: "" };
 const IDLE: SavePurchaseDraftActionState = { status: "idle", message: "" };
+const CONNECTION_PROBLEM = "No se pudo conectar. Lo cargado queda guardado en este navegador: recargá la página y probá de nuevo.";
 const lineGrid = "grid grid-cols-[5.5rem_minmax(0,1fr)_auto] items-end gap-3 sm:grid-cols-[minmax(0,1fr)_6.5rem_9.75rem_auto]";
 const list = adminUi.list.replace("overflow-hidden ", "");
 const warnTag = adminUi.tag + " ml-1.5 bg-sf-warning-soft text-sf-warning";
@@ -113,6 +116,43 @@ export function PurchaseDraftForm({ suppliers: initialSuppliers, products: initi
   const shippingRef = useRef<HTMLInputElement>(null);
   const dateFold = useRef<HTMLDivElement>(null);
   const dateRef = useRef<HTMLInputElement>(null);
+
+  // What is being loaded is kept in this browser while typing: a reload, a new version of the site or an expired
+  // session bring it back instead of losing it (owner 21/12: «de un momento para el otro perdí todo»).
+  const snapshotKey = draftSnapshotKey(purchase?.id);
+  const snapshotBase = purchase?.updated_at ?? "";
+  const [recovery, setRecovery] = useState<"checking" | "none" | "restored">("checking");
+  useEffect(() => {
+    let snapshot: DraftSnapshot | null = null;
+    try { snapshot = readDraftSnapshot(localStorage.getItem(snapshotKey), snapshotBase, Date.now()); } catch {}
+    /* eslint-disable react-hooks/set-state-in-effect -- localStorage only exists after hydration */
+    if (!snapshot) { setRecovery("none"); return; }
+    const kept = snapshot;
+    setProducts((current) => [...current, ...kept.products.filter((product) => !current.some((candidate) => candidate.id === product.id)) as PurchaseProduct[]].sort(byName));
+    if (!kept.supplierId || initialSuppliers.some((candidate) => candidate.id === kept.supplierId && candidate.is_active)) setSupplierId(kept.supplierId);
+    setPurchaseDate(kept.purchaseDate || today);
+    setNotes(kept.notes);
+    setShipping(kept.shipping);
+    setLines(kept.lines);
+    setEntry(kept.entry);
+    setRecovery("restored");
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, [snapshotKey, snapshotBase, initialSuppliers, today]);
+  useEffect(() => {
+    if (recovery === "checking") return;
+    try {
+      if (!lines.length && !entry.query.trim()) return localStorage.removeItem(snapshotKey);
+      const used = new Set([...lines.map((line) => line.productId), entry.productId]);
+      const snapshot: DraftSnapshot = { savedAt: Date.now(), base: snapshotBase, supplierId, purchaseDate, notes, shipping, lines, entry,
+        products: products.filter((product) => used.has(product.id)).map(({ id, name, slug, sku, cost, status, category_id }) => ({ id, name, slug, sku, cost, status, category_id })) };
+      localStorage.setItem(snapshotKey, JSON.stringify(snapshot));
+    } catch {}
+  }, [recovery, snapshotKey, snapshotBase, supplierId, purchaseDate, notes, shipping, lines, entry, products]);
+
+  function startOver() {
+    try { localStorage.removeItem(snapshotKey); } catch {}
+    window.location.reload();
+  }
 
   const preview = useMemo(() => {
     if (!lines.length) return { calculation: null, error: "" };
@@ -221,7 +261,7 @@ export function PurchaseDraftForm({ suppliers: initialSuppliers, products: initi
     const target = creating.at;
     setCreateError("");
     startCreatingProduct(async () => {
-      const result = await createPurchaseProductAction({ ...values, purchaseId: purchase?.id });
+      const result = await createPurchaseProductAction({ ...values, purchaseId: purchase?.id }).catch((): CreatePurchaseProductActionResult => ({ status: "error", message: CONNECTION_PROBLEM }));
       if (!result.product) {
         setCreateError(result.message);
         return;
@@ -238,7 +278,7 @@ export function PurchaseDraftForm({ suppliers: initialSuppliers, products: initi
   function submitSupplierCreate(values: { name: string; notes: string }) {
     setSupplierError("");
     startCreatingSupplier(async () => {
-      const result = await createSupplierAction(values);
+      const result = await createSupplierAction(values).catch((): CreatePurchaseSupplierActionResult => ({ status: "error", message: CONNECTION_PROBLEM }));
       const created = result.supplier;
       if (!created) {
         setSupplierError(result.message);
@@ -314,6 +354,10 @@ export function PurchaseDraftForm({ suppliers: initialSuppliers, products: initi
 
   return <form onSubmit={save} onKeyDown={blockEnter} className="mt-5">
     <UnsavedChangesGuard enabled={!saving} revision={JSON.stringify([supplierId, purchaseDate, notes, shipping, lines])} />
+    {recovery === "restored" ? <p role="status" className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl bg-sf-success-soft px-4 py-3 font-semibold text-sf-success">
+      Recuperé lo que estabas cargando.
+      <button type="button" onClick={startOver} className={adminUi.link + " font-semibold"}>Empezar de cero</button>
+    </p> : null}
 
     <div className="flex flex-wrap items-end gap-x-4">
       <label className={fieldLabel + " min-w-[12rem] max-w-[420px] flex-1"}>Proveedor

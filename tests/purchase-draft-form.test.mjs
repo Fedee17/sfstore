@@ -10,6 +10,8 @@ const {
   draftDateHint,
   guessDraftCategory,
   supplierSuggestions,
+  draftSnapshotKey,
+  readDraftSnapshot,
 } = await import(new URL("../lib/purchases/draft-form.ts", import.meta.url).href);
 const read = (file) => readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
 
@@ -93,6 +95,24 @@ test("with the search empty, the supplier's products bought before are offered f
   assert.deepEqual(supplierSuggestions(catalog, undefined, []), []);
 });
 
+test("what is being loaded comes back after a reload only when it is well formed, recent, of the same draft and not empty", () => {
+  const now = Date.UTC(2026, 11, 21);
+  const snap = { savedAt: now - 60_000, base: "", supplierId: "s1", purchaseDate: "2026-12-21", notes: "", shipping: "",
+    lines: [{ key: "k", productId: "a", query: "A", quantity: "2", cost: "100" }], entry: { productId: "", query: "", quantity: "1", cost: "" },
+    products: [{ id: "a", name: "A", slug: "a", sku: null, cost: 100, status: "draft" }] };
+  const text = JSON.stringify(snap);
+  assert.equal(draftSnapshotKey(), "sfstore:compra:nueva");
+  assert.equal(draftSnapshotKey("p1"), "sfstore:compra:p1");
+  assert.deepEqual(readDraftSnapshot(text, "", now), snap);
+  assert.equal(readDraftSnapshot(text, "2026-12-20T10:00:00Z", now), null, "a draft saved again since then is not overwritten");
+  assert.equal(readDraftSnapshot(text, "", now + 8 * 86_400_000), null);
+  assert.equal(readDraftSnapshot("{roto", "", now), null);
+  assert.equal(readDraftSnapshot(JSON.stringify({ ...snap, lines: [{ key: 1 }] }), "", now), null);
+  assert.equal(readDraftSnapshot(JSON.stringify({ ...snap, lines: [] }), "", now), null, "nothing loaded, nothing to offer");
+  assert.ok(readDraftSnapshot(JSON.stringify({ ...snap, lines: [], entry: { ...snap.entry, query: "Lattafa" } }), "", now));
+  assert.equal(readDraftSnapshot(null, "", now), null);
+});
+
 test("Nueva compra keeps a supplier, one entry row, the loaded lines, folded extras and one olive save", () => {
   const form = read("components/admin/purchases/purchase-draft-form.tsx");
   const picker = read("components/admin/purchases/draft/product-picker.tsx");
@@ -112,4 +132,15 @@ test("Nueva compra keeps a supplier, one entry row, the loaded lines, folded ext
   assert.match(picker, /ya está en el renglón/);
   assert.match(actions, /export async function savePurchaseDraftAction\(\s*_previousState: SavePurchaseDraftActionState,/);
   assert.doesNotMatch(form, /\.toFixed\(2\)|"0\.00"/);
+});
+
+test("Nueva compra keeps what is being loaded in the browser and forgets it once the draft is saved", () => {
+  const form = readFileSync("components/admin/purchases/purchase-draft-form.tsx", "utf8");
+  const detail = readFileSync("app/admin/compras/[id]/page.tsx", "utf8");
+  assert.match(form, /readDraftSnapshot\(localStorage\.getItem\(snapshotKey\), snapshotBase, Date\.now\(\)\)/);
+  assert.match(form, /localStorage\.setItem\(snapshotKey, JSON\.stringify\(snapshot\)\)/);
+  assert.match(form, /Recuperé lo que estabas cargando\./);
+  assert.match(form, /Empezar de cero/);
+  assert.match(form, /\.catch\(\(\): CreatePurchaseProductActionResult => \(\{ status: "error", message: CONNECTION_PROBLEM \}\)\)/);
+  assert.match(detail, /saved \? <ForgetDraftSnapshot purchaseId=\{purchase\.id\} \/> : null/);
 });
