@@ -1,15 +1,22 @@
+import Link from "next/link";
+import { adminUi } from "@/components/admin/admin-ui";
 import { ShippingQuotationForm } from "@/components/admin/checkout-manual-forms";
-import { checkoutDate, checkoutMoney } from "@/lib/admin/checkout-presentation";
-import type { listShippingQuotationRequests } from "@/services/checkout-manual-admin";
-import styles from "./checkout-admin.module.css";
+import { Facts } from "@/components/admin/orders/list-parts";
+import { SidePanel } from "@/components/admin/orders/side-panel";
+import { quotePanelId, type CheckoutQuotation } from "@/lib/admin/checkout-inbox";
+import { checkoutDate, checkoutMoney, checkoutQuoteNotice } from "@/lib/admin/checkout-presentation";
 
-type Quotation = Awaited<ReturnType<typeof listShippingQuotationRequests>>[number];
-export function CheckoutQuotationCard({ quote }: { quote: Quotation }) {
-  const customer=quote.request.customer, shipping=quote.request.shipping;
-  return <article className={styles.card}>
-    <div className={styles.cardHead}><div className={styles.identity}><span className={styles.badge} data-tone={quote.status==="requested"?"warning":"success"}>{quote.status==="requested"?"Envío por cotizar":"Cotización registrada"}</span><h2>{customer.fullName}</h2><p className={styles.muted}>{customer.phone}</p></div><p className={styles.muted}>{checkoutDate(quote.created_at)}</p></div>
-    <dl className={styles.facts}><div><dt>Destino</dt><dd>{shipping.city}, {shipping.province}<br/>{shipping.address} · CP {shipping.postalCode}</dd></div><div><dt>Estado del pedido</dt><dd>{quote.accepted_order_id?"Pedido creado":"Sin pedido ni reserva"}</dd></div></dl>
-    <ul className={styles.products}>{quote.items.map(item=><li key={item.productId}>{item.quantity} × {item.name}</li>)}</ul>
-    {quote.status==="requested"?<details className={styles.disclosure}><summary>Cargar costo de envío</summary><ShippingQuotationForm quoteId={quote.id}/></details>:<div className={styles.notice}>Envío: <strong>{checkoutMoney(quote.shipping_fee)}</strong> · Total: <strong>{checkoutMoney(quote.quoted_total)}</strong><br/>Válida hasta {checkoutDate(quote.valid_until)}. {quote.accepted_order_id?"Aceptada por el comprador.":"Pendiente de aceptación del comprador."}</div>}
-  </article>;
+export function CheckoutQuotationPanel({ quote, now }: { quote: CheckoutQuotation; now: string }) {
+  const { customer, shipping } = quote.request;
+  const requested = quote.status === "requested";
+  const notice = checkoutQuoteNotice(quote, now);
+  return <SidePanel id={quotePanelId(quote.id)} title={`${requested ? "Poner precio al envío" : "Cotización"}: ${customer.fullName}`} subtitle={`${checkoutDate(quote.created_at)}, ${quote.accepted_order_id ? "pedido creado" : "sin pedido ni reserva"}`}>
+    <article className="grid gap-5">
+      <ul className="grid gap-1 text-lg font-semibold">{quote.items.map(item => <li key={item.productId}>{item.quantity} × {item.name}</li>)}</ul>
+      <p className="wrap-anywhere">{shipping.address}<br />{shipping.city}, {shipping.province}, CP {shipping.postalCode}</p>
+      {requested ? <ShippingQuotationForm quoteId={quote.id} /> : <p className={adminUi.note}>{quote.accepted_order_id ? "El comprador la aceptó." : quote.valid_until && Date.parse(quote.valid_until) <= Date.parse(now) ? "Venció sin que el comprador la aceptara." : "Falta que el comprador la acepte."}</p>}
+      {notice?.whatsappUrl ? <Link href={notice.whatsappUrl} prefetch={false} target="_blank" rel="noopener noreferrer" className={adminUi.primary}>Avisar el total por WhatsApp</Link> : notice?.phoneIssue ? <p className={adminUi.note}>{notice.phoneIssue}</p> : null}
+      <Facts rows={[["Teléfono", customer.phone], ...(requested ? [] : [["Envío", checkoutMoney(quote.shipping_fee)], ["Total", checkoutMoney(quote.quoted_total)], ["Válida hasta", checkoutDate(quote.valid_until)]] as [string, string][])]} />
+    </article>
+  </SidePanel>;
 }

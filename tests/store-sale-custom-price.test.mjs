@@ -23,7 +23,7 @@ test("initial physical unit price applies 25 percent from list, ignoring stored 
 
 test("catalog preview remains submitted separately from the editable agreed price", () => {
   assert.match(form, /name="unitPrice"/i);
-  assert.match(form, /const suggested = suggestedPricing.items\[index\].unitPrice/);
+  assert.match(form, /suggested = suggestedPricing.items\[index\].unitPrice/);
   assert.match(form, /name="unitPrice" value=\{suggested.toFixed\(2\)\}/);
   assert.match(form, /name="saleUnitPrice"/);
   assert.match(service, /sale_unit_price: item.saleUnitPrice/);

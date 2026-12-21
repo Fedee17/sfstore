@@ -11,6 +11,7 @@ const source = (...segments) => readFileSync(join(root, ...segments), "utf8");
 const service = source("services", "store-sales.ts");
 const listPage = source("app", "admin", "ventas", "page.tsx");
 const detailPage = source("app", "admin", "ventas", "[id]", "page.tsx");
+const saleScreen = source("components", "admin", "sales", "sale-detail.tsx");
 
 const orderNumber = "SF-L-20260918233449-C65DF7";
 
@@ -62,15 +63,17 @@ test("the list reuses item snapshots without a separate product query", () => {
   assert.doesNotMatch(service, /listStoreSales[\s\S]+\.from\("products"\)/i);
 });
 
-test("the list keeps payment status, total and technical order number", () => {
-  assert.match(listPage, /paymentLabels\[fact\.original\.payment_status\]/i);
-  assert.match(listPage, /displayCents\(fact\.totalCents\)/i);
-  assert.match(listPage, /Venta \{fact\.original\.order_number\}/i);
+test("the list says the total, what is owed and how a sale without debt ended", () => {
+  assert.match(listPage, /displayCents\(sale\.totalCents\)/i);
+  assert.match(listPage, /"Falta cobrar"/);
+  assert.match(listPage, /"Cancelada"/);
+  assert.match(listPage, /"Reintegrada"/);
 });
 
 test("the protected detail uses the same display rule and stays accessible", () => {
   assert.match(detailPage, /await requireAdminSession\(\)/i);
   assert.match(detailPage, /getStoreSaleDisplayName/i);
-  assert.match(detailPage, /Venta \{sale\.order_number\}/i);
+  assert.match(detailPage, /\["Número", sale\.order_number\]/);
   assert.match(detailPage, /sale\.order_items\.map/i);
+  assert.match(saleScreen, /lines\.map\(line =>/);
 });

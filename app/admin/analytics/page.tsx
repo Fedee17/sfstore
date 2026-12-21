@@ -6,6 +6,7 @@ import { adminMoneyFromCents } from "@/lib/admin/money";
 import { AdminNav } from "@/components/admin/admin-nav";
 import { requireAdminSession } from "@/lib/admin-session";
 import { commercialDate } from "@/lib/commercial-reporting/periods";
+import { methodLabels } from "@/lib/admin/payment-methods";
 import type { CommercialAnalytics } from "@/lib/commercial-reporting/analytics";
 import { ABC_A_SHARE, ABC_WINDOW_DAYS, type AbcRow, type CatalogAbc } from "@/lib/admin/catalog-abc";
 import type { SalesHeatmap } from "@/lib/admin/sales-heatmap";
@@ -17,7 +18,6 @@ const monthName = (month: string) => new Intl.DateTimeFormat("es-AR", { month: "
 const monthTitle = (month: string) => { const name = monthName(month); return name.charAt(0).toUpperCase() + name.slice(1); };
 const monthOnly = (month: string) => new Intl.DateTimeFormat("es-AR", { month: "long", timeZone: "UTC" }).format(new Date(`${month}-01T12:00:00Z`));
 const monthShort = (month: string) => { const name = new Intl.DateTimeFormat("es-AR", { month: "short", timeZone: "UTC" }).format(new Date(`${month}-01T12:00:00Z`)).replace(".", ""); return `${name.charAt(0).toUpperCase()}${name.slice(1)} ${month.slice(2, 4)}`; };
-const methods: Record<string, string> = { cash: "Efectivo", transfer: "Transferencia", debit: "Débito", credit: "Crédito", card: "Tarjeta", qr: "QR", other: "Otro", mercadopago: "Mercado Pago" };
 const channelNames: Record<string, string> = { physical: "Local", online: "Web", other: "Otros canales" };
 const panel = "min-w-0 rounded-2xl border border-sf-border/80 bg-sf-surface p-4 sm:p-5";
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
@@ -105,7 +105,7 @@ function Dashboard({ data: a }: { data: CommercialAnalytics }) {
       <Panel title="Cómo se pagaron las ventas">
         {a.paymentMethods.length ? <div className="overflow-x-auto"><table className="w-full text-left text-sm"><caption className="sr-only">Ventas del mes por medio de pago</caption>
           <thead><tr><th scope="col" className="border-b border-sf-border p-2">Medio</th><th scope="col" className="border-b border-sf-border p-2 text-right">Importe</th><th scope="col" className="border-b border-sf-border p-2 text-right">Parte</th></tr></thead>
-          <tbody>{a.paymentMethods.map(row => <tr key={row.method} className="border-b border-sf-border/60"><th scope="row" className="p-2 font-normal">{methods[row.method] ?? row.method}</th>
+          <tbody>{a.paymentMethods.map(row => <tr key={row.method} className="border-b border-sf-border/60"><th scope="row" className="p-2 font-normal">{methodLabels[row.method] ?? row.method}</th>
             <td className="p-2 text-right font-semibold tabular-nums">{adminMoneyFromCents(row.amountCents)}</td><td className="p-2 text-right tabular-nums">{paidByMethod ? percentText(row.amountCents / paidByMethod * 100) : "—"}</td></tr>)}</tbody></table></div>
           : <p className="text-sm text-sf-muted">No hay ventas pagadas en este mes.</p>}
         <p className="mt-3 text-sm text-sf-muted">Con qué medio se pagaron las ventas de {monthOnly(r.month)}. Una venta pagada con dos medios aparece en los dos.</p>

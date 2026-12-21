@@ -59,17 +59,17 @@ test("a sale can remain pending without payments", () => {
 
 test("cash is accepted as a local payment method", () => {
   assert.match(actions, /"cash"/i);
-  assert.match(form, /value="cash">Efectivo/i);
+  assert.match(form, /methods: \["cash", "transfer"\]/);
 });
 
 test("transfer is accepted as a local payment method", () => {
   assert.match(actions, /"transfer"/i);
-  assert.match(form, /value="transfer">Transferencia/i);
+  assert.match(form, /<option key=\{method\} value=\{method\}>\{methodLabels\[method\]\}/);
 });
 
 test("multiple payment rows are submitted in one atomic call", () => {
-  // Adding a row keeps the rows already entered (the first takes the automatic total) and appends a new one.
-  assert.match(form, /function addPayment\(\)[\s\S]+?const added = newPayment\(\);[\s\S]+?rows: \[\.\.\.\(current\.manual \? current\.rows : \[\{ \.\.\.current\.rows\[0\], amount: automaticAmount \}\]\), added\]/);
+  // Adding a row keeps the amounts already entered; the new one takes whatever is left to collect.
+  assert.match(form, /function addPayment\(\)[\s\S]+?split \? payments\.map\(payment => \(\{ \.\.\.payment, auto: false \}\)\)[\s\S]+?auto: true \};[\s\S]+?rows: \[\.\.\.fixed, added\]/);
   assert.match(actions, /createStoreSale\([\s\S]+payments/i);
   assert.doesNotMatch(actions, /for \(const \[index, payment\] of payments\.entries\(\)\)/i);
   assert.match(atomicMigration, /jsonb_array_elements\(p_payments\) with ordinality/i);
@@ -77,7 +77,7 @@ test("multiple payment rows are submitted in one atomic call", () => {
 
 test("new physical sales require complete payment; legacy partial sales remain readable", () => {
   assert.match(actions, /paymentStatus !== "paid"/i);
-  assert.match(detailPage, /Pago parcial: el stock no fue descontado ni reservado/i);
+  assert.match(detailPage, /Se descuenta solo al completar el pago/i);
 });
 
 test("paid sales complete inventory inside the atomic RPC", () => {
@@ -139,7 +139,7 @@ test("insufficient stock at completion aborts inventory atomically and is visibl
   assert.ok(inventoryMigration.indexOf("SALE_INVENTORY_STOCK_INSUFFICIENT") < inventoryMigration.indexOf("update products"));
   assert.match(service, /No hay stock suficiente\. El pago no fue registrado/i);
   assert.match(atomicMigration, /record_store_sale_payment_atomic[\s\S]+complete_store_sale/i);
-  assert.match(detailPage, /El pago esta completo, pero el stock no fue descontado/i);
+  assert.match(detailPage, /Está pagada pero no se descontó del stock/i);
 });
 
 test("existing web checkout remains explicitly channel web", () => {

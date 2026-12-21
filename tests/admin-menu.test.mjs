@@ -18,7 +18,7 @@ test('each entry holds the screens of its task', () => {
     'Ventas': ['/admin/ventas'],
     'Pedidos': ['/admin/checkout', '/admin/pedidos'],
     'Productos': ['/admin/productos', '/admin/productos/familias', '/admin/productos/componentes', '/admin/productos/precios', '/admin/productos/dolar', '/admin/productos/masivo'],
-    'Stock': ['/admin/inventario', '/admin/inventario?view=movements'],
+    'Stock': ['/admin/inventario', '/admin/inventario?view=health', '/admin/inventario?view=movements'],
     'Compras': ['/admin/compras', '/admin/proveedores'],
     'Tienda online': ['/admin/configuracion/banners', '/admin/configuracion/destacados', '/admin/configuracion'],
     'Informes': ['/admin/analytics', '/admin/analytics#ultimos-dias', '/admin/analytics/comportamiento'],

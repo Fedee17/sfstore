@@ -260,9 +260,9 @@ test('admin recheck refuses invalid IDs and disabled payments before reading any
   await assert.rejects(handlers.recheckMercadoPagoCharge('777', off), /AUTOMATIC_PAYMENTS_DISABLED/);
   const service = readFileSync(resolve(root, 'services/mercadopago-server.ts'), 'utf8');
   assert.match(service, /export async function recheckMercadoPagoPayment\(paymentId: string\) \{\s*await requireAdminActionSession\(\);\s*return recheckMercadoPagoCharge\(paymentId\.trim\(\), mercadoPagoDeps\(\)\);/);
-  const page = readFileSync(resolve(root, 'app/admin/checkout/page.tsx'), 'utf8');
-  assert.match(page, /view==="mercadopago"&&!readError\?<MercadoPagoRecheckForm\/>/);
+  const inbox = readFileSync(resolve(root, 'components/admin/checkout/inbox.tsx'), 'utf8');
+  assert.match(inbox, /<MercadoPagoRecheckForm primary \/>/);
+  assert.match(inbox, /Consultar pago en Mercado Pago/);
   const forms = readFileSync(resolve(root, 'components/admin/checkout-manual-forms.tsx'), 'utf8');
-  assert.match(forms, /useActionState\(recheckMercadoPagoPaymentAction, initial\)/);
-  assert.match(forms, /Consultar pago en Mercado Pago/);
+  assert.match(forms, /useCheckoutAction\(recheckMercadoPagoPaymentAction\)/);
 });

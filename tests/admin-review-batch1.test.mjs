@@ -27,9 +27,10 @@ test("a new purchase proposes today's date in Argentina, not the UTC date", () =
 test("statuses read in Spanish: product form, inventory list and sale detail", () => {
   assert.match(source("components/admin/products/product-form.tsx"), /\{productStatusLabel\(productStatus\)\}/);
   assert.match(source("components/admin/inventory-availability.tsx"), /productStatusLabel\(product\.status\)/);
-  const sale = source("app/admin/ventas/[id]/page.tsx");
-  assert.doesNotMatch(sale, />\{sale\.payment_status\}<|· \{payment\.status\}</);
-  assert.match(sale, /paymentLabels\[sale\.payment_status\]/);
+  const sale = source("components/admin/sales/sale-detail.tsx");
+  assert.doesNotMatch(sale, />\{payment\.status\}</);
+  assert.match(sale, /paymentLabels\[payment\.status\]/);
+  assert.doesNotMatch(source("app/admin/ventas/[id]/page.tsx"), />\{sale\.payment_status\}</);
 });
 
 test("amount inputs are prefilled without «,00» and keep real cents", () => {
@@ -48,6 +49,6 @@ test("quick wins: no duplicated home tasks, real movement total, confirmations a
   assert.doesNotMatch(source("app/admin/page.tsx"), /También revisá|function Task\(/);
   assert.match(source("app/admin/inventario/page.tsx"), /const totalMovements = result\.total \?\? movements\.length/);
   assert.match(source("app/admin/compras/[id]/page.tsx"), /confirmMessage="[^"]+"[^>]*>Cancelar borrador/);
-  assert.match(source("components/admin/orders/customer-order-actions.tsx"), /confirmMessage=\{next === "cancelled" \? "[^"]+" : undefined\}/);
+  assert.match(source("components/admin/orders/customer-order-actions.tsx"), /title="¿Cancelar este encargo\?">[\s\S]+name="nextStatus" value="cancelled"/);
   assert.match(source("app/admin/buscar/page.tsx"), /group\.more \? <Link href=\{group\.allHref\}/);
 });

@@ -228,6 +228,15 @@ export async function listCustomerOrders(filters: CustomerOrderFilters = {}) {
     });
 }
 
+/** Current stock of some products, read only: whether an order can be handed over. A failed read throws. */
+export async function getCustomerOrderStock(productIds: (string | null)[]): Promise<Record<string, number>> {
+  const ids = [...new Set(productIds.filter((id): id is string => id !== null))];
+  if (!ids.length) return {};
+  const { data, error } = await getSupabaseAdminClient().from("products").select("id, stock").in("id", ids);
+  if (error || !data) throw new Error("No se pudo leer el stock.");
+  return Object.fromEntries(data.map((product) => [product.id as string, Number(product.stock)]));
+}
+
 export async function getCustomerOrderById(orderId: string) {
   const supabase = getSupabaseAdminClient();
   const { data, error } = await supabase

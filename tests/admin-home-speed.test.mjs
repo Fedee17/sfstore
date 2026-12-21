@@ -27,10 +27,11 @@ test("commercial history is read once per request, after the admin guard", () =>
   const reader = service.split("const readAdminCommercialSnapshot = cache(")[1].split("});")[0];
   assert.ok(reader.indexOf("await requireAdminSession()") < reader.indexOf("getSupabaseAdminClient()"));
   assert.equal((service.match(/readCompleteSnapshot\(/g) ?? []).length, 1);
-  for (const fn of ["getCommercialMonth", "getCommercialAnalytics", "getStockCoverage", "getSalesWorkspace"]) {
+  for (const fn of ["getCommercialMonth", "getCommercialAnalytics", "getStockHealth", "getSalesWorkspace"]) {
     const body = service.split(`export async function ${fn}`)[1].split("\nexport ")[0];
     assert.ok(body.indexOf("await requireAdminSession()") < body.indexOf("readAdminCommercialSnapshot()"), fn);
   }
+  assert.match(service, /export async function getStockCoverage\(\) \{\s*await requireAdminSession\(\);[\s\S]*?stockCoverageById\(await getStockHealth\(\)\)/);
   assert.doesNotMatch(source("lib/commercial-reporting/reader.ts"), /readCommercialMonth/);
 });
 

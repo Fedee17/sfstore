@@ -1,65 +1,77 @@
 import Link from "next/link";
-import { ManualCheckoutPaymentForm, RejectCheckoutPaymentForm, CheckoutBuyerExceptionForm, CheckoutShipmentForm, CopyLabelButton } from "@/components/admin/checkout-manual-forms";
-import { checkoutAge, checkoutDate, checkoutDeliveryNotice, checkoutLabelText, checkoutMoney, checkoutOrderState, checkoutPaymentMode, checkoutRefundView } from "@/lib/admin/checkout-presentation";
+import { adminUi } from "@/components/admin/admin-ui";
+import { ManualCheckoutPaymentForm, RejectCheckoutPaymentForm, CheckoutBuyerExceptionForm, CheckoutShipmentForm, CopyLabelButton, MercadoPagoRecheckForm } from "@/components/admin/checkout-manual-forms";
+import { More } from "@/components/admin/consulta/reply-parts";
+import { dangerNote, Facts } from "@/components/admin/orders/list-parts";
+import { SidePanel } from "@/components/admin/orders/side-panel";
+import { checkoutBuyerName, checkoutNextStep, checkoutSituation, orderPanelId } from "@/lib/admin/checkout-inbox";
+import { checkoutDate, checkoutDeliveryNotice, checkoutLabelText, checkoutMoney, checkoutOrderState, checkoutPaymentMode, checkoutRefundView, shortOrderNumber } from "@/lib/admin/checkout-presentation";
 import type { AdminCheckoutRow } from "@/services/checkout-manual-admin";
-import styles from "./checkout-admin.module.css";
 
 const paymentMethodLabels: Record<string, string> = { transfer: "Transferencia", cash: "Efectivo", mercadopago: "Mercado Pago" };
 
-function shipmentLabel(order: AdminCheckoutRow) {
-  const pickup = order.shipping_method === "pickup";
-  if (order.shipment?.delivered_at) return `${pickup ? "retirado" : "entregado"} el ${checkoutDate(order.shipment.delivered_at)}`;
-  if (order.shipment?.dispatched_at) return `${pickup ? "listo para retirar" : "despachado"} el ${checkoutDate(order.shipment.dispatched_at)}`;
-  return pickup ? "preparar para retiro" : `preparar y despachar${order.shipping_carrier ? ` por ${order.shipping_carrier}` : ""}`;
+/** The whole order beside the list. Its title is what has to be done with it. */
+export function CheckoutOrderPanel({ order, now }: { order: AdminCheckoutRow; now: string }) {
+  const step = checkoutNextStep(order, now);
+  const name = checkoutBuyerName(order);
+  return <SidePanel id={orderPanelId(order.order_id)} title={step ? `${step.verb}: ${name}` : name} subtitle={checkoutOrderSubtitle(order)}><CheckoutOrderCard order={order} /></SidePanel>;
 }
 
-/** `now` is given in the «Por entregar» inbox, where the card also shows how long the order has been waiting. */
-export function CheckoutOrderCard({ order, now }: { order: AdminCheckoutRow; now?: string }) {
+export function checkoutOrderSubtitle(order: AdminCheckoutRow) {
+  return [shortOrderNumber(order), order.created_at ? checkoutDate(order.created_at) : null, checkoutSituation(order)].filter(Boolean).join(", ");
+}
+
+function WhatsAppLink({ url, message, label, primary = false }: { url: string; message: string; label: string; primary?: boolean }) {
+  return <div>
+    <Link href={url} prefetch={false} target="_blank" rel="noopener noreferrer" className={(primary ? adminUi.primary : adminUi.secondary) + " w-full"}>{label}</Link>
+    <More title="Mensaje" hint="ya escrito" className="mt-2 border-t-0"><p className="rounded-2xl rounded-tl-[4px] bg-sf-olive-soft px-4 py-3 wrap-anywhere text-sf-deep">{message}</p></More>
+  </div>;
+}
+
+export function CheckoutOrderCard({ order }: { order: AdminCheckoutRow }) {
   const state = checkoutOrderState(order);
   const refund = checkoutRefundView(order);
   const method = paymentMethodLabels[order.result.paymentMethod ?? ""] ?? "Medio no registrado";
   const paid = order.payment_status === "paid" && order.state === "confirmed";
   const pickup = order.shipping_method === "pickup";
-  const age = now ? checkoutAge(order.created_at, now) : null;
-  const mode = checkoutPaymentMode(order);
+  const reported = order.report?.status === "pending";
+  const shipment = order.shipment;
+  const preparing = paid && !shipment?.dispatched_at;
   const label = checkoutLabelText(order);
   const notice = checkoutDeliveryNotice(order);
-  const place = order.delivery ? [[order.delivery.city, order.delivery.province].filter(Boolean).join(", "), order.delivery.postal_code ? `CP ${order.delivery.postal_code}` : ""].filter(Boolean).join(" · ") : "";
-  return <article className={styles.card}>
-    <div className={styles.cardHead}>
-      <div className={styles.identity}><div className={styles.badges}>{refund ? refund.badges.map(badge => <span key={badge.label} className={styles.badge} data-tone={badge.tone}>{badge.label}</span>) : <span className={styles.badge} data-tone={state.tone}>{state.label}</span>}{age ? <span className={styles.badge} data-tone={age.days >= 2 ? "warning" : undefined}>{age.label}</span> : null}</div><h2>{order.result.orderNumber}</h2></div>
-      <div className={styles.amount}><span>{paid ? "Total cobrado" : "Total del pedido"}</span><strong>{checkoutMoney(order.result.total)}</strong>{order.refund?.full_refund ? <span>Reintegrado el {checkoutDate(order.refund.detected_at)}</span> : null}</div>
+  const place = order.delivery ? [[order.delivery.city, order.delivery.province].filter(Boolean).join(", "), order.delivery.postal_code ? `CP ${order.delivery.postal_code}` : ""].filter(Boolean).join(", ") : "";
+  return <article aria-label={order.result.orderNumber} className="grid gap-5">
+    {refund ? <p className={order.refund?.full_refund ? dangerNote : adminUi.note}>{refund.title} {refund.body}</p> : null}
+    {order.items?.length ? <ul className="grid gap-1 text-lg font-semibold">{order.items.map((item, index) => <li key={index}>{item.quantity} × {item.product_name}</li>)}</ul> : <p className={adminUi.note}>No se recuperó el detalle de productos.</p>}
+    {preparing && label ? <div><p className="whitespace-pre-line wrap-anywhere">{label}</p><CopyLabelButton text={label} /></div> : null}
+    {notice?.whatsappUrl ? <WhatsAppLink url={notice.whatsappUrl} message={notice.message} label="Avisar por WhatsApp" primary /> : notice?.phoneIssue ? <p className={adminUi.note}>{notice.phoneIssue}</p> : null}
+    {paid && !shipment?.delivered_at ? <CheckoutShipmentForm key={shipment?.dispatched_at ? "delivered" : "dispatched"} order={order} secondary={Boolean(notice?.whatsappUrl)} /> : null}
+    {refund?.whatsappUrl ? <div><WhatsAppLink url={refund.whatsappUrl} message={refund.message} label="Avisar al cliente por WhatsApp" primary={Boolean(order.refund?.full_refund)} /><p className="text-sf-muted">Mercado Pago también le avisa desde su cuenta.</p></div> : refund?.phoneIssue ? <p className={adminUi.note}>{refund.phoneIssue}</p> : null}
+    {order.report?.overdue && state.canCredit ? <p className={adminUi.note}>Este aviso superó el plazo de revisión. La reserva sigue protegida hasta que decidas.</p> : null}
+    {order.report?.rejection_reason ? <p className={adminUi.note}>Motivo del rechazo: {order.report.rejection_reason}</p> : null}
+    {state.canCredit && !reported ? <p className={adminUi.note}>Todavía no avisó que pagó.</p> : null}
+    {order.report?.status && order.report.status !== "uploading" ? <p><Link href={`/api/checkout/payment-proof/${order.order_id}`} prefetch={false} download className={adminUi.link}>Descargar comprobante</Link></p> : null}
+    {state.canCredit ? <ManualCheckoutPaymentForm order={order} /> : null}
+    {state.canReject ? <More title="El dinero no entró"><RejectCheckoutPaymentForm orderId={order.order_id} /></More> : null}
+    {!state.canCredit && order.state !== "cancelled" && order.payment_status === "pending" ? <More title="Dice que ya pagó"><MercadoPagoRecheckForm /></More> : null}
+    <Facts rows={[
+      !(preparing && label) && ["Teléfono", order.customer?.phone || "No registrado"],
+      pickup ? ["Entrega", "Retiro en el local"] : !(preparing && label) && order.delivery?.address ? ["Envío a", order.delivery.address, place] : null,
+      !pickup && (order.shipping_carrier || order.delivery?.cost != null) ? ["Transporte", order.shipping_carrier ?? "Sin transporte registrado", order.delivery?.cost != null ? `Envío ${checkoutMoney(order.delivery.cost)}` : null] : null,
+      shipment?.dispatched_at ? [pickup ? "Listo para retirar" : "Despachado", checkoutDate(shipment.dispatched_at), shipment.tracking_code] : null,
+      shipment?.delivered_at ? [pickup ? "Retirado" : "Entregado", checkoutDate(shipment.delivered_at)] : null,
+      ["Pago", method, checkoutPaymentMode(order)],
+      refund && order.refund ? ["Reembolso", refund.fact, `${checkoutDate(order.refund.detected_at)}, pago ${order.refund.provider_payment_id}`] : null,
+      reported ? ["Pago informado", checkoutDate(order.report?.reported_at)] : null,
+      ["Reserva hasta", checkoutDate(order.expires_at)],
+      [paid ? "Total cobrado" : "Total del pedido", checkoutMoney(order.result.total)],
+      ["Número", order.result.orderNumber],
+    ]} />
+    <div>
+      <More title="Historial" hint={order.history.length ? `${order.history.length} ${order.history.length === 1 ? "movimiento" : "movimientos"}` : "sin movimientos"}>
+        {order.history.length ? <ol className="grid gap-2">{order.history.map((entry, index) => <li key={index}><strong>{checkoutDate(entry.created_at)}</strong> {entry.event}<details><summary className="min-h-11 cursor-pointer py-2.5 text-sm text-sf-muted focus-visible:outline-2 focus-visible:outline-sf-olive">Detalle técnico</summary><code className="block text-xs whitespace-pre-wrap wrap-anywhere text-sf-muted">{JSON.stringify(entry.details, null, 2)}</code></details></li>)}</ol> : <p className="text-sf-muted">No hay acciones en el historial consultado.</p>}
+      </More>
+      <CheckoutBuyerExceptionForm buyerId={order.buyer_id} />
     </div>
-    <dl className={styles.facts}>
-      <div><dt>Comprador</dt><dd>{order.customer?.name || "Nombre no registrado"}{order.customer?.phone ? <span>{order.customer.phone}</span> : null}</dd></div>
-      {pickup ? <div><dt>Entrega</dt><dd>Retiro en el local{order.shipment?.dispatched_at && !order.shipment.delivered_at ? <span>Listo desde {checkoutDate(order.shipment.dispatched_at)}</span> : null}</dd></div>
-        : order.delivery?.address ? <div><dt>Envío a</dt><dd>{order.delivery.address}{place ? <span>{place}</span> : null}</dd></div> : null}
-      {!pickup && (order.shipping_carrier || order.delivery?.cost != null) ? <div><dt>Transporte</dt><dd>{order.shipping_carrier ?? "Sin transporte registrado"}{order.delivery?.cost != null ? <span>Envío {checkoutMoney(order.delivery.cost)}</span> : null}</dd></div> : null}
-      <div><dt>Pago</dt><dd>{method}{mode ? <span>{mode}</span> : null}</dd></div>
-      {refund && order.refund ? <div><dt>Reembolso</dt><dd>{refund.fact}<span>Pago {order.refund.provider_payment_id}</span></dd></div> : paid ? null : <div><dt>{order.report?.status === "pending" ? "Pago informado" : "Reserva hasta"}</dt><dd>{checkoutDate(order.report?.status === "pending" ? order.report.reported_at : order.expires_at)}</dd></div>}
-    </dl>
-    {order.items?.length ? <ul className={styles.products}>{order.items.map((item, index) => <li key={index}>{item.quantity} × {item.product_name}</li>)}</ul> : <p className={styles.muted}>No se recuperó el detalle de productos.</p>}
-    {refund ? <>
-      <p className={styles.notice} data-tone={refund.tone}><strong className="block">{refund.title}</strong>{refund.body}</p>
-      {refund.whatsappUrl ? <div className={styles.actions}><Link href={refund.whatsappUrl} prefetch={false} target="_blank" rel="noopener noreferrer" className={styles.button}>Avisar al cliente por WhatsApp</Link><span className={styles.muted}>Mercado Pago también le avisa desde su cuenta.</span></div> : refund.phoneIssue ? <p className={styles.muted}>{refund.phoneIssue}</p> : null}
-    </> : null}
-    {order.report?.overdue && state.canCredit ? <p className={styles.notice} data-tone="warning">Este aviso superó el plazo de revisión. La reserva sigue protegida hasta que tomes una decisión.</p> : null}
-    {state.canCredit ? <div className={styles.notice}>{order.report?.status === "pending" ? "Revisá el comprobante y verificá el ingreso en tu banco antes de acreditar." : "Todavía no hay un aviso de pago en revisión. Podés acreditar si verificaste el ingreso completo en el banco."}</div> : null}
-    <div className={styles.actions}>
-      {order.report?.status && order.report.status !== "uploading" ? <Link href={`/api/checkout/payment-proof/${order.order_id}`} prefetch={false} download className={styles.secondary}>Descargar comprobante</Link> : null}
-    </div>
-    {state.canCredit ? <details className={styles.disclosure}><summary>Revisar y acreditar pago</summary><ManualCheckoutPaymentForm order={order}/></details> : null}
-    {state.canReject ? <details className={styles.disclosure}><summary>El pago no se acreditó: rechazar aviso</summary><RejectCheckoutPaymentForm orderId={order.order_id}/></details> : null}
-    {paid ? <details className={styles.disclosure} open={!order.shipment?.delivered_at}><summary>Envío: {shipmentLabel(order)}{order.shipment?.tracking_code ? ` · ${order.shipment.tracking_code}` : ""}</summary>
-      {notice ? <p className={styles.notice}>Mensaje: «{notice.message}»{notice.phoneIssue ? <span className="mt-1 block">{notice.phoneIssue}</span> : null}</p> : null}
-      {label && !order.shipment?.dispatched_at ? <CopyLabelButton text={label}/> : null}
-      {order.shipment?.delivered_at ? null : <CheckoutShipmentForm order={order} lead={notice?.whatsappUrl ? <Link href={notice.whatsappUrl} prefetch={false} target="_blank" rel="noopener noreferrer" className={styles.button}>Avisar por WhatsApp</Link> : null}/>}
-    </details> : null}
-    {order.report?.rejection_reason ? <p className={styles.notice}>Motivo del rechazo: {order.report.rejection_reason}</p> : null}
-    <details className={styles.disclosure}><summary>Historial y herramientas</summary>
-      <p className={styles.muted}>Reserva: {checkoutDate(order.expires_at)} · Fechas en horario argentino.</p>
-      {order.history.length ? <ol className={styles.history}>{order.history.map((entry,index)=><li key={index}><strong>{checkoutDate(entry.created_at)}</strong> · {entry.event}<details><summary>Detalle técnico</summary><code>{JSON.stringify(entry.details,null,2)}</code></details></li>)}</ol> : <p className={styles.muted}>No hay acciones en el historial consultado.</p>}
-      <CheckoutBuyerExceptionForm buyerId={order.buyer_id}/>
-    </details>
   </article>;
 }

@@ -70,14 +70,20 @@ export async function getCommercialAnalytics(month: string) {
   return { ...analytics, rotation, rotationError, heatmap };
 }
 
-/** Days of stock per SKU for the availability screen; same sales evidence and snapshot as the sales dashboard. */
-export async function getStockCoverage() {
+/** What to restock and what has not sold for 60 days; same sales evidence and snapshot as the sales list. */
+export async function getStockHealth() {
   await requireAdminSession();
   const { buildCommercialFacts } = await import("@/lib/commercial-reporting/model");
-  const { buildStockHealth, stockCoverageById } = await import("@/lib/admin/stock-health");
+  const { buildStockHealth } = await import("@/lib/admin/stock-health");
   const { readStockSnapshot } = await import("@/lib/admin/stock-health-reader");
   const [snapshot, stockSnapshot] = await Promise.all([readAdminCommercialSnapshot(), readStockSnapshot(getSupabaseAdminClient())]);
-  return stockCoverageById(buildStockHealth(buildCommercialFacts(snapshot, COMMERCIAL_EVIDENCE).sales, stockSnapshot, COMMERCIAL_EVIDENCE));
+  return buildStockHealth(buildCommercialFacts(snapshot, COMMERCIAL_EVIDENCE).sales, stockSnapshot, COMMERCIAL_EVIDENCE);
+}
+/** Days of stock per SKU for the availability screen. */
+export async function getStockCoverage() {
+  await requireAdminSession();
+  const { stockCoverageById } = await import("@/lib/admin/stock-health");
+  return stockCoverageById(await getStockHealth());
 }
 
 /** One complete read for the sales dashboard and its filtered/paginated history. */
@@ -87,9 +93,20 @@ export async function getSalesWorkspace(options: import("@/lib/commercial-report
   const { normalizeListOptions } = await import("@/lib/commercial-reporting/list-reader");
   validateMonth(month); normalizeListOptions(options);
   const { buildSalesWorkspace } = await import("@/lib/admin/sales-workspace");
-  const client=getSupabaseAdminClient();
+  // Names are a help, not the report: if they cannot be read the list still shows and says so.
+  const names = readSaleCustomers().catch(() => null);
   const snapshot = await readAdminCommercialSnapshot();
-  const {readStockSnapshot}=await import('@/lib/admin/stock-health-reader');
-  const stockSnapshot=await readStockSnapshot(client).catch(()=>undefined);
-  return buildSalesWorkspace(snapshot, options, month, COMMERCIAL_EVIDENCE,stockSnapshot);
+  return buildSalesWorkspace(snapshot, options, month, COMMERCIAL_EVIDENCE, await names);
+}
+
+async function readSaleCustomers() {
+  const { readCustomerNames } = await import("@/lib/admin/sales-customers");
+  const client = getSupabaseAdminClient();
+  return readCustomerNames(async after => {
+    let query = client.from("orders").select("id,customer_name,sale_name:metadata->>customer_name").order("id", { ascending: true }).limit(1000);
+    if (after !== null) query = query.gt("id", after);
+    const { data, error } = await query.abortSignal(AbortSignal.timeout(15000));
+    if (error || !data) throw new Error("SALE_CUSTOMERS_READ_FAILED");
+    return data as unknown as import("@/lib/admin/sales-customers").CustomerNameRow[];
+  });
 }

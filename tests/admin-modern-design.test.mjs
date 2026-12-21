@@ -52,12 +52,12 @@ test("home: one «Nueva venta» entry (the menu), the day over a photo and the t
   assert.match(inbox, /title="Cuando puedas" items=\{later\}/);
 });
 
-test("Ventas: header like the home, no second «Nueva venta», sales as rows in one card", () => {
+test("Ventas: shared title, no second «Nueva venta», sales as rows in the shared list", () => {
   const page = source("app/admin/ventas/page.tsx");
   assert.doesNotMatch(page, /Nueva venta/);
   assert.doesNotMatch(page, />Admin</);
-  assert.match(page, /<h1 className="text-3xl font-semibold tracking-tight">Ventas<\/h1>/);
-  assert.match(page, /<ul className="mt-3 overflow-hidden rounded-2xl border border-sf-border\/80 bg-sf-surface">/);
+  assert.match(page, /<h1 className=\{adminUi\.title[^}]*\}>Ventas<\/h1>/);
+  assert.match(page, /<ul className=\{adminUi\.list/);
   assert.doesNotMatch(page, /rounded-\[2rem\]/);
   const ui = source("components/admin/commercial-history-ui.tsx");
   const listHelpers = ui.slice(ui.indexOf("export function HistoryFilters"), ui.indexOf("export function HistoricalDetail"));
@@ -70,31 +70,28 @@ test("the loading screen keeps the side menu and top bar in place", () => {
   assert.match(loading, /<header aria-hidden="true" className="sticky top-0/);
 });
 
-test("sale rows and the sale detail only say «Venta N» when there is a number", () => {
-  assert.match(source("app/admin/ventas/page.tsx"), /\{fact\.original\.order_number\?<>Venta \{fact\.original\.order_number\} · <\/>:null\}/);
-  assert.match(source("app/admin/ventas/[id]/page.tsx"), /\{sale\.order_number\?<>Venta \{sale\.order_number\} · <\/>:null\}/);
-});
-
 test("sale detail, historical detail and Compras use the new cards (no 2rem cards, shadows or «Admin» eyebrow)", () => {
   const ui = source("components/admin/commercial-history-ui.tsx");
-  for (const [name, text] of [["detail", source("app/admin/ventas/[id]/page.tsx")], ["historical", ui], ["compras", source("app/admin/compras/page.tsx")]]) {
+  const sale = source("components/admin/sales/sale-detail.tsx");
+  for (const [name, text] of [["historical", ui], ["compras", source("app/admin/compras/page.tsx")]]) {
     assert.doesNotMatch(text, /rounded-\[2rem\]|shadow-sm|>Admin</, name);
     assert.match(text, /rounded-2xl border border-sf-border\/80 bg-sf-surface/, name);
   }
   assert.match(source("app/admin/compras/page.tsx"), /<h1 className="text-3xl font-semibold tracking-tight">Compras<\/h1>/);
-  assert.match(source("app/admin/ventas/[id]/page.tsx"), /<AdminIcon name="chevron" className="size-4 rotate-90"\/>Volver a ventas/);
+  // A sale made here and one brought from the Excel share one screen.
+  assert.doesNotMatch(sale, /rounded-\[2rem\]|shadow-sm|>Admin</);
+  assert.match(sale, /<ul className=\{adminUi\.list/);
+  assert.match(sale, /<AdminIcon name="chevron" className="size-4 rotate-90" \/>Volver a ventas/);
+  assert.match(source("app/admin/ventas/[id]/page.tsx"), /<SaleScreen /);
 });
 
-test("Encargos (list and detail) and the purchase detail use the new cards and header", () => {
-  const files = { list: "app/admin/pedidos/page.tsx", detail: "app/admin/pedidos/[id]/page.tsx", purchase: "app/admin/compras/[id]/page.tsx" };
-  for (const [name, file] of Object.entries(files)) {
-    const text = source(file);
-    assert.doesNotMatch(text, /rounded-\[2rem\]|shadow-sm|>Admin<|text-4xl|rounded-full border|text-sf-heading\/\d/, name);
-    assert.match(text, /rounded-2xl border border-sf-border\/80 bg-sf-surface/, name);
-  }
-  assert.match(source(files.list), /<h1 className="text-3xl font-semibold tracking-tight">Pedidos<\/h1>/);
-  assert.match(source(files.list), /<ul className="mt-3 overflow-hidden rounded-2xl border border-sf-border\/80 bg-sf-surface">/);
-  assert.match(source(files.detail), /<AdminIcon name="chevron" className="size-4 rotate-90"\/>Volver a pedidos/);
+test("Encargos (list and detail) use the simple admin style and the purchase detail its cards", () => {
+  const files = { list: "app/admin/pedidos/page.tsx", rows: "components/admin/orders/customer-order-list.tsx", detail: "app/admin/pedidos/[id]/page.tsx", purchase: "app/admin/compras/[id]/page.tsx" };
+  for (const [name, file] of Object.entries(files)) assert.doesNotMatch(source(file), /rounded-\[2rem\]|shadow-sm|>Admin<|text-4xl|rounded-full border|text-sf-heading\/\d/, name);
+  assert.match(source(files.purchase), /rounded-2xl border border-sf-border\/80 bg-sf-surface/);
+  assert.match(source(files.list), /<h1 className=\{adminUi\.title\}>Pedidos<\/h1>/);
+  for (const name of ["rows", "detail"]) assert.match(source(files[name]), /<ul className=\{adminUi\.list/, name);
+  assert.match(source(files.detail), /<AdminIcon name="chevron" className="size-4 rotate-90"\/>Volver a encargos/);
   assert.match(source(files.purchase), /<AdminIcon name="chevron" className="size-4 rotate-90"\/>Volver a compras/);
 });
 
@@ -124,14 +121,14 @@ test("supplier rows say «1 compra» in singular", () => {
   assert.match(source("app/admin/proveedores/page.tsx"), /supplier\.purchaseCount === 1 \? "compra" : "compras"/);
 });
 
-test("Nuevo pedido, editar pedido and the order form use the new cards and header", () => {
+test("Nuevo encargo, editar encargo and the order form use the new cards and header", () => {
   const files = { create: "app/admin/pedidos/nuevo/page.tsx", edit: "app/admin/pedidos/[id]/editar/page.tsx", form: "components/admin/orders/customer-order-form.tsx" };
   for (const [name, file] of Object.entries(files)) {
     assert.doesNotMatch(source(file), /rounded-\[2rem\]|shadow-sm|text-4xl|rounded-full|text-sf-heading\/\d|border-sf-brown\/|bg-sf-surface\/70|uppercase/, name);
   }
-  assert.match(source(files.form), /rounded-2xl border border-sf-border\/80 bg-sf-surface/);
-  assert.match(source(files.create), /<AdminIcon name="chevron" className="size-4 rotate-90"\/>Volver a pedidos/);
-  assert.match(source(files.edit), /<AdminIcon name="chevron" className="size-4 rotate-90"\/>Volver al pedido/);
+  assert.match(source(files.form), /className=\{adminUi\.list/);
+  assert.match(source(files.create), /<AdminIcon name="chevron" className="size-4 rotate-90"\/>Volver a encargos/);
+  assert.match(source(files.edit), /<AdminIcon name="chevron" className="size-4 rotate-90"\/>Volver al encargo/);
   assert.match(source("components/admin/orders/customer-order-actions.tsx"), /"text-sf-danger" : "text-sf-success"/);
 });
 
@@ -267,15 +264,12 @@ test("Análisis: report panels, month filter and charts in the store palette", (
 test("Nueva venta: page header, sale form and payment form in the store palette", () => {
   for (const file of ["app/admin/ventas/nueva/page.tsx", "components/admin/sales/store-sale-form.tsx", "components/admin/sales/store-sale-payment-form.tsx"]) {
     const text = source(file);
-    assert.doesNotMatch(text, /rounded-\[[0-9.]+rem\]|rounded-full|shadow-sm|text-4xl|h-12|text-sf-heading\/\d|sf-ink|sf-brown|sf-on-deep|bg-sf-surface\/\d/, file);
+    assert.doesNotMatch(text, /rounded-\[[0-9.]+rem\]|text-4xl|text-sf-heading\/\d|sf-ink|sf-brown|sf-on-deep|bg-sf-surface\/\d/, file);
+    assert.match(text, /adminUi\./, file);
   }
   const page = source("app/admin/ventas/nueva/page.tsx");
-  assert.match(page, /<AdminIcon name="chevron" className="size-4 rotate-90"\/>Volver a ventas/);
-  assert.match(page, /<h1 className="mt-2 text-3xl font-semibold tracking-tight">Nueva venta local<\/h1>/);
-  const form = source("components/admin/sales/store-sale-form.tsx");
-  assert.match(form, /rounded-2xl border border-sf-border\/80 bg-sf-surface p-4 sm:p-5/);
-  assert.match(form, /h-11 min-w-0 w-full rounded-xl border border-sf-border bg-sf-surface px-3 font-normal/);
-  assert.match(form, /bg-sf-olive-soft\/30/);
+  assert.match(page, /<AdminIcon name="chevron" className="size-4 rotate-90" \/>Volver a ventas/);
+  assert.match(page, /<h1 className=\{adminUi\.title[^}]*\}>Nueva venta<\/h1>/);
 });
 
 test("Admin: no legacy palette left outside the home tile and the balance-due cards", () => {

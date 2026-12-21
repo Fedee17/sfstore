@@ -5,8 +5,8 @@ import { useRef } from "react";
 import { adminMoneyFromCents } from "@/lib/admin/money";
 import { AdminIcon } from "@/components/admin/admin-icons";
 import { adminUi } from "@/components/admin/admin-ui";
+import { methodLabels } from "@/lib/admin/payment-methods";
 
-const methodLabels: Record<string, string> = { cash: "Efectivo", transfer: "Transferencia", debit: "Débito", credit: "Crédito", card: "Tarjeta", qr: "QR", other: "Otro" };
 const count = (value: number, one: string, many: string) => value + " " + (value === 1 ? one : many);
 
 export type HomeDayData = {
