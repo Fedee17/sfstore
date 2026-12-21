@@ -279,8 +279,9 @@ test("commercial history: actual Next admin guard + local Auth + PostgREST + Pos
         await page.locator('[name=orderId]').evaluate((el,id)=>{el.value=id;},historicalSales[0]);
         await page.getByRole("button",{name:"Agregar pago",exact:true}).click();await page.getByRole("alert").filter({hasText:"Los registros históricos son de solo lectura."}).waitFor();
         await page.goto(`${base}/admin/compras/${draft}`);await page.waitForLoadState("networkidle");
-        await page.locator('[name=purchaseId]').last().evaluate((el,id)=>{el.value=id;},historicalPurchases[0]);
-        page.once("dialog",dialog=>dialog.accept());await page.getByRole("button",{name:"Confirmar compra",exact:true}).click();await page.getByRole("alert").filter({hasText:"Los registros históricos son de solo lectura."}).waitFor();
+        await page.getByRole("button",{name:"Confirmar compra",exact:true}).click();
+        await page.locator('form:has(button:text-is("Confirmar y sumar stock")) [name=purchaseId]').evaluate((el,id)=>{el.value=id;},historicalPurchases[0]);
+        await page.getByRole("button",{name:"Confirmar y sumar stock",exact:true}).click();await page.getByRole("alert").filter({hasText:"Los registros históricos son de solo lectura."}).waitFor();
         assert.deepEqual(await fingerprint(),allBefore);
       });
       await checked("21 monthly analytics real Auth, complete ledger and six-month single read",async()=>{
@@ -308,16 +309,17 @@ test("commercial history: actual Next admin guard + local Auth + PostgREST + Pos
         // Normal local PostgREST write mode was prepared initially for this final fixture-only stage.
         await page.goto(`${base}/admin/compras/${draft}`);await page.waitForLoadState("networkidle");
         const stockBefore=Number((await q("select stock from products where id=$1",[a]))[0].stock);
-        page.once("dialog",dialog=>dialog.accept());await page.getByRole("button",{name:"Confirmar compra",exact:true}).click();
+        await page.getByRole("button",{name:"Confirmar compra",exact:true}).click();await page.getByRole("button",{name:"Confirmar y sumar stock",exact:true}).click();
         for(let i=0;i<60;i++){if((await q("select status from purchases where id=$1",[draft]))[0].status==="confirmed")break;await delay(100);}
         assert.equal((await q("select status from purchases where id=$1",[draft]))[0].status,"confirmed","CURRENT_PURCHASE_CONFIRMATION_FAILED");
-        await page.getByText("Confirmada",{exact:true}).waitFor();assert.equal(Number((await q("select stock from products where id=$1",[a]))[0].stock),stockBefore+2);
+        await page.getByRole("status").filter({hasText:"Compra confirmada."}).waitFor();assert.equal(Number((await q("select stock from products where id=$1",[a]))[0].stock),stockBefore+2);
         await page.goto(`${base}/admin/compras/nueva`);await page.getByRole("heading",{name:"Nueva compra",exact:true}).waitFor();await page.getByRole("button",{name:"Guardar borrador",exact:true}).waitFor();
-        await page.waitForLoadState("networkidle");await page.locator('[name=supplierId]').selectOption(supplier);await page.locator('[name=purchaseDate]').fill("2026-10-10");
-        await page.getByRole("searchbox").first().fill("SYNTHETIC UNIT");await page.getByRole("button",{name:"SYNTHETIC UNIT",exact:true}).first().click();
-        await page.locator('[name=quantity]').first().fill("1");await page.locator('[name=unitPurchaseCost]').first().fill("20");await page.locator('[name=shippingCost]').fill("0");
-        await page.getByRole("button",{name:"Guardar borrador",exact:true}).click();await page.waitForURL(/\/admin\/compras\/[0-9a-f-]{36}$/);
-        const savedId=page.url().split('/').at(-1);assert.equal((await q("select status from purchases where id=$1",[savedId]))[0].status,"draft");
+        await page.waitForLoadState("networkidle");await page.getByLabel("Proveedor",{exact:true}).selectOption(supplier);
+        await page.getByRole("combobox",{name:"Producto"}).fill("SYNTHETIC UNIT");await page.getByRole("option",{name:/^SYNTHETIC UNIT/}).first().click();
+        await page.getByLabel("Cantidad",{exact:true}).first().fill("1");await page.getByLabel("Costo unitario",{exact:true}).first().fill("20");await page.getByRole("button",{name:"Agregar",exact:true}).click();
+        await page.getByLabel("Costo de envío",{exact:true}).fill("0");await page.getByLabel("Fecha de compra",{exact:true}).fill("2026-10-10");
+        await page.getByRole("button",{name:"Guardar borrador",exact:true}).click();await page.waitForURL(/\/admin\/compras\/[0-9a-f-]{36}\?aviso=guardado$/);
+        const savedId=new URL(page.url()).pathname.split('/').at(-1);assert.equal((await q("select status from purchases where id=$1",[savedId]))[0].status,"draft");
         await page.goto(`${base}/admin/ventas/nueva`);await page.waitForLoadState("networkidle");
         await page.getByRole("searchbox").fill("SYNTHETIC UNIT");await page.getByRole("button",{name:/SYNTHETIC UNIT/}).first().click();
         await page.locator('[name=quantity]').fill("1");await page.locator('[name=paymentMethod]').first().selectOption("cash");await page.locator('[name=paymentAmount]').first().fill("75");

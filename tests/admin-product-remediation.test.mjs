@@ -117,7 +117,7 @@ test("new purchases list active products and draft variants while preserving exi
     editPurchasePage,
     /\(purchase\.purchase_items \?\? \[\]\)\.map\(\(item\) => item\.product_id\)/,
   );
-  assert.match(purchaseForm, /archivado en este borrador/);
+  assert.match(source("components", "admin", "purchases", "draft", "product-picker.tsx"), /product\.status === "archived" \? "archivado"/);
   assert.match(
     purchaseService,
     /product\.status === "archived" && !retainedProductIds\.has\(product\.id\)/,

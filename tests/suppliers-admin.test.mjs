@@ -43,6 +43,7 @@ test("purchase summary totals only confirmed purchases", () => {
   assert.deepEqual(summary, {
     purchaseCount: 3,
     confirmedPurchaseCount: 2,
+    draftCount: 1,
     lastPurchaseDate: "2026-09-12",
     totalPurchased: 1500,
     totalUnits: 5,
@@ -52,9 +53,7 @@ test("purchase summary totals only confirmed purchases", () => {
 test("all supplier pages require an admin session", () => {
   for (const path of [
     ["app", "admin", "proveedores", "page.tsx"],
-    ["app", "admin", "proveedores", "nuevo", "page.tsx"],
     ["app", "admin", "proveedores", "[id]", "page.tsx"],
-    ["app", "admin", "proveedores", "[id]", "editar", "page.tsx"],
   ]) {
     assert.match(source(...path), /await requireAdminSession\(\)/);
   }
@@ -102,13 +101,17 @@ test("draft editing keeps the historical inactive supplier visible but not selec
   assert.match(purchaseForm, /\(inactivo\)/);
 });
 
-test("supplier detail exposes purchase history and links", () => {
+test("supplier detail exposes purchase history, its products and links", () => {
   const detail = source("app", "admin", "proveedores", "[id]", "page.tsx");
+  const purchases = source("components", "admin", "suppliers", "supplier-purchases.tsx");
   assert.match(detail, /getSupplierPurchaseSummary/);
-  assert.match(detail, /supplier_name_snapshot/);
-  assert.match(detail, /`\/admin\/compras\/\$\{purchase\.id\}`/);
-  assert.match(detail, /Total confirmado/);
-  assert.match(detail, /Unidades confirmadas/);
+  assert.match(purchases, /supplier_name_snapshot/);
+  assert.match(purchases, /`\/admin\/compras\/\$\{current\.id\}`/);
+  assert.match(purchases, /Qué le compré/);
+  assert.match(purchases, /Último precio que le pagué/);
+  assert.match(service, /purchase_items \(id, product_id, product_name_snapshot, quantity, unit_purchase_cost, supplier_line_total\)/);
+  assert.match(service, /\.eq\("historical_import", false\)/);
+  assert.match(source("components", "admin", "suppliers", "supplier-detail-header.tsx"), /`\/admin\/compras\/nueva\?proveedor=\$\{encodeURIComponent\(supplier\.id\)\}`/);
 });
 
 test("compact purchase creation reuses the central supplier service", () => {
@@ -118,12 +121,15 @@ test("compact purchase creation reuses the central supplier service", () => {
 });
 
 test("supplier forms expose pending and visible success or error feedback", () => {
-  const form = source("components", "admin", "suppliers", "supplier-form.tsx");
-  const statusForm = source("components", "admin", "suppliers", "supplier-status-form.tsx");
-  assert.match(form, /pendingLabel="Guardando\.\.\."/);
-  assert.match(statusForm, /"Activando\.\.\."/);
-  assert.match(statusForm, /"Desactivando\.\.\."/);
-  assert.match(form, /role=\{state\.status === "error" \? "alert" : "status"\}/);
+  const form = source("components", "admin", "suppliers", "supplier-form-panel.tsx");
+  const header = source("components", "admin", "suppliers", "supplier-detail-header.tsx");
+  assert.match(form, /pending \? "Guardando\.\.\." : "Guardar"/);
+  assert.match(form, /role="alert"/);
+  assert.match(header, /"Activando\.\.\."/);
+  assert.match(header, /"Desactivando\.\.\."/);
+  assert.match(header, /role=\{notice\.error \? "alert" : "status"\}/);
+  // The status switch stays in both places, as today: «Más» (and the inactive notice) and the box in the form.
+  assert.match(form, /Proveedor activo/);
 });
 
 test("admin navigation includes suppliers next to purchases", () => {

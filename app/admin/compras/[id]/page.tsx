@@ -1,103 +1,149 @@
-import { HistoricalDetail } from "@/components/admin/commercial-history-ui";
-import { adminMoney } from "@/lib/admin/money";
-import { getHistoricalCommercialRecord } from "@/services/commercial-history";
 import Link from "next/link";
-import {safeHistoryReturnPath} from "@/lib/admin/history-navigation";
 import { notFound } from "next/navigation";
-
-import { cancelPurchaseDraftAction } from "@/app/admin/compras/actions";
+import type { ReactNode } from "react";
 import { AdminNav } from "@/components/admin/admin-nav";
 import { AdminIcon } from "@/components/admin/admin-icons";
-import { PendingSubmitButton } from "@/components/admin/pending-submit-button";
-import { ConfirmPurchaseForm } from "@/components/admin/purchases/confirm-purchase-form";
-import { requireAdminSession } from "@/lib/admin-session";
-import { getPurchaseById } from "@/services/purchases";
-import { getPurchaseComposition, getComponentReceipt, listComponentRecipes } from "@/services/component-inventory";
+import { adminUi } from "@/components/admin/admin-ui";
+import { More } from "@/components/admin/consulta/reply-parts";
+import { Facts, RowFigure, rowClass, rowItem } from "@/components/admin/orders/list-parts";
+import { PanelButton, SidePanel } from "@/components/admin/orders/side-panel";
 import { ComponentCompositionForm } from "@/components/admin/purchases/component-composition-form";
+import { CancelPurchaseDraft, ConfirmPurchaseBar, type ConfirmSummary } from "@/components/admin/purchases/confirm-purchase-form";
+import { HistoricalPurchase } from "@/components/admin/purchases/historical-purchase";
+import { requireAdminSession } from "@/lib/admin-session";
+import { adminMoney } from "@/lib/admin/money";
+import { safeHistoryReturnPath } from "@/lib/admin/history-navigation";
+import { chargerSplitLine, purchaseBlockMessage, purchasePreview, type CostChange } from "@/lib/admin/purchase-view";
+import { getHistoricalCommercialRecord } from "@/services/commercial-history";
+import { getComponentReceipt, listComponentRecipes } from "@/services/component-inventory";
+import { getPurchaseDraftState } from "@/services/purchase-detail";
+import { getPurchaseById, type Purchase, type PurchaseItem } from "@/services/purchases";
 
-const dateTimeFormatter = new Intl.DateTimeFormat("es-AR", {
-  dateStyle: "medium",
-  timeStyle: "short",
-});
-const statusLabels = {
-  draft: "Borrador",
-  confirmed: "Confirmada",
-  cancelled: "Cancelada",
-};
-const panel = "min-w-0 rounded-2xl border border-sf-border/80 bg-sf-surface";
-const secondary = "inline-flex h-11 items-center rounded-xl border border-sf-border bg-sf-surface px-4 text-sm font-semibold";
+const count = (value: number, one: string, many: string) => `${value} ${value === 1 ? one : many}`;
+const money = (value: number | string) => adminMoney(Number(value));
+const day = (value: string) => new Intl.DateTimeFormat("es-AR", { timeZone: "UTC" }).format(new Date(value.slice(0, 10) + "T12:00:00Z"));
+const pieceNames: Record<string, string> = { head: "Cabezales", "cable-c-c": "Cables USB-C a USB-C", "cable-c-lightning": "Cables USB-C a Lightning", other: "Otros productos de la compra" };
+const statusTags = { draft: ["Sin confirmar", "bg-sf-warning-soft text-sf-warning"], confirmed: null, cancelled: ["Cancelada", "bg-sf-danger-soft text-sf-danger"] } as const;
 
-type PurchaseDetailPageProps = { params: Promise<{ id: string }>; searchParams?:Promise<{returnTo?:string}> };
+/** «6 unidades a $ 41.000 + $ 800 de envío»: what the supplier charged and the shipping each one carries. */
+function bought(item: PurchaseItem) {
+  const shipping = Number(item.allocated_shipping_per_unit);
+  return `${count(item.quantity, "unidad", "unidades")} a ${money(item.unit_purchase_cost)}${shipping > 0 ? ` + ${money(shipping)} de envío` : ""}`;
+}
 
-export default async function PurchaseDetailPage({ params, searchParams }: PurchaseDetailPageProps) {
+function CostCell({ cost }: { cost: CostChange }) {
+  if (cost.kind === "pieces") return <span className="text-sf-muted">Se reparte entre cabezal y cable</span>;
+  if (cost.kind === "unknown") return <span className="text-sf-muted">No se pudo leer</span>;
+  const after = <span className="block font-semibold">{adminMoney(cost.after / 100)}</span>;
+  if (cost.kind === "same") return <>{after}<span className="block text-sm text-sf-muted">no cambia</span></>;
+  if (cost.kind === "first") return <>{after}<span className="block text-sm text-sf-muted">primer costo</span></>;
+  return <>{after}<span className="block text-sm text-sf-warning">antes {adminMoney(cost.before / 100)}, {cost.kind === "up" ? "sube" : "baja"} {cost.percent}%</span></>;
+}
+
+function Head({ purchase, returnTo, actions, line }: { purchase: Purchase; returnTo: string; actions?: ReactNode; line: string }) {
+  const tag = statusTags[purchase.status];
+  return <>
+    <Link href={returnTo} className="-ml-1 inline-flex min-h-11 items-center gap-1 font-semibold text-sf-muted hover:text-sf-heading"><AdminIcon name="chevron" className="size-4 rotate-90" />Volver a compras</Link>
+    <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
+      <div className="min-w-0">
+        <h1 className={adminUi.title + " wrap-anywhere"}>{purchase.supplier_name_snapshot?.trim() || "Proveedor sin nombre"}</h1>
+        {tag ? <span className={adminUi.tag + " mt-1.5 " + tag[1]}>{tag[0]}</span> : null}
+        <p className="mt-1.5 text-sf-muted">{line}</p>
+      </div>
+      {actions ? <div className="flex items-center gap-2">{actions}</div> : null}
+    </div>
+    <p className="mt-6 text-[2.5rem] leading-none font-bold tracking-[-.04em] tabular-nums">{money(purchase.total_cost)}</p>
+    <p className="mt-1.5 text-sf-muted">Proveedor {money(purchase.supplier_subtotal)}{Number(purchase.shipping_cost) > 0 ? ` + envío ${money(purchase.shipping_cost)}` : ", sin envío"}</p>
+    {purchase.notes?.trim() ? <p className="mt-3 wrap-anywhere">Nota: {purchase.notes}</p> : null}
+  </>;
+}
+
+async function Draft({ purchase, returnTo, saved }: { purchase: Purchase; returnTo: string; saved: boolean }) {
+  const items = purchase.purchase_items ?? [];
+  const [state, recipes] = await Promise.all([getPurchaseDraftState(purchase.id, items.map(item => item.product_id)), listComponentRecipes()]);
+  const recipe = recipes.find(row => items.some(item => item.product_id === row.source_product));
+  const preview = purchasePreview({ items, products: state.products, recipeSources: state.recipeSources, hasComposition: Boolean(state.composition) });
+  const byKind = (kind: CostChange["kind"]) => preview.lines.filter(line => line.cost.kind === kind).map(line => line.product_name_snapshot);
+  const summary: ConfirmSummary = {
+    total: money(purchase.total_cost), units: preview.units, changedCosts: preview.changedCosts, pieces: preview.components,
+    blocks: preview.blocks.map(purchaseBlockMessage), up: byKind("up"), down: byKind("down"), first: byKind("first"), same: byKind("same"),
+  };
+  const line = `${day(purchase.purchase_date)} · ${count(items.length, "producto", "productos")} · ${count(preview.units, "unidad", "unidades")}`;
+
+  return <>
+    {saved ? <p role="status" className="mb-4 rounded-2xl bg-sf-success-soft px-4 py-3 font-semibold text-sf-success">Borrador guardado. Revisá qué cambia y confirmalo cuando llegue la mercadería.</p> : null}
+    <Head purchase={purchase} returnTo={returnTo} line={line} actions={<>
+      <Link href={`/admin/compras/${purchase.id}/editar`} className={adminUi.secondary}>Editar</Link>
+      <CancelPurchaseDraft purchaseId={purchase.id} supplier={purchase.supplier_name_snapshot} total={money(purchase.total_cost)} units={purchase.total_units} />
+    </>} />
+    {recipe ? <ComponentCompositionForm purchaseId={purchase.id} recipeId={recipe.id} quantity={items.find(item => item.product_id === recipe.source_product)!.quantity} cc={state.composition?.cable_cc} lightning={state.composition?.cable_lightning} /> : null}
+    <section aria-labelledby="cambios" className="mt-8">
+      <h2 id="cambios" className={adminUi.subtitle}>Qué cambia al confirmar</h2>
+      <div role="table" aria-labelledby="cambios" className="mt-3">
+        <div role="row" className="hidden grid-cols-[minmax(0,1fr)_6rem_11rem] gap-4 border-b border-sf-border px-1 pb-2 text-[.9375rem] text-sf-muted sm:grid">
+          <span role="columnheader">Producto</span><span role="columnheader">Stock</span><span role="columnheader">Costo por unidad</span>
+        </div>
+        {preview.lines.map(item => <div role="row" key={item.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 border-b border-sf-border px-1 py-3.5 sm:grid-cols-[minmax(0,1fr)_6rem_11rem]">
+          <span role="cell" className="col-span-2 min-w-0 sm:col-span-1"><span className="block font-semibold wrap-anywhere">{item.product_name_snapshot}</span><span className="block text-[.9375rem] text-sf-muted">{bought(item)}</span></span>
+          <span role="cell" className="tabular-nums">{item.stockAfter === null ? <span className="text-sf-muted">Stock sin leer</span> : <><span className="block font-semibold">{item.stockAfter}</span><span className="block text-sm text-sf-muted">había {item.stockBefore}</span></>}</span>
+          <span role="cell" className="text-right tabular-nums sm:text-left"><CostCell cost={item.cost} /></span>
+        </div>)}
+      </div>
+      <p className="mt-3 text-[.9375rem] text-sf-muted">{preview.components ? "Al confirmar, los cargadores entran como cabezal y cable por separado, con el envío repartido entre las piezas." : "El costo nuevo incluye el envío y reemplaza al anterior, no se promedia."}</p>
+    </section>
+    <ConfirmPurchaseBar purchaseId={purchase.id} summary={summary} />
+  </>;
+}
+
+async function Settled({ purchase, returnTo, notice }: { purchase: Purchase; returnTo: string; notice?: string }) {
+  const items = purchase.purchase_items ?? [];
+  const receipt = purchase.status === "confirmed" ? await getComponentReceipt(purchase.id) : null;
+  const split = purchase.status === "confirmed" ? chargerSplitLine(purchase) : null;
+  const when = purchase.status === "confirmed" && purchase.confirmed_at ? ` · Confirmada el ${day(purchase.confirmed_at)}` : purchase.cancelled_at ? ` · Cancelada el ${day(purchase.cancelled_at)}` : "";
+
+  return <>
+    {notice ? <p role="status" className="mb-4 rounded-2xl bg-sf-success-soft px-4 py-3 font-semibold text-sf-success">
+      {notice === "ya-estaba" ? "Ya estaba confirmada, no se duplicó el stock." : `Compra confirmada. Entraron ${count(purchase.total_units, "unidad", "unidades")} al stock y se actualizaron los costos.`}
+    </p> : null}
+    <Head purchase={purchase} returnTo={returnTo} line={`${day(purchase.purchase_date)} · ${count(purchase.total_units, "unidad", "unidades")}${when}`} />
+    <section aria-labelledby="productos" className="mt-8">
+      <h2 id="productos" className={adminUi.subtitle}>Productos</h2>
+      <ul className={adminUi.list + " mt-3"}>{items.map(item => <li key={item.id} className={rowItem}>
+        <PanelButton panel={"linea-" + item.id} className={rowClass}>
+          <span className="min-w-0 flex-1"><span className="block font-semibold wrap-anywhere">{item.product_name_snapshot}</span><span className="block text-[.9375rem] text-sf-muted">{bought(item)}</span></span>
+          <RowFigure amount={money(item.effective_unit_cost)} detail="cada uno" />
+        </PanelButton>
+      </li>)}</ul>
+      {items.map(item => <SidePanel key={item.id} id={"linea-" + item.id} title={item.product_name_snapshot} subtitle={count(item.quantity, "unidad", "unidades")}>
+        <Facts rows={[
+          ["Código", item.sku_snapshot ?? item.product_slug_snapshot],
+          ["Precio del proveedor", money(item.unit_purchase_cost), "cada uno"],
+          ["Subtotal del proveedor", money(item.supplier_line_total)],
+          ["Envío asignado", money(item.allocated_shipping_total)],
+          ["Costo con envío, cada uno", money(item.effective_unit_cost)],
+          ["Total con envío", money(item.effective_line_total)],
+        ]} />
+      </SidePanel>)}
+    </section>
+    {receipt ? <More className="mt-6" title={`Piezas que entraron al stock (${receipt.plan.physical_pieces})`}>
+      <Facts rows={receipt.plan.allocations.map(piece => [pieceNames[piece.key] ?? piece.key, count(piece.quantity, "unidad", "unidades"), `costo del lote ${adminMoney(piece.total_cents / 100)}`])} />
+      <p className="mt-3 text-[.9375rem] text-sf-muted">El envío se repartió entre las piezas, no se cobró de nuevo.</p>
+    </More> : null}
+    {split ? <p className="mt-6"><Link href={`/admin/compras/${purchase.id}/componentes?line=${split}`} className={adminUi.link}>Ver cuánto costó cada pieza</Link></p> : null}
+  </>;
+}
+
+export default async function PurchaseDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams?: Promise<{ returnTo?: string; aviso?: string }> }) {
   await requireAdminSession();
   const { id } = await params;
-  const returnTo=safeHistoryReturnPath((await searchParams)?.returnTo,"purchases");
-  const historical = await getHistoricalCommercialRecord("purchases",id);
-  if(historical.purchase) return <HistoricalDetail purchase={historical.purchase} returnTo={returnTo}/>;
+  const query = (await searchParams) ?? {};
+  const returnTo = safeHistoryReturnPath(query.returnTo, "purchases");
+  const historical = await getHistoricalCommercialRecord("purchases", id);
+  if (historical.purchase) return <HistoricalPurchase purchase={historical.purchase} returnTo={returnTo} />;
   const purchase = await getPurchaseById(id);
+  if (!purchase) notFound();
 
-  if (!purchase) {
-    notFound();
-  }
-  const recipes = purchase.status === "draft" ? await listComponentRecipes() : [];
-  const recipe = recipes.find(r => purchase.purchase_items?.some(i => i.product_id === r.source_product));
-  const composition = recipe ? await getPurchaseComposition(id) : null;
-  const componentReceipt = purchase.status === "confirmed" ? await getComponentReceipt(id) : null;
-
-  return (
-    <main className="min-h-screen bg-sf-canvas text-sf-heading">
-      <AdminNav />
-      <section className="mx-auto max-w-6xl px-4 py-8 sm:px-8">
-        <Link href={returnTo} className="-ml-1 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-sf-olive hover:underline"><AdminIcon name="chevron" className="size-4 rotate-90"/>Volver a compras</Link>
-        <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h1 className="break-words text-3xl font-semibold tracking-tight">{purchase.supplier_name_snapshot}</h1>
-            <p className="mt-1 text-sm text-sf-muted">Fecha: {purchase.purchase_date}{purchase.confirmed_at ? ` · Confirmada el ${dateTimeFormatter.format(new Date(purchase.confirmed_at))}` : ""}</p>
-            <p className="mt-2 text-xs"><span className="rounded-full bg-sf-olive-soft px-2.5 py-0.5 font-semibold text-sf-deep">{statusLabels[purchase.status]}</span></p>
-          </div>
-          {purchase.status === "draft" ? (
-            <div className="flex flex-wrap items-center gap-2">
-              <Link href={`/admin/compras/${purchase.id}/editar`} className={secondary + " text-sf-olive hover:border-sf-olive/40"}>Editar</Link>
-              <form action={cancelPurchaseDraftAction}>
-                <input type="hidden" name="purchaseId" value={purchase.id} />
-                <PendingSubmitButton pendingLabel="Cancelando..." confirmMessage="¿Cancelar este borrador de compra?" className={secondary + " text-sf-danger hover:border-sf-danger/40 disabled:cursor-not-allowed disabled:opacity-60"}>Cancelar borrador</PendingSubmitButton>
-              </form>
-              <ConfirmPurchaseForm purchaseId={purchase.id} />
-            </div>
-          ) : null}
-        </div>
-
-        <div className="mt-6 grid gap-3 sm:grid-cols-3">
-          <section className={panel + " p-5"}><h2 className="text-sm text-sf-muted">Total</h2><p className="mt-2 text-3xl font-semibold tracking-tight">{adminMoney(Number(purchase.total_cost))}</p></section>
-          <section className={panel + " p-5"}><h2 className="text-sm text-sf-muted">Subtotal proveedor</h2><p className="mt-2 text-3xl font-semibold tracking-tight">{adminMoney(Number(purchase.supplier_subtotal))}</p></section>
-          <section className={panel + " p-5"}><h2 className="text-sm text-sf-muted">Envío</h2><p className="mt-2 text-3xl font-semibold tracking-tight">{adminMoney(Number(purchase.shipping_cost))}</p></section>
-        </div>
-        <p className="mt-2 text-xs text-sf-muted">{purchase.total_units} unidades{purchase.notes ? ` · Notas: ${purchase.notes}` : ""}</p>
-
-        {recipe ? <ComponentCompositionForm purchaseId={id} recipeId={recipe.id} quantity={purchase.purchase_items!.find(i => i.product_id === recipe.source_product)!.quantity} cc={composition?.cable_cc} lightning={composition?.cable_lightning}/> : null}
-        {componentReceipt ? <section className={panel + " mt-6 grid gap-2 p-5 text-sm"}>
-          <h2 className="text-lg font-semibold">Componentes recibidos · {componentReceipt.plan.physical_pieces} piezas físicas</h2>
-          <p>La compra y los importes que figuran debajo conservan el registro original. El envío fue reclasificado entre las piezas; no se cobró nuevamente.</p>
-          {componentReceipt.plan.allocations.map(a => <p key={a.key}>{a.key === "head" ? "Cabezales" : a.key === "cable-c-c" ? "Cables USB-C a USB-C" : a.key === "cable-c-lightning" ? "Cables USB-C a Lightning" : "Otros artículos de la compra"}: {a.quantity} · costo total del lote {adminMoney(a.total_cents / 100)} · residual de redondeo {adminMoney(a.residual_cents / 100)}</p>)}
-          <p className="break-all text-xs text-sf-muted">Operación auditable: {componentReceipt.operation_key}</p>
-        </section> : null}
-        <h2 className="mt-8 text-lg font-semibold">Productos</h2>
-        <ul className={panel + " mt-3 overflow-hidden"}>
-          {(purchase.purchase_items ?? []).map((item) => (
-            <li key={item.id} className="grid min-w-0 gap-2 border-t border-sf-border/70 px-4 py-3.5 text-sm first:border-t-0 md:grid-cols-[minmax(0,1fr)_auto] md:items-center md:gap-4">
-              <div className="min-w-0">
-                <p className="break-words font-semibold">{item.product_name_snapshot}</p>
-                <p className="text-sf-muted">{item.sku_snapshot ?? item.product_slug_snapshot} · {item.quantity} unidades</p>
-              </div>
-              <div className="grid gap-0.5">
-                {([["Costo proveedor unitario", item.unit_purchase_cost], ["Subtotal proveedor", item.supplier_line_total], ["Envío asignado", item.allocated_shipping_total], ["Costo efectivo unitario", item.effective_unit_cost], ["Total efectivo", item.effective_line_total]] as const).map(([label, value]) => <span key={label} className="flex justify-between gap-3 md:justify-end"><span className="text-sf-muted">{label}</span><strong>{adminMoney(Number(value))}</strong></span>)}
-                {purchase.status === "confirmed" && purchase.total_units === 29 && purchase.purchase_items?.length === 2 && item.quantity === 20 && /cargador/i.test(item.product_name_snapshot) && purchase.purchase_items.some(other => other.id !== item.id && other.quantity === 9 && /vape/i.test(other.product_name_snapshot)) ? <Link className="mt-1 inline-flex min-h-11 items-center font-semibold text-sf-olive underline md:justify-end" href={`/admin/compras/${purchase.id}/componentes?line=${item.id}`}>Simular desglose de cargadores · solo lectura</Link> : null}
-              </div>
-            </li>
-          ))}
-        </ul>
-      </section>
-    </main>
-  );
+  return <main className="min-h-screen bg-sf-canvas text-sf-heading"><AdminNav /><section className={adminUi.screen}>
+    {purchase.status === "draft" ? <Draft purchase={purchase} returnTo={returnTo} saved={query.aviso === "guardado"} /> : <Settled purchase={purchase} returnTo={returnTo} notice={purchase.status === "confirmed" && (query.aviso === "confirmada" || query.aviso === "ya-estaba") ? query.aviso : undefined} />}
+  </section></main>;
 }

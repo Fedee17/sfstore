@@ -98,3 +98,15 @@ test('catalog and inventory do not present a truncated backend response as a com
   const partial=load('services/inventory.ts',{data:[],count:50,error:null},[]);
   assert.match((await partial.listInventoryMovements({page:1})).error,/página completa/);
 });
+
+test('the purchases list can leave drafts out, which the page shows apart, and only when asked',async()=>{
+  for(const settled of [true,false]){
+    const {read,urls}=clientFixture();
+    await read('purchases',{offset:0,limit:20,parent:normalizeListOptions({kind:'purchases',origin:'all',settled})});
+    const status=urls.find(url=>url.pathname.endsWith('/purchases'))?.searchParams.get('status');
+    assert.equal(status,settled?'neq.draft':null);
+  }
+  const {read,urls}=clientFixture();
+  await read('orders',{offset:0,limit:20,parent:normalizeListOptions({kind:'sales',origin:'all',settled:true})});
+  assert.equal(urls[0].searchParams.get('status')?.startsWith('neq.draft')??false,false);
+});

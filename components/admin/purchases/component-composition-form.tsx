@@ -1,20 +1,45 @@
 "use client";
-import { useActionState } from "react";
+import { useActionState, useEffect, useRef, useState, startTransition } from "react";
 import { saveComponentComposition } from "@/app/admin/compras/component-actions";
-import { PendingSubmitButton } from "@/components/admin/pending-submit-button";
+import { adminUi } from "@/components/admin/admin-ui";
 
-export function ComponentCompositionForm({ purchaseId, recipeId, quantity, cc = 0, lightning = 0 }: { purchaseId: string; recipeId: string; quantity: number; cc?: number; lightning?: number }) {
-  const [state, action] = useActionState(saveComponentComposition, { message: "", success: false });
-  return <form action={action} className="mt-6 grid gap-4 rounded-2xl border border-sf-olive/30 bg-sf-surface p-5">
-    <h2 className="text-xl font-semibold">Recepción por componentes</h2>
-    <p className="text-sm">{quantity} conjuntos = {quantity} cabezales y {quantity} cables. Indicá cuántos cables de cada tipo recibís. El envío se distribuye entre las piezas físicas una sola vez.</p>
-    <input type="hidden" name="purchaseId" value={purchaseId}/><input type="hidden" name="recipeId" value={recipeId}/>
-    <div className="grid gap-4 sm:grid-cols-2">
-      <label className="grid gap-2 text-sm font-semibold">USB-C a USB-C<input className="min-h-11 min-w-0 rounded-xl border p-3" name="cc" type="number" required min="0" max={quantity} step="1" defaultValue={cc}/></label>
-      <label className="grid gap-2 text-sm font-semibold">USB-C a Lightning<input className="min-h-11 min-w-0 rounded-xl border p-3" name="lightning" type="number" required min="0" max={quantity} step="1" defaultValue={lightning}/></label>
+const label = "grid min-w-0 gap-1.5 text-[.9375rem] font-semibold";
+
+/**
+ * Which cables came with the complete chargers. One field fills the other (they always add up to the chargers),
+ * and it saves itself a moment after typing: there is no button to forget.
+ */
+export function ComponentCompositionForm({ purchaseId, recipeId, quantity, cc, lightning }: { purchaseId: string; recipeId: string; quantity: number; cc?: number; lightning?: number }) {
+  const [state, action, pending] = useActionState(saveComponentComposition, { message: "", success: false });
+  const [values, setValues] = useState({ cc: cc ?? null, lightning: lightning ?? null } as { cc: number | null; lightning: number | null });
+  const [touched, setTouched] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  function write(field: "cc" | "lightning", raw: string) {
+    const value = raw === "" ? null : Math.trunc(Number(raw));
+    const other = value === null || !Number.isFinite(value) || value < 0 || value > quantity ? null : quantity - value;
+    const next = field === "cc" ? { cc: value, lightning: other } : { cc: other, lightning: value };
+    setValues(next);
+    setTouched(true);
+    clearTimeout(timer.current);
+    if (next.cc === null || next.lightning === null) return;
+    timer.current = setTimeout(() => {
+      const form = new FormData();
+      form.set("purchaseId", purchaseId); form.set("recipeId", recipeId);
+      form.set("cc", String(next.cc)); form.set("lightning", String(next.lightning));
+      startTransition(() => action(form));
+    }, 600);
+  }
+  const invalid = touched && (values.cc === null || values.lightning === null);
+  const status = pending ? "Guardando…" : invalid ? `Tienen que sumar ${quantity}, entre 0 y ${quantity} cada uno.` : state.message ? (state.success ? `Guardado. Suman ${quantity}.` : state.message) : null;
+
+  return <section aria-labelledby="cables" className="mt-8">
+    <h2 id="cables" className={adminUi.subtitle}>¿Qué cables vinieron con los {quantity} cargadores?</h2>
+    <div className="mt-3 grid max-w-md grid-cols-2 items-end gap-3">
+      <label className={label}>USB-C a USB-C<input type="number" inputMode="numeric" min={0} max={quantity} step={1} value={values.cc ?? ""} aria-invalid={invalid} onChange={event => write("cc", event.target.value)} className={adminUi.field} /></label>
+      <label className={label}>USB-C a Lightning<input type="number" inputMode="numeric" min={0} max={quantity} step={1} value={values.lightning ?? ""} aria-invalid={invalid} onChange={event => write("lightning", event.target.value)} className={adminUi.field} /></label>
     </div>
-    <PendingSubmitButton pendingLabel="Guardando composición…" className="min-h-11 rounded-full bg-sf-olive px-5 py-3 font-semibold text-white disabled:opacity-50">Guardar composición</PendingSubmitButton>
-    <p aria-live="polite" role={state.success ? "status" : "alert"} className="text-sm">{state.message}</p>
-    <p className="text-xs text-sf-muted">Esta acción no confirma la compra ni modifica stock. Si falta la composición, el servidor impide confirmar.</p>
-  </form>;
+    <p aria-live="polite" className={"mt-2 min-h-6 text-[.9375rem] " + (invalid || (state.message && !state.success && !pending) ? "font-semibold text-sf-danger" : "text-sf-muted")}>{status}</p>
+  </section>;
 }

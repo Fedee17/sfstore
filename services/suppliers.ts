@@ -1,5 +1,6 @@
 import { getSupabaseAdminClient } from "@/lib/supabase/server";
 import {
+  lastPricesPaid,
   summarizeSupplierPurchases,
   type SupplierPurchaseSummary,
 } from "@/lib/suppliers/summary";
@@ -36,6 +37,17 @@ export type SupplierPurchase = {
   total_units: number;
   created_at: string;
 };
+
+export type SupplierPurchaseLine = {
+  id: string;
+  product_id: string;
+  product_name_snapshot: string;
+  quantity: number;
+  unit_purchase_cost: number | string;
+  supplier_line_total: number | string;
+};
+
+export type SupplierPurchaseWithLines = SupplierPurchase & { purchase_items: SupplierPurchaseLine[] };
 
 export type SupplierListItem = Supplier & SupplierPurchaseSummary;
 
@@ -136,10 +148,24 @@ async function getSupplierByNormalizedName(normalizedName: string) {
   return data as unknown as Supplier | null;
 }
 
+/** Ids and names of every supplier, so the form warns about a repeated name while it is typed. */
+export async function listSupplierNames() {
+  const { data, error } = await getSupabaseAdminClient()
+    .from("suppliers")
+    .select("id, normalized_name");
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  return (data ?? []) as { id: string; normalized_name: string }[];
+}
+
+/** The supplier's purchases with what each one brought, its totals and the last price paid for every product. */
 export async function getSupplierPurchaseSummary(supplierId: string) {
   const { data, error } = await getSupabaseAdminClient()
     .from("purchases")
-    .select("id, supplier_id, supplier_name_snapshot, purchase_date, status, supplier_subtotal, shipping_cost, total_cost, total_units, created_at")
+    .select("id, supplier_id, supplier_name_snapshot, purchase_date, status, supplier_subtotal, shipping_cost, total_cost, total_units, created_at, purchase_items (id, product_id, product_name_snapshot, quantity, unit_purchase_cost, supplier_line_total)")
     .eq("supplier_id", supplierId)
     .eq("historical_import", false)
     .order("purchase_date", { ascending: false })
@@ -149,8 +175,12 @@ export async function getSupplierPurchaseSummary(supplierId: string) {
     throw new Error(error.message);
   }
 
-  const purchases = (data ?? []) as SupplierPurchase[];
-  return { purchases, summary: summarizeSupplierPurchases(purchases) };
+  const purchases = (data ?? []) as unknown as SupplierPurchaseWithLines[];
+  return {
+    purchases,
+    summary: summarizeSupplierPurchases(purchases),
+    lastPrices: lastPricesPaid(purchases.map((purchase) => ({ ...purchase, items: purchase.purchase_items ?? [] }))),
+  };
 }
 
 export async function createSupplier(input: SupplierFormInput) {

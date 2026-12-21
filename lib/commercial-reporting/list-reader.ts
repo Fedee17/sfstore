@@ -12,6 +12,8 @@ export type CommercialListOptions = {
   month?: string;
   /** Sales list only: just what is still owed, and every date instead of the chosen month. */
   pending?: boolean; allDates?: boolean;
+  /** Purchases list only: without drafts, which the page shows apart above the list. */
+  settled?: boolean;
   id?: string;
 };
 export type Scope = { offset: number; limit: number; ids?: readonly string[]; idColumn?: string; parent?: CommercialListOptions };
@@ -29,7 +31,7 @@ export function normalizeListOptions(input: CommercialListOptions): Required<Omi
   const search=(input.search??"").trim();
   const from=input.from?sourceDate(input.from):"",to=input.to?sourceDate(input.to):"";
   if(search.length>100||from&&to&&from>to||date&&(from||to))throw new Error("COMMERCIAL_INVALID_FILTER");
-  return {...input,page,origin,channel,paymentStatus,date,search,from,to,month:input.month??"",pending:input.pending??false,allDates:input.allDates??false};
+  return {...input,page,origin,channel,paymentStatus,date,search,from,to,month:input.month??"",pending:input.pending??false,allDates:input.allDates??false,settled:input.settled??false};
 }
 /** Exact-count bounded ranges. Handles PostgREST clamps below the UI page size. */
 async function bounded<K extends ReadTable>(read: ScopedPage,key:K,scope:Scope,maximum:number) {
@@ -111,6 +113,7 @@ export function createCommercialScopedReader(client:Pick<SupabaseClient,"from">)
       if(p.search){const ids=await matchingIds(p.kind,p.search);if(!ids.length)return{rows:[] as unknown as CommercialSnapshot[K],count:0};query=query.in("id",ids);}
       if(p.id)query=query.eq("id",p.id);
       if(p.origin!=="all")query=query.eq("historical_import",p.origin==="historical");
+      if(key==="purchases"&&p.settled)query=query.neq("status","draft");
       if(key==="orders"){
         if(p.channel==="store")query=query.or("channel.eq.store,historical_import.eq.true");
         else if(p.channel!=="all")query=query.eq("channel",p.channel);

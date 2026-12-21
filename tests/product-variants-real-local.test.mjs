@@ -147,11 +147,14 @@ test('variant admin: actual UI, admin Auth, PostgREST and isolated PostgreSQL17.
   });
   await t.test('purchase selector distinguishes two variants and existing receipt RPC receives each SKU once',async()=>{
    const supplier=randomUUID();await q("insert into suppliers(id,name,normalized_name) values($1::uuid,'SYNTHETIC VARIANT SUPPLIER',$1::text)",[supplier]);
-   await page.goto(base+'/admin/compras/nueva');await ready(page);await page.locator('[name=supplierId]').selectOption(supplier);await page.locator('[name=purchaseDate]').fill('2026-10-18');
-   await page.getByRole('searchbox').first().fill(black.sku);await page.getByRole('button',{name:/Color: Negro/}).click();await page.locator('[name=quantity]').first().fill('1');await page.locator('[name=unitPurchaseCost]').first().fill('40');
-   await page.getByRole('button',{name:/Agregar.*producto|Agregar.*línea|Agregar.*linea/}).click();await page.getByRole('searchbox').nth(1).fill(green.sku);await page.getByRole('button',{name:/Color: Verde/}).click();await page.locator('[name=quantity]').nth(1).fill('2');await page.locator('[name=unitPurchaseCost]').nth(1).fill('50');await page.locator('[name=shippingCost]').fill('0');
-   await page.getByRole('button',{name:'Guardar borrador',exact:true}).click();await page.waitForURL(/admin\/compras\/[a-f0-9-]{36}$/);const purchase=page.url().split('/').at(-1);
-   page.once('dialog',d=>d.accept());await page.getByRole('button',{name:'Confirmar compra',exact:true}).click();await page.getByText('Confirmada',{exact:true}).waitFor();
+   await page.goto(base+'/admin/compras/nueva');await ready(page);await page.getByLabel('Proveedor',{exact:true}).selectOption(supplier);
+   for(const [variant,color,quantity,cost] of [[black,/Color: Negro/,'1','40'],[green,/Color: Verde/,'2','50']]){
+    await page.getByRole('combobox',{name:'Producto'}).fill(variant.sku);await page.getByRole('option',{name:color}).click();
+    await page.getByLabel('Cantidad',{exact:true}).first().fill(quantity);await page.getByLabel('Costo unitario',{exact:true}).first().fill(cost);await page.getByRole('button',{name:'Agregar',exact:true}).click();
+   }
+   await page.getByLabel('Costo de envío',{exact:true}).fill('0');await page.getByLabel('Fecha de compra',{exact:true}).fill('2026-10-18');
+   await page.getByRole('button',{name:'Guardar borrador',exact:true}).click();await page.waitForURL(/admin\/compras\/[a-f0-9-]{36}\?aviso=guardado$/);const purchase=new URL(page.url()).pathname.split('/').at(-1);
+   await page.getByRole('button',{name:'Confirmar compra',exact:true}).click();await page.getByRole('button',{name:'Confirmar y sumar stock',exact:true}).click();await page.getByRole('status').filter({hasText:'Compra confirmada.'}).waitFor();
    const lines=await q('select product_id,quantity,family_id_snapshot from purchase_items where purchase_id=$1',[purchase]);assert.equal(lines.length,2);assert.ok(lines.every(l=>l.family_id_snapshot===family.id));assert.equal((await q('select stock from products where id=$1',[black.id]))[0].stock,4);assert.equal((await q('select stock from products where id=$1',[green.id]))[0].stock,5);
   });
   await t.test('physical sale search identifies variant, combined cash/transfer keeps 25% and freezes cost',async()=>{
