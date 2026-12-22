@@ -9,12 +9,14 @@ import { Facts } from "@/components/admin/orders/list-parts";
 import type { ProductRow } from "@/lib/admin/product-list";
 import { STOCK_REASON_SUGGESTIONS } from "@/lib/admin/stock-reasons";
 import { parseAdminMoneyInput } from "@/lib/products/admin-price-calculation";
-import { listPriceFromCash } from "@/lib/products/commercial-pricing";
+import { cashPriceFromCost, listPriceFromCash } from "@/lib/products/commercial-pricing";
+import { parseUsdDecimal } from "@/lib/usd-pricing";
 
-type Draft = { cash?: string; cost?: string; stock?: number; status?: string; web?: boolean; featured?: boolean };
+type Draft = { cash?: string; cost?: string; markup?: string; stock?: number; status?: string; web?: boolean; featured?: boolean };
 
 const money = new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 });
 const plain = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 0 });
+const percent = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 2 });
 const formatMoney = (value: number | null) => (value === null ? "Sin cargar" : money.format(value));
 const STATUS_OPTIONS = [["active", "Activo"], ["draft", "Borrador"], ["archived", "Archivado"]] as const;
 const IDLE: QuickEditActionState = { status: "idle", message: "" };
@@ -73,8 +75,9 @@ function ReadOnly({ row }: { row: ProductRow }) {
 }
 
 /**
- * Quick edit of one product (owner 10/12/2026, panel 19/12/2026): cash, cost, stock, status, web and featured in a
- * single save. The list price is derived from the cash price and never typed. Closing the panel discards the draft.
+ * Quick edit of one product (owner 10/12/2026, panel 19/12/2026): cost, %, cash, stock, status, web and featured in a
+ * single save. With a cost and a % both prices come from them (owner 21/12/2026); otherwise the list price follows the
+ * cash price and is never typed. Closing the panel discards the draft.
  */
 export function QuickEditPanel({ row, onClose }: { row: ProductRow; onClose: () => void }) {
   const [draft, setDraft] = useState<Draft>({});
@@ -89,29 +92,39 @@ export function QuickEditPanel({ row, onClose }: { row: ProductRow; onClose: () 
   const pricesLocked = !row.editable || row.usd;
   const cashText = draft.cash ?? (row.cash === null ? "" : String(row.cash));
   const costText = draft.cost ?? (row.cost === null ? "" : String(row.cost));
-  const cash = draft.cash === undefined ? row.cash : pesos(draft.cash);
+  const markupText = draft.markup ?? (row.markup === null ? "" : String(row.markup));
   const cost = draft.cost === undefined ? row.cost : pesos(draft.cost);
+  const markup = draft.markup === undefined ? row.markup : markupText.trim() ? parseUsdDecimal(markupText, 0, 10000) : null;
+  const markupInvalid = draft.markup !== undefined && markupText.trim() !== "" && markup === null;
+  // Derived, never stored: with a cost and a %, the contado the database will set.
+  const fromCost = useMemo(() => {
+    if (markup === null || cost === null || cost <= 0) return null;
+    try { return cashPriceFromCost(cost, markup); } catch { return null; }
+  }, [markup, cost]);
+  const cash = fromCost ?? (draft.cash === undefined ? row.cash : pesos(draft.cash));
   const stock = draft.stock ?? row.stock;
   const status = draft.status ?? row.status;
   const web = draft.web ?? row.webVisible;
   const featured = draft.featured ?? row.featured;
 
   const changed = {
-    cash: draft.cash !== undefined && cash !== row.cash,
+    cash: fromCost === null && draft.cash !== undefined && cash !== row.cash,
     cost: draft.cost !== undefined && cost !== row.cost,
+    markup: draft.markup !== undefined && !markupInvalid && markup !== row.markup,
     stock: stock !== row.stock,
     status: status !== row.status,
     web: web !== row.webVisible,
     featured: featured !== row.featured,
   };
   const changes = Object.values(changed).filter(Boolean).length;
-  const invalid = (draft.cash !== undefined && (cash === null || !Number.isInteger(cash))) || (draft.cost !== undefined && cost === null);
+  const invalid = (changed.cash && (cash === null || !Number.isInteger(cash))) || (draft.cost !== undefined && cost === null) || markupInvalid;
 
-  // Derived, never stored: a simple product's list follows its cash price; family and USD lists stay as they are.
+  // Derived, never stored: the list follows the cash price; without a %, family and USD lists stay as they are.
   const list = useMemo(() => {
-    if (!changed.cash || row.familyId || cash === null || !Number.isInteger(cash)) return row.price;
+    if (fromCost === null && (!changed.cash || row.familyId)) return row.price;
+    if (cash === null || !Number.isInteger(cash)) return row.price;
     try { return listPriceFromCash(cash); } catch { return null; }
-  }, [changed.cash, row.familyId, row.price, cash]);
+  }, [fromCost, changed.cash, row.familyId, row.price, cash]);
   const margin = cash !== null && cost !== null ? cash - cost : null;
   const set = (next: Draft) => setDraft(current => ({ ...current, ...next }));
   const discard = () => { setDraft({}); setReason(""); };
@@ -133,6 +146,7 @@ export function QuickEditPanel({ row, onClose }: { row: ProductRow; onClose: () 
       <input type="hidden" name="submissionId" value={submissionId} />
       {changed.cash ? <input type="hidden" name="cash" value={cashText} /> : null}
       {changed.cost ? <input type="hidden" name="cost" value={costText} /> : null}
+      {changed.markup ? <input type="hidden" name="markup" value={markupText} /> : null}
       {changed.stock ? <input type="hidden" name="newStock" value={stock} /> : null}
       {changed.status ? <input type="hidden" name="status" value={status} /> : null}
       {changed.web ? <input type="hidden" name="webVisible" value={String(web)} /> : null}
@@ -140,20 +154,25 @@ export function QuickEditPanel({ row, onClose }: { row: ProductRow; onClose: () 
 
       <div className="grid grid-cols-2 items-end gap-3">
         <label className="grid min-w-0 gap-1.5">
-          <span className={label}>Contado {changed.cash ? <Before value={plain.format(row.cash ?? 0)} /> : null}</span>
-          <input inputMode="numeric" className={adminUi.field} value={cashText} disabled={pricesLocked}
-            onChange={event => set({ cash: event.target.value })} aria-invalid={draft.cash !== undefined && cash === null} />
-        </label>
-        <label className="grid min-w-0 gap-1.5">
           <span className={label}>Costo {changed.cost ? <Before value={row.cost === null ? "sin cargar" : plain.format(row.cost)} /> : null}</span>
           <input inputMode="decimal" className={adminUi.field} value={costText} disabled={pricesLocked} placeholder="Sin cargar"
             onChange={event => set({ cost: event.target.value })} aria-invalid={draft.cost !== undefined && cost === null} />
+        </label>
+        <label className="grid min-w-0 gap-1.5">
+          <span className={label}>% de ganancia {changed.markup ? <Before value={row.markup === null ? "sin %" : `${percent.format(row.markup)} %`} /> : null}</span>
+          <input inputMode="decimal" className={adminUi.field} value={markupText} disabled={pricesLocked} placeholder="Sin %"
+            onChange={event => set({ markup: event.target.value })} aria-invalid={markupInvalid} />
+        </label>
+        <label className="grid min-w-0 gap-1.5">
+          <span className={label}>Contado {cash !== row.cash ? <Before value={plain.format(row.cash ?? 0)} /> : null}</span>
+          <input inputMode="numeric" className={adminUi.field} value={fromCost === null ? cashText : String(fromCost)} disabled={pricesLocked || fromCost !== null}
+            onChange={event => set({ cash: event.target.value })} aria-invalid={changed.cash && cash === null} />
         </label>
       </div>
 
       <div className="mt-3">
         <div className={line}>
-          <span className="text-sf-muted">{row.familyId ? "Lista, la fija la familia" : "Lista"}</span>
+          <span className="text-sf-muted">{row.familyId && fromCost === null ? "Lista, la fija la familia" : "Lista"}</span>
           <span className="text-right font-semibold tabular-nums">{formatMoney(list)} {list !== row.price ? <Before value={plain.format(row.price)} /> : null}</span>
         </div>
         <div className={line}>

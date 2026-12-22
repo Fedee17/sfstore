@@ -29,8 +29,8 @@ test("closed rows summarize their current value", () => {
 test("the save bar names each touched row once, in sheet order, and ignores control fields", () => {
   assert.equal(rowForField("featured"), "En la tienda");
   assert.equal(rowForField("catalog_attribute_material"), "Características");
-  const before = { name: "Mate", status: "active", sku: "A1", price: "100", perfumePricePolicy: "manual", brand: "" };
-  const after = { name: "Mate imperial", status: "draft", sku: "A1", price: "200", perfumePricePolicy: "applied", brand: "SF" };
+  const before = { name: "Mate", status: "active", sku: "A1", price: "100", markupPercent: "40", brand: "" };
+  const after = { name: "Mate imperial", status: "draft", sku: "A1", price: "200", markupPercent: "50", brand: "SF" };
   assert.deepEqual(changedRows(before, after), ["En la tienda", "Nombre y categoría", "Características"]);
   // A checkbox that is unticked leaves the form: its absence is a change too.
   assert.deepEqual(changedRows({ featured: "on" }, {}), ["En la tienda"]);

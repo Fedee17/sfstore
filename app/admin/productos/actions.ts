@@ -1,6 +1,5 @@
 "use server";
 
-import { assertPerfumePricePolicy, supportsPerfumePricePolicy } from "@/lib/products/perfume-price-policy";
 import { assertUploadFormData } from "@/lib/uploads/limits";
 import { revalidateAfterWrite, revalidateProducts } from "@/lib/catalog/public-catalog-revalidation";
 import { redirect } from "next/navigation";
@@ -46,7 +45,9 @@ import { adjustInventoryStock } from "@/services/inventory";
 import { createProductSaveService, fingerprintProductSubmission } from "@/services/product-save";
 import { galleryConnector, componentGalleryPath } from "@/lib/products/component-gallery";
 import { ProductSaveError } from "@/lib/products/atomic-save";
-import { parseAdminMoneyCents, assertCalculatedListPrice } from "@/lib/products/admin-price-calculation";
+import { parseAdminMoneyCents } from "@/lib/products/admin-price-calculation";
+import { cashPriceFromCost, listPriceFromCash } from "@/lib/products/commercial-pricing";
+import { parseUsdDecimal } from "@/lib/usd-pricing";
 import { planQuickEdit } from "@/lib/products/quick-edit";
 import { getEffectiveCashPrice } from "@/lib/web-transfer-pricing";
 
@@ -111,6 +112,15 @@ function parseStock(value: FormDataEntryValue | null) {
   return number;
 }
 
+// «% de ganancia»: empty clears it; only an editor that renders the field sends it.
+function parseMarkup(value: FormDataEntryValue | null) {
+  const text = String(value ?? "").trim();
+  if (!text) return null;
+  const markup = parseUsdDecimal(text, 0, 10000);
+  if (markup === null) throw new Error("Ingresá un % de ganancia entre 0 y 10.000, con hasta dos decimales.");
+  return markup;
+}
+
 function readProductForm(formData: FormData) {
   const productId = String(formData.get("productId") ?? "");
   const categoryId = String(formData.get("categoryId") ?? "").trim();
@@ -156,6 +166,7 @@ function readProductForm(formData: FormData) {
         "Precio comparativo",
       ),
       cost: parseOptionalMoney(formData.get("cost"), "Costo"),
+      ...(formData.has("markupPercent") ? { markup_percent: parseMarkup(formData.get("markupPercent")) } : {}),
       sku: sku || null,
       featured: formData.get("featured") === "on",
       status: status as ProductStatus,
@@ -267,13 +278,16 @@ type OperationalProductSnapshot = {
   historical_identity: boolean;
   family_id: string | null;
   price: number | string;
+  transfer_price: number | string | null;
+  cost_usd: number | string | null;
+  markup_percent: number | string | null;
 };
 
 async function assertOperationalProduct(productId: string) {
   const { data, error } = await getSupabaseAdminClient()
     .from("products")
     .select(
-      "id, slug, status, category_id, cost, cost_source_purchase_item_id, historical_identity, family_id, price",
+      "id, slug, status, category_id, cost, cost_source_purchase_item_id, historical_identity, family_id, price, transfer_price, cost_usd, markup_percent",
     )
     .eq("id", productId)
     .maybeSingle();
@@ -329,9 +343,6 @@ async function revalidateOperationalProductPaths(
 
 async function saveProductForm(formData: FormData, operationType: "create_product" | "update_product"): Promise<ProductFormActionState> {
   const payload = readProductForm(formData);
-  const calculatedPrice = formData.get("listPriceCalculation") === "applied";
-  const perfumePolicyApplied = formData.get("perfumePricePolicy") === "applied";
-  if (calculatedPrice) assertCalculatedListPrice(payload.product.price, payload.product.transfer_price);
   const operationKey = String(formData.get("operationKey") ?? "");
   const productId = payload.productId;
   const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -347,7 +358,6 @@ async function saveProductForm(formData: FormData, operationType: "create_produc
   const { result, plan } = await service.save(async () => {
     const existing = operationType === "update_product" ? await assertOperationalProduct(productId) : null;
     if (existing) {
-      if (calculatedPrice && existing.family_id) throw new Error("El precio de este SKU se administra desde su familia.");
       assertProductStatusTransition({
         currentStatus: existing.status, nextStatus: payload.product.status,
         historicalIdentity: existing.historical_identity,
@@ -356,9 +366,30 @@ async function saveProductForm(formData: FormData, operationType: "create_produc
         throw new ProductSaveError("El producto cambio desde que lo abriste. Recarga antes de guardar.", "reload");
       }
     }
+    // A dollar product keeps the cost of the MEP quote and the % of the dollar page.
+    if (existing?.cost_usd != null) {
+      if ("markup_percent" in payload.product) throw new Error("El % de este producto se cambia en Dólar.");
+      payload.product.cost = existing.cost === null ? null : Number(existing.cost);
+    }
+    const markup = "markup_percent" in payload.product ? payload.product.markup_percent ?? null
+      : existing?.markup_percent == null ? null : Number(existing.markup_percent);
+    const cost = payload.product.cost;
+    // Owner decision 21/12/2026: with a cost and its %, both prices come from them. The database derives them again
+    // after the write; a family SKU writes its stored prices so the family check passes, and gets its own list.
+    const priced = markup !== null && cost !== null && cost > 0;
+    if (priced) {
+      if (existing?.family_id) {
+        payload.product.price = Number(existing.price);
+        payload.product.transfer_price = existing.transfer_price === null ? null : Number(existing.transfer_price);
+      } else {
+        const cash = cashPriceFromCost(cost, markup);
+        payload.product.transfer_price = cash;
+        payload.product.price = listPriceFromCash(cash);
+      }
+    }
     const described = await applyDescriptionFallbacks(payload);
     // Saved from the calculator form: the cash price becomes the one the store charges (stored_cash migration).
-    const cashApproved = formData.get("cashPriceApproval") === "calculator";
+    const cashApproved = !priced && formData.get("cashPriceApproval") === "calculator";
     if (cashApproved) {
       // A family SKU approves only its cash price (owner decision 09/12/2026); its list price stays with the family.
       if (existing?.family_id && Number(described.price) !== Number(existing.price)) throw new Error("El precio de lista de este SKU se administra desde su familia.");
@@ -379,18 +410,6 @@ async function saveProductForm(formData: FormData, operationType: "create_produc
     const category = await getProductCategoryInfo(product.category_id);
     const previousCategory = existing && existing.category_id !== product.category_id
       ? await getProductCategoryInfo(existing.category_id) : null;
-    if (perfumePolicyApplied) {
-      if (existing?.family_id) throw new Error("El precio de este SKU se administra desde su familia.");
-      if (existing) {
-        const { data: current, error } = await getSupabaseAdminClient().from("products")
-          .select("name, categories(slug), product_attributes(name,value)").eq("id", productId).single();
-        if (error || !current) throw new Error("No se pudo verificar la clasificación del perfume.");
-        const currentCategory = Array.isArray(current.categories) ? current.categories[0] : current.categories;
-        const type = current.product_attributes?.find((a: {name:string;value:string}) => a.name.toLowerCase() === "tipo")?.value ?? "";
-        if (!supportsPerfumePricePolicy(currentCategory?.slug ?? "", current.name, type)) throw new Error("El cálculo no corresponde a este producto.");
-      }
-      assertPerfumePricePolicy(category?.slug ?? "", product.name, payload.type, product.cost, product.price, product.transfer_price);
-    }
     const attributes = buildProductAttributes(payload, category?.slug ?? "", formData);
     // Owner request 11/12/2026: the Mates-section card characteristics, typed in the form that renders them.
     // A family SKU shares them with its whole family (202612110002_card_features_admin).
@@ -497,7 +516,7 @@ export type QuickEditActionState = {
 };
 
 const QUICK_EDIT_COLUMNS =
-  "id, slug, status, category_id, price, transfer_price, cash_price_approved_at, cost, stock, web_visible, featured, family_id, cost_usd, historical_identity, updated_at";
+  "id, slug, status, category_id, price, transfer_price, cash_price_approved_at, cost, stock, web_visible, featured, family_id, cost_usd, markup_percent, historical_identity, updated_at";
 
 /**
  * Products list quick edit: the changed fields of one product in one save. The write only lands if nobody saved the
@@ -528,6 +547,7 @@ export async function quickEditProduct(_state: QuickEditActionState, formData: F
       featured: row.featured,
       family_id: row.family_id,
       cost_usd: row.cost_usd === null ? null : Number(row.cost_usd),
+      markup: row.markup_percent === null ? null : Number(row.markup_percent),
       historical_identity: row.historical_identity,
     }, formData);
 

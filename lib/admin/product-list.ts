@@ -119,6 +119,8 @@ export type ProductRow = {
   price: number;
   cash: number | null;
   cost: number | null;
+  /** Profit over the cost: with a cost, the database derives contado and lista. */
+  markup: number | null;
   stock: number;
   updatedAt: string;
   usd: boolean;
@@ -157,6 +159,7 @@ export function productRow(product: AdminProduct): ProductRow {
     price: product.price,
     cash: product.price > 0 ? getEffectiveCashPrice({ price: product.price, transfer_price: product.transfer_price ?? null, cash_price_approved_at: product.cash_price_approved_at }) : null,
     cost: product.cost ?? null,
+    markup: product.markup_percent == null ? null : Number(product.markup_percent),
     stock: product.stock,
     updatedAt: product.updated_at ?? "",
     usd: product.cost_usd !== null && product.cost_usd !== undefined,

@@ -4,7 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { planBulkPrice, type BulkPriceRow } from "@/lib/admin/bulk-price";
 import { presentationIdsAmong } from "@/services/bulk-status";
 
-const PRICE_COLUMNS = "id,name,sku,slug,status,historical_identity,family_id,price,transfer_price,cash_price_approved_at,compare_at_price";
+const PRICE_COLUMNS = "id,name,sku,slug,status,historical_identity,family_id,price,transfer_price,cash_price_approved_at,compare_at_price,markup_percent";
 
 /** Fresh pricing columns of the given products (callers are already behind the admin guard). */
 export async function readPriceRows(client: SupabaseClient, ids: readonly string[]): Promise<BulkPriceRow[]> {

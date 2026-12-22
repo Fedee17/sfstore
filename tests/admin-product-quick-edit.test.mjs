@@ -6,9 +6,10 @@ import { parseAdminMoneyInput } from "../lib/products/admin-price-calculation.ts
 import { planQuickEdit } from "../lib/products/quick-edit.ts";
 
 const source = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
-const simple = { price: 15600, cash: 13500, cost: 9000, stock: 2, status: "active", web_visible: true, featured: false, family_id: null, cost_usd: null, historical_identity: false };
+const simple = { price: 15600, cash: 13500, cost: 9000, stock: 2, status: "active", web_visible: true, featured: false, family_id: null, cost_usd: null, markup: null, historical_identity: false };
 const family = { ...simple, price: 44100, cash: 38200, cost: 22000, stock: 1, family_id: "c0a40b60-e93b-4679-ae1e-d9149e4c013a" };
-const usd = { ...simple, cost_usd: 12.5 };
+const usd = { ...simple, cost_usd: 12.5, markup: 50 };
+const priced = { ...simple, markup: 40 };
 const form = (fields) => { const f = new FormData(); for (const [k, v] of Object.entries(fields)) f.set(k, v); return f; };
 
 // 10/12/2026 owner: the list price is not typed; it is the cash price plus the cost of collecting with Mercado Pago.
@@ -87,4 +88,17 @@ test("the products list edits each product in place with one guarded save action
   assert.match(actions, /\.eq\("updated_at", expectedUpdatedAt\)/);
   assert.doesNotMatch(actions, /export async function (toggleProductFeatured|archiveProduct)\(/);
   assert.match(source("components/admin/products/price-preview-model.ts"), /parseAdminMoneyInput/);
+});
+
+// Owner decision 21/12/2026: with a cost and its %, the database derives contado and lista.
+test("the % is saved from the quick edit; a typed contado over a cost and a % is refused", () => {
+  const plan = planQuickEdit(simple, form({ markup: "33,3" }));
+  assert.deepEqual(plan.update, { markup_percent: 33.3 });
+  assert.deepEqual(planQuickEdit(priced, form({ markup: "" })).update, { markup_percent: null });
+  assert.deepEqual(planQuickEdit(priced, form({ cost: "10.000", markup: "40" })).update, { cost: 10000, cost_source_purchase_item_id: null });
+  assert.throws(() => planQuickEdit(priced, form({ cash: "14.000" })), /sale del costo y su %/);
+  assert.throws(() => planQuickEdit(simple, form({ cash: "14.000", markup: "40" })), /sale del costo y su %/);
+  assert.deepEqual(planQuickEdit({ ...priced, cost: 0 }, form({ cash: "14.000" })).update, { transfer_price: 14000, price: 16200 });
+  for (const bad of ["abc", "-1", "10000,01", "1,234"]) assert.throws(() => planQuickEdit(simple, form({ markup: bad })), /% de ganancia/);
+  assert.throws(() => planQuickEdit(usd, form({ markup: "60" })));
 });

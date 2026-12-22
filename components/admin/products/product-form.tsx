@@ -45,8 +45,8 @@ import { isMateroSubcategory } from "@/lib/catalog/matero-taxonomy";
 import { PRODUCT_IMAGE_ACCEPT } from "@/lib/products/product-image-files";
 import { prepareProductImage } from "@/lib/products/client-image-preparation";
 import type { AdminCategory, AdminProduct } from "@/services/admin";
-import { calculateListFromSpecial, parseAdminMoneyCents } from "@/lib/products/admin-price-calculation";
-import { calculatePerfumePricePolicy, supportsPerfumePricePolicy } from "@/lib/products/perfume-price-policy";
+import { parseAdminMoneyCents } from "@/lib/products/admin-price-calculation";
+import { cashPriceFromCost, listPriceFromCash } from "@/lib/products/commercial-pricing";
 import { getEffectiveCashPrice } from "@/lib/web-transfer-pricing";
 import { productStatusLabel } from "@/lib/products/product-availability";
 import { SheetRow } from "../product-sheet/sheet-row";
@@ -111,6 +111,23 @@ function readFormValues(form: HTMLFormElement) {
 /** A typed price in cents, or undefined while it is not a valid amount. */
 function typedCents(value: string) {
   try { return value.trim() ? parseAdminMoneyCents(value) : undefined; } catch { return undefined; }
+}
+
+// Owner decision 21/12/2026: with a cost and its %, contado and lista come from them, as the database derives them.
+function pricesFromCost(cost: string, markup: string) {
+  if (!cost.trim() || !markup.trim()) return null;
+  try {
+    const cash = cashPriceFromCost(Number(cost), Number(markup));
+    return { cash: String(cash), list: String(listPriceFromCash(cash)) };
+  } catch {
+    return null;
+  }
+}
+
+// Without a %, the list follows the contado with the Mercado Pago rule.
+function listFromCash(cash: string) {
+  const pesos = Number(cash);
+  return cash.trim() && Number.isSafeInteger(pesos) && pesos > 0 ? String(listPriceFromCash(pesos)) : null;
 }
 
 function getAttribute(product: AdminProduct | undefined, name: string) {
@@ -383,21 +400,18 @@ export function ProductForm({
   const calculatePriceEnabled = !product?.family_id && !connector;
   // A family SKU takes its list price from the family but approves its own cash price (owner decision 09/12/2026).
   const familySku = Boolean(product?.family_id);
+  // A dollar product takes its cost from the MEP quote and its % from the dollar page.
+  const usd = product?.cost_usd != null;
   const [costInput, setCostInput] = useState(String(product?.cost ?? ""));
+  const [markupInput, setMarkupInput] = useState(String(product?.markup_percent ?? ""));
   // With the calculator the cash field holds the price the store charges today; saving approves it.
   const chargedCash = product && (calculatePriceEnabled || familySku) ? String(getEffectiveCashPrice({ price: product.price, transfer_price: product.transfer_price ?? null, cash_price_approved_at: product.cash_price_approved_at })) : String(product?.transfer_price ?? "");
   const [specialInput, setSpecialInput] = useState(chargedCash);
   const [listInput, setListInput] = useState(String(product?.price ?? 0));
-  const [listPriceApplied, setListPriceApplied] = useState(false);
-  const [perfumePriceApplied, setPerfumePriceApplied] = useState(false);
   const [pricingType, setPricingType] = useState(getAttribute(product, PRODUCT_ATTRIBUTE_NAMES.type));
-  const [pricingName, setPricingName] = useState(product?.name ?? "");
-  let proposedList: ReturnType<typeof calculateListFromSpecial> | null = null;
-  let calculationError = "";
-  if (calculatePriceEnabled) {
-    try { if (specialInput.trim()) proposedList = calculateListFromSpecial(specialInput); }
-    catch (error) { calculationError = error instanceof Error ? error.message : "Revisá el contado."; }
-  }
+  const fromCost = pricesFromCost(costInput, markupInput);
+  const cashValue = fromCost?.cash ?? specialInput;
+  const listValue = fromCost?.list ?? listInput;
 
   const formRef = useRef<HTMLFormElement>(null);
   const requestRef = useRef<FormData | null>(null);
@@ -459,25 +473,6 @@ export function ProductForm({
     selectedCategory?.slug ?? "",
   );
   const cardFeatures = storedCardFeatures(product?.product_attributes);
-  const perfumePolicyEligible = calculatePriceEnabled && supportsPerfumePricePolicy(selectedCategory?.slug ?? "", pricingName, pricingType);
-  let perfumeSuggestion: ReturnType<typeof calculatePerfumePricePolicy> | null = null;
-  try { if (perfumePolicyEligible && costInput.trim()) perfumeSuggestion = calculatePerfumePricePolicy(costInput); }
-  catch { /* No suggestion until a valid cost is entered; the server validates again on save. */ }
-  // Owner decision 27/11/2026: in full perfumes a new cost moves the prices to cost + 40%. Opening the editor or an
-  // invalid cost never touches them, and other products keep their prices.
-  function changeCost(value: string) {
-    setCostInput(value);
-    setPerfumePriceApplied(false);
-    if (!perfumePolicyEligible) return;
-    try {
-      const prices = calculatePerfumePricePolicy(value);
-      setSpecialInput(prices.specialText);
-      setListInput(prices.listText);
-      setListPriceApplied(true);
-      setPerfumePriceApplied(true);
-    } catch { /* Keep the last prices until the cost is valid. */ }
-  }
-
 
   useEffect(() => {
     const urls = previewUrlsRef.current;
@@ -631,12 +626,10 @@ export function ProductForm({
   function discardChanges() {
     formRef.current?.reset();
     setCostInput(String(product?.cost ?? ""));
+    setMarkupInput(String(product?.markup_percent ?? ""));
     setSpecialInput(chargedCash);
     setListInput(String(product?.price ?? 0));
-    setListPriceApplied(false);
-    setPerfumePriceApplied(false);
     setPricingType(getAttribute(product, PRODUCT_ATTRIBUTE_NAMES.type));
-    setPricingName(product?.name ?? "");
     setSelectedCategoryId(product?.category_id ?? "");
     for (const image of pendingImages) {
       URL.revokeObjectURL(image.previewUrl);
@@ -651,21 +644,20 @@ export function ProductForm({
     setDiscardCount((count) => count + 1);
   }
 
-  const listCents = typedCents(listInput);
-  const cashCents = typedCents(specialInput);
+  const listCents = typedCents(listValue);
+  const cashCents = typedCents(cashValue);
   const saving = listCents !== undefined && cashCents !== undefined ? cashSaving(listCents, cashCents) : undefined;
-  const perfumeDiffers = !perfumeSuggestion || typedCents(perfumeSuggestion.specialText) !== cashCents || typedCents(perfumeSuggestion.listText) !== listCents;
-  const listDiffers = proposedList ? typedCents(proposedList.listText) !== listCents : false;
   const value = (name: string, fallback: string) => formValues ? formValues[name] ?? "" : fallback;
   const checked = (name: string, fallback: boolean) => formValues ? name in formValues : fallback;
   const images = getSortedImages(product);
   const changeList = product ? describeChanges({
     prices: calculatePriceEnabled || familySku ? [
-      { label: "Contado", from: chargedCash, to: specialInput },
-      ...(familySku ? [] : [{ label: "Precio de lista", from: String(product.price), to: listInput }]),
+      { label: "Contado", from: chargedCash, to: cashValue },
+      { label: "Precio de lista", from: String(product.price), to: listValue },
       { label: "Costo", from: String(product.cost ?? ""), to: costInput },
     ] : [],
     rows: [
+      ...((markupInput.trim() ? Number(markupInput) : null) !== (product.markup_percent == null ? null : Number(product.markup_percent)) ? [markupInput.trim() ? `% de ganancia: ${markupInput.trim()} %` : "Sin % de ganancia"] : []),
       ...(initialValues && formValues ? changedRows(initialValues, formValues) : []),
       ...(pendingImages.length > 0 ? [`Fotos: ${pendingImages.length} nueva${pendingImages.length === 1 ? "" : "s"}`] : []),
     ],
@@ -682,19 +674,46 @@ export function ProductForm({
         min="0"
         step="0.01"
         inputMode="decimal"
+        readOnly={usd}
         value={costInput}
-        onChange={(event) => changeCost(event.target.value)}
-        className={adminUi.field}
+        onChange={(event) => setCostInput(event.target.value)}
+        className={`${adminUi.field} read-only:bg-sf-canvas`}
       />
-      {perfumePolicyEligible && perfumeDiffers ? (
-        <button type="button" disabled={!perfumeSuggestion || isSubmitting} onClick={() => {
-          if (!perfumeSuggestion) return;
-          setSpecialInput(perfumeSuggestion.specialText);
-          setListInput(perfumeSuggestion.listText);
-          setListPriceApplied(true);
-          setPerfumePriceApplied(true);
-        }} className={`justify-self-start text-left text-sm ${adminUi.link}`}>Usar costo + 40 %{perfumeSuggestion ? `: ${adminMoney(perfumeSuggestion.special)}` : ""}</button>
-      ) : null}
+    </div>
+  );
+
+  const markupField = (
+    <div className="grid min-w-0 content-start gap-1.5">
+      <label htmlFor="sheet-markup" className={label}>% de ganancia</label>
+      <input
+        id="sheet-markup"
+        name={usd ? undefined : "markupPercent"}
+        type="number"
+        min="0"
+        max="10000"
+        step="0.01"
+        inputMode="decimal"
+        readOnly={usd}
+        value={markupInput}
+        onChange={(event) => {
+          const markup = event.target.value;
+          // Clearing the % keeps the last prices it gave, now by hand.
+          if (!markup.trim() && fromCost) { setSpecialInput(fromCost.cash); setListInput(fromCost.list); }
+          setMarkupInput(markup);
+        }}
+        className={`${adminUi.field} read-only:bg-sf-canvas`}
+      />
+    </div>
+  );
+
+  const costRow = (
+    <div className="grid min-w-0 gap-1.5">
+      <div className="grid min-w-0 grid-cols-2 items-end gap-4">
+        {costField}
+        {markupField}
+      </div>
+      {usd ? <Link href="/admin/productos/dolar" className={`justify-self-start text-sm ${adminUi.link}`}>En dólares: se cambia en Dólar</Link> : null}
+      {markupInput.trim() && !fromCost ? <p role="alert" className="text-sm font-semibold text-sf-danger">Cargá un costo mayor a cero para calcular los precios.</p> : null}
     </div>
   );
 
@@ -709,20 +728,16 @@ export function ProductForm({
           min="0"
           step="0.01"
           inputMode="decimal"
-          value={specialInput}
+          readOnly={Boolean(fromCost)}
+          value={cashValue}
           onChange={(event) => {
-            const special = event.target.value;
-            setSpecialInput(special);
-            setPerfumePriceApplied(false);
-            setListPriceApplied(false);
-            if (calculatePriceEnabled && !product) {
-              try { const calculated = calculateListFromSpecial(special); setListInput(calculated.listText); setListPriceApplied(true); }
-              catch { /* Keep the last reviewed list value until a valid amount is entered. */ }
-            }
+            const cash = event.target.value;
+            setSpecialInput(cash);
+            const list = familySku ? null : listFromCash(cash);
+            if (list) setListInput(list);
           }}
-          className={adminUi.field}
+          className={`${adminUi.field} read-only:bg-sf-canvas`}
         />
-        {calculationError ? <p role="alert" className="text-sm font-semibold text-sf-danger">{calculationError}</p> : null}
         {cashCents !== undefined && listCents !== undefined && cashCents > listCents ? <p role="alert" className="text-sm font-semibold text-sf-danger">El contado supera al precio de lista.</p> : null}
         {saving ? <p className="text-sm text-sf-muted">Ahorrás {adminMoney(Number(saving.cents) / 100)} ({saving.percentage.toLocaleString("es-AR")}%)</p> : null}
       </div>
@@ -731,53 +746,41 @@ export function ProductForm({
         <input
           id="sheet-list"
           name="price"
-          readOnly={familySku}
+          readOnly={familySku || Boolean(fromCost)}
           type="number"
           min="0"
           step="0.01"
           inputMode="decimal"
           required
-          value={listInput}
-          onChange={(event) => { setListInput(event.target.value); setListPriceApplied(false); setPerfumePriceApplied(false); }}
+          value={listValue}
+          onChange={(event) => setListInput(event.target.value)}
           className={`${adminUi.field} read-only:bg-sf-canvas`}
         />
         {listCents !== undefined && listCents > BigInt(0) ? <p className="text-sm text-sf-muted">En cuotas: {installmentText(listCents)}</p> : null}
-        {familySku && product?.family_id ? <Link href={`/admin/productos/familias/${product.family_id}`} className={`justify-self-start text-sm ${adminUi.link}`}>Cambiarlo en la familia</Link> : null}
-        {/* Owner question still open on the list rule: the list follows the cash price only when asked. */}
-        {product && calculatePriceEnabled && (!proposedList || listDiffers) && specialInput.trim() ? (
-          <p className="flex flex-wrap items-center gap-x-2 text-sm">
-            {proposedList ? <span className="text-sf-muted">Con este contado: {adminMoney(proposedList.list)}</span> : null}
-            <button type="button" disabled={!proposedList || isSubmitting} onClick={() => {
-              if (proposedList) { setListInput(proposedList.listText); setListPriceApplied(true); setPerfumePriceApplied(false); }
-            }} className={adminUi.link}>Aplicar precio de lista</button>
-          </p>
-        ) : null}
+        {familySku && !fromCost && product?.family_id ? <Link href={`/admin/productos/familias/${product.family_id}`} className={`justify-self-start text-sm ${adminUi.link}`}>Cambiarlo en la familia</Link> : null}
       </div>
     </div>
   );
 
   const priceRow = !connector ? (
-    <SheetRow label="Precio" summary={priceSummary({ cash: specialInput, list: listInput, cost: costInput })} open={!product}>
-      {calculatePriceEnabled ? (
-        // Approved calculator (Codex, 26/11/2026). «Usar estos precios» only fills Contado and Precio de lista;
-        // saving the product stays the separate submit button.
-        <PriceCalculatorPreview purchase={costInput} onPurchaseChange={changeCost} cost={costField}
-          prices={{ list: listInput, cash: specialInput }}
-          current={product ? {
-            list: parseAdminMoneyCents(String(product.price)),
-            cash: parseAdminMoneyCents(chargedCash),
-          } : undefined}
-          onApply={prices => { setListInput(prices.list); setSpecialInput(prices.cash); setListPriceApplied(false); setPerfumePriceApplied(false); }}
-          onKeep={() => { setListInput(String(product?.price ?? 0)); setSpecialInput(chargedCash); setListPriceApplied(false); setPerfumePriceApplied(false); }}
-        >
-          {priceFields}
-        </PriceCalculatorPreview>
-      ) : (
-        <div className="grid min-w-0 gap-4">
-          <div className="sm:max-w-[50%] sm:pr-2">{costField}</div>
-          {priceFields}
-        </div>
-      )}
+    <SheetRow label="Precio" summary={priceSummary({ cash: cashValue, list: listValue, cost: costInput })} open={!product}>
+      <div className="grid min-w-0 gap-4">
+        {costRow}
+        {priceFields}
+        {calculatePriceEnabled && !markupInput.trim() ? (
+          // Approved calculator (Codex, 26/11/2026), for products still priced by hand: «Usar estos precios» only
+          // fills Contado and Precio de lista; saving the product stays the separate submit button.
+          <PriceCalculatorPreview purchase={costInput} onPurchaseChange={setCostInput} cost={<></>}
+            prices={{ list: listInput, cash: specialInput }}
+            current={product ? {
+              list: parseAdminMoneyCents(String(product.price)),
+              cash: parseAdminMoneyCents(chargedCash),
+            } : undefined}
+            onApply={prices => { setListInput(prices.list); setSpecialInput(prices.cash); }}
+            onKeep={() => { setListInput(String(product?.price ?? 0)); setSpecialInput(chargedCash); }}
+          />
+        ) : null}
+      </div>
     </SheetRow>
   ) : null;
 
@@ -884,7 +887,6 @@ export function ProductForm({
           <input
             id="sheet-name"
             name="name"
-            onChange={(event) => { setPricingName(event.target.value); setPerfumePriceApplied(false); }}
             required
             defaultValue={product?.name ?? ""}
             className={adminUi.field}
@@ -897,7 +899,7 @@ export function ProductForm({
             name="categoryId"
             required
             value={selectedCategoryId}
-            onChange={(event) => { setSelectedCategoryId(event.target.value); setPerfumePriceApplied(false); }}
+            onChange={(event) => setSelectedCategoryId(event.target.value)}
             className={adminUi.field}
           >
             <option value="">Elegir categoría</option>
@@ -932,7 +934,7 @@ export function ProductForm({
             name="type"
             list="mate-product-types"
             value={pricingType}
-            onChange={(event) => { setPricingType(event.target.value); setPerfumePriceApplied(false); }}
+            onChange={(event) => setPricingType(event.target.value)}
             placeholder="Ej: Mate, Termo, Bombilla"
             className={adminUi.field}
           />
@@ -1078,14 +1080,7 @@ export function ProductForm({
       {connector ? <input type="hidden" name="connector" value={connector} /> : null}
       <fieldset disabled={isSubmitting || actionState.retryMode === "retry" || actionState.retryMode === "reload" || readOnly} className="min-w-0 border-t border-sf-border">
         <legend className="sr-only">{product?.name ?? "Producto nuevo"}</legend>
-        {familySku ? <input type="hidden" name="cashPriceApproval" value="calculator" /> : null}
-        {calculatePriceEnabled ? (
-          <>
-            <input type="hidden" name="perfumePricePolicy" value={perfumePriceApplied ? "applied" : "manual"} />
-            <input type="hidden" name="listPriceCalculation" value={listPriceApplied ? "applied" : "manual"} />
-            <input type="hidden" name="cashPriceApproval" value="calculator" />
-          </>
-        ) : null}
+        {calculatePriceEnabled || familySku ? <input type="hidden" name="cashPriceApproval" value="calculator" /> : null}
         {rows.map(([key, row]) => <Fragment key={key}>{row}</Fragment>)}
       </fieldset>
 

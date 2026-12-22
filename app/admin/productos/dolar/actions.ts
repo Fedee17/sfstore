@@ -7,7 +7,7 @@ import { revalidateAfterWrite } from "@/lib/catalog/public-catalog-revalidation"
 import { getSupabaseAdminClient } from "@/lib/supabase/server";
 import { fetchMepQuote, parseUsdDecimal } from "@/lib/usd-pricing";
 
-/** Saves a product's USD cost and percentage («Volver a pesos» = back to manual peso prices); priced at once with the last MEP. */
+/** Saves a product's USD cost and percentage («Volver a pesos» keeps the peso cost and the %, which keep pricing it); priced at once with the last MEP. */
 export async function saveUsdPricing(form: FormData) {
   await requireAdminActionSession();
   const id = String(form.get("productId") ?? "");

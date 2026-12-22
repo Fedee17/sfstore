@@ -1,8 +1,9 @@
 /**
  * Prices in dollars (owner decision 09/12/2026): a product with a USD cost and its own profit percentage gets its
- * cash price from the MEP seller rate, cost × MEP × (1 + %), in whole pesos rounded up; the list (card) price adds
- * the usual 25% back. The database functions apply_usd_pricing and set_product_usd_pricing
- * compute and hold big moves (>10%); this module only reads the MEP quote and the admin inputs.
+ * peso cost from the MEP seller rate, cost × MEP, and the database prices it like any product with a % (cost ×
+ * (1 + %) up to the hundred, list with the Mercado Pago rule). The database functions apply_usd_pricing and
+ * set_product_usd_pricing write the cost and hold big moves (>10%); this module only reads the MEP quote and the
+ * admin inputs.
  */
 export const MEP_QUOTE_URL = "https://dolarapi.com/v1/dolares/bolsa";
 const MEP_MIN_RATE = 100;

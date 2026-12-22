@@ -36,6 +36,19 @@ test('one save is one entry; newest first; values read like the admin shows them
   assert.match(h[0].when, /25\/11\/2026|25\/11\/26/);
 });
 
+test('the profit % reads as a percentage, right after the cost', () => {
+  const [entry] = buildProductHistory([
+    event(1, '2026-12-21T12:00:00Z', 'markup_percent', null, '33.30'),
+    event(2, '2026-12-21T12:00:00Z', 'cost', '1000.00', '1200.00'),
+    event(3, '2026-12-21T12:00:00Z', 'price', '1800.00', '1500.00'),
+  ]);
+  assert.deepEqual(entry.changes.map(c => [c.label, c.from, c.to]), [
+    ['Precio lista', adminMoney('1800.00'), adminMoney('1500.00')],
+    ['Costo', adminMoney('1000.00'), adminMoney('1200.00')],
+    ['% de ganancia', 'Sin %', '33,3 %'],
+  ]);
+});
+
 test('unknown fields or sources are shown as such, never hidden', () => {
   const [entry] = buildProductHistory([event(1, '2026-11-25T18:30:00Z', 'mystery', 'a', 'b', 'other')]);
   assert.equal(entry.source, 'Origen desconocido');
@@ -44,7 +57,10 @@ test('unknown fields or sources are shown as such, never hidden', () => {
 
 test('the migration tracks exactly the history fields and writes no product data', () => {
   const sql = read(migration);
-  for (const field of PRODUCT_HISTORY_FIELDS) assert.match(sql, new RegExp(`'${field}'`));
+  // markup_percent joined the history with the prices from the cost (202612210001), which recreates the trigger.
+  for (const field of PRODUCT_HISTORY_FIELDS.filter(field => field !== 'markup_percent')) assert.match(sql, new RegExp(`'${field}'`));
+  const current = read('supabase/migrations/202612210001_price_from_cost.sql');
+  for (const field of PRODUCT_HISTORY_FIELDS) assert.match(current, new RegExp(`\('${field}', old\.${field}::text, new\.${field}::text\)`));
   assert.doesNotMatch(sql, /'stock'|\bstock\b\s*(,|\))/, 'stock already has its own audited movements');
   assert.doesNotMatch(sql, /^\s*(insert into|update|delete from) public\.products\b/im);
   assert.match(sql, /revoke all on public\.product_change_events from public, anon, authenticated, service_role;/);
