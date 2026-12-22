@@ -88,3 +88,11 @@ test('the families screen previews, re-checks and links from both price screens'
   assert.match(page, /action=\{applyBulkFamilyPrice\}/);
   assert.match(read('app/admin/productos/precios/page.tsx'), /href="\/admin\/productos\/familias\/precios"/);
 });
+
+// Owner decision 21/12/2026: a variant with a % is priced from its cost, so its family is left out of bulk moves.
+test('a family with any variant priced from its cost and % is skipped', () => {
+  const plan = planBulkFamilyPrice([family('pct', 20000, [variant('a', 20000), variant('b', 20000, { markup_percent: 40 })]), family('plain', 20000, [variant('c', 20000)])], 1000);
+  assert.deepEqual(plan.skip.map(s => [s.family.id, s.reason]), [['pct', 'El precio de una variante sale del costo y su %']]);
+  assert.deepEqual(plan.change.map(c => c.family.id), ['plain']);
+  assert.match(read('services/bulk-family-price.ts'), /markup_percent/);
+});

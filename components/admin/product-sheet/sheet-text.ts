@@ -44,7 +44,7 @@ export function historySummary(entry: { when: string; changes: { label: string }
 }
 
 // Fields the save bar names by row. Prices are told apart (describeChanges); control fields are not edits.
-const NOT_EDITS = new Set(["productId", "connector", "price", "transferPrice", "cost", "perfumePricePolicy", "listPriceCalculation", "cashPriceApproval", "webVisibleManaged"]);
+const NOT_EDITS = new Set(["productId", "connector", "price", "transferPrice", "cost", "markupPercent", "cashPriceApproval", "webVisibleManaged"]);
 const ROWS: Record<string, string> = {
   status: "En la tienda", webVisible: "En la tienda", featured: "En la tienda",
   name: "Nombre y categoría", categoryId: "Nombre y categoría",

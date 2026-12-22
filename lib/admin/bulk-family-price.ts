@@ -7,7 +7,7 @@ export const BULK_FAMILY_LIMIT = 50;
 export type FamilyVariantRow = {
   id: string; name: string; sku?: string | null; price: number | string; list_price_override: number | string | null;
   transfer_price: number | string | null; cash_price_approved_at: string | null; compare_at_price: number | string | null;
-  historical_identity: boolean | null;
+  historical_identity: boolean | null; markup_percent?: number | string | null;
 };
 export type FamilyPriceRow = { id: string; name: string; slug: string; base_price: number | string; revision: number; variants: FamilyVariantRow[] };
 export type FamilyVariantChange = {
@@ -33,6 +33,7 @@ export function planBulkFamilyPrice(families: FamilyPriceRow[], bp: number): Fam
   for (const family of families) {
     const skip = (reason: string) => { plan.skip.push({ family, reason }); };
     if (family.variants.some(v => v.historical_identity !== false)) { skip("Tiene variantes históricas"); continue; }
+    if (family.variants.some(v => v.markup_percent != null)) { skip("El precio de una variante sale del costo y su %"); continue; }
     const baseFrom = priceCents(family.base_price);
     if (baseFrom <= 0) { skip("Sin precio base"); continue; }
     const base = movePrice(baseFrom, bp);

@@ -11,7 +11,7 @@ const STEP_CENTS = 10000;
 export type BulkPriceRow = {
   id: string; name: string; sku?: string | null; slug: string; status: string; historical_identity: boolean | null;
   family_id: string | null; price: number | string; transfer_price: number | string | null;
-  cash_price_approved_at: string | null; compare_at_price: number | string | null;
+  cash_price_approved_at: string | null; compare_at_price: number | string | null; markup_percent?: number | string | null;
 };
 export type PriceMove = { fromCents: number; exactCents: number; toCents: number; roundingCents: number };
 export type BulkPriceChange = {
@@ -49,6 +49,7 @@ export function planBulkPrice(rows: BulkPriceRow[], bp: number, presentationIds:
     if (isSupersededYaraRosa(row)) { skip("Se conserva sólo para trazabilidad"); continue; }
     if (row.family_id) { skip("Variante de familia: el precio se ajusta en la familia"); continue; }
     if (presentationIds.has(row.id)) { skip("Combo de cargador: el precio sale de sus componentes"); continue; }
+    if (row.markup_percent != null) { skip("El precio sale del costo y su %"); continue; }
     const listFrom = priceCents(row.price);
     if (listFrom <= 0) { skip("Sin precio de lista"); continue; }
     const list = movePrice(listFrom, bp);

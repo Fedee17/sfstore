@@ -5,7 +5,6 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
 import { after, before, describe, test } from 'node:test';
-import { calculateListFromSpecial } from '../lib/products/admin-price-calculation.ts';
 import { isHistoricalDataOnly } from './fixtures/historical-data-migrations.mjs';
 
 const root = resolve(import.meta.dirname, '..');
@@ -13,9 +12,9 @@ const read = file => readFileSync(join(root, file), 'utf8');
 const migration = read('supabase/migrations/202612190001_list_prices_hundreds.sql');
 const runtimePath = process.env.SFSTORE_TEST_PGLITE_MODULE;
 
-test('the list the admin calculates is the one the migration leaves: up to the hundred', () => {
+// The admin no longer calculates cash / 0,75: since 21/12/2026 the list follows the Mercado Pago rule (price-from-cost).
+test('the migration left cash / 0,75 up to the hundred', () => {
   for (const [special, list] of [['89000', 118700], ['70000', 93400], ['85000', 113400], ['57000', 76000], ['96000', 128000]]) {
-    assert.equal(calculateListFromSpecial(special).list, list);
     assert.equal(Math.ceil(Math.round(Number(special) / 0.75 * 100) / 100 / 100) * 100, list);
   }
 });

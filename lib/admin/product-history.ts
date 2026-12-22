@@ -2,8 +2,8 @@ import { adminMoney } from "./money.ts";
 import { checkoutDate } from "./checkout-presentation.ts";
 import { productStatusLabel } from "../products/product-availability.ts";
 
-/** Same list as the trigger in 202611290001_product_change_history.sql. Stock has its own audited movements. */
-export const PRODUCT_HISTORY_FIELDS = ["price", "transfer_price", "compare_at_price", "cost", "status", "web_visible", "commercial_blocked"] as const;
+/** Same list as the history trigger (202612210001_price_from_cost.sql). Stock has its own audited movements. */
+export const PRODUCT_HISTORY_FIELDS = ["price", "transfer_price", "compare_at_price", "cost", "markup_percent", "status", "web_visible", "commercial_blocked"] as const;
 export const PRODUCT_HISTORY_LIMIT = 50;
 export type ProductChangeEvent = { id: number | string; changed_at: string; field: string; old_value: string | null; new_value: string | null; source: string };
 export type ProductHistoryEntry = { key: string; when: string; source: string; changes: { field: string; label: string; from: string; to: string }[] };
@@ -15,6 +15,7 @@ const FIELDS: Record<string, { label: string; value: (value: string | null) => s
   transfer_price: { label: "Precio especial transferencia/efectivo", value: money },
   compare_at_price: { label: "Precio anterior (tachado)", value: money },
   cost: { label: "Costo", value: money },
+  markup_percent: { label: "% de ganancia", value: value => value === null ? "Sin %" : `${Number(value).toLocaleString("es-AR", { maximumFractionDigits: 2 })} %` },
   status: { label: "Estado", value: value => value === null ? "Sin dato" : productStatusLabel(value) },
   web_visible: { label: "Visible en la web", value: value => yesNo(value, "Sí", "No") },
   commercial_blocked: { label: "Bloqueo comercial", value: value => yesNo(value, "Bloqueado", "Habilitado") },

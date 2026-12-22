@@ -4,7 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { FamilyPriceRow, FamilyVariantRow } from "@/lib/admin/bulk-family-price";
 
 const READ_LIMIT = 200;
-const VARIANT_COLUMNS = "id,name,sku,price,list_price_override,transfer_price,cash_price_approved_at,compare_at_price,historical_identity,family_id";
+const VARIANT_COLUMNS = "id,name,sku,price,list_price_override,transfer_price,cash_price_approved_at,compare_at_price,historical_identity,family_id,markup_percent";
 
 /** Families (and all their variants) by filter or by id; callers are already behind the admin guard. */
 export async function readFamilyPriceRows(client: SupabaseClient, filter: { ids: readonly string[] } | { search: string; category: string }): Promise<FamilyPriceRow[]> {

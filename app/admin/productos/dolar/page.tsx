@@ -15,7 +15,7 @@ type Row = { id: string; name: string; cost_usd: number | null; markup_percent: 
 const pesos = (value: number | null) => value === null ? "-" : adminMoney(Math.round(Number(value)));
 const MESSAGES: Record<string, string> = {
   saved: "Guardado: el precio ya se calculó con el último MEP.",
-  cleared: "El producto volvió a precio manual en pesos, con sus últimos precios.",
+  cleared: "El producto volvió a pesos: su costo en pesos y su % siguen fijando los precios.",
   invalid: "Revisá el costo en USD y el porcentaje (hasta dos decimales). No se cambió nada.",
   rate: "No se pudo leer el MEP en este momento. Probá de nuevo en unos minutos; no se cambió nada.",
   write: "No se pudo guardar. No se cambió nada.",
@@ -82,7 +82,7 @@ export default async function UsdPricingPage({ searchParams }: { searchParams: P
           <button className={adminUi.primary}>Guardar</button>
           <button name="clear" value="1" formNoValidate className={adminUi.secondary}>Volver a pesos</button>
         </div>
-        <p className="text-sm text-sf-muted">Se calcula al guardar, con el último dólar aplicado. «Volver a pesos» deja los últimos precios.</p>
+        <p className="text-sm text-sf-muted">Se calcula al guardar, con el último dólar aplicado. «Volver a pesos» deja el costo en pesos y el %.</p>
       </form>
     </SidePanel>)}
 

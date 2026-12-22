@@ -29,6 +29,8 @@ export type AdminProduct = {
   commercial_blocked?: boolean;
   historical_identity?: boolean;
   cost_usd?: number | null;
+  /** Profit over the cost: with a cost, the database derives contado and lista from it. */
+  markup_percent?: number | null;
   updated_at?: string;
   categories: {
     name: string;
@@ -152,6 +154,7 @@ export async function getAdminProducts(
         historical_identity,
         family_id,
         cost_usd,
+        markup_percent,
         updated_at,
         categories (
           name,
@@ -292,6 +295,8 @@ export async function getAdminProductById(
             web_visible,
             commercial_blocked,
             historical_identity,
+            cost_usd,
+            markup_percent,
             categories (
               name,
               slug,

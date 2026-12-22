@@ -121,3 +121,11 @@ test('a product whose prices round back to the same amounts is skipped, not "cha
   assert.deepEqual(plan.change.map(c => c.row.id), ['specialOnly'], 'the approved special still moves to $75.000');
   assert.equal(plan.roundingCents, plan.change[0].list.roundingCents + plan.change[0].special.roundingCents);
 });
+
+// Owner decision 21/12/2026: a product with a % is priced from its cost; a bulk adjustment would be overwritten.
+test('products priced from their cost and % are skipped with the reason', () => {
+  const plan = planBulkPrice([row('pct', 60000, { markup_percent: 40 }), row('plain', 60000, { markup_percent: null })], 700, new Set());
+  assert.deepEqual(plan.skip.map(s => [s.row.id, s.reason]), [['pct', 'El precio sale del costo y su %']]);
+  assert.deepEqual(plan.change.map(c => c.row.id), ['plain']);
+  assert.match(read('services/bulk-price.ts'), /markup_percent/);
+});

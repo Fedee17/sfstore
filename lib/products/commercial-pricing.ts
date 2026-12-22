@@ -80,16 +80,39 @@ function atLeastCash(financedCents: bigint, cashCents: bigint) {
  */
 export function financedFromCashCents(cashCents: bigint, table: PaymentCostTable = SFSTORE_PAYMENT_COSTS) {
   if (cashCents <= ZERO) throw new Error("Ingresá un precio de contado mayor a cero.");
-  const keepFinanced = PPM - financedRate(table);
-  const numerator = cashCents * (PPM - maxRate(table.cash));
-  const denominator = keepFinanced * FINANCED_STEP;
-  return atLeastCash(((numerator + denominator - ONE) / denominator) * FINANCED_STEP, cashCents);
+  const { keepCashPpm, keepFinancedPpm, stepCents } = listPriceFactors(table);
+  const denominator = keepFinancedPpm * stepCents;
+  return atLeastCash(((cashCents * keepCashPpm + denominator - ONE) / denominator) * stepCents, cashCents);
+}
+
+/**
+ * What the cash and the list price keep after Mercado Pago, and the list step. The database repeats these numbers
+ * in public.list_price_from_cash (202612210001_price_from_cost.sql); a test keeps both in step.
+ */
+export function listPriceFactors(table: PaymentCostTable = SFSTORE_PAYMENT_COSTS) {
+  return { keepCashPpm: PPM - maxRate(table.cash), keepFinancedPpm: PPM - financedRate(table), stepCents: FINANCED_STEP };
 }
 
 /** financedFromCashCents in whole pesos, the unit the admin stores cash prices in. */
 export function listPriceFromCash(cashPesos: number) {
   if (!Number.isSafeInteger(cashPesos) || cashPesos <= 0) throw new Error("Ingresá un precio de contado en pesos enteros mayor a cero.");
   return Number(financedFromCashCents(BigInt(cashPesos) * BigInt(100)) / BigInt(100));
+}
+
+const MAX_COST_CENTS = 999999999999; // NUMERIC(12,2), as products.cost.
+const MAX_MARKUP_HUNDREDTHS = 1000000; // 10.000 %, as products.markup_percent.
+const HUNDREDTHS = BigInt(10000);
+
+/**
+ * Cash price of a product priced from its cost (owner 21/12/2026): cost × (1 + its own %), rounded up to $100, in
+ * pesos. Same integer math as public.cash_price_from_cost; its list is listPriceFromCash of this.
+ */
+export function cashPriceFromCost(cost: number, markupPercent: number) {
+  const costCents = Math.round(cost * 100), hundredths = Math.round(markupPercent * 100);
+  if (!Number.isSafeInteger(costCents) || costCents <= 0 || costCents > MAX_COST_CENTS) throw new Error("Ingresá un costo mayor a cero.");
+  if (!Number.isSafeInteger(hundredths) || hundredths < 0 || hundredths > MAX_MARKUP_HUNDREDTHS) throw new Error("Ingresá un % de ganancia entre 0 y 10.000.");
+  const divisor = HUNDREDTHS * CASH_STEP;
+  return Number((((BigInt(costCents) * (HUNDREDTHS + BigInt(hundredths)) + divisor - ONE) / divisor) * CASH_STEP) / BigInt(100));
 }
 
 // The doubled amount preserves the historical half-cent precision when callers use the default profit.
