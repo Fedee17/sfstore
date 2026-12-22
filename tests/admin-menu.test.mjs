@@ -21,11 +21,17 @@ test('each entry holds the screens of its task', () => {
     'Stock': ['/admin/inventario', '/admin/inventario?view=movements'],
     'Compras': ['/admin/compras', '/admin/proveedores'],
     'Tienda online': ['/admin/configuracion/banners', '/admin/configuracion/destacados', '/admin/configuracion'],
-    'Informes': ['/admin/analytics', '/admin/analytics#ultimos-dias', '/admin/analytics/comportamiento'],
+    'Informes': ['/admin/analytics', '/admin/analytics/rotacion', '/admin/analytics/comportamiento'],
   });
 });
 
 test('links with a query or an anchor never steal the menu mark', () => {
   assert.match(nav, /filter\(href=>!\/\[\?#\]\/\.test\(href\)\)/);
-  assert.match(readFileSync(new URL('../app/admin/analytics/page.tsx', import.meta.url), 'utf8'), /id="ultimos-dias"/);
+});
+
+test('«Rotación y horarios» is its own tab, and Comportamiento links to its hours', () => {
+  assert.match(readFileSync(new URL('../app/admin/analytics/rotacion/page.tsx', import.meta.url), 'utf8'), /export default async function SalesRotationPage/);
+  assert.match(readFileSync(new URL('../components/admin/customer-behavior.tsx', import.meta.url), 'utf8'), /href="\/admin\/analytics\/rotacion#horarios"/);
+  assert.match(readFileSync(new URL('../app/admin/analytics/rotacion/page.tsx', import.meta.url), 'utf8'), /<section id="horarios"/);
+  assert.doesNotMatch(nav, /ultimos-dias/);
 });

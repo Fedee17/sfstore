@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { AdminNav } from "@/components/admin/admin-nav";
+import { adminUi } from "@/components/admin/admin-ui";
 import { BehaviorFallback, BehaviorFriction, BehaviorHours, BehaviorInquiries, BehaviorProducts, BehaviorSources, BehaviorWeek } from "@/components/admin/customer-behavior";
 import { SearchDemand, SearchDemandFallback } from "@/components/admin/search-demand";
 import { requireAdminSession } from "@/lib/admin-session";
@@ -10,9 +11,9 @@ export default async function CustomerBehaviorPage() {
   await requireAdminSession();
   return <main className="min-h-screen bg-sf-canvas text-sf-heading">
     <AdminNav />
-    <section className="mx-auto max-w-6xl px-4 py-8 sm:px-8">
-      <header><h1 className="text-3xl font-semibold tracking-tight">Comportamiento de clientes</h1>
-        <p className="mt-1 text-sm text-sf-muted">Sin datos de quien visita; no incluye bots ni tus propias visitas.</p></header>
+    <section className={adminUi.screen}>
+      <header><h1 className={adminUi.title}>Comportamiento de clientes</h1>
+        <p className="mt-1 text-sf-muted">Sin datos de quien visita; no incluye bots ni tus propias visitas.</p></header>
       <Suspense fallback={<BehaviorFallback title="Cómo va la semana" />}><BehaviorWeek /></Suspense>
       <Suspense fallback={<BehaviorFallback title="Qué trae clientes" />}><BehaviorSources /></Suspense>
       <Suspense fallback={<BehaviorFallback title="Qué miran y qué compran" />}><BehaviorProducts /></Suspense>

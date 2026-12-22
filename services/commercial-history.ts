@@ -47,6 +47,13 @@ export async function getCommercialAnalytics(month: string) {
   await requireAdminSession();
   const { analyticsMonths, buildCommercialAnalytics } = await import("@/lib/commercial-reporting/analytics");
   analyticsMonths(month); // Validate before constructing a client or issuing queries.
+  return buildCommercialAnalytics(await readAdminCommercialSnapshot(), month, COMMERCIAL_EVIDENCE);
+}
+
+/** «Rotación y horarios»: the last 90 days up to today, independent of any month. Rotation and heatmap are advisory:
+ * each failure hides only its own block. */
+export async function getSalesRotation() {
+  await requireAdminSession();
   const client = getSupabaseAdminClient();
   // Only our own uppercase error codes are shown to the admin; anything else is reported as UNKNOWN.
   const failureCode = (cause: unknown) => cause instanceof Error && /^[A-Z][A-Z0-9_]{2,80}$/.test(cause.message) ? cause.message : "UNKNOWN";
@@ -54,8 +61,6 @@ export async function getCommercialAnalytics(month: string) {
     .then(stock => ({ stock, code: null }), cause => ({ stock: null, code: failureCode(cause) }));
   const snapshot = await readAdminCommercialSnapshot();
   const stockResult = await stockRead;
-  const analytics = buildCommercialAnalytics(snapshot, month, COMMERCIAL_EVIDENCE);
-  // Catalog rotation is advisory and independent of the month: its failure must not hide the monthly report.
   const [{ buildCommercialFacts }, { buildCatalogAbc }, { buildSalesHeatmap }] = await Promise.all([
     import("@/lib/commercial-reporting/model"), import("@/lib/admin/catalog-abc"), import("@/lib/admin/sales-heatmap")]);
   const facts = buildCommercialFacts(snapshot, COMMERCIAL_EVIDENCE);
@@ -64,10 +69,10 @@ export async function getCommercialAnalytics(month: string) {
     try { rotation = buildCatalogAbc(facts.sales, stockResult.stock, COMMERCIAL_EVIDENCE); }
     catch (cause) { rotation = null; rotationError = failureCode(cause); }
   }
-  // Advisory too: a failure hides only the heatmap. Last 90 days and the whole history, to switch on screen.
+  // Last 90 days and the whole history, to switch on screen.
   let heatmap = null;
   try { heatmap = { recent: buildSalesHeatmap(facts.sales), all: buildSalesHeatmap(facts.sales, new Date(), null) }; } catch { heatmap = null; }
-  return { ...analytics, rotation, rotationError, heatmap };
+  return { rotation, rotationError, heatmap };
 }
 
 /** What to restock and what has not sold for 60 days; same sales evidence and snapshot as the sales list. */
