@@ -14,6 +14,7 @@ const count = (value: number, one: string, many: string) => `${value} ${value ==
 export type ConfirmSummary = {
   total: string; units: number; changedCosts: number; blocks: string[];
   up: string[]; down: string[]; first: string[]; same: string[]; pieces: boolean;
+  prices: string[]; // Products whose cash and list prices move with the new cost.
 };
 
 function Submit({ children, pending: pendingText, className }: { children: string; pending: string; className: string }) {
@@ -40,7 +41,7 @@ export function ConfirmPurchaseBar({ purchaseId, summary }: { purchaseId: string
     <div className="sticky bottom-0 z-10 -mx-4 mt-8 border-t border-sf-border bg-sf-canvas/95 px-4 py-3.5 backdrop-blur sm:mx-0 sm:px-0">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="min-w-0"><span className="block font-semibold">Entran {count(summary.units, "unidad", "unidades")}</span>
-          <span className="block text-[.9375rem] text-sf-muted">{summary.pieces ? "Los cargadores entran separados en cabezal y cable" : summary.changedCosts ? `Cambia el costo de ${count(summary.changedCosts, "producto", "productos")}` : "No cambia ningún costo"}</span></p>
+          <span className="block text-[.9375rem] text-sf-muted">{summary.pieces ? "Los cargadores entran separados en cabezal y cable" : summary.changedCosts ? `Cambia el costo de ${count(summary.changedCosts, "producto", "productos")}${summary.prices.length ? ` y el precio de ${summary.prices.length}` : ""}` : summary.prices.length ? `Cambia el precio de ${count(summary.prices.length, "producto", "productos")}` : "No cambia ningún costo"}</span></p>
         <button type="button" disabled={blocked} onClick={() => setOpen(true)} className={adminUi.primary}>Confirmar compra</button>
       </div>
       {errors.map(text => <p key={text} role="alert" className="mt-2 font-semibold text-sf-danger">{text}</p>)}
@@ -52,12 +53,13 @@ export function ConfirmPurchaseBar({ purchaseId, summary }: { purchaseId: string
       <Facts rows={[
         ["Total", summary.total],
         ["Entran al stock", count(summary.units, "unidad", "unidades")],
-        ["Precios de venta", "No cambian"],
         summary.pieces ? ["Costos", "Se reparten entre cabezal y cable"] : null,
         summary.up.length ? ["Sube el costo", names(summary.up)] : null,
         summary.down.length ? ["Baja el costo", names(summary.down)] : null,
         summary.first.length ? ["Primer costo", names(summary.first)] : null,
-        summary.same.length ? ["No cambia", names(summary.same)] : null,
+        summary.same.length ? ["Mismo costo", names(summary.same)] : null,
+        summary.pieces ? ["Precios de venta", "Los de cabezal y cable siguen su costo nuevo"]
+          : summary.prices.length ? ["Cambia el precio", names(summary.prices)] : ["Precios de venta", "No cambian"],
       ]} />
       <p className="mt-4 text-sf-muted">Una vez confirmada no se puede editar.</p>
       {state.status === "error" ? <p role="alert" className="mt-3 font-semibold text-sf-danger">{state.message}</p> : null}

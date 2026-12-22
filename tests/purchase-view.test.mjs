@@ -59,3 +59,27 @@ test("only the approved 20 chargers + 9 vapes purchase links to the pieces page"
   assert.equal(chargerSplitLine({ status: "confirmed", total_units: 30, purchase_items: items }), null);
   assert.equal(chargerSplitLine({ status: "confirmed", total_units: 29, purchase_items: [items[0], { ...items[1], product_name_snapshot: "Bombilla" }] }), null);
 });
+
+test("each line says how its sale prices move when the purchase is confirmed, as the database trigger prices them", () => {
+  const products = new Map([
+    ["p-a", { stock: 2, cost: "38900", markup_percent: "40", transfer_price: "54500", price: "63000" }],
+    ["p-b", { stock: 1, cost: "36000", markup_percent: 40, transfer_price: 50400, price: 58200 }],
+    ["p-c", { stock: 0, cost: "10000", markup_percent: null, transfer_price: 15000, price: 18000 }],
+    ["p-d", { stock: 0, cost: "10000", markup_percent: 40, transfer_price: 14000, price: 16600, fixedPrice: true }],
+  ]);
+  const preview = purchasePreview({ items: [item("a", 6, "41800"), item("b", 1, "36000"), item("c", 1, "12000"), item("d", 1, "12000")], products, recipeSources: new Set(), hasComposition: false });
+  const [a, b, c, d] = preview.lines.map(line => line.price);
+  assert.deepEqual(a, { kind: "changes", cashBefore: 54500, cashAfter: 58600, listBefore: 63000, listAfter: 67800 });
+  assert.deepEqual(b, { kind: "same", cash: 50400, list: 58200 });
+  assert.deepEqual(c, { kind: "manual" });
+  assert.deepEqual(d, { kind: "manual" });
+  assert.equal(preview.changedPrices, 1);
+});
+
+test("a price follows the formula even when the cost stays, and pieces or unread products foretell no price", () => {
+  const products = new Map([["p-a", { stock: 0, cost: "36000", markup_percent: 40, transfer_price: 50000, price: 59000 }]]);
+  const same = purchasePreview({ items: [item("a", 1, "36000")], products, recipeSources: new Set(), hasComposition: false });
+  assert.equal(same.lines[0].price.kind, "changes");
+  assert.equal(purchasePreview({ items: [item("a", 1, "1")], products: new Map(), recipeSources: new Set(), hasComposition: false }).lines[0].price, null);
+  assert.equal(purchasePreview({ items: [item("a", 1, "1")], products, recipeSources: new Set(["p-a"]), hasComposition: true }).lines[0].price, null);
+});
