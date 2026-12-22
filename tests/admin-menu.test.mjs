@@ -35,3 +35,18 @@ test('«Rotación y horarios» is its own tab, and Comportamiento links to its h
   assert.match(readFileSync(new URL('../app/admin/analytics/rotacion/page.tsx', import.meta.url), 'utf8'), /<section id="horarios"/);
   assert.doesNotMatch(nav, /ultimos-dias/);
 });
+
+test('on a phone every tab bar reads whole: long tabs show their first words', () => {
+  const phone = Object.fromEntries([...nav.match(/const phoneTabs:Record<string,string>=\{([\s\S]*?)\};/)[1].matchAll(/"([^"]+)":"([^"]+)"/g)].map(([, href, text]) => [href, text]));
+  const labels = Object.fromEntries(groups.flatMap(([, links]) => links));
+  for (const [href, short] of Object.entries(phone)) {
+    assert.ok(labels[href], href);
+    assert.ok(labels[href].startsWith(short), `${short} is the start of «${labels[href]}», so the spoken name matches what is seen`);
+  }
+  // Measured at 375 px (15 px semibold, 22 px apart): 34 characters fit; Productos is the longest bar.
+  for (const [label, links] of groups.filter(([, links]) => links.length > 1)) {
+    assert.ok(links.reduce((sum, [href, text]) => sum + (phone[href] ?? text).length, 0) <= 34, label);
+  }
+  assert.match(nav, /aria-label=\{phoneTabs\[href\]\?label:undefined\}/);
+  assert.match(nav, /<span className="sm:hidden">\{phoneTabs\[href\]\}<\/span><span className="hidden sm:inline">\{label\}<\/span>/);
+});

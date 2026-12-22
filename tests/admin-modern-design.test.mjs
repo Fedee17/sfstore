@@ -312,6 +312,13 @@ test("Destacados and Datos de la tienda: the shared admin look, one list each, a
   assert.match(board, /<h1 className=\{adminUi\.title \+ " mr-auto"\}>Tienda online<\/h1>/);
   for (const text of ["Se ven en la portada", "Quedan afuera", "No se pueden mostrar", "Muy visitado", "Volver al orden automático", "Restableciendo…", "Ver destacados en Productos", "Sumar perfume", "Sacar de destacados"]) assert.ok(board.includes(text), text);
   assert.doesNotMatch(board, /los más caros primero|primero los más caros/i, "the old promise is gone");
+  // «No es perfume»: readable and quiet, the same tag as the others, in the list and in «Sumar perfume».
+  assert.match(board, /reason === "No es perfume" \? adminUi\.tag \+ " bg-sf-bronze-soft text-sf-heading" : warnTag/);
+  assert.doesNotMatch(board, /bg-sf-canvas text-sf-muted/);
+  assert.equal(board.match(/className=\{reasonTag\(item\.reason\)\}/g)?.length, 2);
+  // «Volver al orden automático» on a phone: one full-width button per line; side by side from 640 px.
+  assert.match(board, /footer=\{<div className="grid w-full gap-2\.5 sm:flex sm:w-auto sm:justify-end">/);
+  assert.match(board, /<form className="grid" action=/);
   for (const file of ["app/admin/configuracion/page.tsx", "app/admin/configuracion/destacados/page.tsx", "components/admin/storefront/featured-board.tsx", "components/admin/storefront/copy-value.tsx"]) {
     assert.doesNotMatch(source(file), /rounded-3xl|shadow-sm|text-4xl|uppercase|text-white|amber-\d|sf-ink|sf-brown|← /, file);
   }

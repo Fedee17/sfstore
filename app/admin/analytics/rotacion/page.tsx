@@ -37,9 +37,9 @@ export default async function SalesRotationPage() {
   </main>;
 }
 
-/** One fold per group: what it is, how much it sold, and its products inside. */
-function Group({ title, tone, figure, detail, advice, open, children }: { title: string; tone?: "warning"; figure: string; detail: string; advice?: string; open?: boolean; children: ReactNode }) {
-  return <details className={fold} open={open}>
+/** One fold per group: what it is, how much it sold, and its products inside. Every group starts open (owner request 22/12/2026). */
+function Group({ title, tone, figure, detail, advice, children }: { title: string; tone?: "warning"; figure: string; detail: string; advice?: string; children: ReactNode }) {
+  return <details className={fold} open>
     <summary className={summary}>
       <span className="min-w-0 flex-1">
         <span className={`block font-semibold ${tone === "warning" ? "text-sf-warning" : ""}`}>{title}</span>
@@ -87,11 +87,11 @@ function Rotation({ data, error }: { data: CatalogAbc | null; error: string | nu
     <p className="mt-1 text-sm text-sf-muted">Ventas pagadas sin envío, del {day(data.from)} al {day(data.to)}.</p>
     <div className={adminUi.list + " mt-4"}>
       {view.enough ? <>
-        <Group open title="Los que más venden" figure={money(view.bestCents)} detail={`${plural(view.best.length, "producto", "productos")} · ${wholePercent(view.bestCents, data.totalRevenueCents) ?? "—"}`}
+        <Group title="Los que más venden" figure={money(view.bestCents)} detail={`${plural(view.best.length, "producto", "productos")} · ${wholePercent(view.bestCents, data.totalRevenueCents) ?? "—"}`}
           advice="Que no falten: reponelos antes de quedarte sin stock.">{view.best.map(row => <ProductRow key={row.id} row={row} />)}</Group>
         <Group title="Venden poco" figure={money(view.slowCents)} detail={`${plural(view.slow.length, "producto", "productos")} · ${wholePercent(view.slowCents, data.totalRevenueCents) ?? "—"}`}
           advice="Revisá precio, fotos y exhibición, o si conviene seguir trayéndolos.">{view.slow.map(row => <ProductRow key={row.id} row={row} />)}</Group>
-      </> : view.best.length ? <Group open title="Lo que se vendió" figure={money(view.bestCents)} detail={plural(view.best.length, "producto", "productos")}>{view.best.map(row => <ProductRow key={row.id} row={row} />)}</Group> : null}
+      </> : view.best.length ? <Group title="Lo que se vendió" figure={money(view.bestCents)} detail={plural(view.best.length, "producto", "productos")}>{view.best.map(row => <ProductRow key={row.id} row={row} />)}</Group> : null}
       {data.idle.length ? <Group title="Con stock y sin ventas" tone="warning" figure={money(data.idleRetainedCents)} detail={`${plural(data.idle.length, "producto", "productos")} · mercadería parada`}
         advice="Candidatos a liquidar, armar un combo o dejar de reponer.">{data.idle.map(row => <IdleRow key={row.id} row={row} />)}</Group>
         : <p className="px-4 py-3.5 text-sf-muted">Todos los productos con stock tuvieron ventas en el período.</p>}

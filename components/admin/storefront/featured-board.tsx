@@ -24,6 +24,8 @@ const HINT: Record<FeaturedReason, string> = {
 const price = (item: FeaturedItem) => item.price ? (item.priceFrom ? "Desde " : "") + adminMoney(item.price) : "Sin precio";
 const plain = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("es");
 const warnTag = adminUi.tag + " bg-sf-warning-soft text-sf-warning";
+// «No es perfume» is not a problem to fix: a quiet sand tag, still readable (heading on bronze-soft, over 4.5:1).
+const reasonTag = (reason?: FeaturedReason) => reason === "No es perfume" ? adminUi.tag + " bg-sf-bronze-soft text-sf-heading" : warnTag;
 
 function Thumb({ item, small }: { item: FeaturedItem; small?: boolean }) {
   return <span className={adminUi.thumb + (small ? " opacity-70 lg:size-[46px]" : "")}>{item.image
@@ -173,7 +175,7 @@ export function FeaturedBoard({ plan, limit }: { plan: FeaturedPlan; limit: numb
         <button type="button" aria-haspopup="dialog" onClick={() => setPanel({ kind: "item", id: item.id })} className={rowClass}>
           <Thumb item={item} small />
           <span className="min-w-0 flex-1 font-medium wrap-anywhere">{item.name}</span>
-          <span className={item.reason === "No es perfume" ? adminUi.tag + " bg-sf-canvas text-sf-muted" : warnTag}>{item.reason}</span>
+          <span className={reasonTag(item.reason)}>{item.reason}</span>
         </button>
       </li>)}</ul>
     </section> : null}
@@ -196,19 +198,20 @@ export function FeaturedBoard({ plan, limit }: { plan: FeaturedPlan; limit: numb
         <button type="button" onClick={() => run(() => setPublicationFeatured(item.id, true), `${item.name} sumado a destacados.`, () => setPanel(null))} className={rowClass}>
           <Thumb item={item} />
           <span className="min-w-0 flex-1"><span className="block font-semibold wrap-anywhere">{item.name}</span><span className="block text-[.9375rem] text-sf-muted tabular-nums">{price(item)}</span></span>
-          {item.reason ? <span className={warnTag}>{item.reason}</span> : null}
+          {item.reason ? <span className={reasonTag(item.reason)}>{item.reason}</span> : null}
         </button>
       </li>)}</ul> : <div className={adminUi.empty + " mt-4"}><p className="font-semibold text-sf-heading">Ningún perfume para sumar</p><p>Puede que ya esté destacado.</p></div>}
       {found.length > 30 ? <p className="mt-3 text-sm text-sf-muted">Hay {found.length}: escribí parte del nombre para achicar la lista.</p> : null}
     </SidePanel>
 
     <SidePanel id="destacado-orden" title="¿Volver al orden automático?" open={panel?.kind === "reset"} onClose={() => setPanel(null)}
-      footer={<>
+      footer={<div className="grid w-full gap-2.5 sm:flex sm:w-auto sm:justify-end">
+        {/* Phone: one full-width button per line; from 640 px, side by side. */}
         <button type="button" onClick={() => setPanel(null)} className={adminUi.secondary}>Dejar mi orden</button>
-        <form action={async () => { const result = await resetFeaturedOrder(); if (result.error) setNotice({ tone: "error", text: result.error }); else setNotice({ tone: "ok", text: "Listo: volvió el orden automático." }); setPanel(null); }}>
+        <form className="grid" action={async () => { const result = await resetFeaturedOrder(); if (result.error) setNotice({ tone: "error", text: result.error }); else setNotice({ tone: "ok", text: "Listo: volvió el orden automático." }); setPanel(null); }}>
           <PendingSubmitButton pendingLabel="Restableciendo…" className={adminUi.secondary + " text-sf-danger!"}>Volver al orden automático</PendingSubmitButton>
         </form>
-      </>}>
+      </div>}>
       <p>Se pierde el orden que elegiste. La portada queda así:</p>
       <ol className="mt-3 list-decimal pl-6 leading-loose">{plan.automatic.map(name => <li key={name}>{name}</li>)}</ol>
     </SidePanel>
