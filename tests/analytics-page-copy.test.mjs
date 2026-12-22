@@ -47,6 +47,9 @@ test('charts say their conclusion in the title, only with enough data, and keep 
 test('rotation is plain groups with advice only when there is enough data', () => {
   for (const label of ['Los que más venden', 'Venden poco', 'Con stock y sin ventas', 'Lo que se vendió', 'Stock hoy', 'mercadería parada']) assert.ok(strip(rotation).includes(label), label);
   assert.match(rotation, /view\.enough \?/);
+  // Every group starts open, not only «Los que más venden» (owner request 22/12/2026).
+  assert.match(rotation, /<details className=\{fold\} open>/);
+  assert.doesNotMatch(rotation, /open\?: boolean|open=\{open\}/);
   assert.match(rotation, /todavía no se separan los que más venden: hacen falta \$\{ROTATION_MIN_PRODUCTS\}/);
   assert.doesNotMatch(strip(rotation), /concentran la facturación|% acumulado|baja rotación|"Clase"/);
 });

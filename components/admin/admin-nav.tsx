@@ -40,6 +40,11 @@ const topButton="grid size-11 shrink-0 place-items-center rounded-xl border bord
 /** Tabs of the current section. Only on its own screens: a product or an order keeps its «Volver». */
 // Screens that belong to another tab: «En dólares» is part of Precios.
 const tabAliases:Record<string,string>={"/admin/productos/dolar":"/admin/productos/precios"};
+// On a phone (below 640 px) the long tabs show their first words, so every tab of the bar reads whole at 375 px.
+const phoneTabs:Record<string,string>={
+  "/admin/configuracion/banners":"Banners","/admin/configuracion/destacados":"Destacados","/admin/configuracion":"Datos",
+  "/admin/analytics":"Resumen","/admin/analytics/rotacion":"Rotación","/admin/analytics/comportamiento":"Comportamiento",
+};
 function SectionTabs(){
   const realPath=usePathname();
   const pathname=realPath?tabAliases[realPath]??realPath:realPath;
@@ -53,7 +58,7 @@ function SectionTabs(){
   const current=section.links.map(([href])=>href).find(matchesQuery)??pathname;
   return <nav aria-label={section.label} className="mx-auto max-w-6xl px-4 pt-3 sm:px-8 lg:pt-6">
     <ul className="flex gap-x-[22px] overflow-x-auto border-b border-sf-border [scrollbar-width:none]">
-      {section.links.map(([href,label])=><li key={href} className="shrink-0"><Link href={href} aria-current={href===current?"page":undefined} className={"inline-flex min-h-11 items-center border-b-2 text-[.9375rem] font-semibold transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-sf-olive "+(href===current?"border-sf-bronze text-sf-heading":"border-transparent text-sf-muted hover:text-sf-heading")}>{label}</Link></li>)}
+      {section.links.map(([href,label])=><li key={href} className="shrink-0"><Link href={href} aria-label={phoneTabs[href]?label:undefined} aria-current={href===current?"page":undefined} className={"inline-flex min-h-11 items-center border-b-2 text-[.9375rem] font-semibold transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-sf-olive "+(href===current?"border-sf-bronze text-sf-heading":"border-transparent text-sf-muted hover:text-sf-heading")}>{phoneTabs[href]?<><span className="sm:hidden">{phoneTabs[href]}</span><span className="hidden sm:inline">{label}</span></>:label}</Link></li>)}
     </ul>
   </nav>;
 }

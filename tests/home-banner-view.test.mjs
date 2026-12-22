@@ -85,3 +85,10 @@ test("only a banner out of the ordinary carries a tag; a scheduled one says from
   assert.deepEqual(bannerStatusTag(row({ active: false }), now), { text: "Pausado", tone: "warning" });
   assert.deepEqual(bannerStatusTag(row({ ends_at: "2026-12-01T03:00:00.000Z" }), now), { text: "Vencido", tone: "danger" });
 });
+
+test("the button text of the editor is wide enough to write on, and still grows with its text", async () => {
+  const { readFileSync } = await import("node:fs");
+  const css = readFileSync(new URL("../components/admin/banners/banner-scene.module.css", import.meta.url), "utf8");
+  assert.match(css, /\.cta \.editable \{ width: auto; min-width: 14ch; text-align: center; \}/);
+  assert.match(css, /\.editable \{[^}]*field-sizing: content;/);
+});
