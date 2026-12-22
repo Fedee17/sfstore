@@ -4,8 +4,9 @@
 -- showed as «sin costo guardado». Now each new web order gets 'current_product_cost_at_sale_v1' (same as
 -- create_store_sale_atomic) and each line keeps the product's cost at that moment; a cost of 0 or no cost is stored as
 -- null (unknown). A charger combo line keeps the combo product's own cost, the same rule as the store sale.
--- Function only: no order, line, price or stock is written here. Existing web orders: 202612220002_web_sale_costs_backfill.sql.
--- Rollback: reports/web-sale-costs-rollback.sql (puts back the previous body).
+-- Function only: no order, line, price or stock is written here. Existing web orders are left as they are (the ones
+-- without a policy are cancelled or tests, owner 22/12/2026).
+-- Rollback: reports/sale-costs-rollback.sql (puts back the previous body).
 begin;
 set local lock_timeout = '3s';
 set local statement_timeout = '30s';
