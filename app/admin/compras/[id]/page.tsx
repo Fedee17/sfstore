@@ -14,7 +14,7 @@ import { HistoricalPurchase } from "@/components/admin/purchases/historical-purc
 import { requireAdminSession } from "@/lib/admin-session";
 import { adminMoney } from "@/lib/admin/money";
 import { safeHistoryReturnPath } from "@/lib/admin/history-navigation";
-import { chargerSplitLine, purchaseBlockMessage, purchasePreview, type CostChange } from "@/lib/admin/purchase-view";
+import { chargerSplitLine, purchaseBlockMessage, purchasePreview, type CostChange, type PriceChange } from "@/lib/admin/purchase-view";
 import { getHistoricalCommercialRecord } from "@/services/commercial-history";
 import { getComponentReceipt, listComponentRecipes } from "@/services/component-inventory";
 import { getPurchaseDraftState } from "@/services/purchase-detail";
@@ -39,6 +39,17 @@ function CostCell({ cost }: { cost: CostChange }) {
   if (cost.kind === "same") return <>{after}<span className="block text-sm text-sf-muted">no cambia</span></>;
   if (cost.kind === "first") return <>{after}<span className="block text-sm text-sf-muted">primer costo</span></>;
   return <>{after}<span className="block text-sm text-sf-warning">antes {adminMoney(cost.before / 100)}, {cost.kind === "up" ? "sube" : "baja"} {cost.percent}%</span></>;
+}
+
+/** The sale prices the confirmation leaves: cash and list, and what they were when they move. */
+function PriceCell({ price, pieces }: { price: PriceChange | null; pieces: boolean }) {
+  if (!price) return <span className="text-sf-muted">{pieces ? "Sigue el costo de cada pieza" : "No se pudo leer"}</span>;
+  if (price.kind === "manual") return <span className="text-sf-muted">Precio manual, no cambia</span>;
+  const [cash, list] = price.kind === "same" ? [price.cash, price.list] : [price.cashAfter, price.listAfter];
+  const now = <><span className="block font-semibold">{money(cash)} contado</span><span className="block">{money(list)} lista</span></>;
+  if (price.kind === "same") return <>{now}<span className="block text-sm text-sf-muted">no cambia</span></>;
+  const before = price.cashBefore === null || price.listBefore === null ? "sin precio" : `${money(price.cashBefore)} y ${money(price.listBefore)}`;
+  return <>{now}<span className="block text-sm text-sf-warning">antes {before}</span></>;
 }
 
 function Head({ purchase, returnTo, actions, line }: { purchase: Purchase; returnTo: string; actions?: ReactNode; line: string }) {
@@ -68,6 +79,7 @@ async function Draft({ purchase, returnTo, saved }: { purchase: Purchase; return
   const summary: ConfirmSummary = {
     total: money(purchase.total_cost), units: preview.units, changedCosts: preview.changedCosts, pieces: preview.components,
     blocks: preview.blocks.map(purchaseBlockMessage), up: byKind("up"), down: byKind("down"), first: byKind("first"), same: byKind("same"),
+    prices: preview.lines.filter(line => line.price?.kind === "changes").map(line => line.product_name_snapshot),
   };
   const line = `${day(purchase.purchase_date)} · ${count(items.length, "producto", "productos")} · ${count(preview.units, "unidad", "unidades")}`;
 
@@ -82,16 +94,17 @@ async function Draft({ purchase, returnTo, saved }: { purchase: Purchase; return
     <section aria-labelledby="cambios" className="mt-8">
       <h2 id="cambios" className={adminUi.subtitle}>Qué cambia al confirmar</h2>
       <div role="table" aria-labelledby="cambios" className="mt-3">
-        <div role="row" className="hidden grid-cols-[minmax(0,1fr)_6rem_11rem] gap-4 border-b border-sf-border px-1 pb-2 text-[.9375rem] text-sf-muted sm:grid">
-          <span role="columnheader">Producto</span><span role="columnheader">Stock</span><span role="columnheader">Costo por unidad</span>
+        <div role="row" className="hidden grid-cols-[minmax(0,1fr)_5rem_10rem_11rem] gap-4 border-b border-sf-border px-1 pb-2 text-[.9375rem] text-sf-muted sm:grid">
+          <span role="columnheader">Producto</span><span role="columnheader">Stock</span><span role="columnheader">Costo por unidad</span><span role="columnheader">Precio de venta</span>
         </div>
-        {preview.lines.map(item => <div role="row" key={item.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 border-b border-sf-border px-1 py-3.5 sm:grid-cols-[minmax(0,1fr)_6rem_11rem]">
+        {preview.lines.map(item => <div role="row" key={item.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 border-b border-sf-border px-1 py-3.5 sm:grid-cols-[minmax(0,1fr)_5rem_10rem_11rem]">
           <span role="cell" className="col-span-2 min-w-0 sm:col-span-1"><span className="block font-semibold wrap-anywhere">{item.product_name_snapshot}</span><span className="block text-[.9375rem] text-sf-muted">{bought(item)}</span></span>
           <span role="cell" className="tabular-nums">{item.stockAfter === null ? <span className="text-sf-muted">Stock sin leer</span> : <><span className="block font-semibold">{item.stockAfter}</span><span className="block text-sm text-sf-muted">había {item.stockBefore}</span></>}</span>
           <span role="cell" className="text-right tabular-nums sm:text-left"><CostCell cost={item.cost} /></span>
+          <span role="cell" className="col-span-2 tabular-nums sm:col-span-1"><span className="text-[.9375rem] text-sf-muted sm:hidden">Precio de venta: </span><PriceCell price={item.price} pieces={preview.components} /></span>
         </div>)}
       </div>
-      <p className="mt-3 text-[.9375rem] text-sf-muted">{preview.components ? "Al confirmar, los cargadores entran como cabezal y cable por separado, con el envío repartido entre las piezas." : "El costo nuevo incluye el envío y reemplaza al anterior, no se promedia."}</p>
+      <p className="mt-3 text-[.9375rem] text-sf-muted">{preview.components ? "Al confirmar, los cargadores entran como cabezal y cable por separado, con el envío repartido entre las piezas." : "El costo nuevo incluye el envío y reemplaza al anterior, no se promedia. Los productos con % de ganancia toman el precio que sale de ese costo."}</p>
     </section>
     <ConfirmPurchaseBar purchaseId={purchase.id} summary={summary} />
   </>;
