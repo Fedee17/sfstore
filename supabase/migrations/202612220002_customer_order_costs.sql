@@ -124,8 +124,8 @@ begin
     or exists (select 1 from public.orders o where o.channel = 'order' and not o.historical_import
       and o.metadata->>'cost_snapshot_policy' is null and exists (select 1 from public.order_items i where i.order_id = o.id))
     or position('round(item.unit_price * item.quantity, 2), nullif(product.cost, 0)' in definition) = 0
-    or position($a$'created_by', p_created_by,
-        'cost_snapshot_policy', 'current_product_cost_at_sale_v1')$a$ in definition) = 0
+    or position(replace($a$'created_by', p_created_by,
+        'cost_snapshot_policy', 'current_product_cost_at_sale_v1')$a$, E'\r\n', E'\n') in replace(definition, E'\r\n', E'\n')) = 0
     or has_function_privilege('anon', 'public.save_customer_order(uuid,uuid,uuid,text,text,date,text,jsonb)', 'execute')
     or has_function_privilege('authenticated', 'public.save_customer_order(uuid,uuid,uuid,text,text,date,text,jsonb)', 'execute')
   then raise exception 'CUSTOMER_ORDER_COSTS_POSTCHECK_FAILED'; end if;
