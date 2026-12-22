@@ -66,11 +66,13 @@ test('fails closed on duplicate products and keeps unidentified lines out',()=>{
 });
 
 test('analytics shows the rotation section and isolates its failure',()=>{
-  const page=source('app/admin/analytics/page.tsx');
-  assert.match(page,/Rotación del catálogo · últimos \{ABC_WINDOW_DAYS\} días/);
+  const page=source('app/admin/analytics/rotacion/page.tsx');
+  assert.match(page,/Últimos \{ABC_WINDOW_DAYS\} días, hasta hoy/);
+  assert.match(page,/<h2 id="rotacion-title" className=\{adminUi\.subtitle\}>\{view\.title\}<\/h2>/);
+  for (const group of ['Los que más venden','Venden poco','Lo que se vendió','mercadería parada']) assert.ok(page.includes(group),group);
   assert.match(page,/No pudimos calcular la rotación del catálogo/);
   assert.match(page,/Con stock y sin ventas/);
-  const service=source('services/commercial-history.ts').split('export async function getCommercialAnalytics')[1].split('export async function')[0];
+  const service=source('services/commercial-history.ts').split('export async function getSalesRotation')[1].split('export async function')[0];
   assert.match(service,/buildCatalogAbc\(/);
   assert.match(service,/rotation = null/);
   assert.match(service,/rotationError = failureCode\(cause\)/);

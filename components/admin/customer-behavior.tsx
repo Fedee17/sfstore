@@ -306,7 +306,7 @@ export async function BehaviorHours() {
   const week = perDay(cells.slice(0, 5)), weekend = perDay(cells.slice(5));
   const weekendNote = week && Math.round(Math.abs(weekend - week) / week * 100)
     ? ` Los fines de semana hay un ${Math.round(Math.abs(weekend - week) / week * 100)} % ${weekend < week ? "menos" : "más"} de visitas por día.` : "";
-  return <Block id="cuando-entran" title="Cuándo entran" aside={<Link className={link} href="/admin/analytics#ultimos-dias">Comparar con los horarios de venta</Link>}>
+  return <Block id="cuando-entran" title="Cuándo entran" aside={<Link className={link} href="/admin/analytics/rotacion#horarios">Comparar con los horarios de venta</Link>}>
     <Panel>
       {total ? <div className="overflow-x-auto"><table className="border-separate border-spacing-1 text-center text-xs"><caption className="sr-only">Visitas por día de la semana y hora, últimos 30 días</caption>
         <thead><tr><th scope="col" className="p-1 text-left"><span className="sr-only">Día</span></th>{hours.map(hour => <th key={hour} scope="col" className="p-1 font-normal text-sf-muted">{hour}</th>)}</tr></thead>

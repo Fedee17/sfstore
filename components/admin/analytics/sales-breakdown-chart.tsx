@@ -1,14 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { adminMoneyFromCents } from "@/lib/admin/money";
-import { CHART_SERIES, ChartTooltip, TooltipRow } from "./chart-parts";
+import { adminUi } from "@/components/admin/admin-ui";
+import { adminWholeMoneyFromCents } from "@/lib/admin/money";
+import { wholePercent } from "@/lib/admin/report-view";
+import { ChartTooltip, TooltipRow } from "./chart-parts";
 
 export type BreakdownRow = { key: string; name: string; count: number; revenueCents: number; unpricedCount: number };
 export type BreakdownView = { id: string; label: string; countName: [one: string, many: string]; note: string; rows: BreakdownRow[] };
 
 const TOP = 10;
-const share = (part: number, whole: number) => whole > 0 ? `${(part / whole * 100).toLocaleString("es-AR", { maximumFractionDigits: 1 })}%` : "—";
+const share = (part: number, whole: number) => wholePercent(part, whole) ?? "—";
 const counted = (n: number, [one, many]: [string, string]) => `${n.toLocaleString("es-AR")} ${n === 1 ? one : many}`;
 
 /** What sold in the month, by product, category, family or channel, ranked by revenue or by units. */
@@ -24,13 +26,11 @@ export function SalesBreakdownChart({ views }: { views: BreakdownView[] }) {
   const max = Math.max(1, ...rows.map(value));
   const totalRevenue = view.rows.reduce((n, r) => n + r.revenueCents, 0), totalCount = view.rows.reduce((n, r) => n + r.count, 0);
   const shown = active === null ? null : rows[active];
-  const tab = "min-h-10 rounded-full px-4 text-sm font-semibold";
 
   return <div className="space-y-4">
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <div role="tablist" aria-label="Agrupar por" className="flex flex-wrap gap-2">
-        {views.map(v => <button key={v.id} type="button" role="tab" aria-selected={v.id === view.id} onClick={() => { setViewId(v.id); setActive(null); }}
-          className={`${tab} ${v.id === view.id ? "bg-sf-olive text-sf-surface" : "border border-sf-border bg-sf-surface text-sf-olive hover:bg-sf-olive-soft/40"}`}>{v.label}</button>)}
+      <div role="group" aria-label="Agrupar por" className="flex flex-wrap gap-2">
+        {views.map(v => <button key={v.id} type="button" aria-pressed={v.id === view.id} onClick={() => { setViewId(v.id); setActive(null); }} className={adminUi.chip}>{v.label}</button>)}
       </div>
       <div role="group" aria-label="Ordenar por" className="flex gap-1 rounded-full border border-sf-border bg-sf-surface p-1">
         {(["revenue", "count"] as const).map(m => <button key={m} type="button" aria-pressed={metric === m} onClick={() => setMetric(m)}
@@ -43,17 +43,17 @@ export function SalesBreakdownChart({ views }: { views: BreakdownView[] }) {
           onPointerEnter={() => setActive(i)} onPointerLeave={() => setActive(null)} onFocus={() => setActive(i)} onBlur={() => setActive(null)}>
           <span className="truncate text-sm" title={row.name}>{row.name}</span>
           <span className="flex min-w-0 items-center gap-2">
-            <span aria-hidden="true" className="h-4 rounded-r-md" style={{ width: `${Math.max(1, value(row) / max * 100)}%`, maxWidth: "calc(100% - 7.5rem)", backgroundColor: CHART_SERIES[0], opacity: active === null || active === i ? 1 : 0.45 }} />
-            <span className="shrink-0 text-sm font-semibold tabular-nums">{metric === "revenue" ? adminMoneyFromCents(row.revenueCents) : counted(row.count, view.countName)}</span>
+            <span aria-hidden="true" className="h-4 rounded-r-md bg-sf-olive" style={{ width: `${Math.max(1, value(row) / max * 100)}%`, maxWidth: "calc(100% - 7.5rem)", opacity: active === null || active === i ? 1 : 0.45 }} />
+            <span className="shrink-0 text-sm font-semibold tabular-nums">{metric === "revenue" ? adminWholeMoneyFromCents(row.revenueCents) : counted(row.count, view.countName)}</span>
           </span>
         </li>)}
       </ol>
       {shown ? <ChartTooltip leftPercent={55} title={shown.name}>
-        <TooltipRow name="Facturación" value={`${adminMoneyFromCents(shown.revenueCents)} · ${share(shown.revenueCents, totalRevenue)}`} />
+        <TooltipRow name="Facturación" value={`${adminWholeMoneyFromCents(shown.revenueCents)} · ${share(shown.revenueCents, totalRevenue)}`} />
         <TooltipRow name={view.countName[1].charAt(0).toUpperCase() + view.countName[1].slice(1)} value={`${counted(shown.count, view.countName)} · ${share(shown.count, totalCount)}`} />
         {shown.unpricedCount ? <TooltipRow name="Sin importe por producto" value={counted(shown.unpricedCount, view.countName)} /> : null}
       </ChartTooltip> : null}
     </div> : <p className="text-sm text-sf-muted">No hay ventas en este mes.</p>}
-    <p className="text-xs text-sf-muted">{sorted.length > TOP ? `Se muestran ${TOP} de ${sorted.length}. ` : ""}{view.note} Pasá el mouse o tocá una fila para ver su parte del total.</p>
+    <p className="text-xs text-sf-muted">{sorted.length > TOP ? `Se muestran ${TOP} de ${sorted.length}. ` : ""}{view.note} Tocá una fila para ver su parte del total.</p>
   </div>;
 }

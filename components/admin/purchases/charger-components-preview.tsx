@@ -1,12 +1,11 @@
 import type { ChargerComponentPlan } from "@/lib/purchases/charger-components";
-import { adminMoneyFromCents } from "@/lib/admin/money";
+import { adminMoneyFromCents, adminWholeMoneyFromCents as whole } from "@/lib/admin/money";
 
 const labels: Record<string, string> = { head: "Cabezales nuevos", "cable-c-c": "Cable USB-C a USB-C", "cable-c-lightning": "Cable USB-C a Lightning", other: "Vapers" };
 const fold = "border-t border-sf-border [&[open]>summary_svg]:rotate-180";
 const summary = "flex min-h-14 cursor-pointer list-none items-center gap-3 px-1 font-semibold focus-visible:outline-2 focus-visible:outline-sf-olive [&::-webkit-details-marker]:hidden";
 const chevron = <svg aria-hidden="true" viewBox="0 0 16 16" className="size-4 shrink-0 text-sf-muted transition-transform motion-reduce:transition-none"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 const signed = (cents: number) => (cents > 0 ? "+ " : cents < 0 ? "− " : "") + adminMoneyFromCents(Math.abs(cents));
-const whole = (cents: number) => adminMoneyFromCents(Math.round(cents / 100) * 100);
 
 function Rows({ rows }: { rows: [string, string][] }) {
   return <dl>{rows.map(([label, value]) => <div key={label} className="flex justify-between gap-4 border-b border-sf-border/70 px-1 py-2.5"><dt className="text-sf-muted">{label}</dt><dd className="text-right font-semibold tabular-nums">{value}</dd></div>)}</dl>;

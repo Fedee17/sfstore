@@ -26,7 +26,10 @@ test("admin screens use the palette tokens, not the old loose colors", () => {
     assert.doesNotMatch(text, /#556B2F|#465826|#F7F4ED|#1F1F1F|-\[#8B5E3C\]/i, file);
     assert.doesNotMatch(text, /(?<![\w-])bg-white(?![\w-])/, file);
   }
-  assert.match(source("components/admin/analytics/chart-parts.tsx"), /CHART_SERIES = \["#444f25", "#8b5e3c", "#c9a227"\]/);
+  // Informes charts have one accent (owner request 22/12/2026): olive classes, no series palette.
+  const charts = ["components/admin/analytics/chart-parts.tsx", "components/admin/analytics/trend-chart.tsx", "components/admin/analytics/sales-breakdown-chart.tsx"];
+  for (const file of charts) assert.doesNotMatch(source(file), /CHART_SERIES|#[0-9a-f]{6}/i, file);
+  for (const file of charts.slice(1)) assert.match(source(file), /bg-sf-olive/, file);
 });
 
 test("the admin chrome is a side menu on desktop with a phone menu button, search and «Nueva venta» on top", () => {
@@ -259,17 +262,21 @@ test("banners: list with side panels and an editor written on the banner, in the
 });
 
 test("Análisis: report panels, month filter and charts in the store palette", () => {
-  const files = ["app/admin/analytics/page.tsx", "app/admin/analytics/comportamiento/page.tsx", "components/admin/customer-behavior.tsx", "components/admin/search-demand.tsx",
+  const files = ["app/admin/analytics/page.tsx", "app/admin/analytics/rotacion/page.tsx", "app/admin/analytics/comportamiento/page.tsx", "components/admin/analytics/month-summary.tsx", "components/admin/customer-behavior.tsx", "components/admin/search-demand.tsx",
     "components/admin/analytics/chart-parts.tsx", "components/admin/analytics/sales-breakdown-chart.tsx", "components/admin/analytics/sales-heatmap-view.tsx", "components/admin/analytics/trend-chart.tsx"];
   for (const file of files) {
     const text = source(file);
     assert.doesNotMatch(text, /rounded-3xl|shadow-sm|text-4xl|text-sf-ink\/\d|border-sf-ink\/|border-sf-brown\/|bg-sf-brown|text-sf-brown|bg-sf-surface\/\d|amber-|red-\d|text-white|fill-black|bg-sf-heading/, file);
   }
   const page = source("app/admin/analytics/page.tsx");
-  assert.match(page, /<h1 className="text-3xl font-semibold tracking-tight">Resumen del mes<\/h1>/);
+  assert.match(page, /<h1 className=\{adminUi\.title\}>Resumen del mes<\/h1>/);
   assert.match(page, /const panel = "min-w-0 rounded-2xl border border-sf-border\/80 bg-sf-surface p-4 sm:p-5"/);
-  assert.match(page, /h-11 min-w-0 rounded-xl border border-sf-border bg-sf-canvas px-3 font-normal/);
-  assert.match(page, /h-11 rounded-xl bg-sf-olive px-5 text-sm font-semibold text-sf-surface hover:bg-sf-olive-strong">Ver mes/);
+  assert.match(page, /type="month" min="1900-01" required defaultValue=\{valid \? month : ""\} className=\{adminUi\.field \+ " w-40"\}/);
+  assert.match(page, /<button type="submit" className=\{adminUi\.secondary\}>Ver<\/button>/);
+  assert.match(page, /aria-label="Mes anterior"[\s\S]*aria-label="Mes siguiente"/);
+  assert.match(source("app/admin/analytics/rotacion/page.tsx"), /<h1 className=\{adminUi\.title\}>Rotación y horarios<\/h1>/);
+  assert.match(source("app/admin/analytics/comportamiento/page.tsx"), /<h1 className=\{adminUi\.title\}>Comportamiento de clientes<\/h1>/);
+  for (const file of ["app/admin/analytics/page.tsx", "app/admin/analytics/rotacion/page.tsx", "app/admin/analytics/comportamiento/page.tsx"]) assert.match(source(file), /<section className=\{adminUi\.screen\}>/, file);
 });
 
 test("Nueva venta: page header, sale form and payment form in the store palette", () => {
@@ -285,8 +292,8 @@ test("Nueva venta: page header, sale form and payment form in the store palette"
 
 test("Admin: no legacy palette left outside the home tile and the balance-due cards", () => {
   const intentional = new Set(["app/admin/page.tsx"]);
-  // Comportamiento: the week summary is a deep card too (approved mockup 14/12/2026).
-  const deepCards = new Set(["app/admin/page.tsx", "app/admin/ventas/[id]/page.tsx", "app/admin/pedidos/[id]/page.tsx", "components/admin/customer-behavior.tsx", "components/admin/home-day.tsx", "components/admin/consulta/reply-parts.tsx"]);
+  // Comportamiento: the week summary is a deep card too (approved mockup 14/12/2026); «Resumen del mes» opens the same way.
+  const deepCards = new Set(["app/admin/page.tsx", "components/admin/analytics/month-summary.tsx", "app/admin/ventas/[id]/page.tsx", "app/admin/pedidos/[id]/page.tsx", "components/admin/customer-behavior.tsx", "components/admin/home-day.tsx", "components/admin/consulta/reply-parts.tsx"]);
   for (const file of [...files("app/admin"), ...files("components/admin")]) {
     const text = source(file);
     if (!intentional.has(file)) assert.doesNotMatch(text, /rounded-3xl|rounded-\[2rem\]|shadow-sm|text-4xl|text-sf-heading\/\d|sf-ink|sf-brown|disabled:bg-\[#/, file);

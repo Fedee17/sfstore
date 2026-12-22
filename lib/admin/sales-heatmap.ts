@@ -35,10 +35,7 @@ export function buildSalesHeatmap(sales: readonly SaleFact[], now = new Date(), 
     cell.amountCents = sumCents([cell.amountCents, sale.totalCents]);
     totalSales++;
   }
-  let peak: { weekday: number; hour: number; sales: number } | null = null;
-  cells.forEach((row, weekday) => row.forEach((cell, hour) => {
-    if (cell.sales && (!peak || cell.sales > peak.sales)) peak = { weekday, hour, sales: cell.sales };
-  }));
-  return { windowDays, from, to, cells, totalSales, peak: peak as { weekday: number; hour: number; sales: number } | null, skippedLateEntry, skippedHistorical };
+  // The best moment is named by lib/admin/report-view.ts (salesPeak), only with enough sales.
+  return { windowDays, from, to, cells, totalSales, skippedLateEntry, skippedHistorical };
 }
 export type SalesHeatmap = ReturnType<typeof buildSalesHeatmap>;

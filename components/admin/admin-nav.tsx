@@ -19,7 +19,7 @@ const sections=[
   {label:"Stock",links:[["/admin/inventario","Reponer"],["/admin/inventario?view=movements","Movimientos"]]},
   {label:"Compras",links:[["/admin/compras","Compras"],["/admin/proveedores","Proveedores"]]},
   {label:"Tienda online",links:[["/admin/configuracion/banners","Banners de portada"],["/admin/configuracion/destacados","Destacados de portada"],["/admin/configuracion","Datos de la tienda"]]},
-  {label:"Informes",links:[["/admin/analytics","Resumen del mes"],["/admin/analytics#ultimos-dias","Rotación y horarios"],["/admin/analytics/comportamiento","Comportamiento de clientes"]]},
+  {label:"Informes",links:[["/admin/analytics","Resumen del mes"],["/admin/analytics/rotacion","Rotación y horarios"],["/admin/analytics/comportamiento","Comportamiento de clientes"]]},
 ];
 const icons:Record<string,AdminIconName>={"Inicio":"home","Responder a un cliente":"chat","Ventas":"receipt","Pedidos":"package","Productos":"bottle","Stock":"warehouse","Compras":"truck","Tienda online":"store","Informes":"chart"};
 /** Sections that open a new block in the menu. */

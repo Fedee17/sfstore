@@ -21,7 +21,7 @@ test('counts confirmed sales by Argentine weekday and hour',()=>{
   assert.equal(h.cells[4][11].amountCents,300*100);
   assert.equal(h.cells[0][23].sales,1);
   assert.equal(h.totalSales,3);
-  assert.deepEqual(h.peak,{weekday:4,hour:11,sales:2});
+  assert.equal('peak' in h,false,'the best moment is decided by salesPeak, with enough sales');
 });
 
 test('only sales registered the same day carry a trustworthy hour',()=>{
@@ -36,12 +36,14 @@ test('only sales registered the same day carry a trustworthy hour',()=>{
 });
 
 test('analytics shows the heatmap with its scope',()=>{
-  const page=source('app/admin/analytics/page.tsx');
-  assert.match(page,/Días y horarios de venta/);
+  const page=source('app/admin/analytics/rotacion/page.tsx');
+  assert.match(page,/<SalesHeatmapView recent=\{data\.recent\} all=\{data\.all\} \/>/);
+  assert.match(page,/No pudimos armar el mapa de horarios/);
   const view=source('components/admin/analytics/sales-heatmap-view.tsx');
+  assert.match(view,/\{peak \? peak\.title : "Días y horarios de venta"\}/,'the title names the best moment only with enough sales');
   assert.ok(view.includes('`Últimos ${HEATMAP_WINDOW_DAYS} días`'));assert.ok(view.includes('Todo el historial'));
   assert.match(view,/<caption className="sr-only">Ventas pagadas por día de la semana y hora/);
-  const service=source('services/commercial-history.ts').split('export async function getCommercialAnalytics')[1].split('export async function')[0];
+  const service=source('services/commercial-history.ts').split('export async function getSalesRotation')[1].split('export async function')[0];
   assert.ok(service.includes('recent: buildSalesHeatmap(facts.sales), all: buildSalesHeatmap(facts.sales, new Date(), null)'));
 });
 
