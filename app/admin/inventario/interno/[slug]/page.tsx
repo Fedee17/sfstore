@@ -17,6 +17,7 @@ export default async function InternalInventoryPage({ params }: { params: Promis
   if (!/^historical-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) notFound();
   const inventory = await getInternalInventory(slug);
   if (!inventory) notFound();
+  if (inventory.released && inventory.product) redirect(`/admin/productos/${inventory.product.id}/editar`);
   const href = internalInventoryHref(inventory.source);
   if (!href) notFound();
   if (canonicalHistoricalSlug(slug) !== slug) redirect(href);

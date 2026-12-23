@@ -3,7 +3,9 @@ import assert from "node:assert/strict";
 import {
   canonicalHistoricalSlug,
   internalInventorySlug,
+  internalInventoryHref,
   isInternalInventory,
+  isReleasedInventory,
   parseCompletedSale,
 } from "../lib/admin/internal-inventory.ts";
 
@@ -18,6 +20,16 @@ test("el inventario interno exige los tres controles comerciales y nunca usa una
   for (const change of [{ status: "active" }, { historical_identity: true }, { web_visible: true }, { commercial_blocked: false }, { slug: "otro" }]) {
     assert.equal(isInternalInventory({ ...draft, ...change }), false);
   }
+});
+
+test("una ficha interna pasada a producto normal se abre como cualquier producto", () => {
+  const card = { slug: "inventario-interno-ignite-v150", status: "draft", historical_identity: false, web_visible: false, commercial_blocked: true };
+  assert.equal(isReleasedInventory(card), false);
+  assert.equal(internalInventoryHref(card), "/admin/inventario/interno/historical-ignite-v150");
+  const normal = { ...card, status: "active", commercial_blocked: false };
+  assert.equal(isReleasedInventory(normal), true);
+  assert.equal(internalInventoryHref(normal), null);
+  for (const change of [{ historical_identity: true }, { slug: "otro" }, { commercial_blocked: undefined }]) assert.equal(isReleasedInventory({ ...normal, ...change }), false);
 });
 
 test("la venta asentada respeta el total original y valida fecha, cantidad y operación", () => {
