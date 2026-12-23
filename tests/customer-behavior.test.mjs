@@ -33,19 +33,20 @@ test('the device is only «movil» or «compu», read on the server', () => {
 });
 
 // Owner review 17/12/2026: the week counted browser beacons as orders («0 pedidos» with real sales) and drew 30 days
-// although visits were measured for a few: it now counts paid orders of every channel, from the first measured day.
-test('the week counts real sales from the first measured day and compares only fully measured weeks', () => {
+// although visits were measured for a few: it counts paid orders from the first measured day.
+// Owner request 23/12/2026: this page is only about the website, so sales of other channels are never read.
+test('the week counts paid web orders from the first measured day and compares only fully measured weeks', () => {
   const rows = [
     { day: '2026-12-11', kind: 'source', key: 'instagram', hits: 30 }, { day: '2026-12-11', kind: 'source', key: 'directo', hits: 10 },
     { day: '2026-12-05', kind: 'source', key: 'google', hits: 10 }, { day: '2026-12-11', kind: 'source_order', key: 'instagram', hits: 9 },
     { day: '2026-12-04', kind: 'source', key: 'instagram', hits: 25 }, { day: '2026-12-11', kind: 'cart_add', key: id(1), hits: 99 },
   ];
-  const sales = [{ day: '2026-12-11', web: true }, { day: '2026-12-11', web: false }, { day: '2026-12-04', web: false }, { day: '2026-11-20', web: false }];
+  const sales = ['2026-12-11', '2026-12-11', '2026-12-04', '2026-11-20'];
   const week = summarizeWeek(rows, sales, '2026-12-11');
   assert.equal(week.start, '2026-12-04');
   assert.deepEqual([week.days[0].day, week.days.at(-1).day, week.days.length], ['2026-12-04', '2026-12-11', 8]);
-  assert.deepEqual(week.days.at(-1), { day: '2026-12-11', visits: 40, sales: 2, web: 1 });
-  assert.deepEqual(week.current, { visits: 50, sales: 2, web: 1 });
+  assert.deepEqual(week.days.at(-1), { day: '2026-12-11', visits: 40, sales: 2 });
+  assert.deepEqual(week.current, { visits: 50, sales: 2 });
   assert.equal(week.previous, null, 'the week before was not measured');
   assert.equal(week.measuredDays, 8);
   assert.deepEqual(week.bestDay, { day: '2026-12-11', weekday: 4, visits: 40 });
@@ -55,9 +56,9 @@ test('the week counts real sales from the first measured day and compares only f
 
   const older = summarizeWeek([{ day: '2026-11-01', kind: 'source', key: 'directo', hits: 5 }, { day: '2026-12-01', kind: 'source', key: 'directo', hits: 7 }], [], '2026-12-11');
   assert.equal(older.days.length, 30);
-  assert.deepEqual(older.previous, { visits: 7, sales: 0, web: 0 });
+  assert.deepEqual(older.previous, { visits: 7, sales: 0 });
 
-  const empty = summarizeWeek([], [{ day: '2026-12-10', web: false }], '2026-12-11');
+  const empty = summarizeWeek([], ['2026-12-10'], '2026-12-11');
   assert.deepEqual([empty.start, empty.measuredDays, empty.bestDay, empty.current.sales], [null, 0, null, 1]);
 });
 
@@ -193,7 +194,10 @@ test('the page has the five blocks and moved the funnel and searches out of the 
   assert.doesNotMatch(monthly, /PurchaseFunnel|SearchDemand|StoreSignals/);
   assert.match(read('services/customer-behavior.ts'), /await requireAdminSession\(\)/);
   const service = read('services/customer-behavior.ts');
-  assert.match(service, /summarizeWeek\(signals, real\.map\(order => \(\{ day: commercialDate\(order\.created_at\), web: order\.channel === "web" \}\)\), today\)/, 'the week counts paid orders, not beacons');
+  assert.match(service, /summarizeWeek\(signals, real\.map\(order => commercialDate\(order\.created_at\)\), today\)/, 'the week counts paid orders, not beacons');
+  assert.match(service, /\.eq\("channel", "web"\)\.eq\("payment_status", "paid"\)/, 'only web orders: other channels are not page metrics');
+  assert.doesNotMatch(view, /todos los canales|De esas, por la web/);
+  assert.match(view, /placed >= MAP_MIN_PRODUCTS && split\.rate > 0/, 'no zones before a web sale');
   assert.match(service, /const hours = enough \? visitHours : \{ \.\.\.visitHours, peak: null \}/, 'no best hour before two measured weeks');
   assert.match(view, /title=\{showMap \? "Cada punto es un producto" : "Productos más mirados"\}/, 'no map, no «Ver como tabla»: the list is shown as is');
   assert.doesNotMatch(view, /hace 30 días|puntos: días con pedidos|al carrito \/ |utm_source=|Enlaces con \?utm/);
