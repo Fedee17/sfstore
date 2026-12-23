@@ -18,7 +18,7 @@ export async function recordFunnelStep(step: FunnelStep) {
   }
 }
 
-/** Informes: funnel of the last days (Buenos Aires). Throws on any read error (including the migration pending). */
+/** Informes: what came out of the checkout in the last days (Buenos Aires). Throws on any read error (including the migration pending). */
 export async function getPurchaseFunnel() {
   await requireAdminSession();
   const client = getSupabaseAdminClient();
@@ -36,5 +36,5 @@ export async function getPurchaseFunnel() {
     if ((page.data ?? []).length < PAGE) break;
     if (orders.length > MAX_ORDERS) throw new Error("PURCHASE_FUNNEL_TOO_MANY_ORDERS");
   }
-  return { since, ...summarizeFunnel((data ?? []) as FunnelRow[], orders) };
+  return summarizeFunnel((data ?? []) as FunnelRow[], orders);
 }

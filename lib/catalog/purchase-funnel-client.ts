@@ -20,7 +20,7 @@ export function countProductView(productId: string) {
   countOnce(VIEW_KEY + productId, () => navigator.sendBeacon("/api/visitas", productId));
 }
 
-/** An order was sent (web or WhatsApp): the WhatsApp funnel step, and one order for the tab's source and campaign. */
+/** A web order was created or WhatsApp was opened from the checkout: one count for the tab's source and campaign. */
 export function countOrderPlaced(channel: "web" | "whatsapp") {
   if (channel === "whatsapp") countFunnelStep("whatsapp");
   try {

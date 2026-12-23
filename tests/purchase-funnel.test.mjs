@@ -26,24 +26,15 @@ test('beacons are accepted only from the store itself', () => {
   assert.equal(isSameOriginBeacon(req({})), false);
 });
 
-test('the summary adds the window and compares each step with the previous one', () => {
+test('the summary adds the window: web orders and payments on one side, WhatsApp openings on the other', () => {
   const rows = [
-    { day: '2026-11-20', step: 'product', sessions: 80 }, { day: '2026-11-21', step: 'product', sessions: 20 },
-    { day: '2026-11-20', step: 'cart', sessions: 25 }, { day: '2026-11-21', step: 'checkout', sessions: 10 },
+    { day: '2026-12-10', step: 'checkout', sessions: 6 }, { day: '2026-12-10', step: 'quote', sessions: 4 },
+    { day: '2026-12-10', step: 'whatsapp', sessions: 1 }, { day: '2026-12-11', step: 'whatsapp', sessions: 2 },
+    { day: '2026-12-11', step: 'whatsapp', sessions: -5 }, { day: '2026-12-11', step: 'other', sessions: 9 },
   ];
-  const orders = [{ payment_status: 'paid' }, { payment_status: 'pending' }, { payment_status: 'paid' }, { payment_status: 'cancelled' }];
-  const summary = summarizeFunnel(rows, orders);
-  assert.deepEqual(summary.steps.map(s => [s.key, s.count, s.fromPrevious]), [
-    ['product', 100, null], ['cart', 25, 25], ['checkout', 10, 40], ['order', 4, 40], ['paid', 2, 50],
-  ]);
-  assert.equal(summary.overall, 4, 'orders (web and WhatsApp) over sessions that saw a product, in percent');
-  assert.equal(summary.days, 2);
-});
-
-test('an empty window never divides by zero', () => {
-  const summary = summarizeFunnel([], []);
-  assert.ok(summary.steps.every(s => s.count === 0 && (s.fromPrevious === null)));
-  assert.equal(summary.overall, null);
+  assert.deepEqual(summarizeFunnel(rows, [{ payment_status: 'paid' }, { payment_status: 'pending' }]), { quoted: 4, web: 2, whatsapp: 3, paid: 1 });
+  assert.deepEqual(summarizeFunnel([{ day: '2026-12-11', step: 'whatsapp', sessions: 1 }], []), { quoted: 0, web: 0, whatsapp: 1, paid: 0 }, 'opening WhatsApp is not an order');
+  assert.deepEqual(summarizeFunnel([], []), { quoted: 0, web: 0, whatsapp: 0, paid: 0 });
   assert.ok(FUNNEL_WINDOW_DAYS >= 7);
 });
 
@@ -91,9 +82,7 @@ test('known test orders never count as orders or payments', async () => {
     { id: 'other', payment_status: 'paid', order_items: [{ product_id: COMMERCIAL_EVIDENCE.excludedProductIds[0], products: null }] },
     { id: 'another', payment_status: 'paid', order_items: [{ product_id: 'p', products: { category_id: COMMERCIAL_EVIDENCE.excludedCategoryIds[0] } }] },
   ];
-  const counts = summarizeFunnel([], orders).steps.map(s => [s.key, s.count]);
-  assert.deepEqual(counts.slice(3), [['order', 2], ['paid', 1]]);
-  assert.equal(summarizeFunnel([], orders).steps[3].detail, null);
+  assert.deepEqual(summarizeFunnel([], orders), { quoted: 0, web: 2, whatsapp: 0, paid: 1 });
   for (const id of ['f78dd2db-94eb-446e-b997-3c3fca025bdb', '3ab8672e-68dd-40d1-99ab-4ddb9e300c88', '61d90046-7737-4e84-8441-78bf19ca594e', '32fe1716-ca06-41c4-8892-99ac1776522d', 'c7b40ba8-a12b-4454-81b7-e472021387b7', 'bc09989c-532b-45c2-b2cb-a1e6ac9f65ca', 'c87ad085-0fff-47e5-a877-ba105792e339'])
     assert.ok(COMMERCIAL_EVIDENCE.excludedOrderIds.includes(id), id);
   const service = read('services/purchase-funnel.ts');
@@ -110,28 +99,20 @@ test('automated browsers and admin sessions never add funnel steps', () => {
   assert.ok(session.includes('export async function isAdminVisitor()'));
 });
 
-// Owner request 11/12/2026: a transfer goes by WhatsApp and creates no web order, so the funnel counted it as lost.
-test('an order sent by WhatsApp counts as an order, and web payments are compared with web orders only', () => {
-  const rows = [
-    { day: '2026-12-10', step: 'product', sessions: 40 }, { day: '2026-12-10', step: 'cart', sessions: 8 },
-    { day: '2026-12-10', step: 'checkout', sessions: 6 }, { day: '2026-12-11', step: 'whatsapp', sessions: 3 },
-  ];
-  const summary = summarizeFunnel(rows, [{ payment_status: 'paid' }, { payment_status: 'pending' }]);
-  const order = summary.steps.find(s => s.key === 'order');
-  assert.deepEqual([order.count, order.fromPrevious, order.detail], [5, 83.3, '2 por la web · 3 por WhatsApp']);
-  const paid = summary.steps.find(s => s.key === 'paid');
-  assert.deepEqual([paid.label, paid.count, paid.fromPrevious], ['Pagaron en la web', 1, 50]);
-  assert.equal(summary.overall, 12.5);
-  assert.equal(summary.days, 2);
-  assert.deepEqual(summary.outcome, { quoted: 0, web: 2, whatsapp: 3, paid: 1 });
+// Review of PR 207 (23/12/2026): opening WhatsApp does not prove an order, so Informes never calls it one.
+test('the report never presents WhatsApp openings as orders or sales', () => {
+  const view = read('components/admin/customer-behavior.tsx');
+  assert.doesNotMatch(view, /Hicieron el pedido|hacen el pedido|pedido por la web|mejor vendió|qué origen vende|pedidos cada 100/);
+  assert.match(view, /pedido: "Pidieron o pasaron a WhatsApp"/);
+  assert.equal(view.match(/count\(row\.orders, \.\.\.ORDERED\)/g)?.length, 2, 'sources and campaigns');
 });
 
-test('the checkout counts the WhatsApp order and the migration only widens the allowed steps', () => {
+test('the checkout counts the WhatsApp opening and the migration only widens the allowed steps', () => {
   const page = read('app/checkout/page.tsx');
   assert.match(page, /countOrderPlaced\("whatsapp"\); window\.open\(whatsAppOrderUrl\("transferencia"\)/);
   assert.match(page, /onClick=\{\(\) => countOrderPlaced\("whatsapp"\)\} href=\{whatsAppOrderUrl\("mercadopago-no-disponible"\)\}/);
   const sql = read('supabase/migrations/202612110003_funnel_whatsapp_step.sql').replace(/^--.*$/gm, '');
   assert.match(sql, /check \(step in \('product', 'cart', 'checkout', 'whatsapp'\)\)/);
   assert.doesNotMatch(sql, /\b(insert|update|delete|drop table)\b/i);
-  assert.match(read('components/admin/customer-behavior.tsx'), /funnel\.outcome/);
+  assert.match(read('components/admin/customer-behavior.tsx'), /funnel\.whatsapp/);
 });

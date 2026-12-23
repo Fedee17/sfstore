@@ -19,6 +19,8 @@ const per100 = (value: number) => value >= 10 ? number.format(Math.round(value))
 const short = (day: string) => `${day.slice(8, 10)}/${day.slice(5, 7)}`;
 const hourLabel = (hour: number) => `${hour} h`;
 const weekday = (index: number) => WEEKDAYS[index].toLowerCase();
+/** Singular and plural for a tab that placed a web order or opened WhatsApp from the checkout. */
+const ORDERED = ["pidió o pasó a WhatsApp", "pidieron o pasaron a WhatsApp"] as const;
 const readError = <p role="alert" className="text-sm text-sf-danger">No pudimos leer los datos de la tienda. Recargá para reintentar.</p>;
 
 async function load(): Promise<Behavior | null> {
@@ -85,7 +87,7 @@ function Action({ action }: { action: Behavior["actions"][number] }) {
   const body = action.kind === "restock"
     ? { title: action.name, why: `${action.views ? `${count(action.views, "visita", "visitas")} y ` : ""}${count(action.inquiries, "consulta", "consultas")} en el mes, y hoy no hay stock.`, href: "/admin/compras/nueva", go: "Cargar una compra" }
     : action.kind === "post"
-      ? { title: `Publicá el ${weekday(action.weekday)} antes de las ${hourLabel(action.hour)}`, why: `Es el horario con más visitas.${action.campaign ? ` La campaña que mejor vendió fue «${action.campaign.campaign}»: ${decimal.format(action.campaign.orders / action.campaign.visits * 100)} pedidos cada 100 visitas.` : ""}`, href: "#cuando-entran", go: "Ver horarios" }
+      ? { title: `Publicá el ${weekday(action.weekday)} antes de las ${hourLabel(action.hour)}`, why: `Es el horario con más visitas.${action.campaign ? ` La campaña que mejor anduvo es «${action.campaign.campaign}»: cada 100 visitas, ${decimal.format(action.campaign.orders / action.campaign.visits * 100)} pidieron o pasaron a WhatsApp.` : ""}`, href: "#cuando-entran", go: "Ver horarios" }
       : { title: action.name, why: `${count(action.views, "visita", "visitas")} en el mes y ninguna venta. Probá otra foto, el precio o una descripción más clara.`, href: "href" in action ? action.href : "/admin/productos", go: "Editar producto" };
   return <article className={`${panel} flex flex-col gap-2`}>
     <span className={`self-start rounded-full px-2.5 py-0.5 text-xs font-semibold ${tone}`}>{tag}</span>
@@ -150,7 +152,8 @@ export async function BehaviorSources() {
   const { sources, campaigns, highlights } = data;
   const total = sources.reduce((n, row) => n + row.visits, 0);
   const best = Math.max(0, ...sources.map(row => row.visits ? row.orders / row.visits : 0));
-  // Only web checkouts carry their origin: with none in the period, every source would read «0 %».
+  // `orders` counts web orders and checkouts that opened WhatsApp (the message may never be sent), so no text calls them
+  // orders or sales. With none in the period, every source would read «0 %».
   const anyOrder = sources.some(row => row.orders > 0);
   return <Block id="fuentes" title="Qué trae clientes" aside="Últimos 30 días">
     <div className="grid gap-5 lg:grid-cols-[1.25fr_1fr]">
@@ -162,29 +165,29 @@ export async function BehaviorSources() {
               {row.visits / total > 0.08 ? `${row.label} ${Math.round(row.visits / total * 100)} %` : ""}</div> : null)}
           </div>
           {anyOrder ? <>
-          <p className="text-xs text-sf-muted">Qué parte de las visitas de cada origen termina en pedido por la web</p>
+          <p className="text-xs text-sf-muted">Qué parte de las visitas de cada origen pidió o pasó a WhatsApp desde el checkout</p>
           <ul className="grid gap-2 text-sm">{sources.map((row, i) => <li key={row.source} className="grid grid-cols-[minmax(0,9rem)_1fr_4.5rem] items-center gap-3">
             <span className="flex min-w-0 items-center gap-2"><span aria-hidden="true" className={`size-2.5 shrink-0 rounded-sm ${SHADES[i] ?? SHADES[SHADES.length - 1]}`} /><span className="truncate">{row.label}</span></span>
             <span aria-hidden="true" className="h-2 rounded-full bg-sf-canvas"><span className="block h-2 rounded-full bg-sf-olive" style={{ width: `${best ? (row.visits ? row.orders / row.visits : 0) / best * 100 : 0}%` }} /></span>
-            <span className="text-right tabular-nums" title={`${count(row.visits, "visita", "visitas")} · ${count(row.orders, "pedido", "pedidos")}`}>{pct(row.visits ? row.orders / row.visits * 100 : null)}</span>
+            <span className="text-right tabular-nums" title={`${count(row.visits, "visita", "visitas")} · ${count(row.orders, ...ORDERED)}`}>{pct(row.visits ? row.orders / row.visits * 100 : null)}</span>
           </li>)}</ul>
           </> : <>
             <ul className="grid gap-1.5 text-sm">{sources.map((row, i) => <li key={row.source} className="flex items-center justify-between gap-3">
               <span className="flex min-w-0 items-center gap-2"><span aria-hidden="true" className={`size-2.5 shrink-0 rounded-sm ${SHADES[i] ?? SHADES[SHADES.length - 1]}`} /><span className="truncate">{row.label}</span></span>
               <span className="tabular-nums text-sf-muted">{count(row.visits, "visita", "visitas")}</span></li>)}</ul>
-            <Empty>Todavía no hubo pedidos por la web, así que no se sabe qué origen vende más. Las ventas por WhatsApp o en el local no quedan ligadas a un origen.</Empty>
+            <Empty>Todavía nadie pidió ni pasó a WhatsApp desde el checkout, así que no se sabe qué origen trae más compradores. Las ventas que cerrás por WhatsApp o en el local no quedan ligadas a un origen.</Empty>
           </>}
         </> : <Empty>Todavía no hay visitas medidas.</Empty>}
       </Panel>
       <Panel title="Campañas">
-        <p className="text-xs text-sf-muted">Visitas y pedidos de cada historia o publicación con link marcado</p>
+        <p className="text-xs text-sf-muted">De cada 100 visitas de una historia o publicación con link marcado, cuántas pidieron o pasaron a WhatsApp</p>
         {campaigns.length ? <ul className="grid gap-2.5">{campaigns.map(row => {
           const tag = row.campaign === highlights.best ? "la que mejor convierte" : row.campaign === highlights.widest ? "la que más trae"
             : row.visits >= CAMPAIGN_MIN_VISITS && !row.orders ? "trae curiosos" : "";
           return <li key={row.campaign} className={`grid grid-cols-[1fr_auto] gap-x-3 rounded-xl px-3.5 py-3 ${row.campaign === highlights.best ? "bg-sf-olive-soft" : "bg-sf-canvas"}`}>
             <span className="min-w-0 break-words font-semibold">{row.campaign}</span>
             <span className="text-right text-xl font-semibold tabular-nums">{row.visits ? decimal.format(row.orders / row.visits * 100) : "—"}</span>
-            <span className="text-xs text-sf-muted">{`${count(row.visits, "visita", "visitas")} · ${count(row.orders, "pedido", "pedidos")}`}</span>
+            <span className="text-xs text-sf-muted">{`${count(row.visits, "visita", "visitas")} · ${count(row.orders, ...ORDERED)}`}</span>
             <span className="text-right text-xs text-sf-muted">{tag}</span>
           </li>;
         })}</ul> : <Empty>Para ver cuánto trae una historia o publicación, compartí el link de la tienda con un nombre al final, por ejemplo <b className="break-all">sfstore-ten.vercel.app/?utm_campaign=historia-9pm</b>. Aparece acá como «historia-9pm».</Empty>}
@@ -324,11 +327,11 @@ export async function BehaviorHours() {
   </Block>;
 }
 
-const STEP_LABELS: Record<DeviceStep, string> = { visita: "Entraron", product: "Vieron un producto", cart: "Agregaron al carrito", checkout: "Empezaron la compra", pedido: "Hicieron el pedido" };
-const GAP_FROM: Record<DeviceStep, string> = { visita: "entran", product: "ven un producto", cart: "agregan al carrito", checkout: "empiezan la compra", pedido: "hacen el pedido" };
+const STEP_LABELS: Record<DeviceStep, string> = { visita: "Entraron", product: "Vieron un producto", cart: "Agregaron al carrito", checkout: "Empezaron la compra", pedido: "Pidieron o pasaron a WhatsApp" };
+const GAP_FROM: Record<DeviceStep, string> = { visita: "entran", product: "ven un producto", cart: "agregan al carrito", checkout: "empiezan la compra", pedido: "piden o pasan a WhatsApp" };
 const GAP_TO: Record<DeviceStep, [string, string]> = {
   visita: ["entran", "la portada"], product: ["abren un producto", "la portada y el catálogo"], cart: ["lo agregan al carrito", "la ficha del producto"],
-  checkout: ["empiezan la compra", "el carrito"], pedido: ["hacen el pedido", "el checkout"],
+  checkout: ["empiezan la compra", "el carrito"], pedido: ["piden o pasan a WhatsApp", "el checkout"],
 };
 
 /** Block 5 (part): every buying step per 100 tabs that came in, phone against computer, naming where the phone loses most. */
@@ -358,10 +361,10 @@ export async function BehaviorFriction() {
       </tr>)}</tbody></table></div>
     {gap ? <p className="rounded-r-xl border-l-4 border-sf-warning bg-sf-warning-soft px-4 py-2.5 text-sm font-semibold text-sf-warning">
       {`Desde el celular, ${per100(gap.phone)} de cada 100 que ${GAP_FROM[gap.from]} ${GAP_TO[gap.to][0]}; desde la compu, ${per100(gap.compu)}. Ahí se pierde más: revisá ${GAP_TO[gap.to][1]} en el teléfono.`}
-    </p> : <p className="text-sm text-sf-muted">{`Visitas que terminan en pedido por la web: celular ${pct(phone.conversion)}, computadora ${pct(compu.conversion)}.`}</p>}
+    </p> : <p className="text-sm text-sf-muted">{`Visitas que pidieron o pasaron a WhatsApp: celular ${pct(phone.conversion)}, computadora ${pct(compu.conversion)}.`}</p>}
     {funnel ? <p className="text-sm text-sf-muted">{[
-      funnel.outcome.quoted ? count(funnel.outcome.quoted, "cotizó el envío", "cotizaron el envío") : null,
-      `Desde el checkout de la web: ${count(funnel.outcome.web, "pedido", "pedidos")} (${number.format(funnel.outcome.paid)} ${funnel.outcome.paid === 1 ? "pagado" : "pagados"}) y ${count(funnel.outcome.whatsapp, "pasó", "pasaron")} a WhatsApp`,
+      funnel.quoted ? count(funnel.quoted, "cotizó el envío", "cotizaron el envío") : null,
+      `Desde el checkout de la web: ${count(funnel.web, "pedido", "pedidos")} (${number.format(funnel.paid)} ${funnel.paid === 1 ? "pagado" : "pagados"}) y ${count(funnel.whatsapp, "pasó", "pasaron")} a WhatsApp`,
     ].filter(Boolean).join(" · ")}. Las ventas que cerrás por WhatsApp o en el local no se pueden ligar a un dispositivo.</p> : null}
   </Panel>;
 }
