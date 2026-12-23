@@ -25,6 +25,12 @@ export function isInternalInventory(product: {
     product.web_visible === false && product.commercial_blocked === true;
 }
 
+/** An internal card the owner turned into a normal product: it keeps its slug and is edited like any other. */
+export function isReleasedInventory(product: Parameters<typeof isInternalInventory>[0]) {
+  return product.slug?.startsWith(INTERNAL_PREFIX) === true &&
+    product.historical_identity === false && product.commercial_blocked === false;
+}
+
 export function internalInventoryHref(product: Parameters<typeof isInternalInventory>[0]) {
   const slug = product.slug;
   if (!slug) return null;

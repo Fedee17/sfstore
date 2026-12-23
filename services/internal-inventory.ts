@@ -3,6 +3,7 @@ import {
   canonicalHistoricalSlug,
   internalInventorySlug,
   isInternalInventory,
+  isReleasedInventory,
   type parseCompletedSale,
 } from "@/lib/admin/internal-inventory";
 import { getSupabaseAdminClient } from "@/lib/supabase/server";
@@ -19,10 +20,11 @@ export async function getInternalInventory(historicalSlug: string) {
   ]);
   if (source.error || inventory.error) throw new Error("No se pudo consultar el inventario interno.");
   if (!source.data) return null;
-  if (inventory.data && !isInternalInventory(inventory.data)) {
+  const released = Boolean(inventory.data && isReleasedInventory(inventory.data));
+  if (inventory.data && !released && !isInternalInventory(inventory.data)) {
     throw new Error("La ficha interna no cumple las condiciones de visibilidad y bloqueo.");
   }
-  return { source: source.data, product: inventory.data, slug };
+  return { source: source.data, product: inventory.data, slug, released };
 }
 
 export async function openInternalInventory(historicalSlug: string, stock: number, adminId: string) {
@@ -64,6 +66,7 @@ export async function recordCompletedSale(
 ) {
   const inventory = await getInternalInventory(historicalSlug);
   if (!inventory?.product) throw new Error("Primero abrí la ficha de inventario.");
+  if (inventory.released) throw new Error("Ya es un producto normal: registrá la venta en Nueva venta.");
 
   const db = getSupabaseAdminClient();
   const source = "Administrador · ventas realizadas";
