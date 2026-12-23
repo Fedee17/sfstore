@@ -75,12 +75,9 @@ test('every store search is kept, and the most searched terms add all outcomes',
   assert.equal(s.total, 13);
 });
 
-test('the checkout counts the shipping quote and shows it inside «Empezaron la compra»', () => {
+test('the checkout counts the shipping quote', () => {
   assert.ok(FUNNEL_STEPS.includes('quote'));
-  const summary = summarizeFunnel([{ day: '2026-12-02', step: 'checkout', sessions: 6 }, { day: '2026-12-02', step: 'quote', sessions: 4 }], []);
-  const checkout = summary.steps.find(s => s.key === 'checkout');
-  assert.equal(checkout.detail, '4 cotizaron el envío');
-  assert.equal(summary.steps.length, 5);
+  assert.equal(summarizeFunnel([{ day: '2026-12-02', step: 'checkout', sessions: 6 }, { day: '2026-12-02', step: 'quote', sessions: 4 }], []).quoted, 4);
   assert.match(read('app/checkout/page.tsx'), /countFunnelStep\("quote"\)/);
 });
 

@@ -135,7 +135,7 @@ export function summarizeVisitHours(rows: StoreSignalRow[]) {
 
 const DEVICE_LABELS = { movil: "Celular", compu: "Computadora" } as const;
 
-/** Each funnel step split by phone and computer, with the share of visits that ended in an order. */
+/** Each funnel step split by phone and computer, with the share of visits that ordered or opened WhatsApp. */
 export function summarizeDevices(rows: StoreSignalRow[]) {
   return (Object.keys(DEVICE_LABELS) as (keyof typeof DEVICE_LABELS)[]).map(device => {
     const steps = Object.fromEntries(DEVICE_STEPS.map(step => [step, 0])) as Record<DeviceStep, number>;
