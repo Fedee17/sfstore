@@ -58,21 +58,21 @@ function Delta({ current, previous }: { current: number; previous: number | null
   return <i className="ml-2 text-xs not-italic text-sf-highlight">{`${diff > 0 ? "+" : "−"}${decimal.format(Math.abs(diff))}`}</i>;
 }
 
-/** Visits per measured day (up to 30); dots on the days with sales, the last 7 days shaded. */
+/** Visits per measured day (up to 30); dots on the days with web sales, the last 7 days shaded. */
 function Pulse({ days }: { days: Behavior["week"]["days"] }) {
   const width = 900, height = 70, max = Math.max(1, ...days.map(d => d.visits)), step = width / Math.max(1, days.length - 1);
   const points = days.map((d, i) => [i * step, height - d.visits / max * (height - 10)] as const);
   const line = points.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`).join("");
   const weekStart = days.length > 7 ? (days.length - 7) * step : null;
-  return <svg viewBox={`0 0 ${width} ${height + 18}`} className="h-auto w-full" role="img" aria-label={`Visitas por día desde el ${short(days[0].day)}; los puntos marcan los días con ventas`}>
+  return <svg viewBox={`0 0 ${width} ${height + 18}`} className="h-auto w-full" role="img" aria-label={`Visitas por día desde el ${short(days[0].day)}; los puntos marcan los días con ventas por la web`}>
     {weekStart === null ? null : <rect x={weekStart} y="0" width={width - weekStart} height={height} className="fill-sf-on-deep/5" />}
     <path d={`${line} L${width},${height} L0,${height} Z`} className="fill-sf-highlight/10" />
     <path d={line} fill="none" strokeWidth="2" className="stroke-sf-highlight" />
     {days.map((d, i) => d.sales ? <circle key={d.day} cx={points[i][0]} cy={points[i][1]} r="4" className="fill-sf-highlight">
-      <title>{`${short(d.day)}: ${count(d.visits, "visita", "visitas")} · ${count(d.sales, "venta", "ventas")}`}</title></circle> : null)}
+      <title>{`${short(d.day)}: ${count(d.visits, "visita", "visitas")} · ${count(d.sales, "venta", "ventas")} por la web`}</title></circle> : null)}
     <text x="0" y={height + 14} className="fill-sf-on-deep-muted text-[10px]">{`desde el ${short(days[0].day)}`}</text>
     {weekStart === null ? null : <text x={weekStart + 4} y={height + 14} className="fill-sf-on-deep-muted text-[10px]">últimos 7 días</text>}
-    <text x={width} y={height + 14} textAnchor="end" className="fill-sf-on-deep-muted text-[10px]">puntos: días con ventas</text>
+    <text x={width} y={height + 14} textAnchor="end" className="fill-sf-on-deep-muted text-[10px]">puntos: días con ventas por la web</text>
   </svg>;
 }
 
@@ -88,7 +88,7 @@ function Action({ action }: { action: Behavior["actions"][number] }) {
     ? { title: action.name, why: `${action.views ? `${count(action.views, "visita", "visitas")} y ` : ""}${count(action.inquiries, "consulta", "consultas")} en el mes, y hoy no hay stock.`, href: "/admin/compras/nueva", go: "Cargar una compra" }
     : action.kind === "post"
       ? { title: `Publicá el ${weekday(action.weekday)} antes de las ${hourLabel(action.hour)}`, why: `Es el horario con más visitas.${action.campaign ? ` La campaña que mejor anduvo es «${action.campaign.campaign}»: cada 100 visitas, ${decimal.format(action.campaign.orders / action.campaign.visits * 100)} pidieron o pasaron a WhatsApp.` : ""}`, href: "#cuando-entran", go: "Ver horarios" }
-      : { title: action.name, why: `${count(action.views, "visita", "visitas")} en el mes y ninguna venta. Probá otra foto, el precio o una descripción más clara.`, href: "href" in action ? action.href : "/admin/productos", go: "Editar producto" };
+      : { title: action.name, why: `${count(action.views, "visita", "visitas")} en el mes y ninguna venta por la web. Probá otra foto, el precio o una descripción más clara.`, href: "href" in action ? action.href : "/admin/productos", go: "Editar producto" };
   return <article className={`${panel} flex flex-col gap-2`}>
     <span className={`self-start rounded-full px-2.5 py-0.5 text-xs font-semibold ${tone}`}>{tag}</span>
     <h3 className="text-lg font-semibold leading-snug">{body.title}</h3>
@@ -108,8 +108,7 @@ export async function BehaviorWeek() {
   // Until a whole week was measured, the figures cover the days since the measurement started.
   const span = bestDay || previous ? "en los últimos 7 días" : week.start ? `desde el ${short(week.start)}, cuando empezó la medición` : "";
   const stats: [string, ReactNode][] = [
-    ["Ventas", <>{number.format(current.sales)}<Delta current={current.sales} previous={previous?.sales ?? null} /></>],
-    ["De esas, por la web", number.format(current.web)],
+    ["Ventas por la web", <>{number.format(current.sales)}<Delta current={current.sales} previous={previous?.sales ?? null} /></>],
     bestDay ? ["Mejor día", WEEKDAYS[bestDay.weekday]] : ["Días medidos", number.format(week.measuredDays)],
   ];
   return <>
@@ -126,13 +125,12 @@ export async function BehaviorWeek() {
       {week.measuredDays ? <div className="lg:col-span-2">
         <Pulse days={week.days} />
         <details className="mt-2"><summary className="cursor-pointer text-sm font-semibold text-sf-highlight">Ver como tabla</summary>
-          <div className="mt-3 overflow-x-auto"><table className="w-full min-w-[320px] text-left text-sm"><caption className="sr-only">Visitas y ventas por día</caption>
-            <thead><tr>{["Día", "Visitas", "Ventas", "Por la web"].map((h, i) => <th key={h} scope="col" className={`border-b border-sf-on-deep/20 p-2 ${i ? "text-right" : ""}`}>{h}</th>)}</tr></thead>
+          <div className="mt-3 overflow-x-auto"><table className="w-full min-w-[320px] text-left text-sm"><caption className="sr-only">Visitas y ventas por la web, por día</caption>
+            <thead><tr>{["Día", "Visitas", "Ventas por la web"].map((h, i) => <th key={h} scope="col" className={`border-b border-sf-on-deep/20 p-2 ${i ? "text-right" : ""}`}>{h}</th>)}</tr></thead>
             <tbody>{[...week.days].reverse().filter(d => d.visits || d.sales).map(d => <tr key={d.day}>
               <th scope="row" className="border-b border-sf-on-deep/10 p-2 font-normal">{short(d.day)}</th>
               <td className="border-b border-sf-on-deep/10 p-2 text-right tabular-nums">{number.format(d.visits)}</td>
-              <td className="border-b border-sf-on-deep/10 p-2 text-right tabular-nums">{number.format(d.sales)}</td>
-              <td className="border-b border-sf-on-deep/10 p-2 text-right tabular-nums">{number.format(d.web)}</td></tr>)}</tbody></table></div>
+              <td className="border-b border-sf-on-deep/10 p-2 text-right tabular-nums">{number.format(d.sales)}</td></tr>)}</tbody></table></div>
         </details>
       </div> : null}
     </section>
@@ -175,7 +173,7 @@ export async function BehaviorSources() {
             <ul className="grid gap-1.5 text-sm">{sources.map((row, i) => <li key={row.source} className="flex items-center justify-between gap-3">
               <span className="flex min-w-0 items-center gap-2"><span aria-hidden="true" className={`size-2.5 shrink-0 rounded-sm ${SHADES[i] ?? SHADES[SHADES.length - 1]}`} /><span className="truncate">{row.label}</span></span>
               <span className="tabular-nums text-sf-muted">{count(row.visits, "visita", "visitas")}</span></li>)}</ul>
-            <Empty>Todavía nadie pidió ni pasó a WhatsApp desde el checkout, así que no se sabe qué origen trae más compradores. Las ventas que cerrás por WhatsApp o en el local no quedan ligadas a un origen.</Empty>
+            <Empty>Todavía nadie pidió ni pasó a WhatsApp desde el checkout, así que no se sabe qué origen trae más compradores.</Empty>
           </>}
         </> : <Empty>Todavía no hay visitas medidas.</Empty>}
       </Panel>
@@ -243,25 +241,25 @@ function ProductMap({ items, split }: Pick<Behavior["products"], "items" | "spli
   </svg>;
 }
 
-/** Block 3: each product placed by visits and sales per visit, the categories in plain counts, and stock nobody opened. */
+/** Block 3: each product placed by visits and web sales per visit, the categories in plain counts, and stock nobody opened. */
 export async function BehaviorProducts() {
   const data = await load();
   if (!data) return <Block id="productos" title="Qué miran y qué compran"><Panel>{readError}</Panel></Block>;
   const { items, split, categories, unseen } = data.products;
   const placed = items.filter(item => item.zone !== "few").length;
   const widest = Math.max(1, ...categories.map(row => row.views));
-  // Until enough products have visits, the panel is the list of most viewed products, without zones.
-  const showMap = placed >= MAP_MIN_PRODUCTS;
+  // Until enough products have visits and one of them sold on the web, the panel is the list of most viewed products, without zones.
+  const showMap = placed >= MAP_MIN_PRODUCTS && split.rate > 0;
   const unseenNote = unseen.count ? <p className="text-sm text-sf-muted">{`${count(unseen.count, "producto con stock no tuvo", "productos con stock no tuvieron")} ninguna visita.`}</p> : null;
   const table = <>
     <div className="overflow-x-auto"><table className="w-full min-w-[520px] text-left text-sm"><caption className="sr-only">Productos más mirados</caption>
-      <thead><tr>{["Producto", "Lo vieron", "Al carrito", "Vendidos", "Stock hoy"].map((h, i) => <th key={h} scope="col" className={`border-b border-sf-border p-2 ${i ? "text-right" : ""}`}>{h}</th>)}</tr></thead>
+      <thead><tr>{["Producto", "Lo vieron", "Al carrito", "Vendidos en la web", "Stock hoy"].map((h, i) => <th key={h} scope="col" className={`border-b border-sf-border p-2 ${i ? "text-right" : ""}`}>{h}</th>)}</tr></thead>
       <tbody>{items.map(row => <tr key={row.id}>
         <th scope="row" className={`${cell} font-normal`}><span className="font-semibold">{row.name}</span>{showMap ? <span className="block text-xs text-sf-muted">{ZONES[row.zone][0]}</span> : null}</th>
         <td className={`${cell} text-right tabular-nums`}>{number.format(row.views)}</td><td className={`${cell} text-right tabular-nums`}>{number.format(row.carts)}</td>
         <td className={`${cell} text-right tabular-nums`}>{number.format(row.sold)}</td>
         <td className={`${cell} text-right tabular-nums ${row.stock ? "" : "font-semibold text-sf-warning"}`}>{row.stock ? number.format(row.stock) : "Sin stock"}</td></tr>)}</tbody>
-    </table></div><p className="mt-2 text-xs text-sf-muted">Vendidos: unidades de todos los canales (web, WhatsApp y local).</p>
+    </table></div>
   </>;
   return <Block id="productos" title="Qué miran y qué compran" aside="Últimos 30 días">
     <div className="grid gap-5 lg:grid-cols-[1.25fr_1fr]">
@@ -276,7 +274,7 @@ export async function BehaviorProducts() {
           <details><summary className="cursor-pointer text-sm font-semibold text-sf-olive">Ver como tabla</summary><div className="mt-3">{table}</div></details>
         </> : items.length ? <>
           {table}
-          <p className="text-xs text-sf-muted">{`El mapa por zonas aparece cuando ${MAP_MIN_PRODUCTS} productos tengan ${MAP_MIN_VIEWS} visitas o más.`}</p>
+          <p className="text-xs text-sf-muted">{`El mapa por zonas aparece cuando ${MAP_MIN_PRODUCTS} productos tengan ${MAP_MIN_VIEWS} visitas o más y alguno se haya vendido por la web.`}</p>
           {unseenNote}
         </> : <><Empty>Todavía no hay visitas medidas a productos.</Empty>{unseenNote}</>}
         {unseen.items.length ? <details><summary className="cursor-pointer text-sm font-semibold text-sf-olive">{`Con stock y sin visitas: ver ${unseen.count > unseen.items.length ? `los ${unseen.items.length} con más stock` : unseen.items.length === 1 ? "el producto" : `los ${unseen.items.length}`}`}</summary>
@@ -284,7 +282,7 @@ export async function BehaviorProducts() {
             <span className="min-w-0 break-words font-semibold">{row.name}</span><span className="text-sf-muted">{`stock ${number.format(row.stock)}`}</span></li>)}</ol></details> : null}
       </Panel>
       <Panel title="Por categoría">
-        <p className="text-xs text-sf-muted">Visitas a la web, veces que lo agregaron al carrito y unidades vendidas por todos los canales</p>
+        <p className="text-xs text-sf-muted">Visitas, veces que lo agregaron al carrito y unidades vendidas en la web</p>
         {categories.length ? <ul className="grid gap-4">{categories.map(row => <li key={row.name} className="grid gap-1 text-sm">
           <span className="flex flex-wrap items-baseline justify-between gap-x-3"><span className="font-semibold">{row.name}</span>
             <span className="text-xs text-sf-muted tabular-nums">{`${count(row.views, "visita", "visitas")} · ${number.format(row.carts)} al carrito · ${count(row.sold, "vendido", "vendidos")}`}</span></span>
@@ -365,7 +363,7 @@ export async function BehaviorFriction() {
     {funnel ? <p className="text-sm text-sf-muted">{[
       funnel.quoted ? count(funnel.quoted, "cotizó el envío", "cotizaron el envío") : null,
       `Desde el checkout de la web: ${count(funnel.web, "pedido", "pedidos")} (${number.format(funnel.paid)} ${funnel.paid === 1 ? "pagado" : "pagados"}) y ${count(funnel.whatsapp, "pasó", "pasaron")} a WhatsApp`,
-    ].filter(Boolean).join(" · ")}. Las ventas que cerrás por WhatsApp o en el local no se pueden ligar a un dispositivo.</p> : null}
+    ].filter(Boolean).join(" · ")}.</p> : null}
   </Panel>;
 }
 

@@ -10,8 +10,6 @@ export type ProductMeta = { name: string; stock: number; category: string | null
 export type ViewRow = { day: string; product_id: string; views: number };
 export type SoldLine = { product_id: string | null; family_id_snapshot: string | null; quantity: number };
 export type CatalogItem = { id: string; name: string; stock: number };
-/** A paid, non-test sale of the window: its Buenos Aires day and whether it came in through the web checkout. */
-export type SaleDay = { day: string; web: boolean };
 
 /**
  * Days of measured visits needed before the page draws conclusions from them (best day, best hour, weekends):
@@ -28,21 +26,21 @@ export function measurementStart(rows: StoreSignalRow[]) {
 }
 
 /**
- * Visits and real sales per measured day of the window (oldest first), the last 7 days and, only when they were fully
- * measured, the 7 before. Sales are the paid orders of every channel; `web` counts those of the web checkout.
+ * Visits and web sales per measured day of the window (oldest first), the last 7 days and, only when they were fully
+ * measured, the 7 before. `sales` holds the Buenos Aires day of each paid web order.
  */
-export function summarizeWeek(rows: StoreSignalRow[], sales: SaleDay[], today: string, windowDays = BEHAVIOR_WINDOW_DAYS) {
-  const visits = new Map<string, number>(), sold = new Map<string, number>(), web = new Map<string, number>();
+export function summarizeWeek(rows: StoreSignalRow[], sales: string[], today: string, windowDays = BEHAVIOR_WINDOW_DAYS) {
+  const visits = new Map<string, number>(), sold = new Map<string, number>();
   for (const row of rows) if (row.kind === "source") addHits(visits, row.day, row.hits);
-  for (const sale of sales) { addHits(sold, sale.day, 1); if (sale.web) addHits(web, sale.day, 1); }
+  for (const day of sales) addHits(sold, day, 1);
   const windowStart = shiftDay(today, 1 - windowDays);
   const measured = measurementStart(rows);
   const start = measured && measured > windowStart ? measured : windowStart;
   const days = Array.from({ length: windowDays }, (_, index) => shiftDay(windowStart, index)).filter(day => day >= start)
-    .map(day => ({ day, visits: visits.get(day) ?? 0, sales: sold.get(day) ?? 0, web: web.get(day) ?? 0 }));
+    .map(day => ({ day, visits: visits.get(day) ?? 0, sales: sold.get(day) ?? 0 }));
   const total = (from: string, to: string) => {
     const slice = days.filter(d => d.day >= from && d.day <= to);
-    return { visits: slice.reduce((n, d) => n + d.visits, 0), sales: slice.reduce((n, d) => n + d.sales, 0), web: slice.reduce((n, d) => n + d.web, 0) };
+    return { visits: slice.reduce((n, d) => n + d.visits, 0), sales: slice.reduce((n, d) => n + d.sales, 0) };
   };
   const weekStart = shiftDay(today, -6), previousStart = shiftDay(today, -13);
   const fullWeek = !!measured && measured <= weekStart;
@@ -81,7 +79,7 @@ function withZones<T extends { views: number; sold: number }>(items: T[]): { ite
 }
 
 /**
- * Per product (or family publication): page visits, tabs that added it to the cart and units sold, most viewed first;
+ * Per product (or family publication): page visits, tabs that added it to the cart and units sold on the web, most viewed first;
  * the same totals per category; and the products with stock that nobody opened in the window.
  */
 export function summarizeProducts(views: ViewRow[], signals: StoreSignalRow[], sales: SoldLine[], products: Map<string, ProductMeta>, catalog: CatalogItem[]) {
@@ -177,7 +175,7 @@ export function deviceGap(devices: ReturnType<typeof summarizeDevices>) {
   return gap as { from: DeviceStep; to: DeviceStep; phone: number; compu: number } | null;
 }
 
-/** A product page needs at least this many visits without a sale before it is suggested for review. */
+/** A product page needs at least this many visits without a web sale before it is suggested for review. */
 export const REVIEW_MIN_VIEWS = 20;
 type Inquiry = { id: string; name: string; inquiries: number; stock: number };
 type Item = { id: string; name: string; views: number; sold: number };
@@ -188,7 +186,7 @@ export type BehaviorAction =
 
 /**
  * «Qué hacer esta semana», by fixed rules: restock the most asked-for product without stock; post before the busiest
- * hour (naming the campaign that converts best); review the most visited page with no sale.
+ * hour (naming the campaign that converts best); review the most visited page with no web sale.
  */
 export function suggestActions({ inquiries, items, peak, best }: { inquiries: Inquiry[]; items: Item[]; peak: { weekday: number; hour: number } | null; best: Campaign | null }) {
   const actions: BehaviorAction[] = [];

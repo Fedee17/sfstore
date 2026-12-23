@@ -6,14 +6,15 @@ import { SearchDemand, SearchDemandFallback } from "@/components/admin/search-de
 import { requireAdminSession } from "@/lib/admin-session";
 
 // Informes › Comportamiento (owner request 11/12/2026): what shoppers do in the store, to adjust the page, campaigns
-// and Instagram content. Anonymous daily totals only; every block reads on its own and fails on its own.
+// and Instagram content. Store website only (owner request 23/12/2026): sales of
+// other channels belong to the monthly report. Anonymous daily totals; every block reads on its own and fails on its own.
 export default async function CustomerBehaviorPage() {
   await requireAdminSession();
   return <main className="min-h-screen bg-sf-canvas text-sf-heading">
     <AdminNav />
     <section className={adminUi.screen}>
       <header><h1 className={adminUi.title}>Comportamiento de clientes</h1>
-        <p className="mt-1 text-sf-muted">Sin datos de quien visita; no incluye bots ni tus propias visitas.</p></header>
+        <p className="mt-1 text-sf-muted">Sólo lo que pasa en la página web: no suma las ventas del local ni las que cerrás por WhatsApp. No incluye bots ni tus propias visitas.</p></header>
       <Suspense fallback={<BehaviorFallback title="Cómo va la semana" />}><BehaviorWeek /></Suspense>
       <Suspense fallback={<BehaviorFallback title="Qué trae clientes" />}><BehaviorSources /></Suspense>
       <Suspense fallback={<BehaviorFallback title="Qué miran y qué compran" />}><BehaviorProducts /></Suspense>
