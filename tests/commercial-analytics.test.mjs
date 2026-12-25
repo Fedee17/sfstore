@@ -94,3 +94,9 @@ test("unpaid orders are counted apart and never as sales; the trend carries each
  assert.equal(r.trend.at(-1).grossMarginCents,r.margin.grossMarginCents);
  assert.ok(r.trend.every(x=>!("datedReceiptsCents" in x)));
 });
+test("a refunded sale is neither a sale nor an unpaid order",()=>{
+ const f=fixture();f.sale("paid",{},75,30);f.sale("refunded",{payment_status:"refunded"},36);f.input.payments.find(p=>p.order_id===f.input.orders.at(-1).id).status="refunded";
+ const r=f.run();
+ assert.equal(r.counts.confirmed,1);assert.equal(r.report.totals.confirmedSalesCents,7500);
+ assert.deepEqual(r.unpaidOrders,{count:0,amountCents:0});
+});

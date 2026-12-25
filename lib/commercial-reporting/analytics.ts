@@ -70,7 +70,7 @@ export function buildCommercialAnalytics(input: CommercialSnapshot, month: strin
   const upTo = <T extends { occurredOn: string }>(rows: T[]) => throughDay === null ? rows : rows.filter(row => Number(row.occurredOn.slice(8, 10)) <= throughDay);
   const previousSales = previous ? sumCents(upTo(previous.sales.filter(s => !s.excluded && s.confirmed)).map(s => s.totalCents)) : null;
   const previousPurchases = previous ? sumCents(upTo(previous.purchases.filter(p => !p.excluded && p.recognized)).map(p => p.totalCents)) : null;
-  const unpaid = report.sales.filter(s => !s.excluded && s.registered && !s.confirmed);
+  const unpaid = report.sales.filter(s => !s.excluded && s.registered && !s.confirmed && s.original.payment_status !== "refunded");
   return {
     report,
     // How the month's sales were paid (whenever the money came in). A sale paid with two methods appears in both.
