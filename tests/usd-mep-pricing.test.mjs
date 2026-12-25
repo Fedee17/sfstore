@@ -43,8 +43,9 @@ test('a schedule refreshes it every 30 minutes behind CRON_SECRET, and the admin
   const schedule = JSON.parse(read('vercel.json')).schedules['dolar-mep'];
   assert.deepEqual(schedule, { schedule: '*/30 * * * *', path: '/api/cron/dolar-mep', requestMethod: 'GET', jitter: 15 });
   const route = read('app/api/cron/dolar-mep/route.ts');
-  assert.match(route, /process\.env\.CRON_SECRET/);
-  assert.match(route, /timingSafeEqual/);
+  assert.match(route, /if \(!isCronRequest\(request\)\) return [^\n]*401/);
+  assert.match(read('lib/cron-auth.ts'), /process\.env\.CRON_SECRET/);
+  assert.match(read('lib/cron-auth.ts'), /timingSafeEqual/);
   assert.match(route, /rpc\("apply_usd_pricing"/);
   assert.match(read('components/admin/admin-nav.tsx'), /"\/admin\/productos\/dolar":"\/admin\/productos\/precios"/);
   assert.match(read('components/admin/prices/price-parts.tsx'), /\["usd", "\/admin\/productos\/dolar", "En dólares"\]/);

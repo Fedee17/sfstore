@@ -18,7 +18,7 @@ const sections=[
   {label:"Productos",links:[["/admin/productos","Productos"],["/admin/productos/familias","Familias"],["/admin/productos/componentes","Cargadores"],["/admin/productos/precios","Precios"]]},
   {label:"Stock",links:[["/admin/inventario","Reponer"],["/admin/inventario?view=movements","Movimientos"]]},
   {label:"Compras",links:[["/admin/compras","Compras"],["/admin/proveedores","Proveedores"]]},
-  {label:"Tienda online",links:[["/admin/configuracion/banners","Banners de portada"],["/admin/configuracion/destacados","Destacados de portada"],["/admin/configuracion","Datos de la tienda"]]},
+  {label:"Tienda online",links:[["/admin/configuracion/banners","Banners de portada"],["/admin/configuracion/destacados","Destacados de portada"],["/admin/configuracion/reels","Reels de Instagram"],["/admin/configuracion","Datos de la tienda"]]},
   {label:"Informes",links:[["/admin/analytics","Resumen del mes"],["/admin/analytics/rotacion","Rotación y horarios"],["/admin/analytics/comportamiento","Comportamiento de clientes"]]},
 ];
 const icons:Record<string,AdminIconName>={"Inicio":"home","Responder a un cliente":"chat","Ventas":"receipt","Pedidos":"package","Productos":"bottle","Stock":"warehouse","Compras":"truck","Tienda online":"store","Informes":"chart"};
@@ -42,7 +42,7 @@ const topButton="grid size-11 shrink-0 place-items-center rounded-xl border bord
 const tabAliases:Record<string,string>={"/admin/productos/dolar":"/admin/productos/precios"};
 // On a phone (below 640 px) the long tabs show their first words, so every tab of the bar reads whole at 375 px.
 const phoneTabs:Record<string,string>={
-  "/admin/configuracion/banners":"Banners","/admin/configuracion/destacados":"Destacados","/admin/configuracion":"Datos",
+  "/admin/configuracion/banners":"Banners","/admin/configuracion/destacados":"Destacados","/admin/configuracion/reels":"Reels","/admin/configuracion":"Datos",
   "/admin/analytics":"Resumen","/admin/analytics/rotacion":"Rotación","/admin/analytics/comportamiento":"Comportamiento",
 };
 function SectionTabs(){

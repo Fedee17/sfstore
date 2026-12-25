@@ -177,6 +177,8 @@ async function renderHome(products = [], featuredSelection = selection, hero, is
   modules['@/lib/catalog/perfume-card-notes'] = load('lib/catalog/perfume-card-notes.ts', modules);
   modules['./ritual-matero'] = load('app/ritual-matero.tsx', modules);
   modules['./home-set-builder'] = { HomeSetBuilder: () => null };
+  modules['./home-reels'] = { HomeReels: () => null };
+  modules['@/services/instagram'] = { getHomeReels: async () => [] };
   modules['@/lib/catalog/availability-order'] = ordering;
   modules['@/lib/seo/local-business'] = { buildLocalBusinessJsonLd: () => ({}), serializeJsonLd: JSON.stringify };
   // Out of season, so the render does not depend on today's date (the Christmas look is covered by navidad.test.mjs).

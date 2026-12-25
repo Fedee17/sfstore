@@ -20,7 +20,7 @@ test('each entry holds the screens of its task', () => {
     'Productos': ['/admin/productos', '/admin/productos/familias', '/admin/productos/componentes', '/admin/productos/precios'],
     'Stock': ['/admin/inventario', '/admin/inventario?view=movements'],
     'Compras': ['/admin/compras', '/admin/proveedores'],
-    'Tienda online': ['/admin/configuracion/banners', '/admin/configuracion/destacados', '/admin/configuracion'],
+    'Tienda online': ['/admin/configuracion/banners', '/admin/configuracion/destacados', '/admin/configuracion/reels', '/admin/configuracion'],
     'Informes': ['/admin/analytics', '/admin/analytics/rotacion', '/admin/analytics/comportamiento'],
   });
 });

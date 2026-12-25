@@ -21,13 +21,13 @@ const HINT: Record<FeaturedReason, string> = {
   "Falta precio": "Cargale el precio en su ficha.",
   "No es perfume": "Esta fila es sólo de perfumes. Los mates y termos destacados salen primeros en Ritual Matero.",
 };
-const price = (item: FeaturedItem) => item.price ? (item.priceFrom ? "Desde " : "") + adminMoney(item.price) : "Sin precio";
-const plain = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("es");
+export const price = (item: FeaturedItem) => item.price ? (item.priceFrom ? "Desde " : "") + adminMoney(item.price) : "Sin precio";
+export const plain = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("es");
 const warnTag = adminUi.tag + " bg-sf-warning-soft text-sf-warning";
 // «No es perfume» is not a problem to fix: a quiet sand tag, still readable (heading on bronze-soft, over 4.5:1).
 const reasonTag = (reason?: FeaturedReason) => reason === "No es perfume" ? adminUi.tag + " bg-sf-bronze-soft text-sf-heading" : warnTag;
 
-function Thumb({ item, small }: { item: FeaturedItem; small?: boolean }) {
+export function Thumb({ item, small }: { item: FeaturedItem; small?: boolean }) {
   return <span className={adminUi.thumb + (small ? " opacity-70 lg:size-[46px]" : "")}>{item.image
     ? <img src={item.image} alt="" loading="lazy" className="size-full object-cover" />
     : <span aria-hidden="true" className="font-semibold">{item.name.trim().charAt(0).toUpperCase()}</span>}</span>;
