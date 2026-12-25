@@ -4,8 +4,8 @@
  * or returned.
  */
 const API = "https://graph.facebook.com/v27.0";
-/** Reels read from the account: enough for the home and to choose from in the admin. */
-export const REELS_READ = 24;
+/** Reels read from the account: enough to fill the home although many cannot be played outside Instagram. */
+export const REELS_READ = 48;
 const PAGES = 3;
 
 export type InstagramReel = {

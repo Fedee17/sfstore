@@ -79,8 +79,8 @@ test('a token names the accounts it can read, and only a whole one is accepted',
 const product = (id, extra = {}) => ({ id, name: id, slug: id, category: 'perfumes', stock: 1, price: 100, transferPrice: 75, featured: false, shortDescription: '', imagePlaceholder: '', primaryImageUrl: '/x.webp', ...extra });
 const reel = (id, extra = {}) => ({ ...api.parseReel(media(id)), ...extra });
 
-test('the home shows the newest eight that are not hidden, each with its products', () => {
-  const reels = Array.from({ length: 12 }, (_, index) => reel(20 - index));
+test('the home shows the newest eight that play there and are not hidden, each with its products', () => {
+  const reels = [reel(22, { video: null }), ...Array.from({ length: 12 }, (_, index) => reel(20 - index))];
   const catalog = [product('a'), product('agotado', { stock: 0 }), product('familia', { kind: 'family', stock: 0, variants: [product('v1'), product('v2')] })];
   const choice = (media_id, product_ids, hidden = false) => ({ media_id, product_ids, hidden });
   const plan = home.planHomeReels(reels, [choice('20', [], true), choice('19', ['a', 'agotado', 'borrado']), choice('18', ['v1', 'v2'])], catalog);
@@ -88,6 +88,7 @@ test('the home shows the newest eight that are not hidden, each with its product
   assert.deepEqual(plan[0].products.map(entry => [entry.product.id, entry.available]), [['a', true], ['agotado', false]]);
   assert.deepEqual(plan[1].products.map(entry => entry.product.id), ['familia'], 'two options of a family are one entry');
   assert.deepEqual(plan[2].products, []);
+  assert.deepEqual(home.planHomeReels([reel(5, { video: null })], [], catalog), [], 'without one to play there is no section');
 });
 
 test('only valid choices are saved', () => {

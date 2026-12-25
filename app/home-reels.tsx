@@ -36,8 +36,8 @@ function ReelProduct({ entry: { product, available } }: { entry: HomeReel["produ
 /**
  * «Mirá antes de elegir» (owner requests 25/12): the reels of the store's Instagram fanned out like cards, playing like
  * stories, with the products they show. On screen the reel in front plays silently and hands over to the next one; no
- * video is requested before that, nor with reduced motion or data saving until it is played. A reel that Instagram does
- * not hand over (licensed music) or that fails opens there.
+ * video is requested before that, nor with reduced motion or data saving until it is played. A reel whose
+ * file fails opens in Instagram.
  */
 export function HomeReels({ reels }: { reels: HomeReel[] }) {
   const [selectedId, setSelectedId] = useState(reels[0].id);
