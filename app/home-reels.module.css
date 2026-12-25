@@ -1,0 +1,91 @@
+/* «Mirá antes de elegir» (owner requests 25/12: «ponele más entusiasmo»). Boutique tokens from app/storefront-theme.css:
+   the deep olive and gold of the set builder, the header foliage, and the reels fanned out like cards on a counter. */
+.panel {
+  position: relative; isolation: isolate; overflow: clip; display: grid; gap: 1.75rem; padding: 2rem 1.25rem; border-radius: 1.75rem;
+  background: radial-gradient(60% 50% at 50% 42%, rgb(233 196 106 / .26), transparent 70%), linear-gradient(160deg, #46552a, var(--boutique-deep) 55%, #1f2710);
+  color: var(--boutique-on-deep);
+}
+.panel::before, .panel::after { position: absolute; z-index: -1; inline-size: 15rem; aspect-ratio: 1; background: var(--sf-foliage) center / contain no-repeat; opacity: .55; pointer-events: none; content: ""; }
+.panel::before { inset: -3.5rem auto auto -5rem; transform: scaleX(-1) rotate(-20deg); }
+.panel::after { inset: auto -5rem -4rem auto; transform: rotate(-150deg); }
+
+.head { display: grid; justify-items: center; gap: .75rem; text-align: center; }
+.heading { color: var(--boutique-highlight); font-size: clamp(2.375rem, 7vw, 4.25rem); font-weight: 900; line-height: .98; letter-spacing: -.045em; text-wrap: balance; }
+.lead { max-inline-size: 34rem; font-size: 1.0625rem; line-height: 1.45; text-wrap: balance; }
+.follow { display: inline-flex; align-items: center; min-block-size: 2.75rem; padding-inline: 1.125rem; border: 1px solid rgb(247 239 228 / .4); border-radius: 999px; font-size: .9375rem; font-weight: 700; }
+.follow:hover { border-color: var(--boutique-highlight); color: var(--boutique-highlight); }
+
+/* The fan. --offset: places from the reel in front (negative to the left); --depth: the same without sign. */
+.show { min-inline-size: 0; }
+.fan { --card: min(15.5rem, 62vw); --spread: 52%; position: relative; block-size: calc(var(--card) * 16 / 9 + 1.5rem); touch-action: pan-y; user-select: none; }
+.card, .stage { position: absolute; inset-block-start: .75rem; inset-inline-start: calc(50% - var(--card) / 2); inline-size: var(--card); aspect-ratio: 9 / 16; border-radius: 1.375rem; }
+.card {
+  z-index: calc(5 - var(--depth)); overflow: hidden; border: 4px solid var(--boutique-surface); background: var(--boutique-photo); box-shadow: 0 14px 30px rgb(0 0 0 / .38); cursor: pointer;
+  transform: translateX(calc(var(--offset) * var(--spread))) translateY(calc(var(--depth) * 3.5%)) rotate(calc(var(--offset) * 6deg)) scale(calc(1 - var(--depth) * .12));
+  filter: brightness(calc(1 - var(--depth) * .2));
+  transition: transform 520ms cubic-bezier(.2, .9, .25, 1.15), filter 520ms ease, opacity 300ms ease;
+}
+.card[data-front] { border: 0; }
+.card[data-far] { opacity: 0; pointer-events: none; }
+.card:hover { filter: none; }
+.card img { inline-size: 100%; block-size: 100%; object-fit: cover; }
+.noCover { display: grid; place-items: center; block-size: 100%; padding: 1rem; color: var(--boutique-heading); font-size: 1.125rem; font-weight: 800; }
+.stage { z-index: 6; overflow: hidden; box-shadow: 0 0 0 3px var(--boutique-highlight), 0 18px 44px rgb(0 0 0 / .5); }
+.stage::after { position: absolute; inset: 0; background: linear-gradient(rgb(0 0 0 / .4), transparent 16%, transparent 72%, rgb(0 0 0 / .5)); pointer-events: none; content: ""; }
+.video { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; opacity: 0; }
+.video[data-on] { opacity: 1; transition: opacity 250ms ease; }
+.bars { position: absolute; z-index: 1; inset: .75rem .75rem auto; display: flex; gap: 4px; pointer-events: none; }
+.bars > span { flex: 1; overflow: hidden; block-size: 3px; border-radius: 3px; background: rgb(255 255 255 / .42); }
+.bars > span::before { display: block; block-size: 100%; background: #fff; transform: scaleX(0); transform-origin: left; content: ""; }
+.bars > [data-state="seen"]::before { transform: none; }
+.bars > [data-state="now"]::before { transform: scaleX(var(--progress, 0)); }
+.press { position: absolute; z-index: 1; inset: 0; display: grid; place-items: end center; padding: 1rem; cursor: pointer; }
+.pill { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-block-size: 3rem; padding-inline: 1.25rem; border-radius: 999px; background: var(--boutique-highlight); color: var(--boutique-deep); font-size: 1rem; font-weight: 800; box-shadow: 0 6px 18px rgb(0 0 0 / .35); transition: transform 200ms ease-out; }
+.press:hover .pill { transform: scale(1.05); }
+.pill svg, .still svg { inline-size: 1.25rem; fill: currentColor; }
+.still { position: absolute; z-index: 2; inset: 1.25rem .5rem auto auto; display: grid; place-items: center; inline-size: 2.75rem; block-size: 2.75rem; border-radius: 50%; color: #fff; cursor: pointer; }
+.moves { display: flex; align-items: center; justify-content: center; gap: 1rem; margin-block-start: .75rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.moves button { display: grid; place-items: center; inline-size: 2.75rem; block-size: 2.75rem; border: 1px solid rgb(247 239 228 / .4); border-radius: 50%; cursor: pointer; }
+.moves button:hover { border-color: var(--boutique-highlight); background: var(--boutique-highlight); color: var(--boutique-deep); }
+.moves svg { inline-size: 1.25rem; fill: none; stroke: currentColor; stroke-width: 2.25; stroke-linecap: round; stroke-linejoin: round; }
+
+.details { min-inline-size: 0; }
+.title { font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 800; line-height: 1.12; letter-spacing: -.03em; text-align: center; text-wrap: balance; overflow-wrap: anywhere; }
+.products { display: grid; gap: .875rem; margin-block-start: 1.25rem; }
+.product { display: grid; grid-template-columns: 5.25rem minmax(0, 1fr); align-items: center; gap: .75rem .875rem; padding: .75rem; border-radius: 1.25rem; background: var(--boutique-surface); color: var(--boutique-ink); box-shadow: 0 10px 24px rgb(0 0 0 / .28); }
+.productPhoto { display: block; inline-size: 5.25rem; block-size: 5.25rem; border-radius: .875rem; background: var(--boutique-photo); object-fit: cover; }
+.productName { color: var(--boutique-heading); font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.productName:hover { text-decoration: underline; text-underline-offset: 3px; }
+.productPrice { margin-block-start: .25rem; color: var(--boutique-muted); font-size: .875rem; }
+.productPrice strong { color: var(--boutique-price); font-size: 1.5rem; font-weight: 900; letter-spacing: -.03em; }
+.productAction { grid-column: 1 / -1; }
+.buy, .view, .browse { display: flex; align-items: center; justify-content: center; inline-size: 100%; min-block-size: 2.875rem; padding-inline: 1.25rem; border-radius: 999px; font-size: 1rem; font-weight: 800; text-align: center; }
+.buy { background: var(--boutique-highlight); color: var(--boutique-deep); cursor: pointer; }
+.buy:hover { background: var(--color-sf-highlight); }
+.buy:disabled { background: var(--boutique-soft); color: var(--boutique-muted); cursor: not-allowed; }
+.view { border: 1px solid var(--boutique-contact-border); color: var(--boutique-olive); }
+.view:hover { background: var(--boutique-contact-hover); }
+.browse { margin-block-start: 1.25rem; border: 1px solid rgb(247 239 228 / .4); }
+.browse:hover { border-color: var(--boutique-highlight); color: var(--boutique-highlight); }
+.productName:focus-visible, .buy:focus-visible, .view:focus-visible { outline: 2px solid var(--boutique-focus); outline-offset: 3px; }
+.follow:focus-visible, .browse:focus-visible, .moves button:focus-visible { outline: 2px solid var(--boutique-highlight); outline-offset: 3px; }
+.press:focus-visible, .still:focus-visible { outline: 3px solid var(--boutique-highlight); outline-offset: -7px; border-radius: 1.375rem; }
+
+@media (width >= 768px) {
+  .panel { padding: 2.75rem 2.5rem; }
+  .details { justify-self: center; inline-size: min(100%, 30rem); }
+}
+@media (width >= 1180px) {
+  .panel { grid-template-columns: minmax(0, 1fr) 21rem; align-items: center; gap: 2rem 2.5rem; padding: 3rem; }
+  .head { grid-column: 1 / -1; }
+  /* Closer together, so the last card stops before the products. */
+  .fan { --card: 16.25rem; --spread: 39%; }
+  .title { text-align: start; }
+  .details { inline-size: 100%; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* The products of the reel that was just chosen land on the counter. */
+  .details { animation: reel-in 420ms cubic-bezier(.2, .9, .25, 1.15); }
+  @keyframes reel-in { from { opacity: 0; transform: translateY(14px) rotate(.6deg); } }
+}
+@media (prefers-reduced-motion: reduce) { .card, .pill, .video[data-on] { transition: none; } .press:hover .pill { transform: none; } }

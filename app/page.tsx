@@ -9,6 +9,7 @@ import { getHomeSlides } from "@/services/home-banners";
 import { SiteHeader } from "@/components/site-header";
 import { getHomeCardPricing } from "@/lib/catalog/home-card-presentation";
 import { getHomeCollections, getHomeFeaturedProducts, getHomeEligibleProducts, getHomeGiftFromPrices, getHomeScentGroups, getHomeSetOptions, homeFeaturedRanking, sortFeaturedForDisplay } from "@/lib/catalog/home-selection";
+import { getHomeReels } from "@/services/instagram";
 import { getHomeFeaturedOrder } from "@/services/home-featured-order";
 import { getMostViewedProductIds } from "@/services/product-views";
 import { withPerfumeCardNotes } from "@/lib/catalog/perfume-card-notes";
@@ -17,6 +18,7 @@ import { formatWebPrice } from "@/lib/web-transfer-pricing";
 import { FREE_SHIPPING_FROM } from "@/lib/checkout/free-shipping";
 import { getPublicCatalog } from "@/services/cached-public-catalog";
 import { RitualMatero } from "./ritual-matero";
+import { HomeReels } from "./home-reels";
 import { HomeSetBuilder } from "./home-set-builder";
 import { availableFirst } from "@/lib/catalog/availability-order";
 import { buildLocalBusinessJsonLd, serializeJsonLd } from "@/lib/seo/local-business";
@@ -186,6 +188,11 @@ async function HomeScentFinder() {
     tabsLabel="Perfumes según cómo querés oler" layout="featured" groupLabel={false} deep /> : null;
 }
 
+async function HomeReelsSection() {
+  const reels = await getHomeReels(await readHomeCatalog());
+  return reels.length ? <HomeReels reels={reels} /> : null;
+}
+
 async function HomeSetSection() {
   const { mates, bombillas, termos } = getHomeSetOptions(await readHomeCatalog());
   return mates.length ? <HomeSetBuilder mates={mates} bombillas={bombillas} termos={termos} /> : null;
@@ -290,7 +297,12 @@ export default async function Home() {
           </Suspense>
         </section>
 
-        {/* Owner request 10/12: right below «Los más elegidos». */}
+        {/* Owner request 25/12: the store's own Instagram reels, right below «Los más elegidos». */}
+        <Suspense fallback={null}>
+          <HomeReelsSection />
+        </Suspense>
+
+        {/* Owner request 10/12: the scent finder follows. */}
         <Suspense fallback={null}>
           <HomeScentFinder />
         </Suspense>

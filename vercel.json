@@ -22,6 +22,12 @@
       "path": "/api/cron/dolar-mep",
       "requestMethod": "GET",
       "jitter": 15
+    },
+    "instagram": {
+      "schedule": "20 */6 * * *",
+      "path": "/api/cron/instagram",
+      "requestMethod": "GET",
+      "jitter": 15
     }
   }
 }

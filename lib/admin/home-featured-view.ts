@@ -78,6 +78,11 @@ export function planHomeFeatured(catalog: PublicProduct[], order: readonly strin
   return { shown, blocked, candidates, manual: order.length > 0, automatic };
 }
 
+/** Every publication as a list row, by name (combos aside), for the screens that pick products. */
+export function catalogItems(catalog: PublicProduct[]): FeaturedItem[] {
+  return catalog.filter(product => product.kind !== "combo").map(product => item(product, new Set())).sort((a, b) => a.name.localeCompare(b.name, "es"));
+}
+
 /** The ids the owner can move: everything shown except the most visited, which lead on their own. */
 export const movableIds = (plan: Pick<FeaturedPlan, "shown">) => plan.shown.filter(row => !row.viewed).map(row => row.id);
 

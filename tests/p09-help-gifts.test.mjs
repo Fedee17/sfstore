@@ -22,6 +22,8 @@ const modules = {
   './home-featured-carousel': { HomeFeaturedCarousel: ({ cards }) => React.createElement('div', null, cards) },
   './ritual-matero': { RitualMatero: () => null },
   './home-set-builder': { HomeSetBuilder: () => null },
+  './home-reels': { HomeReels: () => null },
+  '@/services/instagram': { getHomeReels: async () => [] },
   '@/lib/catalog/availability-order': ordering,
   '@/lib/seo/local-business': { buildLocalBusinessJsonLd: () => ({}), serializeJsonLd: JSON.stringify },
   // Out of season, so the render does not depend on today's date (the Christmas look is covered by navidad.test.mjs).
