@@ -52,7 +52,7 @@ function suggestedUnitPrice(product: { price: number | string; cash_price?: numb
 }
 
 function pricingLine(line: SaleLine, manual: boolean) {
-  return { price: Number(line.product.price), cashPrice: line.product.cash_price, quantity: line.quantity, isCombo: Boolean(line.comboConnector),
+  return { price: Number(line.product.price), cashPrice: line.product.cash_price, quantity: line.quantity,
     ...(manual && line.saleUnitPrice !== undefined ? { saleUnitPrice: parseStoreSaleUnitPrice(line.saleUnitPrice) } : {}) };
 }
 
