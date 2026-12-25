@@ -22,7 +22,7 @@ export async function connectInstagramAccount(form: FormData): Promise<ReelsActi
   const token = String(form.get("token") ?? "").trim();
   if (!isInstagramToken(token)) return { error: "Eso no parece un token. Copialo entero desde Meta." };
   try {
-    if (await connectInstagram(token, brand.instagram) === "other-account") return { error: `Ese token es de otra cuenta. Generalo para @${brand.instagram}.` };
+    if (await connectInstagram(token, brand.instagram) === "other-account") return { error: `Ese token no incluye a @${brand.instagram}. Generalo para esa cuenta.` };
   } catch (error) {
     if (!(error instanceof InstagramError)) return { error: SAVE_ERROR };
     return { error: error.reason === "TOKEN_REJECTED" ? "Instagram no aceptó el token. Generá uno nuevo y pegalo." : "Instagram no respondió. Probá de nuevo en unos minutos." };

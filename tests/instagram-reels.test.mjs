@@ -24,7 +24,7 @@ const api = load('lib/instagram/api.ts');
 const selection = load('lib/catalog/home-selection.ts', { '../products/public-families': availability, '../web-transfer-pricing': prices, './perfume-recommendation': recommendations, './attribute-config': attributes });
 const home = load('lib/instagram/home-reels.ts', { './api': api, '../catalog/home-selection': selection, '../checkout/contract': load('lib/checkout/contract.ts', { '../orders/workflow.ts': whatsAppWorkflow }) });
 
-const token = 'IG' + 'x'.repeat(80);
+const token = 'EA' + 'x'.repeat(80);
 const media = (id, extra = {}) => ({ id: String(id), media_type: 'VIDEO', media_product_type: 'REELS', caption: `Reel ${id}`, permalink: `https://www.instagram.com/reel/r${id}/`,
   media_url: `https://scontent.cdninstagram.com/v/${id}.mp4?oe=1`, thumbnail_url: `https://scontent.cdninstagram.com/v/${id}.jpg`, timestamp: `2026-12-${String(id).padStart(2, '0')}T12:00:00+0000`, ...extra });
 /** Answers each call with the next body and keeps the addresses asked for. */
@@ -60,28 +60,19 @@ test('the reels come newest first, page by page, and a failed page fails the who
   const pages = () => [{ data: [media(3), media(9)], paging: { cursors: { after: 'c1' }, next: 'https://malo.example/robar' } }, { data: [media(7)], paging: { cursors: { after: 'c2' } } }];
   const fetcher = fakeFetch(...pages());
   assert.deepEqual((await api.readInstagramReels('17', token, fetcher)).map(reel => reel.id), ['9', '7', '3']);
-  assert.ok(fetcher.urls.every(url => url.origin === 'https://graph.instagram.com'), 'the address of the next page is never followed');
+  assert.ok(fetcher.urls.every(url => url.origin === 'https://graph.facebook.com'), 'the address of the next page is never followed');
   assert.equal(fetcher.urls[1].searchParams.get('after'), 'c1');
   await assert.rejects(api.readInstagramReels('17', token, fakeFetch(pages()[0], [{ error: { code: 1, message: token } }, 500])), reason('UNAVAILABLE'));
   await assert.rejects(api.readInstagramReels('17', token, fakeFetch(new Error('timeout ' + token))), reason('UNAVAILABLE'));
   await assert.rejects(api.readInstagramReels('17', token, fakeFetch([{ error: { code: 190 } }, 400])), reason('TOKEN_REJECTED'));
+  await assert.rejects(api.readInstagramReels('17', token, fakeFetch([{ error: { code: 10 } }, 403])), reason('TOKEN_REJECTED'));
 });
 
-test('an account that refuses the caption is read again without it', async () => {
-  const fetcher = fakeFetch([{ error: { code: 100 } }, 400], { data: [media(4, { caption: undefined, media_product_type: undefined })] });
-  assert.equal((await api.readInstagramReels('17', token, fetcher))[0].title, 'Reel de Instagram');
-  assert.doesNotMatch(fetcher.urls[1].searchParams.get('fields'), /caption|product_type/);
-});
-
-test('the token is renewed after a day, then weekly, and a bad answer changes nothing', async () => {
-  const now = new Date('2026-12-25T12:00:00Z'), ago = days => new Date(now.getTime() - days * 86_400_000).toISOString();
-  assert.equal(api.tokenRefreshDue({ connected_at: ago(0.5), refreshed_at: null }, now), false);
-  assert.equal(api.tokenRefreshDue({ connected_at: ago(2), refreshed_at: null }, now), true);
-  assert.equal(api.tokenRefreshDue({ connected_at: ago(30), refreshed_at: ago(6) }, now), false);
-  assert.equal(api.tokenRefreshDue({ connected_at: ago(30), refreshed_at: ago(7) }, now), true);
-  const next = 'IG' + 'y'.repeat(80);
-  assert.deepEqual(await api.refreshInstagramToken(token, fakeFetch({ access_token: next, expires_in: 86400 }), now), { token: next, expiresAt: '2026-12-26T12:00:00.000Z' });
-  for (const bad of [{}, { access_token: next }, { access_token: 'corto', expires_in: 86400 }, { access_token: next, expires_in: -1 }]) await assert.rejects(api.refreshInstagramToken(token, fakeFetch(bad), now), reason('UNAVAILABLE'));
+test('a token names the accounts it can read, and only a whole one is accepted', async () => {
+  const fetcher = fakeFetch({ data: [{ id: '17', username: 'tienda' }, { id: 'x', username: 'rota' }, { id: '18' }] });
+  assert.deepEqual(await api.readInstagramAccounts(token, fetcher), [{ id: '17', username: 'tienda' }]);
+  assert.equal(fetcher.urls[0].pathname, '/v27.0/me/assigned_instagram_accounts');
+  await assert.rejects(api.readInstagramAccounts(token, fakeFetch({})), reason('UNAVAILABLE'));
   assert.equal(api.isInstagramToken('hola que tal'), false);
 });
 
@@ -150,7 +141,7 @@ test('on the whole schema only the server reads or writes the connection and the
       await db.exec('reset role');
     }
     await db.exec('set role service_role');
-    const connect = value => db.query(`insert into instagram_connection(account_id, username, access_token, expires_at) values('17', 'tienda', $1, now()) on conflict (singleton) do update set access_token = excluded.access_token`, [value]);
+    const connect = value => db.query(`insert into instagram_connection(account_id, username, access_token) values('17', 'tienda', $1) on conflict (singleton) do update set access_token = excluded.access_token`, [value]);
     await connect(token); await connect('IG' + 'z'.repeat(80));
     assert.equal((await db.query('select count(*)::int n from instagram_connection')).rows[0].n, 1);
     await db.query(`insert into instagram_reels(media_id, product_ids) values('12', array[gen_random_uuid()])`);

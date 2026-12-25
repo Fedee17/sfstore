@@ -2,16 +2,16 @@ import "server-only";
 
 import { revalidateTag, unstable_cache } from "next/cache";
 import { requireAdminSession } from "@/lib/admin-session";
-import { InstagramError, newTokenExpiry, readInstagramAccount, readInstagramReels, refreshInstagramToken, tokenRefreshDue, type InstagramReel } from "@/lib/instagram/api";
+import { InstagramError, readInstagramAccounts, readInstagramReels, type InstagramReel } from "@/lib/instagram/api";
 import { INSTAGRAM_REELS_CACHE_TAG, planHomeReels, type HomeReel, type ReelChoice } from "@/lib/instagram/home-reels";
 import { getSupabaseAdminClient } from "@/lib/supabase/server";
 import type { PublicProduct } from "@/services/products";
 
-type Connection = { account_id: string; username: string; access_token: string; connected_at: string; refreshed_at: string | null; expires_at: string };
+type Connection = { account_id: string; username: string; access_token: string };
 
 async function readConnection(): Promise<Connection | null> {
   const { data, error } = await getSupabaseAdminClient().from("instagram_connection")
-    .select("account_id,username,access_token,connected_at,refreshed_at,expires_at").eq("singleton", true).maybeSingle();
+    .select("account_id,username,access_token").eq("singleton", true).maybeSingle();
   if (error) throw new Error("INSTAGRAM_CONNECTION_READ_FAILED");
   return data as Connection | null;
 }
@@ -62,13 +62,12 @@ export async function readInstagramAdminView(): Promise<InstagramAdminView> {
 
 /** Saves a token only after Instagram says whose it is and lets us read its reels. */
 export async function connectInstagram(token: string, expectedUsername: string): Promise<"ok" | "other-account"> {
-  const account = await readInstagramAccount(token);
-  if (account.username.toLowerCase() !== expectedUsername.toLowerCase()) return "other-account";
+  const account = (await readInstagramAccounts(token)).find(({ username }) => username.toLowerCase() === expectedUsername.toLowerCase());
+  if (!account) return "other-account";
   await readInstagramReels(account.id, token);
-  const now = new Date();
   const { error } = await getSupabaseAdminClient().from("instagram_connection").upsert({
     singleton: true, account_id: account.id, username: account.username, access_token: token,
-    connected_at: now.toISOString(), refreshed_at: null, expires_at: newTokenExpiry(now),
+    connected_at: new Date().toISOString(),
   }, { onConflict: "singleton" });
   if (error) throw new Error("INSTAGRAM_CONNECTION_SAVE_FAILED");
   return "ok";
@@ -84,21 +83,11 @@ export async function saveReelChoice(choice: ReelChoice) {
   if (error) throw new Error("INSTAGRAM_REELS_SAVE_FAILED");
 }
 
-/** Schedule: renews the token when it is due and, only if Instagram answers, has the home read its reels again. */
-export async function maintainInstagram(now = new Date()): Promise<"disconnected" | "checked" | "renewed"> {
+/** Schedule: only if Instagram answers, has the home read its reels again. */
+export async function refreshInstagramReels(): Promise<"disconnected" | "refreshed"> {
   const connection = await readConnection();
   if (!connection) return "disconnected";
-  let token = connection.access_token, renewed = false;
-  if (tokenRefreshDue(connection, now)) {
-    const next = await refreshInstagramToken(token, fetch, now);
-    // Only over the token that was renewed: a reconnection made meanwhile wins.
-    const { data, error } = await getSupabaseAdminClient().from("instagram_connection")
-      .update({ access_token: next.token, refreshed_at: now.toISOString(), expires_at: next.expiresAt })
-      .eq("singleton", true).eq("access_token", token).select("singleton");
-    if (error) throw new Error("INSTAGRAM_CONNECTION_SAVE_FAILED");
-    if (data.length) { token = next.token; renewed = true; }
-  }
-  await readInstagramReels(connection.account_id, token);
+  await readInstagramReels(connection.account_id, connection.access_token);
   revalidateTag(INSTAGRAM_REELS_CACHE_TAG, { expire: 0 });
-  return renewed ? "renewed" : "checked";
+  return "refreshed";
 }

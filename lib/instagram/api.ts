@@ -1,13 +1,12 @@
 /**
- * Instagram API with Instagram Login, for the store's own account only (owner request 25/12/2026). Server side: every
- * call carries the access token, so addresses and Instagram's error texts are never logged or returned.
+ * Instagram API with unified login, for the store's own account only (owner request 25/12/2026); it is the one Meta
+ * gives to new apps. Server side: every call carries the access token, so addresses and error texts are never logged
+ * or returned.
  */
-const HOST = "https://graph.instagram.com";
-const API = `${HOST}/v27.0`;
+const API = "https://graph.facebook.com/v27.0";
 /** Reels read from the account: enough for the home and to choose from in the admin. */
 export const REELS_READ = 24;
 const PAGES = 3;
-const DAY = 86_400_000;
 
 export type InstagramReel = {
   id: string;
@@ -18,7 +17,7 @@ export type InstagramReel = {
   cover: string | null;
   publishedAt: string;
 };
-export type InstagramFailure = "TOKEN_REJECTED" | "FIELD_REJECTED" | "UNAVAILABLE";
+export type InstagramFailure = "TOKEN_REJECTED" | "UNAVAILABLE";
 export class InstagramError extends Error {
   readonly reason: InstagramFailure;
   constructor(reason: InstagramFailure) { super(`INSTAGRAM_${reason}`); this.reason = reason; }
@@ -29,7 +28,7 @@ type Json = Record<string, unknown>;
 const isObject = (value: unknown): value is Json => Boolean(value) && typeof value === "object" && !Array.isArray(value);
 const text = (value: unknown) => typeof value === "string" ? value : "";
 /** Accepts what Meta issues; it also keeps pasted sentences or addresses out. */
-export const isInstagramToken = (value: unknown): value is string => typeof value === "string" && /^[A-Za-z0-9_.|-]{50,1000}$/.test(value);
+export const isInstagramToken = (value: unknown): value is string => typeof value === "string" && /^[A-Za-z0-9_.|-]{50,4000}$/.test(value);
 export const isMediaId = (value: unknown): value is string => typeof value === "string" && /^[0-9]{1,30}$/.test(value);
 
 function httpsUrl(value: unknown, hosts: RegExp) {
@@ -68,43 +67,26 @@ async function call(base: string, params: Record<string, string>, fetcher: Fetch
     status = response.status;
     body = await response.json();
   } catch { throw new InstagramError("UNAVAILABLE"); }
-  // Code 190: the token expired, was revoked or is not one.
-  if (isObject(body) && isObject(body.error) && body.error.code === 190) throw new InstagramError("TOKEN_REJECTED");
-  if (isObject(body) && isObject(body.error) && body.error.code === 100) throw new InstagramError("FIELD_REJECTED");
+  // 190: the token expired, was revoked or is not one. 10 and 200: it was issued without the permission to read.
+  if (isObject(body) && isObject(body.error) && [190, 10, 200].includes(Number(body.error.code))) throw new InstagramError("TOKEN_REJECTED");
   if (status !== 200 || !isObject(body)) throw new InstagramError("UNAVAILABLE");
   return body;
 }
 
-/** The account a token belongs to. */
-export async function readInstagramAccount(token: string, fetcher: Fetch = fetch) {
-  const body = await call(`${API}/me`, { fields: "user_id,username", access_token: token }, fetcher);
-  const source = Array.isArray(body.data) && isObject(body.data[0]) ? body.data[0] : body;
-  const id = String(source.user_id ?? ""), username = text(source.username);
-  if (!isMediaId(id) || !username) throw new InstagramError("UNAVAILABLE");
-  return { id, username };
+/** The accounts shared with a token: usually one, but a business can share several. */
+export async function readInstagramAccounts(token: string, fetcher: Fetch = fetch) {
+  const body = await call(`${API}/me/assigned_instagram_accounts`, { fields: "id,username", access_token: token }, fetcher);
+  if (!Array.isArray(body.data)) throw new InstagramError("UNAVAILABLE");
+  return body.data.flatMap((item: unknown) => isObject(item) && isMediaId(item.id) && text(item.username) ? [{ id: item.id, username: text(item.username) }] : []);
 }
 
-const BASIC_FIELDS = "id,media_type,media_url,permalink,thumbnail_url,timestamp";
-
-/**
- * The latest reels, newest first. All or nothing: a page that fails throws. Meta's guide lists the caption and the
- * product type only for its other login, so an account that refuses them is read without them (generic titles).
- */
+/** The latest reels, newest first. All or nothing: a page that fails throws. */
 export async function readInstagramReels(accountId: string, token: string, fetcher: Fetch = fetch): Promise<InstagramReel[]> {
-  try {
-    return await readPages(accountId, token, `${BASIC_FIELDS},caption,media_product_type`, fetcher);
-  } catch (error) {
-    if (!(error instanceof InstagramError) || error.reason !== "FIELD_REJECTED") throw error;
-    return readPages(accountId, token, BASIC_FIELDS, fetcher);
-  }
-}
-
-async function readPages(accountId: string, token: string, fields: string, fetcher: Fetch): Promise<InstagramReel[]> {
   const reels = new Map<string, InstagramReel>();
   let after = "";
   for (let page = 0; page < PAGES && reels.size < REELS_READ; page++) {
     const body = await call(`${API}/${accountId}/media`, {
-      fields, limit: "25", ...(after ? { after } : {}), access_token: token,
+      fields: "id,caption,media_type,media_product_type,media_url,permalink,thumbnail_url,timestamp", limit: "25", ...(after ? { after } : {}), access_token: token,
     }, fetcher);
     if (!Array.isArray(body.data)) throw new InstagramError("UNAVAILABLE");
     for (const item of body.data) { const reel = parseReel(item); if (reel) reels.set(reel.id, reel); }
@@ -114,18 +96,4 @@ async function readPages(accountId: string, token: string, fields: string, fetch
     after = next;
   }
   return [...reels.values()].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)).slice(0, REELS_READ);
-}
-
-/** A token lasts 60 days and can be renewed once it is a day old; it is renewed every week, so it never gets close. */
-export function tokenRefreshDue(connection: { connected_at: string; refreshed_at: string | null }, now = new Date()) {
-  const since = Date.parse(connection.refreshed_at ?? connection.connected_at);
-  return now.getTime() - since >= (connection.refreshed_at ? 7 * DAY : 1.1 * DAY);
-}
-export const newTokenExpiry = (now = new Date()) => new Date(now.getTime() + 60 * DAY).toISOString();
-
-export async function refreshInstagramToken(token: string, fetcher: Fetch = fetch, now = new Date()) {
-  const body = await call(`${HOST}/refresh_access_token`, { grant_type: "ig_refresh_token", access_token: token }, fetcher);
-  const seconds = body.expires_in;
-  if (!isInstagramToken(body.access_token) || typeof seconds !== "number" || !(seconds > 0 && seconds <= 100 * 86_400)) throw new InstagramError("UNAVAILABLE");
-  return { token: body.access_token, expiresAt: new Date(now.getTime() + seconds * 1000).toISOString() };
 }

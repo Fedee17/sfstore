@@ -31,7 +31,7 @@ function ConnectForm({ account, onDone }: { account: string; onDone: (notice: No
     if (!result.error) onDone({ tone: "ok", text: `Listo: @${account} quedó conectada.` });
   }}>
     <label className="grid gap-1.5 font-semibold">Token de Instagram
-      <input type="password" name="token" required autoComplete="off" spellCheck={false} maxLength={1000} aria-invalid={Boolean(error)} aria-describedby={error ? "token-error" : undefined} className={adminUi.field} />
+      <input type="password" name="token" required autoComplete="off" spellCheck={false} maxLength={4000} aria-invalid={Boolean(error)} aria-describedby={error ? "token-error" : undefined} className={adminUi.field} />
     </label>
     {error ? <p id="token-error" role="alert" className={dangerNote}>{error}</p> : null}
     <PendingSubmitButton pendingLabel="Conectando…" className={adminUi.primary + " justify-self-start"}>Conectar</PendingSubmitButton>
