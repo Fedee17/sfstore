@@ -46,5 +46,5 @@ test('an individual sale records the positive amount actually charged below the 
   const line={price:100,quantity:2};
   assert.equal(calculateStoreSalePricing([{...line,saleUnitPrice:74}],['cash']).total,148);
   assert.equal(calculateStoreSalePricing([{...line,saleUnitPrice:90}],['credit']).total,180);
-  assert.throws(()=>calculateStoreSalePricing([{...line,isCombo:true,saleUnitPrice:74}],['cash']),/menor/);
+  assert.throws(()=>calculateStoreSalePricing([{...line,saleUnitPrice:0}],['cash']),/mayor que cero/);
 });

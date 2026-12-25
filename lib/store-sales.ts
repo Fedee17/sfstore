@@ -7,7 +7,7 @@ export type StoreSalePaymentMethod = (typeof STORE_SALE_PAYMENT_METHODS)[number]
 // Round per unit, identically to the web: cashPrice is the product's charged cash price (commercial_cash_unit_price);
 // without it (combos) the 75% rule applies.
 export function calculateStoreSalePricing(
-  lines: { price: number; quantity: number; cashPrice?: number; saleUnitPrice?: number; isCombo?: boolean }[],
+  lines: { price: number; quantity: number; cashPrice?: number; saleUnitPrice?: number }[],
   methods: readonly string[],
 ) {
   const discounted = methods.length > 0 && methods.every((method) => method === "cash" || method === "transfer");
@@ -21,10 +21,7 @@ export function calculateStoreSalePricing(
     const cash = line.cashPrice !== undefined && Number.isFinite(line.cashPrice) && line.cashPrice > 0 && line.cashPrice <= line.price ? BigInt(Math.round(line.cashPrice * 100)) : null;
     const suggested = discounted ? cash ?? (cents * BigInt(75) + BigInt(50)) / BigInt(100) : cents;
     let unit = suggested;
-    if (line.saleUnitPrice !== undefined) {
-      unit = BigInt(Math.round(parseStoreSaleUnitPrice(String(line.saleUnitPrice)) * 100));
-      if (line.isCombo && unit < suggested) throw new Error("El precio del conjunto no puede ser menor al sugerido.");
-    }
+    if (line.saleUnitPrice !== undefined) unit = BigInt(Math.round(parseStoreSaleUnitPrice(String(line.saleUnitPrice)) * 100));
     subtotalCents += (unit > cents ? unit : cents) * BigInt(line.quantity);
     totalCents += unit * BigInt(line.quantity);
     return { unitPrice: Number(unit) / 100, subtotal: Number(unit * BigInt(line.quantity)) / 100 };

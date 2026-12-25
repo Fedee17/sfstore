@@ -33,6 +33,10 @@ describe('agreed store-sale prices / isolated PostgreSQL WASM', {skip:!runtimePa
     await db.exec(migration);
     await db.exec(readFileSync(join(root,'supabase/migrations/202611080001_store_sale_commercial_date.sql'),'utf8'));
     await db.exec(readFileSync(join(root,'supabase/migrations/202612020003_store_sale_actual_unit_price.sql'),'utf8'));
+    const comboPrice=readFileSync(join(root,'supabase/migrations/202612250001_store_sale_combo_agreed_price.sql'),'utf8');
+    await db.exec(comboPrice);
+    await assert.rejects(db.exec(comboPrice),/STORE_SALE_COMBO_PRICE_CONTRACT_CHANGED/);
+    await db.exec('rollback');
     category=randomUUID();
     await q('insert into categories(id,name,slug) values($1::uuid,\'SYNTHETIC\',$1::text)',[category]);
   });
@@ -123,7 +127,21 @@ describe('agreed store-sale prices / isolated PostgreSQL WASM', {skip:!runtimePa
     const adjusted=(await q('select apply_store_sale_agreed_prices($1::jsonb,$2::jsonb) result',[JSON.stringify(components),JSON.stringify([{sale_unit_price:110}])]))[0].result;
     assert.equal(adjusted.reduce((sum,c)=>sum+c.unitPrice,0),110);
     assert.deepEqual(adjusted.map(c=>[c.productId,c.quantity,c.listPrice]),components.map(c=>[c.productId,c.quantity,c.listPrice]));
-    await assert.rejects(q('select apply_store_sale_agreed_prices($1::jsonb,$2::jsonb)',[JSON.stringify(components),JSON.stringify([{sale_unit_price:74}])]),/STORE_SALE_CUSTOM_PRICE_INVALID/);
+  });
+  test('a combo below the suggestion is split in proportion, adds up exactly and never leaves a piece at zero',async()=>{
+    const components=[{originIndex:0,productId:'other',quantity:1,listPrice:50,unitPrice:40,comboSnapshot:null},
+      {originIndex:1,productId:'head',quantity:1,listPrice:18700,unitPrice:14013,comboSnapshot:{role:'head',finalPrice:23953}},
+      {originIndex:1,productId:'cable',quantity:1,listPrice:13237,unitPrice:9940,comboSnapshot:{role:'cable',finalPrice:23953}}];
+    const agree=async price=>(await q('select apply_store_sale_agreed_prices($1::jsonb,$2::jsonb) result',[JSON.stringify(components),JSON.stringify([{},{sale_unit_price:price}])]))[0].result;
+    for(const price of [20000,5000,19999.99,2,23953]) {
+      const [other,head,cable]=await agree(price);
+      assert.deepEqual(other,components[0]);
+      assert.equal(Math.round((head.unitPrice+cable.unitPrice)*100),Math.round(price*100));
+      assert.ok(head.unitPrice>0&&cable.unitPrice>0);
+      assert.equal(head.comboSnapshot.finalPrice,price);assert.equal(cable.comboSnapshot.finalPrice,price);
+    }
+    assert.deepEqual((await agree(20000)).slice(1).map(c=>c.unitPrice),[11700,8300]);
+    for(const price of [0,-1,0.01]) await assert.rejects(agree(price),/STORE_SALE_CUSTOM_PRICE_INVALID/);
   });
   test('public roles cannot call either the transaction or the price helper',async()=>{
     for(const role of ['anon','authenticated']) {
