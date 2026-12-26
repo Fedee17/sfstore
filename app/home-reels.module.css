@@ -51,7 +51,12 @@
 
 .details { min-inline-size: 0; }
 .title { font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 800; line-height: 1.12; letter-spacing: -.03em; text-align: center; text-wrap: balance; overflow-wrap: anywhere; }
-.products { display: grid; gap: .875rem; margin-block-start: 1.25rem; }
+.count { margin-block-start: 1.25rem; font-weight: 700; text-align: center; }
+/* Several products slide sideways; beside the video, from 1180px, they scroll within its height. The next one peeks. */
+.products { display: grid; gap: .875rem; margin-block-start: .75rem; }
+.products[data-many] { grid-auto-columns: min(17.5rem, 84%); grid-auto-flow: column; overflow-x: auto; margin-inline: -.375rem; padding: .375rem .375rem 1.5rem; scroll-padding-inline: .375rem; scroll-snap-type: x mandatory; scrollbar-width: thin; scrollbar-color: rgb(247 239 228 / .5) transparent; }
+/* The list clips what overflows, a shadow included. */
+.products[data-many] > .product { scroll-snap-align: start; box-shadow: none; }
 .product { display: grid; grid-template-columns: 5.25rem minmax(0, 1fr); align-items: center; gap: .75rem .875rem; padding: .75rem; border-radius: 1.25rem; background: var(--boutique-surface); color: var(--boutique-ink); box-shadow: 0 10px 24px rgb(0 0 0 / .28); }
 .productPhoto { display: block; inline-size: 5.25rem; block-size: 5.25rem; border-radius: .875rem; background: var(--boutique-photo); object-fit: cover; }
 .productName { color: var(--boutique-heading); font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
@@ -80,7 +85,8 @@
   .head { grid-column: 1 / -1; }
   /* Closer together, so the last card stops before the products. */
   .fan { --card: 16.25rem; --spread: 39%; }
-  .title { text-align: start; }
+  .title, .count { text-align: start; }
+  .products[data-many] { grid-auto-columns: auto; grid-auto-flow: row; max-block-size: 24rem; overflow: hidden auto; padding-block-end: .375rem; scroll-snap-type: none; }
   .details { inline-size: 100%; }
 }
 @media (prefers-reduced-motion: no-preference) {
