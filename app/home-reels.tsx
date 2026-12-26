@@ -50,6 +50,8 @@ export function HomeReels({ reels }: { reels: HomeReel[] }) {
   const fan = useRef<HTMLDivElement>(null);
   const player = useRef<HTMLVideoElement>(null);
   const bar = useRef<HTMLSpanElement>(null);
+  /** The visitor is on the products: the reel repeats instead of taking them away. */
+  const browsing = useRef(false);
   const touch = useRef<{ x: number; moved: boolean }>({ x: 0, moved: false });
 
   const index = Math.max(0, reels.findIndex(entry => entry.id === selectedId));
@@ -79,6 +81,7 @@ export function HomeReels({ reels }: { reels: HomeReel[] }) {
   }, [playing, sound, video]);
 
   function show(position: number) {
+    browsing.current = false;
     bar.current?.style.setProperty("--progress", "0");
     setSelectedId(reels[(position + reels.length) % reels.length].id);
   }
@@ -88,7 +91,7 @@ export function HomeReels({ reels }: { reels: HomeReel[] }) {
   }
   /** The reel ended: the next one that can be played here, or this one again. */
   function handOver() {
-    const next = reels.map((_, step) => (index + step + 1) % reels.length).find(position => fileOf(reels[position])) ?? index;
+    const next = browsing.current ? index : reels.map((_, step) => (index + step + 1) % reels.length).find(position => fileOf(reels[position])) ?? index;
     if (next !== index) return show(next);
     void player.current?.play().catch(() => setMode("paused"));
   }
@@ -107,7 +110,7 @@ export function HomeReels({ reels }: { reels: HomeReel[] }) {
 
   const half = Math.floor(reels.length / 2);
   return (
-    <section id="reels" aria-labelledby="reels-title" className="mx-auto max-w-6xl px-3 py-6 sm:px-8 lg:py-10">
+    <section id="reels" aria-labelledby="reels-title" className="mx-auto max-w-6xl px-3 py-6 sm:px-8 lg:py-10 min-[73.75rem]:max-w-none min-[73.75rem]:px-0">
       <div className={styles.panel}>
         <header className={styles.head}>
           <h2 id="reels-title" className={styles.heading}>Mirá antes de elegir</h2>
@@ -144,9 +147,11 @@ export function HomeReels({ reels }: { reels: HomeReel[] }) {
           </div> : null}
         </div>
 
-        <div key={reel.id} className={styles.details}>
+        <div key={reel.id} className={styles.details} onPointerEnter={() => { browsing.current = true; }} onPointerLeave={event => { if (event.pointerType === "mouse") browsing.current = false; }}
+          onFocus={() => { browsing.current = true; }} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) browsing.current = false; }}>
           <h3 className={styles.title}>{reel.title}</h3>
-          {reel.products.length ? <ul aria-label="Productos de este video" className={styles.products}>{reel.products.map(entry => <ReelProduct key={entry.product.id} entry={entry} />)}</ul>
+          {reel.products.length ? <><p className={styles.count}>En este video{reel.products.length > 1 ? `: ${reel.products.length} productos` : ""}</p>
+            <ul aria-label="Productos de este video" className={styles.products} data-many={reel.products.length > 1 || undefined}>{reel.products.map(entry => <ReelProduct key={entry.product.id} entry={entry} />)}</ul></>
             : <Link href="/buscar" className={styles.browse}>Ver todos los productos</Link>}
         </div>
       </div>
