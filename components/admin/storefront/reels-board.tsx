@@ -12,7 +12,7 @@ import { plain, price, Thumb } from "@/components/admin/storefront/featured-boar
 import type { FeaturedItem } from "@/lib/admin/home-featured-view";
 import { countLabel } from "@/lib/admin/price-groups";
 import type { InstagramReel } from "@/lib/instagram/api";
-import { HOME_REELS_LIMIT, REEL_PRODUCTS_MAX, type ReelChoice } from "@/lib/instagram/home-reels";
+import { HOME_REELS_LIMIT, isPlayable, REEL_PRODUCTS_MAX, type ReelChoice } from "@/lib/instagram/home-reels";
 import type { InstagramAdminView } from "@/services/instagram";
 
 type Notice = { tone: "ok" | "error"; text: string } | null;
@@ -52,11 +52,14 @@ export function ReelsBoard({ view, catalog, account }: { view: InstagramAdminVie
   const reels = view.status === "connected" ? view.reels : [];
   const byId = new Map(catalog.map(item => [item.id, item]));
   const choiceOf = (id: string): ReelChoice => choices.find(choice => choice.media_id === id) ?? { media_id: id, product_ids: [], hidden: false };
-  const visible = reels.filter(reel => !choiceOf(reel.id).hidden);
+  const playable = reels.filter(isPlayable);
+  const visible = playable.filter(reel => !choiceOf(reel.id).hidden);
   const groups = [
     { id: "portada", title: "Se ven en la portada", reels: visible.slice(0, HOME_REELS_LIMIT) },
     { id: "afuera", title: "Quedan afuera", reels: visible.slice(HOME_REELS_LIMIT) },
-    { id: "ocultos", title: "Ocultos", reels: reels.filter(reel => choiceOf(reel.id).hidden) },
+    { id: "ocultos", title: "Ocultos", reels: playable.filter(reel => choiceOf(reel.id).hidden) },
+    // Music under licence: Instagram keeps the file, so there is nothing to set here.
+    { id: "instagram", title: "Sólo se ven en Instagram", reels: reels.filter(reel => !isPlayable(reel)) },
   ].filter(group => group.reels.length);
 
   function save(next: ReelChoice) {
@@ -94,17 +97,21 @@ export function ReelsBoard({ view, catalog, account }: { view: InstagramAdminVie
 
     {groups.map(group => <section key={group.id} aria-labelledby={`reels-${group.id}`} className="mt-6">
       <h2 id={`reels-${group.id}`} className={adminUi.subtitle}>{group.title}</h2>
+      {group.id === "instagram" ? <p className="mt-1 text-sf-muted">Instagram no entrega el video, casi siempre por la música.</p> : null}
       <ul className={adminUi.list + " mt-3"}>{group.reels.map(reel => {
         const count = choiceOf(reel.id).product_ids.filter(id => byId.has(id)).length;
+        const about = <>
+          <Cover reel={reel} />
+          <span className="min-w-0 flex-1">
+            <span className="block leading-snug font-semibold wrap-anywhere">{reel.title}</span>
+            <span className="block text-[.9375rem] text-sf-muted">{day.format(new Date(reel.publishedAt))}</span>
+          </span>
+        </>;
         return <li key={reel.id} className={rowItem}>
-          <button type="button" aria-haspopup="dialog" onClick={() => { setQuery(""); setNotice(null); setSelectedId(reel.id); }} className={rowClass}>
-            <Cover reel={reel} />
-            <span className="min-w-0 flex-1">
-              <span className="block leading-snug font-semibold wrap-anywhere">{reel.title}</span>
-              <span className="block text-[.9375rem] text-sf-muted">{day.format(new Date(reel.publishedAt))}{reel.video ? "" : ", se ve sólo en Instagram"}</span>
-            </span>
+          {group.id === "instagram" ? <Link href={reel.permalink} prefetch={false} target="_blank" rel="noopener noreferrer" className={rowClass}>{about}<span className="sr-only"> (se abre en una pestaña nueva)</span></Link> : <button type="button" aria-haspopup="dialog" onClick={() => { setQuery(""); setNotice(null); setSelectedId(reel.id); }} className={rowClass}>
+            {about}
             <span className={count ? adminUi.tag + " bg-sf-olive-soft text-sf-deep" : quietTag}>{count ? countLabel(count, "producto", "productos") : "Sin productos"}</span>
-          </button>
+          </button>}
         </li>;
       })}</ul>
     </section>)}

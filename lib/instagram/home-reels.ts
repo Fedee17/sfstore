@@ -9,7 +9,7 @@ export const REEL_PRODUCTS_MAX = 6;
 
 /** What the owner decided about a reel. */
 export type ReelChoice = { media_id: string; product_ids: string[]; hidden: boolean };
-export type HomeReel = InstagramReel & { products: { product: HomeFeaturedProduct; available: boolean }[] };
+export type HomeReel = InstagramReel & { video: string } & { products: { product: HomeFeaturedProduct; available: boolean }[] };
 
 export function parseReelChoice(mediaId: unknown, productIds: unknown, hidden: unknown): ReelChoice | null {
   if (!isMediaId(mediaId) || typeof hidden !== "boolean" || !Array.isArray(productIds) || productIds.length > REEL_PRODUCTS_MAX) return null;
@@ -17,8 +17,12 @@ export function parseReelChoice(mediaId: unknown, productIds: unknown, hidden: u
   return { media_id: mediaId, product_ids: productIds, hidden };
 }
 
+/** Instagram hands its file over, so it can be played outside it. */
+export const isPlayable = <T extends InstagramReel>(reel: T): reel is T & { video: string } => reel.video !== null;
+
 /**
- * The reels of the home, newest first. A reel without products is shown too; a product that sold out stays, marked, and
+ * The reels of the home, newest first: only those that play there (owner request 25/12/2026). A reel without products is
+ * shown too; a product that sold out stays, marked, and
  * one that is no longer published is left out. A product that joined a family is shown as its family.
  */
 export function planHomeReels(reels: readonly InstagramReel[], choices: readonly ReelChoice[], catalog: PublicProduct[]): HomeReel[] {
@@ -30,7 +34,7 @@ export function planHomeReels(reels: readonly InstagramReel[], choices: readonly
     for (const variant of product.variants ?? []) published.set(variant.id, product);
   }
   for (const product of catalog) if (product.kind !== "combo") published.set(product.id, product);
-  return reels.filter(reel => !chosen.get(reel.id)?.hidden).slice(0, HOME_REELS_LIMIT).map(reel => {
+  return reels.filter(isPlayable).filter(reel => !chosen.get(reel.id)?.hidden).slice(0, HOME_REELS_LIMIT).map(reel => {
     const products = new Map<string, HomeReel["products"][number]>();
     for (const id of chosen.get(reel.id)?.product_ids ?? []) {
       const product = published.get(id);
