@@ -81,14 +81,26 @@
   .details { justify-self: center; inline-size: min(100%, 30rem); }
 }
 @media (width >= 1180px) {
-  .panel { grid-template-columns: minmax(0, 1fr) 21rem; align-items: center; gap: 2rem 2.5rem; padding: 3rem; }
-  .head { grid-column: 1 / -1; }
-  /* Closer together, so the last card stops before the products. */
-  .fan { --card: 16.25rem; --spread: 39%; }
+  /* Owner request 26/12: from side to side of the screen, with the content up to 105rem. */
+  .panel { grid-template-columns: minmax(0, 1fr) 21rem; align-items: center; gap: 2rem 2.5rem; padding: 3rem max(3rem, (100% - 105rem) / 2); border-radius: 0; }
+  .head { grid-column: 1 / -1; grid-template-columns: 1fr auto; align-items: center; justify-items: start; column-gap: 2rem; text-align: start; }
+  .follow { grid-area: 1 / 2 / span 2; }
+  .lead { max-inline-size: none; }
+  /* The fan opens as far as its column, so the last card stops before the products. */
+  .show { container-type: inline-size; }
+  .fan { --card: 16.25rem; --spread: calc(25cqi - var(--card) * .26); }
   .title, .count { text-align: start; }
   .products[data-many] { grid-auto-columns: auto; grid-auto-flow: row; max-block-size: 24rem; overflow: hidden auto; padding-block-end: .375rem; scroll-snap-type: none; }
   .details { inline-size: 100%; }
 }
+/* Two columns: the six products fit without scrolling. */
+@media (width >= 1400px) {
+  .panel { grid-template-columns: minmax(0, 1fr) 40rem; }
+  .products, .products[data-many] { grid-template-columns: repeat(2, minmax(0, 1fr)); max-block-size: none; overflow: visible; }
+  .product { grid-template-columns: 4.25rem minmax(0, 1fr); }
+  .productPhoto { inline-size: 4.25rem; block-size: 4.25rem; }
+}
+@media (width >= 1700px) { .fan { --card: 19rem; } }
 @media (prefers-reduced-motion: no-preference) {
   /* The products of the reel that was just chosen land on the counter. */
   .details { animation: reel-in 420ms cubic-bezier(.2, .9, .25, 1.15); }

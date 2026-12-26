@@ -110,7 +110,7 @@ export function HomeReels({ reels }: { reels: HomeReel[] }) {
 
   const half = Math.floor(reels.length / 2);
   return (
-    <section id="reels" aria-labelledby="reels-title" className="mx-auto max-w-6xl px-3 py-6 sm:px-8 lg:py-10">
+    <section id="reels" aria-labelledby="reels-title" className="mx-auto max-w-6xl px-3 py-6 sm:px-8 lg:py-10 min-[73.75rem]:max-w-none min-[73.75rem]:px-0">
       <div className={styles.panel}>
         <header className={styles.head}>
           <h2 id="reels-title" className={styles.heading}>Mirá antes de elegir</h2>
