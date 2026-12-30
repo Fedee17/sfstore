@@ -99,7 +99,7 @@ test('only valid choices are saved', () => {
 
 test('the section asks for no video until it is played, and offers Instagram when there is no file', () => {
   const { HomeReels } = load('app/home-reels.tsx', { 'next/link': { default: ({ children, ...props }) => React.createElement('a', props, children) },
-    '@/components/add-to-cart-button': { AddToCartButton: ({ product }) => React.createElement('button', null, 'Agregar ' + product.id) }, '@/lib/brand': load('lib/brand.ts'), '@/components/use-carousel-rotation': { reducedMotionQuery: '' },
+    '@/components/add-to-cart-button': { AddToCartButton: ({ product }) => React.createElement('button', null, 'Agregar ' + product.id) }, '@/lib/brand': load('lib/brand.ts'), '@/components/use-carousel-rotation': { reducedMotionQuery: '', useCarouselRotation: () => false, useCarouselPause: () => ({ stopped: false }) },
     '@/lib/catalog/home-card-presentation': load('lib/catalog/home-card-presentation.ts', { '../pricing': require('../lib/pricing.ts') }), '@/lib/web-transfer-pricing': prices });
   const render = reels => renderToStaticMarkup(React.createElement(HomeReels, { reels }));
   const products = [{ product: product('a'), available: true }, { product: product('b', { stock: 0 }), available: false }, { product: product('c', { kind: 'family' }), available: true }];
@@ -110,6 +110,8 @@ test('the section asks for no video until it is played, and offers Instagram whe
   assert.equal(html.match(/>Agregar a</g).length, 1);
   assert.match(html, /Agotado/); assert.match(html, /Elegir opción/);
   assert.match(html, /En este video: 3 productos/);
+  assert.match(html, /aria-label="Más productos"/);
+  assert.doesNotMatch(render([reel(9, { products: products.slice(0, 2) })]), /Más productos/, 'two fit without moving');
   assert.match(render([reel(9, { products: products.slice(0, 1) })]), />En este video<\/p>/);
   const outside = render([reel(9, { video: null, products: [] })]);
   assert.doesNotMatch(outside, /Ver con sonido/);

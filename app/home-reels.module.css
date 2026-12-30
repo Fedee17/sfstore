@@ -45,16 +45,17 @@
 .pill svg, .still svg { inline-size: 1.25rem; fill: currentColor; }
 .still { position: absolute; z-index: 2; inset: 1.25rem .5rem auto auto; display: grid; place-items: center; inline-size: 2.75rem; block-size: 2.75rem; border-radius: 50%; color: #fff; cursor: pointer; }
 .moves { display: flex; align-items: center; justify-content: center; gap: 1rem; margin-block-start: .75rem; font-weight: 700; font-variant-numeric: tabular-nums; }
-.moves button { display: grid; place-items: center; inline-size: 2.75rem; block-size: 2.75rem; border: 1px solid rgb(247 239 228 / .4); border-radius: 50%; cursor: pointer; }
-.moves button:hover { border-color: var(--boutique-highlight); background: var(--boutique-highlight); color: var(--boutique-deep); }
-.moves svg { inline-size: 1.25rem; fill: none; stroke: currentColor; stroke-width: 2.25; stroke-linecap: round; stroke-linejoin: round; }
+.arrow { display: grid; place-items: center; inline-size: 2.75rem; block-size: 2.75rem; border: 1px solid rgb(247 239 228 / .4); border-radius: 50%; cursor: pointer; }
+.arrow:hover { border-color: var(--boutique-highlight); background: var(--boutique-highlight); color: var(--boutique-deep); }
+.arrow svg { inline-size: 1.25rem; fill: none; stroke: currentColor; stroke-width: 2.25; stroke-linecap: round; stroke-linejoin: round; }
 
 .details { min-inline-size: 0; }
 .title { font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 800; line-height: 1.12; letter-spacing: -.03em; text-align: center; text-wrap: balance; overflow-wrap: anywhere; }
-.count { margin-block-start: 1.25rem; font-weight: 700; text-align: center; }
-/* Several products slide sideways; beside the video, from 1180px, they scroll within its height. The next one peeks. */
+.count { display: flex; align-items: center; justify-content: center; gap: .5rem 1rem; min-block-size: 2.75rem; margin-block-start: 1rem; font-size: .9375rem; font-weight: 700; }
+.turns { display: flex; gap: .375rem; }
+/* Two products in view; the rest slide in sideways. */
 .products { display: grid; gap: .875rem; margin-block-start: .75rem; }
-.products[data-many] { grid-auto-columns: min(17.5rem, 84%); grid-auto-flow: column; overflow-x: auto; margin-inline: -.375rem; padding: .375rem .375rem 1.5rem; scroll-padding-inline: .375rem; scroll-snap-type: x mandatory; scrollbar-width: thin; scrollbar-color: rgb(247 239 228 / .5) transparent; }
+.products[data-many] { grid-auto-columns: calc(50% - .4375rem); grid-auto-flow: column; overflow-x: auto; margin-inline: -.375rem; padding: .375rem; scroll-padding-inline: .375rem; scroll-snap-type: x mandatory; scrollbar-width: none; }
 /* The list clips what overflows, a shadow included. */
 .products[data-many] > .product { scroll-snap-align: start; box-shadow: none; }
 .product { display: grid; grid-template-columns: 5.25rem minmax(0, 1fr); align-items: center; gap: .75rem .875rem; padding: .75rem; border-radius: 1.25rem; background: var(--boutique-surface); color: var(--boutique-ink); box-shadow: 0 10px 24px rgb(0 0 0 / .28); }
@@ -73,7 +74,7 @@
 .browse { margin-block-start: 1.25rem; border: 1px solid rgb(247 239 228 / .4); }
 .browse:hover { border-color: var(--boutique-highlight); color: var(--boutique-highlight); }
 .productName:focus-visible, .buy:focus-visible, .view:focus-visible { outline: 2px solid var(--boutique-focus); outline-offset: 3px; }
-.follow:focus-visible, .browse:focus-visible, .moves button:focus-visible { outline: 2px solid var(--boutique-highlight); outline-offset: 3px; }
+.follow:focus-visible, .browse:focus-visible, .arrow:focus-visible { outline: 2px solid var(--boutique-highlight); outline-offset: 3px; }
 .press:focus-visible, .still:focus-visible { outline: 3px solid var(--boutique-highlight); outline-offset: -7px; border-radius: 1.375rem; }
 
 @media (width >= 768px) {
@@ -89,16 +90,21 @@
   /* The fan opens as far as its column, so the last card stops before the products. */
   .show { container-type: inline-size; }
   .fan { --card: 16.25rem; --spread: calc(25cqi - var(--card) * .26); }
-  .title, .count { text-align: start; }
-  .products[data-many] { grid-auto-columns: auto; grid-auto-flow: row; max-block-size: 24rem; overflow: hidden auto; padding-block-end: .375rem; scroll-snap-type: none; }
+  .title { text-align: start; }
+  .count { justify-content: space-between; }
   .details { inline-size: 100%; }
 }
-/* Two columns: the six products fit without scrolling. */
+/* Two products side by side in a narrow column: the photo goes on top. */
+@media (width < 1400px) {
+  .products[data-many] > .product { grid-template: auto 1fr auto / minmax(0, 1fr); justify-items: center; text-align: center; }
+  .products[data-many] .productText { align-self: start; }
+  .products[data-many] .productPrice strong { display: block; }
+  .products[data-many] :is(.buy, .view) { padding-inline: 0; font-size: .8125rem; }
+  .products[data-many] .productAction { inline-size: 100%; }
+}
 @media (width >= 1400px) {
   .panel { grid-template-columns: minmax(0, 1fr) 40rem; }
-  .products, .products[data-many] { grid-template-columns: repeat(2, minmax(0, 1fr)); max-block-size: none; overflow: visible; }
-  .product { grid-template-columns: 4.25rem minmax(0, 1fr); }
-  .productPhoto { inline-size: 4.25rem; block-size: 4.25rem; }
+  .products:not([data-many]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (width >= 1700px) { .fan { --card: 19rem; } }
 @media (prefers-reduced-motion: no-preference) {
