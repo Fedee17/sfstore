@@ -15,13 +15,14 @@ const sections=[
   {label:"Responder a un cliente",links:[["/admin/consulta","Responder a un cliente"]]},
   {label:"Ventas",links:[["/admin/ventas","Ventas"]]},
   {label:"Pedidos",links:[["/admin/checkout","De la web"],["/admin/pedidos","Encargos"]]},
+  {label:"Turnos",links:[["/admin/turnos","Turnos"]]},
   {label:"Productos",links:[["/admin/productos","Productos"],["/admin/productos/familias","Familias"],["/admin/productos/componentes","Cargadores"],["/admin/productos/precios","Precios"]]},
   {label:"Stock",links:[["/admin/inventario","Reponer"],["/admin/inventario?view=movements","Movimientos"]]},
   {label:"Compras",links:[["/admin/compras","Compras"],["/admin/proveedores","Proveedores"]]},
   {label:"Tienda online",links:[["/admin/configuracion/banners","Banners de portada"],["/admin/configuracion/destacados","Destacados de portada"],["/admin/configuracion/reels","Reels de Instagram"],["/admin/configuracion","Datos de la tienda"]]},
   {label:"Informes",links:[["/admin/analytics","Resumen del mes"],["/admin/analytics/rotacion","Rotación y horarios"],["/admin/analytics/comportamiento","Comportamiento de clientes"]]},
 ];
-const icons:Record<string,AdminIconName>={"Inicio":"home","Responder a un cliente":"chat","Ventas":"receipt","Pedidos":"package","Productos":"bottle","Stock":"warehouse","Compras":"truck","Tienda online":"store","Informes":"chart"};
+const icons:Record<string,AdminIconName>={"Inicio":"home","Responder a un cliente":"chat","Ventas":"receipt","Pedidos":"package","Turnos":"calendar","Productos":"bottle","Stock":"warehouse","Compras":"truck","Tienda online":"store","Informes":"chart"};
 /** Sections that open a new block in the menu. */
 const blockStart=new Set(["Ventas","Productos","Tienda online"]);
 const paths=sections.flatMap(section=>section.links).map(([href])=>href).filter(href=>!/[?#]/.test(href));

@@ -99,5 +99,10 @@ export function buildCheckoutWhatsAppUrl({ reason, items, fullName, phone, email
   ].filter(Boolean).join("\n"));
 }
 
+/** The buyer confirms the showroom visit by sending it (owner request 30/12/2026). */
+export function buildVisitWhatsAppUrl(visit: { label: string; name: string }) {
+  return buildWhatsAppUrl(`Hola SFSTORE, reservé un turno para visitar el showroom.\nDía: ${visit.label}\nNombre: ${visit.name}`);
+}
+
 export const getWhatsAppLink = buildWhatsAppUrl;
 export const getProductWhatsAppLink = buildProductWhatsAppUrl;

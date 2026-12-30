@@ -27,7 +27,7 @@ test('no WhatsApp notice before dispatch, after delivery or for unpaid orders', 
 
 test('pickup ready: message with the store address and hours from the brand', () => {
   const notice = checkoutDeliveryNotice(order({ shipping_method: 'pickup', shipping_carrier: null, customer: { name: 'Juan Gómez', phone: '3564 55-0202' }, shipment: dispatched() }));
-  assert.equal(notice.message, 'Hola Juan, te escribimos de SFSTORE. Tu pedido SF-32fe1716 ya está listo para retirar en Juan de Garay 2090, San Francisco. Horario: lunes a sábado, de 17:30 a 20:30 hs.');
+  assert.equal(notice.message, 'Hola Juan, te escribimos de SFSTORE. Tu pedido SF-32fe1716 ya está listo para retirar en Juan de Garay 2090, San Francisco. Horario: lunes a viernes de 17:30 a 20:30 hs, con turno; sábados de 10:30 a 13 y de 17 a 21 hs.');
   assert.ok(notice.whatsappUrl.startsWith('https://wa.me/549'));
   assert.equal(text(notice.whatsappUrl), notice.message);
 });

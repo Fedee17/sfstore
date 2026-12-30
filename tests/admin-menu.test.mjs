@@ -7,7 +7,7 @@ const nav = readFileSync(new URL('../components/admin/admin-nav.tsx', import.met
 const groups = [...nav.matchAll(/\{label:"([^"]+)",links:\[(.*?)\]\}/g)].map(([, label, links]) => [label, [...links.matchAll(/\["([^"]+)","([^"]+)"\]/g)].map(([, href, text]) => [href, text])]);
 
 test('the menu has one entry per task in a fixed order', () => {
-  assert.deepEqual(groups.map(([label]) => label), ['Inicio', 'Responder a un cliente', 'Ventas', 'Pedidos', 'Productos', 'Stock', 'Compras', 'Tienda online', 'Informes']);
+  assert.deepEqual(groups.map(([label]) => label), ['Inicio', 'Responder a un cliente', 'Ventas', 'Pedidos', 'Turnos', 'Productos', 'Stock', 'Compras', 'Tienda online', 'Informes']);
 });
 
 test('each entry holds the screens of its task', () => {
@@ -17,6 +17,7 @@ test('each entry holds the screens of its task', () => {
     'Responder a un cliente': ['/admin/consulta'],
     'Ventas': ['/admin/ventas'],
     'Pedidos': ['/admin/checkout', '/admin/pedidos'],
+    'Turnos': ['/admin/turnos'],
     'Productos': ['/admin/productos', '/admin/productos/familias', '/admin/productos/componentes', '/admin/productos/precios'],
     'Stock': ['/admin/inventario', '/admin/inventario?view=movements'],
     'Compras': ['/admin/compras', '/admin/proveedores'],

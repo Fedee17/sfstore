@@ -27,7 +27,7 @@ export function shortOrderNumber(order: AdminCheckoutRow) {
 }
 
 /** WhatsApp link to the buyer with the message already written, greeting by first name. */
-function buyerWhatsApp(customer: AdminCheckoutRow["customer"], body: string) {
+export function buyerWhatsApp(customer: { name?: string | null; phone?: string | null } | null | undefined, body: string) {
   const firstName = customer?.name?.trim().split(/\s+/)[0];
   const message = `Hola${firstName ? ` ${firstName}` : ""}, te escribimos de SFSTORE. ${body}`;
   const phoneUrl = getWhatsAppUrl(customer?.phone);

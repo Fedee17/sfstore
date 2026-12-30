@@ -10,6 +10,7 @@ import { SiteHeader } from "@/components/site-header";
 import { getHomeCardPricing } from "@/lib/catalog/home-card-presentation";
 import { getHomeCollections, getHomeFeaturedProducts, getHomeEligibleProducts, getHomeGiftFromPrices, getHomeScentGroups, getHomeSetOptions, homeFeaturedRanking, sortFeaturedForDisplay } from "@/lib/catalog/home-selection";
 import { getHomeReels } from "@/services/instagram";
+import { getFreeShowroomDays } from "@/services/showroom";
 import { getHomeFeaturedOrder } from "@/services/home-featured-order";
 import { getMostViewedProductIds } from "@/services/product-views";
 import { withPerfumeCardNotes } from "@/lib/catalog/perfume-card-notes";
@@ -19,6 +20,7 @@ import { FREE_SHIPPING_FROM } from "@/lib/checkout/free-shipping";
 import { getPublicCatalog } from "@/services/cached-public-catalog";
 import { RitualMatero } from "./ritual-matero";
 import { HomeReels } from "./home-reels";
+import { HomeVisits } from "./home-visits";
 import { HomeSetBuilder } from "./home-set-builder";
 import { availableFirst } from "@/lib/catalog/availability-order";
 import { buildLocalBusinessJsonLd, serializeJsonLd } from "@/lib/seo/local-business";
@@ -237,7 +239,7 @@ export default async function Home() {
     "Hola SFSTORE, quiero hacer un regalo y necesito ayuda para elegir.",
   );
   // Banners edited from the admin (Datos de la tienda → Banners de portada), with their dates applied now.
-  const heroSlides = await getHomeSlides();
+  const [heroSlides, visitDays] = await Promise.all([getHomeSlides(), getFreeShowroomDays()]);
 
   const giftsSection = (
     <section id="regalos" data-leaf="both" data-leaf-small="" className={`${sections.leaves} ${christmas ? sections.giftsXmas : newYear ? sections.giftsNewYear : ""} mx-auto max-w-6xl px-5 py-6 sm:px-8 lg:py-10`} aria-labelledby="gifts-title">
@@ -268,6 +270,8 @@ export default async function Home() {
         {newYear ? <a href="#regalos" className="ny-only ny-tag"><span>Brindá con estilo<small>Regalos para empezar el año</small></span></a> : null}
       </div>
 
+      {/* Owner request 30/12: showroom visits, between the banner and the benefits. */}
+      {visitDays.length ? <HomeVisits days={visitDays} /> : null}
 
       <section data-leaf="right" data-leaf-small="" className={`${sections.leaves} mx-auto max-w-6xl px-5 py-3 sm:px-8 lg:py-4`}>
         <div className="grid gap-2 md:grid-cols-3">

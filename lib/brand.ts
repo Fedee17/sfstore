@@ -13,8 +13,14 @@ export const brand = {
   instagram: "sfstore.importados",
   location,
   address: `${location.streetAddress}, ${location.addressLocality}, ${location.addressRegion}, Argentina`,
-  hours: "Lunes a sábado, de 17:30 a 20:30 hs",
-  openingHours: { days: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], opens: "17:30", closes: "20:30" },
+  // Owner 30/12: a showroom. Weekdays it opens only when someone booked a visit; Saturdays it opens anyway.
+  hours: "Lunes a viernes de 17:30 a 20:30 hs, con turno; sábados de 10:30 a 13 y de 17 a 21 hs",
+  /** Times a visit can be booked (days as in Date: 1 is Monday). `walkIn` opens without an appointment. */
+  visitHours: [
+    { days: [1, 2, 3, 4, 5], opens: "17:30", closes: "20:30", walkIn: false },
+    { days: [6], opens: "10:30", closes: "13:00", walkIn: true },
+    { days: [6], opens: "17:00", closes: "21:00", walkIn: true },
+  ],
   priceRange: "$2.000–$150.000",
   // Owner, 10/12: what buyers can expect from pickup and shipping, shown on the product, checkout, receipt and help.
   delivery: {
@@ -30,6 +36,7 @@ export const brand = {
 } as const;
 
 export const brandLinks = {
+  visits: "/#turnos",
   whatsapp: `https://wa.me/549${brand.whatsapp}`,
   instagram: `https://instagram.com/${brand.instagram}`,
   maps: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(brand.address)}`,
