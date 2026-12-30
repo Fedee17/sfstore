@@ -51,6 +51,7 @@ export function SiteFooter() {
         <nav aria-label="Ayuda y contacto">
           <h2 className={styles.heading}>Ayuda y contacto</h2>
           <ul className="grid">
+            <li><Link href={brandLinks.visits} className={styles.link}>Agendar una visita</Link></li>
             <li><Link href="/ayuda" className={styles.link}>Preguntas frecuentes</Link></li>
             <li><a href={brandLinks.whatsapp} target="_blank" rel="noopener noreferrer" className={styles.link}>WhatsApp<span className="sr-only"> (abre una pestaña nueva)</span></a></li>
             <li><a href={brandLinks.instagram} target="_blank" rel="noopener noreferrer" className={styles.link}>Instagram @{brand.instagram}<span className="sr-only"> (abre una pestaña nueva)</span></a></li>

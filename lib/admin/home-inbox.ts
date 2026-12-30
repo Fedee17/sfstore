@@ -1,5 +1,7 @@
 import type { AdminProduct } from "../../services/admin.ts";
 import { catalogIssues } from "./catalog-review.ts";
+import { commercialDate } from "../commercial-reporting/periods.ts";
+import { visitLabel, visitTime, type VisitRow } from "../showroom.ts";
 import type { StockCoverage } from "./stock-health.ts";
 
 export type InboxTone = "critical" | "warning" | "info";
@@ -29,6 +31,8 @@ export function buildHomeInbox(input: {
   reservations: readonly InboxReservation[] | null;
   /** Paid web orders still to deliver and shipping quotes waiting for a price. */
   checkout: { deliver: number; quotes: number } | null;
+  /** Upcoming showroom visits: on weekdays the store opens only for them. */
+  visits?: readonly VisitRow[] | null;
   /** Sales of today whose amounts do not reconcile; the day summary already counted them. */
   salesToReview?: number;
 }) {
@@ -42,6 +46,13 @@ export function buildHomeInbox(input: {
     if (ready.length) items.push({ key: "ready-orders", tone: "warning", count: ready.length, href: "/admin/pedidos?status=ready",
       title: `Entregar ${ready.length} ${plural(ready.length, "encargo que ya llegó", "encargos que ya llegaron")}`, detail: customers(ready, false) || "Avisale al cliente y coordiná la entrega." });
   } else unavailable.push("encargos");
+  if (input.visits) {
+    const visits = input.visits.filter(row => !row.closed), today = visits.filter(row => commercialDate(new Date(row.starts_at).toISOString()) === input.today);
+    const shown = today.length ? today : visits;
+    if (shown.length) items.push({ key: "showroom-visits", tone: today.length ? "warning" : "info", count: shown.length, href: "/admin/turnos",
+      title: today.length ? `Abrir el local hoy: ${today.length} ${plural(today.length, "turno", "turnos")}` : `${visits.length} ${plural(visits.length, "turno agendado", "turnos agendados")}`,
+      detail: shown.slice(0, 3).map(row => `${row.name}, ${today.length ? visitTime(row.starts_at) : visitLabel(row.starts_at)}`).join(" · ") + (shown.length > 3 ? ` y ${shown.length - 3} más` : "") });
+  } else if (input.visits === null) unavailable.push("turnos");
   if (input.reservations) {
     const now = Date.parse(input.now), limit = now + RESERVATION_WARNING_HOURS * 3600000;
     const expiring = input.reservations.filter(row => !row.reported && Date.parse(row.expires_at) >= now && Date.parse(row.expires_at) <= limit).length;

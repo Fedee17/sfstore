@@ -5,6 +5,7 @@ import { getAdminProductPublications } from "@/services/admin";
 import { getStockCoverage } from "@/services/commercial-history";
 import { listCustomerOrders } from "@/services/customer-orders";
 import { countCheckoutInboxes, listExpiringCheckoutReservations } from "@/services/checkout-manual-admin";
+import { listShowroomVisits } from "@/services/showroom";
 import { buildHomeInbox, RESERVATION_WARNING_HOURS, type InboxItem } from "@/lib/admin/home-inbox";
 import { commercialDate } from "@/lib/commercial-reporting/periods";
 
@@ -28,14 +29,15 @@ function TaskList({ title, items }: { title: string; items: readonly InboxItem[]
 export async function HomeInbox({ salesToReview }: { salesToReview: number }) {
   // Each source fails on its own: a failure is shown as «No pudimos revisar», never as «nada pendiente».
   const now = new Date().toISOString(), until = new Date(Date.parse(now) + RESERVATION_WARNING_HOURS * 3600000).toISOString();
-  const [orders, coverage, products, reservations, checkout] = await Promise.all([
+  const [orders, coverage, products, reservations, checkout, visits] = await Promise.all([
     Promise.all((["pending", "ordered", "ready"] as const).map(status => listCustomerOrders({ status }))).then(groups => groups.flat()).catch(() => null),
     getStockCoverage().catch(() => null),
     getAdminProductPublications({ requireComplete: true }).then(result => result.error ? null : result.data ?? []).catch(() => null),
     listExpiringCheckoutReservations(until).catch(() => null),
     countCheckoutInboxes().catch(() => null),
+    listShowroomVisits().catch(() => null),
   ]);
-  const inbox = buildHomeInbox({ today: commercialDate(now), now, orders, coverage, products, reservations, checkout, salesToReview });
+  const inbox = buildHomeInbox({ today: commercialDate(now), now, orders, coverage, products, reservations, checkout, visits, salesToReview });
   const urgent = inbox.items.filter(item => item.tone !== "info"), later = inbox.items.filter(item => item.tone === "info");
   return <>
     {inbox.unavailable.length ? <div role="alert" className="mt-8 flex flex-wrap items-center justify-between gap-x-4 rounded-[14px] bg-sf-warning-soft px-4 py-2 font-medium text-sf-warning"><span>No pudimos revisar {inbox.unavailable.join(", ")}. Puede haber algo pendiente ahí.</span><RetryButton /></div> : null}

@@ -23,6 +23,8 @@ const modules = {
   './ritual-matero': { RitualMatero: () => null },
   './home-set-builder': { HomeSetBuilder: () => null },
   './home-reels': { HomeReels: () => null },
+  './home-visits': { HomeVisits: () => null },
+  '@/services/showroom': { getFreeShowroomDays: async () => [] },
   '@/services/instagram': { getHomeReels: async () => [] },
   '@/lib/catalog/availability-order': ordering,
   '@/lib/seo/local-business': { buildLocalBusinessJsonLd: () => ({}), serializeJsonLd: JSON.stringify },
@@ -73,7 +75,7 @@ test('help explains the payment, its confirmation and same-day pickup', () => {
   assert.match(faq(html, '¿Cómo pago mi compra?'), /transferencia.*WhatsApp.*precio de contado/);
   assert.doesNotMatch(html, /comprobante de pago|Informar pago/i);
   const pickup = faq(html, '¿Cuándo puedo retirar mi compra?');
-  assert.match(pickup, /lunes a sábado, de 17:30 a 20:30 hs/);
+  assert.match(pickup, /lunes a viernes de 17:30 a 20:30 hs, con turno; sábados de 10:30 a 13/);
   assert.match(pickup, /mismo día que se acredita el pago/);
   assert.match(pickup, /Juan de Garay 2090, San Francisco/);
   assert.doesNotMatch(html, /confirmación automática|pago se confirma automáticamente|enviá el comprobante por WhatsApp/i);

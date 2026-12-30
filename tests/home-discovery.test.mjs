@@ -178,6 +178,8 @@ async function renderHome(products = [], featuredSelection = selection, hero, is
   modules['./ritual-matero'] = load('app/ritual-matero.tsx', modules);
   modules['./home-set-builder'] = { HomeSetBuilder: () => null };
   modules['./home-reels'] = { HomeReels: () => null };
+  modules['./home-visits'] = { HomeVisits: () => null };
+  modules['@/services/showroom'] = { getFreeShowroomDays: async () => [] };
   modules['@/services/instagram'] = { getHomeReels: async () => [] };
   modules['@/lib/catalog/availability-order'] = ordering;
   modules['@/lib/seo/local-business'] = { buildLocalBusinessJsonLd: () => ({}), serializeJsonLd: JSON.stringify };

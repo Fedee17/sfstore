@@ -2,6 +2,8 @@ import { brand, brandLinks } from "@/lib/brand";
 import { brandLogoPath } from "@/lib/seo/share-image";
 import { getSiteUrl } from "@/lib/seo/site-url";
 
+const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
 export function buildLocalBusinessJsonLd(siteUrl = getSiteUrl()) {
   const url = new URL("/", siteUrl).href;
   return {
@@ -16,12 +18,13 @@ export function buildLocalBusinessJsonLd(siteUrl = getSiteUrl()) {
     address: { "@type": "PostalAddress", ...brand.location },
     hasMap: brandLinks.maps,
     priceRange: brand.priceRange,
-    openingHoursSpecification: [{
+    // Only the hours anyone can walk in: on weekdays the showroom opens by appointment.
+    openingHoursSpecification: brand.visitHours.filter(({ walkIn }) => walkIn).map(({ days, opens, closes }) => ({
       "@type": "OpeningHoursSpecification",
-      dayOfWeek: brand.openingHours.days,
-      opens: brand.openingHours.opens,
-      closes: brand.openingHours.closes,
-    }],
+      dayOfWeek: days.map(day => WEEKDAYS[day]),
+      opens,
+      closes,
+    })),
     sameAs: [brandLinks.instagram],
   };
 }
