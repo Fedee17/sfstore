@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { AddToCartButton } from "@/components/add-to-cart-button";
-import { reducedMotionQuery } from "@/components/use-carousel-rotation";
+import { reducedMotionQuery, useCarouselPause, useCarouselRotation } from "@/components/use-carousel-rotation";
 import { brand, brandLinks } from "@/lib/brand";
 import { getHomeCardPricing } from "@/lib/catalog/home-card-presentation";
 import type { HomeReel } from "@/lib/instagram/home-reels";
@@ -30,6 +30,48 @@ function ReelProduct({ entry: { product, available } }: { entry: HomeReel["produ
           : <Link href={href} className={styles.view}>{available ? "Elegir opción" : "Ver producto"}<span className="sr-only"> {product.name}</span></Link>}
       </div>
     </li>
+  );
+}
+
+/** Two products at a time (owner request 30/12), sliding on by themselves until the visitor points at, touches or focuses them. */
+function ReelProducts({ products }: { products: HomeReel["products"] }) {
+  const track = useRef<HTMLUListElement>(null);
+  const [visible, setVisible] = useState(false);
+  const [hovering, setHovering] = useState(false);
+  const { stopped, hold, pause } = useCarouselPause(8000);
+  const moves = products.length > 2;
+
+  useEffect(() => {
+    if (!track.current) return;
+    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), { threshold: 0.5 });
+    observer.observe(track.current);
+    return () => observer.disconnect();
+  }, []);
+
+  function turn(direction: 1 | -1) {
+    const list = track.current;
+    if (!list) return;
+    const [first, second] = list.children as unknown as HTMLElement[];
+    const step = second.offsetLeft - first.offsetLeft;
+    const at = Math.round(list.scrollLeft / step);
+    const last = products.length - 2;
+    const next = direction > 0 ? (at >= last ? 0 : Math.min(at + 2, last)) : (at <= 0 ? last : Math.max(at - 2, 0));
+    list.scrollTo({ left: next * step, behavior: window.matchMedia(reducedMotionQuery).matches ? "auto" : "smooth" });
+  }
+  useCarouselRotation(moves && visible && !hovering && !stopped, () => turn(1));
+
+  return (
+    <div onPointerEnter={event => { if (event.pointerType === "mouse") setHovering(true); }} onPointerLeave={() => setHovering(false)} onPointerDown={pause}
+      onFocus={event => { if (event.target.matches(":focus-visible")) hold(); }} onBlur={pause}>
+      <div className={styles.count}>
+        <p>En este video{products.length > 1 ? `: ${products.length} productos` : ""}</p>
+        {moves ? <div className={styles.turns}>
+          <button type="button" className={styles.arrow} aria-label="Productos anteriores" onClick={() => turn(-1)}><Icon name="previous" /></button>
+          <button type="button" className={styles.arrow} aria-label="Más productos" onClick={() => turn(1)}><Icon name="next" /></button>
+        </div> : null}
+      </div>
+      <ul ref={track} aria-label="Productos de este video" className={styles.products} data-many={products.length > 1 || undefined}>{products.map(entry => <ReelProduct key={entry.product.id} entry={entry} />)}</ul>
+    </div>
   );
 }
 
@@ -141,17 +183,16 @@ export function HomeReels({ reels }: { reels: HomeReel[] }) {
             </div>
           </div>
           {reels.length > 1 ? <div className={styles.moves}>
-            <button type="button" aria-label="Video anterior" onClick={() => choose(index - 1)}><Icon name="previous" /></button>
+            <button type="button" className={styles.arrow} aria-label="Video anterior" onClick={() => choose(index - 1)}><Icon name="previous" /></button>
             <span>{index + 1} de {reels.length}</span>
-            <button type="button" aria-label="Video siguiente" onClick={() => choose(index + 1)}><Icon name="next" /></button>
+            <button type="button" className={styles.arrow} aria-label="Video siguiente" onClick={() => choose(index + 1)}><Icon name="next" /></button>
           </div> : null}
         </div>
 
         <div key={reel.id} className={styles.details} onPointerEnter={() => { browsing.current = true; }} onPointerLeave={event => { if (event.pointerType === "mouse") browsing.current = false; }}
           onFocus={() => { browsing.current = true; }} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) browsing.current = false; }}>
           <h3 className={styles.title}>{reel.title}</h3>
-          {reel.products.length ? <><p className={styles.count}>En este video{reel.products.length > 1 ? `: ${reel.products.length} productos` : ""}</p>
-            <ul aria-label="Productos de este video" className={styles.products} data-many={reel.products.length > 1 || undefined}>{reel.products.map(entry => <ReelProduct key={entry.product.id} entry={entry} />)}</ul></>
+          {reel.products.length ? <ReelProducts products={reel.products} />
             : <Link href="/buscar" className={styles.browse}>Ver todos los productos</Link>}
         </div>
       </div>
