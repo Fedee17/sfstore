@@ -109,6 +109,8 @@ test('the section asks for no video until it is played, and offers Instagram whe
   assert.match(html, /Ver con sonido<\/span><span class="sr-only">: Reel 9/);
   assert.equal(html.match(/>Agregar a</g).length, 1);
   assert.match(html, /Agotado/); assert.match(html, /Elegir opción/);
+  assert.match(html, /En este video: 3 productos/);
+  assert.match(render([reel(9, { products: products.slice(0, 1) })]), />En este video<\/p>/);
   const outside = render([reel(9, { video: null, products: [] })]);
   assert.doesNotMatch(outside, /Ver con sonido/);
   assert.match(outside, /href="https:\/\/www\.instagram\.com\/reel\/r9\/" target="_blank" rel="noopener noreferrer"/);
