@@ -1,15 +1,11 @@
 import { MAX_INSTALLMENTS } from "@/lib/products/commercial-pricing";
 
-// Card installments are not an enabled payment method: checkout only accepts transfer (lib/checkout/contract.ts)
-// and the cart stores no payment modality. Turn this on only together with that integration.
-const INSTALLMENTS_PAYMENT_ENABLED = false;
+// Owner decision 31/12/2026: card installments are offered. The Mercado Pago account finances 2 and 3 installments
+// without buyer interest. The checkout has its own switch (checkout_payment_settings.mercadopago_installments_enabled):
+// turn both off together.
+const INSTALLMENTS_PAYMENT_ENABLED = true;
 
-/**
- * Number of installments the product page may advertise, or null when none may be shown.
- * `developmentPreview` lets a local development server render the approved design with installments;
- * production builds ignore it.
- */
-export function getPublicInstallments(developmentPreview = false): number | null {
-  if (INSTALLMENTS_PAYMENT_ENABLED) return MAX_INSTALLMENTS;
-  return developmentPreview && process.env.NODE_ENV === "development" ? MAX_INSTALLMENTS : null;
+/** Number of installments the product cards and pages may advertise, or null when none may be shown. */
+export function getPublicInstallments(): number | null {
+  return INSTALLMENTS_PAYMENT_ENABLED ? MAX_INSTALLMENTS : null;
 }

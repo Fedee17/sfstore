@@ -117,11 +117,9 @@ test('Agregar al carrito works with either option, starting from cash', () => {
   assert.match(render(undefined, { stock: 0 }), /Consultar disponibilidad/);
 });
 
-test('production never advertises installments; a development server can preview them on request', () => {
-  const installments = env => load('lib/payments/installments.ts', { '@/lib/products/commercial-pricing': commercialPricing }, { process: { env } });
-  assert.equal(installments({ NODE_ENV: 'production' }).getPublicInstallments(true), null);
-  assert.equal(installments({ NODE_ENV: 'development' }).getPublicInstallments(false), null);
-  assert.equal(installments({ NODE_ENV: 'development' }).getPublicInstallments(true), 3);
+test('the store advertises the installments the checkout charges', () => {
+  const { getPublicInstallments } = load('lib/payments/installments.ts', { '@/lib/products/commercial-pricing': commercialPricing });
+  assert.equal(getPublicInstallments(), commercialPricing.MAX_INSTALLMENTS);
 });
 
 test('the obsolete comparison with the Codex mockup is gone', () => {
