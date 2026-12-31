@@ -111,7 +111,14 @@ test('gallery fits the full original image within the visible frame',()=>{
  const html=renderGallery({});
  assert.match(html,/<img[^>]*object-contain/);
  assert.doesNotMatch(html,/aspect-square|object-cover|background-image/);
- assert.doesNotMatch(html,/<button/);
+ // Mobile review 31/12/2026: a tap opens the photo full screen; a single photo has nothing else to press.
+ assert.deepEqual([...html.matchAll(/<button[^>]*aria-label="([^"]+)"/g)].map(m=>m[1]),['Ampliar foto 1 de Prueba']);
+ assert.doesNotMatch(html,/<dialog/);
+});
+test('the first photo sets the gallery height, so changing photos never moves the page',()=>{
+ const source=readFileSync(new URL('../components/product-image-gallery.tsx',import.meta.url),'utf8');
+ assert.match(source,/const firstUrl = sortedImages\[0\]\?\.url;\s+const trackRatio = !firstUrl/);
+ assert.doesNotMatch(source,/transition-\[height\]/);
 });
 test('a missing image remains an honest placeholder',()=>{
  const html=renderGallery({images:[]});
