@@ -66,6 +66,11 @@ test('shipping address uses one rule set and only a complete, well-formed draft 
   memory.set('sfstore-checkout-shipping',JSON.stringify({...full,city:' '}));assert.equal(delivery.parseShippingDraft(memory.get("sfstore-checkout-shipping")??null),null);
   memory.set('sfstore-checkout-shipping','{');assert.equal(delivery.parseShippingDraft(memory.get("sfstore-checkout-shipping")??null),null);
   delivery.saveShippingDraft(full);delivery.clearShippingDraft();assert.equal(delivery.parseShippingDraft(memory.get("sfstore-checkout-shipping")??null),null);
+ // Mobile review 31/12/2026: what was typed survives a reload, but only a complete address reaches the checkout.
+  delivery.saveShippingDraft({...full,address:'Belgrano'});const typed=memory.get("sfstore-checkout-shipping");
+  assert.equal(delivery.parseTypedShippingAddress(typed).address,'Belgrano');assert.equal(delivery.parseShippingDraft(typed),null);
+  for(const address of ['Belgrano','Barrio Centro'])assert.match(delivery.validateShippingAddress({...full,address}).address,/número, o S\/N/,address);
+  for(const address of ['Belgrano 120','Ruta 19 km 3','Belgrano S/N','belgrano sn','Belgrano sin número'])assert.deepEqual(delivery.validateShippingAddress({...full,address}),{},address);
  }finally{delete globalThis.sessionStorage;}
  // The checkout no longer keeps its own copy of the rules or the carrier list.
  const checkout=read('app/checkout/page.tsx');

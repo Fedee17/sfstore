@@ -7,6 +7,7 @@ import { formatExactPesos, getWebTransferSubtotal } from "@/lib/web-transfer-pri
 import { CheckoutSummaryLines } from "./checkout-summary-lines";
 
 import { ensureGuestCheckoutSession } from "@/lib/checkout/guest-client";
+import { postShippingAction } from "@/lib/checkout/shipping-client";
 import { ARGENTINA_PROVINCES, type ShippingQuote } from "@/lib/checkout/argentina";
 import { CheckoutCaptcha } from "@/components/checkout-captcha";
 import { checkoutRequestItems, clearCheckoutOperations, createOrderFromCheckout, getCheckoutOperationKey, quotationOperationStorageKey } from "@/services/orders";
@@ -87,6 +88,7 @@ function CheckoutContent() {
   // Shipping calculation and quotation errors are shown next to their buttons, not at the foot of the summary.
   const [shippingError, setShippingError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [calculating, setCalculating] = useState(false);
   // Address typed in /checkout/entrega (this tab only). Without a complete one the fields stay on screen.
   const shippingDraft = useShippingDraft();
   const stepAddress = chosenDelivery === "shipping" ? shippingDraft : null;
@@ -242,19 +244,24 @@ function CheckoutContent() {
 
   const calculateShipping = async () => {
     if (submissionLock.current) return;
-    submissionLock.current = true; setIsSubmitting(true); setSubmitError(""); setShippingError(""); setShippingQuote(null); setSelectedQuoteKey(""); setApprovedTotal(null);
+    // The rate depends on the destination only: the street may still be missing.
+    const { province, city, postalCode } = validateShippingAddress(form);
+    if (province || city || postalCode) {
+      setErrors(current => ({ ...current, province, city, postalCode }));
+      setShippingError("Completá la provincia, la localidad y el código postal para calcular el envío.");
+      return;
+    }
+    submissionLock.current = true; setIsSubmitting(true); setCalculating(true); setSubmitError(""); setShippingError(""); setShippingQuote(null); setSelectedQuoteKey(""); setApprovedTotal(null);
     try {
       await ensureGuestCheckoutSession(captchaToken);
-      const response = await fetch("/api/checkout/shipping",{ method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({ province:form.province,city:form.city.trim(),postalCode:form.postalCode.trim() }) });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error??"No se pudo calcular el envío.");
-      const rates = (result.rates as ShippingQuote["rates"]).filter(rate=>rate.carrier===SHIPPING_CARRIER);
+      const result = await postShippingAction<ShippingQuote>("/api/checkout/shipping", { province:form.province,city:form.city.trim(),postalCode:form.postalCode.trim() }, "No pudimos calcular el envío. Probá de nuevo en un momento o consultanos por WhatsApp.");
+      const rates = result.rates.filter(rate=>rate.carrier===SHIPPING_CARRIER);
       setShippingQuote({...result,rates,status:rates.length?"available":"quotation_required"});
       countFunnelStep("quote");
       // A single rate leaves nothing to choose: preselect it (the buyer still confirms with the final button).
       if (rates.length === 1) setSelectedQuoteKey(rates[0].quoteKey);
-    } catch (error) { setShippingError(error instanceof Error ? error.message : "No se pudo calcular el envío."); }
-    finally { submissionLock.current = false; setIsSubmitting(false); }
+    } catch (error) { setShippingError(error instanceof Error ? error.message : "No pudimos calcular el envío."); }
+    finally { submissionLock.current = false; setIsSubmitting(false); setCalculating(false); }
   };
   const requestQuotation = async () => {
     if (submissionLock.current || !validateForm()) return;
@@ -263,8 +270,7 @@ function CheckoutContent() {
       await ensureGuestCheckoutSession(captchaToken);
       const request = { customer:{fullName:form.fullName.trim(),phone:form.phone.trim(),email:form.email.trim()||undefined},shipping:{method:"shipping",carrier:SHIPPING_CARRIER,province:form.province,city:form.city.trim(),postalCode:form.postalCode.trim(),address:form.address.trim()},paymentMethod:"mercadopago",priceMode:"contado",items:checkoutRequestItems(items) };
       const operationKey = await getCheckoutOperationKey(request,quotationOperationStorageKey);
-      const response = await fetch("/api/checkout/quotation",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...request,operationKey})});
-      const result = await response.json();if (!response.ok) throw new Error(result.error??"No se pudo solicitar la cotización.");
+      const result = await postShippingAction<{ id: string }>("/api/checkout/quotation", {...request,operationKey}, "No pudimos pedir la cotización. Probá de nuevo en un momento o consultanos por WhatsApp.");
       setQuotationId(result.id);
     } catch (error) { setShippingError(error instanceof Error ? error.message : "No se pudo solicitar la cotización."); }
     finally { submissionLock.current = false;setIsSubmitting(false); }
@@ -372,7 +378,7 @@ function CheckoutContent() {
                             {errors.province ? <span id="error-province" className={styles.error}>{errors.province}</span> : null}
                           </div>
                           {textField("city", "Localidad", { autoComplete: "address-level2" })}
-                          {textField("address", "Dirección", { autoComplete: "street-address" })}
+                          {textField("address", "Dirección", { autoComplete: "street-address", placeholder: "Calle, número, piso y depto." })}
                           {textField("postalCode", "Código postal", { autoComplete: "postal-code" })}
                         </div>
                       )}
@@ -380,7 +386,7 @@ function CheckoutContent() {
                       {freeShipping ? null : <>
                       <p className={styles.muted}>El costo del envío depende del destino. Lo calculamos con las tarifas del local.</p>
                       <CheckoutCaptcha onToken={setCaptchaToken} />
-                      <button type="button" disabled={isSubmitting} onClick={calculateShipping} className={styles.secondary}>Calcular envío</button>
+                      <button type="button" disabled={isSubmitting} onClick={calculateShipping} className={styles.secondary}>{calculating ? "Calculando…" : "Calcular envío"}</button>
                       {shippingError ? <p role="alert" className={styles.alert}>{shippingError}</p> : null}
                       {shippingQuote?.status === "available" ? <label className={styles.field}><span>Tarifa disponible</span>
                         <select aria-label="Tarifa disponible" value={selectedQuoteKey} onChange={event => setSelectedQuoteKey(event.target.value)}>
@@ -416,16 +422,17 @@ function CheckoutContent() {
                   <p className={`${styles.muted} mt-1`}>{mercadoPagoDown ? "Precio de contado de los productos." : payment === "mp-cuotas" ? "Mercado Pago en cuotas: precio de lista de los productos." : payment === "transferencia" ? "Transferencia: precio de contado de los productos." : "Mercado Pago en un pago: precio de contado de los productos."}</p>
                 </div>
                 <CheckoutSummaryLines items={items} totalItems={totalItems} subtotal={subtotal} listPrices={payment === "mp-cuotas"}>
-                  {/* Owner request 10/12/2026: the summary names the free shipping. */}
-                  {freeShipping ? <div><span>Envío</span><span data-free="">Gratis</span></div> : null}
+                  {shippingRequired ? <div><span>Envío por {SHIPPING_CARRIER}</span><span>{freeShipping ? "Gratis" : selectedQuoteKey ? formatExactPesos(shippingFee) : "A calcular"}</span></div> : null}
                   <div className={styles.totalRow}>
                     <span>{shippingRequired ? "Total con envío" : "Total con retiro en el local"}</span>
-                    <span data-pending={(shippingRequired && !selectedQuoteKey) || undefined}>{shippingRequired && !selectedQuoteKey ? "Pendiente de cotización" : approvedTotal !== null ? formatExactPesos(approvedTotal) : formatExactPesos(Math.round((productsTotal + shippingFee)*100)/100)}</span>
+                    <span data-pending={(shippingRequired && !selectedQuoteKey) || undefined}>{shippingRequired && !selectedQuoteKey ? "Falta calcular el envío" : approvedTotal !== null ? formatExactPesos(approvedTotal) : formatExactPesos(Math.round((productsTotal + shippingFee)*100)/100)}</span>
                   </div>
                   {mercadoPagoDown ? null : <div><span>Pago</span><span>{paymentLabel}</span></div>}
                 </CheckoutSummaryLines>
+                <p className={styles.deliveryTerm}>{shippingRequired ? `${brand.delivery.dispatch} ${brand.delivery.transit}` : brand.delivery.pickup}</p>
 
-                {quotesShipping ? null : <CheckoutCaptcha onToken={setCaptchaToken} />}
+                {/* An order sent by WhatsApp creates nothing on the site, so it needs no security check. */}
+                {quotesShipping || mercadoPagoDown || payment === "transferencia" ? null : <CheckoutCaptcha onToken={setCaptchaToken} />}
                 {submitError ? (
                   <div id="checkout-feedback" ref={feedbackRef} role="alert" tabIndex={-1} className={styles.alert}>
                     {submitError}

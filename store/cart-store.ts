@@ -59,7 +59,7 @@ export function comboOfferActive(offer: Pick<CartComboOffer, "expiresAt"> | null
   return Boolean(offer && Date.parse(offer.expiresAt) > now);
 }
 
-/** Fired after a product is added, so the cart drawer can open (owner request 20/11). */
+/** Fired after a product is added, so the cart drawer can open (owner request 20/11). `detail`: key of the added line. */
 export const cartAddedEvent = "sfstore:cart-added";
 
 /** Display-only snapshot of this SKU; never use a family or component photo. */
@@ -102,6 +102,13 @@ export function readCartLines(rows: unknown): CartItem[] {
   return Array.isArray(rows) ? rows.filter(item => item && typeof item.productId === "string" && Number.isSafeInteger(item.quantity) && item.quantity > 0).map(withCashPrice) : [];
 }
 export const cartItemKey = (item: Pick<CartItem, "productId" | "comboConnector">) => commercialLineKey(item.productId, item.comboConnector);
+/** Undo of a removal: puts the removed lines back where they were and keeps whatever changed in the cart since. */
+export function withRestoredLines(before: CartItem[], after: CartItem[], current: CartItem[]) {
+  const has = (items: CartItem[], line: CartItem) => items.some(item => cartItemKey(item) === cartItemKey(line));
+  const next = [...current];
+  before.forEach((line, index) => { if (!has(after, line) && !has(current, line)) next.splice(index, 0, line); });
+  return next;
+}
 function stockChecked(current: CartItem[], next: CartItem[]) { return withTotals(fitsComponentInventory(next) ? next : current); }
 
 export const useCartStore = create<CartState>()(

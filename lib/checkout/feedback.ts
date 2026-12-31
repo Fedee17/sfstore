@@ -10,6 +10,7 @@ const messages:Record<string,string>={
   COMBO_NOT_AVAILABLE:'El conjunto elegido ya no está disponible. Revisá tu carrito.',
   CHECKOUT_OFFER_UNAVAILABLE:'El 5% OFF de «Combinalo con» venció o ya se usó. Quitá ese producto del carrito y volvé a agregarlo a su precio de contado.',
   CHECKOUT_UNAUTHORIZED:'No pudimos verificar tu sesión. Recargá esta página y reintentá; tu carrito se conserva.',
+  CHECKOUT_INVALID_DESTINATION:'Revisá la provincia, la localidad y el código postal, y volvé a calcular el envío.',
   CHECKOUT_SHIPPING_QUOTE_CHANGED:'La cotización cambió o venció. Volvé a calcular el envío antes de preparar el pedido. No transfieras todavía.',
   CHECKOUT_SHIPPING_QUOTE_REQUIRED:'Calculá el envío y elegí una tarifa, o solicitá una cotización antes de continuar.',
   CHECKOUT_IDEMPOTENCY_CONFLICT:'El intento anterior tiene otros datos. Revisá tu pedido o consultanos antes de volver a enviarlo.',
@@ -21,6 +22,6 @@ const messages:Record<string,string>={
   CHECKOUT_PAYMENT_METHOD_DISABLED:'Ese medio de pago no está disponible en este momento. Elegí transferencia bancaria; tu carrito se conserva.',
 };
 export const checkoutConnectionError='No pudimos conectar con la tienda. Revisá tu conexión y reintentá sin cambiar los datos. Tu carrito se conserva.';
-export function checkoutErrorMessage(code:unknown):string {
-  return typeof code==='string'&&Object.hasOwn(messages,code)?messages[code]:'No pudimos preparar el pedido. Tu carrito se conserva; reintentá o consultanos por WhatsApp si el problema continúa.';
+export function checkoutErrorMessage(code:unknown,fallback='No pudimos preparar el pedido. Tu carrito se conserva; reintentá o consultanos por WhatsApp si el problema continúa.'):string {
+  return typeof code==='string'&&Object.hasOwn(messages,code)?messages[code]:fallback;
 }

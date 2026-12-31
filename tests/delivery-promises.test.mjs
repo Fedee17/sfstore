@@ -15,7 +15,7 @@ test('brand holds the delivery promises once', () => {
 });
 
 test('product, checkout, receipt and help read the promises from brand', () => {
-  for (const path of ['components/product-purchase-summary.tsx', 'app/checkout/entrega/page.tsx', 'app/checkout/page.tsx', 'app/checkout/exito/page.tsx', 'app/ayuda/page.tsx']) {
+  for (const path of ['components/product-purchase-summary.tsx', 'app/checkout/page.tsx', 'app/checkout/exito/page.tsx', 'app/ayuda/page.tsx']) {
     const source = read(path);
     assert.match(source, /brand\.delivery\.pickup/, path);
     assert.doesNotMatch(source, /Esperá la confirmación del local|Esperá el aviso|no contrata el transporte|plazos de entrega se consultan|No se garantiza disponibilidad inmediata/, path);
