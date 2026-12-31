@@ -158,8 +158,8 @@ export function ProductCard({ product, label, featured = false, directPurchase =
           {!available ? <span className={styles.availability} data-available={false}>Agotado</span> : null}
         </div> : null}
         <Heading className={styles.name}>{catalogCard ? <a href={href} className={styles.nameLink}>{title}</a> : title}</Heading>
-        {/* Owner request 20/11: Ritual Matero cards show the title only, without description. */}
-        {description && !related && !homeLayout && !boutiqueCard ? <p className={styles.description} data-combo={product.kind === "combo" || undefined}>{description}</p> : null}
+        {/* Owner request 20/11: Ritual Matero cards show the title only, without description; charger combos too (31/12), their name already says it. */}
+        {description && !related && !homeLayout && !boutiqueCard && product.kind !== "combo" ? <p className={styles.description}>{description}</p> : null}
         {notesCard ? <div className={styles.homeNotes}>{notes.length ? <PerfumeNoteChips notes={notes} /> : null}</div> : null}
         <div className={styles.bottom}>
           {pricePanel ?? (boutiqueCard && transfer !== null ? <ProductPricePanel prices={{ list: product.price, cash: transfer }} from={fromLabel}
