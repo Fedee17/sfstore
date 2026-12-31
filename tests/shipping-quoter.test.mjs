@@ -21,7 +21,8 @@ const contract = load('lib/checkout/contract.ts', { '../orders/workflow.ts': wha
 const argentina = load('lib/checkout/argentina.ts', { './contract': contract });
 const http = load('lib/checkout/http.ts', { './contract': contract });
 const table = JSON.parse(read('lib/checkout/postal-codes-ar.json'));
-const postal = load('lib/checkout/postal-code.ts', { './argentina.ts': argentina });
+const format = load('lib/checkout/postal-code-format.ts');
+const postal = load('lib/checkout/postal-code.ts', { './argentina.ts': argentina, './postal-code-format.ts': format });
 
 test('the postal code table comes from GeoNames, with valid codes and provinces only', () => {
   assert.equal(table.source, 'GeoNames, https://www.geonames.org/');
@@ -39,8 +40,8 @@ test('the postal code table comes from GeoNames, with valid codes and provinces 
 });
 
 test('only 4 digits or a full CPA are accepted as a postal code', () => {
-  for (const [input, code] of [['5900', '5900'], [' 5900 ', '5900'], ['x5900abc', '5900'], ['C1425ABC', '1425']]) assert.equal(postal.normalizePostalCode(input), code, input);
-  for (const input of ['', '59', '59000', 'abcd', '5 900', 'X5900AB', '5900ABC']) assert.equal(postal.normalizePostalCode(input), null, input);
+  for (const [input, code] of [['5900', '5900'], [' 5900 ', '5900'], ['x5900abc', '5900'], ['C1425ABC', '1425']]) assert.equal(format.normalizePostalCode(input), code, input);
+  for (const input of ['', '59', '59000', 'abcd', '5 900', 'X5900AB', '5900ABC']) assert.equal(format.normalizePostalCode(input), null, input);
 });
 
 test('one price, one province, or a choice only when the provinces quote differently', () => {
@@ -55,7 +56,7 @@ test('one price, one province, or a choice only when the provinces quote differe
 test('the remembered destination survives other products and feeds the delivery step', () => {
   const memory = new Map();
   const storage = { getItem: key => memory.get(key) ?? null, setItem: (key, value) => memory.set(key, value), removeItem: key => memory.delete(key) };
-  const loaded = load('lib/checkout/postal-code.ts', { './argentina.ts': argentina }, { localStorage: storage, window: { addEventListener() {}, removeEventListener() {} } });
+  const loaded = load('lib/checkout/postal-code.ts', { './argentina.ts': argentina, './postal-code-format.ts': format }, { localStorage: storage, window: { addEventListener() {}, removeEventListener() {} } });
   loaded.rememberQuoterDestination({ postalCode: '5900', province: 'Córdoba' });
   assert.deepEqual(loaded.parseQuoterDestination(memory.get('sfstore-shipping-destination')), { postalCode: '5900', province: 'Córdoba' });
   for (const text of ['{', 'null', JSON.stringify({ postalCode: '59', province: 'Córdoba' }), JSON.stringify({ postalCode: '5900', province: 'Narnia' })])
@@ -71,7 +72,7 @@ function service({ fees = {}, failure } = {}) {
     'server-only': {},
     'node:crypto': { randomUUID: () => `00000000-0000-4000-8000-00000000000${calls.length}` },
     '@/lib/checkout/postal-codes-ar.json': { default: table },
-    '@/lib/checkout/postal-code': postal,
+    '@/lib/checkout/postal-code': postal, '@/lib/checkout/postal-code-format': format,
     '@/lib/checkout/carriers': { SHIPPING_CARRIER: 'Andreani' },
     '@/services/checkout-shipping': { getCheckoutShippingQuote: async (buyer, destination) => {
       calls.push({ buyer, destination });
@@ -107,7 +108,7 @@ test('the public endpoint blocks other origins, validates the input and redacts 
   const quoterError = class extends Error { constructor(code) { super(code); this.code = code; } };
   let next = async () => ({ status: 'available', postalCode: '5900', province: 'Córdoba', fee: 9400 });
   const route = load('app/api/envio/cotizar/route.ts', {
-    '@/lib/checkout/contract': contract, '@/lib/checkout/http': http, '@/lib/checkout/argentina': argentina, '@/lib/checkout/postal-code': postal,
+    '@/lib/checkout/contract': contract, '@/lib/checkout/http': http, '@/lib/checkout/argentina': argentina, '@/lib/checkout/postal-code': postal, '@/lib/checkout/postal-code-format': format,
     '@/services/shipping-quoter': { QuoterError: quoterError, quoteShippingByPostalCode: async (...args) => { seen.push(args); return next(); } },
   });
   for (const [body, headers, status] of [[{ postalCode: '5900' }, { origin: 'https://attacker.invalid' }, 403], [{ postalCode: '5900' }, { 'content-type': 'text/plain' }, 415],

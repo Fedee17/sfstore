@@ -1,4 +1,5 @@
 import { useMemo, useSyncExternalStore } from "react";
+import { normalizePostalCode } from "./postal-code-format.ts";
 
 /** Owner request 20/11: the buyer picks the delivery type in its own step before the checkout form.
  *  The method travels in the URL; the shipping address (personal data) only in this tab's sessionStorage.
@@ -31,6 +32,7 @@ export function validateShippingAddress(value: ShippingAddress): ShippingAddress
   if (!value.city.trim()) errors.city = "Ingresá la localidad.";
   if (!value.address.trim()) errors.address = "Ingresá la dirección.";
   if (!value.postalCode.trim()) errors.postalCode = "Ingresá el código postal.";
+  else if (!normalizePostalCode(value.postalCode)) errors.postalCode = "Ingresá los 4 números de tu código postal.";
   return errors;
 }
 

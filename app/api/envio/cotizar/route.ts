@@ -1,6 +1,7 @@
 import { CheckoutError } from "@/lib/checkout/contract";
 import { assertCheckoutOrigin, readCheckoutBody } from "@/lib/checkout/http";
-import { isArgentinaProvince, normalizePostalCode } from "@/lib/checkout/postal-code";
+import { isArgentinaProvince } from "@/lib/checkout/postal-code";
+import { normalizePostalCode } from "@/lib/checkout/postal-code-format";
 import { QuoterError, quoteShippingByPostalCode } from "@/services/shipping-quoter";
 
 /** Product page shipping quoter (owner decision 04/12/2026). Public: same-origin JSON only, no buyer data, nothing stored. */

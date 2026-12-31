@@ -21,6 +21,7 @@ import { mercadoPagoCheckoutUrl } from "@/lib/payments/mercadopago-browser";
 import { getWhatsAppUrl } from "@/lib/orders/workflow";
 import { buildCheckoutWhatsAppUrl } from "@/lib/whatsapp";
 import { clearShippingDraft, deliveryStepHref, parseDeliveryChoice, useShippingDraft, validateShippingAddress, type DeliveryMethod } from "@/lib/checkout/delivery-choice";
+import { saveOrderedCart } from "@/lib/checkout/ordered-cart";
 import { SHIPPING_CARRIER } from "@/lib/checkout/carriers";
 import { FREE_SHIPPING_QUOTE_KEY, freeShippingMissing } from "@/lib/checkout/free-shipping";
 import { FreeShippingProgress } from "@/components/free-shipping-progress";
@@ -100,6 +101,8 @@ function CheckoutContent() {
   const shippingRequired = form.deliveryMethod === "shipping";
   // Owner decision 10/12/2026: from the free shipping amount (cash price) Andreani is free and needs no rate or quotation.
   const freeShipping = shippingRequired && freeShippingMissing(getWebTransferSubtotal(items)) === 0;
+  // Only a quoted shipping needs the security check before the final button: «Calcular envío» starts the session.
+  const quotesShipping = shippingRequired && !freeShipping;
   const selectedQuoteKey = freeShipping ? FREE_SHIPPING_QUOTE_KEY : chosenRateKey;
   // An approved quotation is the cash price plus shipping: one payment.
   const payment: CheckoutPayment = approvedTotal === null && (paymentChoice !== "mp-cuotas" || mercadoPago.installments) ? paymentChoice : "mp-contado";
@@ -194,6 +197,7 @@ function CheckoutContent() {
 
       void trackCreatedOrder(createdOrder.id, createdOrder.total);
       countOrderPlaced("web");
+      saveOrderedCart(createdOrder.id, items);
       setOpeningReceipt(true);
       clearCart();
       clearShippingDraft();
@@ -362,6 +366,7 @@ function CheckoutContent() {
                       <FreeShippingProgress cashSubtotal={getWebTransferSubtotal(items)} />
                       {freeShipping ? null : <>
                       <p className={styles.muted}>El costo del envío depende del destino. Lo calculamos con las tarifas del local.</p>
+                      <CheckoutCaptcha onToken={setCaptchaToken} />
                       <button type="button" disabled={isSubmitting} onClick={calculateShipping} className={styles.secondary}>Calcular envío</button>
                       {shippingError ? <p role="alert" className={styles.alert}>{shippingError}</p> : null}
                       {shippingQuote?.status === "available" ? <label className={styles.field}><span>Tarifa disponible</span>
@@ -407,7 +412,7 @@ function CheckoutContent() {
                   {mercadoPagoDown ? null : <div><span>Pago</span><span>{paymentLabel}</span></div>}
                 </CheckoutSummaryLines>
 
-                <CheckoutCaptcha onToken={setCaptchaToken} />
+                {quotesShipping ? null : <CheckoutCaptcha onToken={setCaptchaToken} />}
                 {submitError ? (
                   <div id="checkout-feedback" ref={feedbackRef} role="alert" tabIndex={-1} className={styles.alert}>
                     {submitError}
