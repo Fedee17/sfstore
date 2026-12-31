@@ -1,7 +1,7 @@
 import { CheckoutError, isUuid } from "../checkout/contract.ts";
 import { MAX_INSTALLMENTS } from "../products/commercial-pricing.ts";
 import { contadoPreference, expiredPreference, financedOrder, isMercadoPagoEnabled, settleMercadoPagoOrder, settleMercadoPagoPayment,
-  isMercadoPagoChargeId, verifyWebhookSignature, type MercadoPagoOrder, type MercadoPagoOrderRecord, type MercadoPagoPaymentRecord, type SettlementDeps, type SettlementOutcome } from "./mercadopago.ts";
+  isMercadoPagoChargeId, verifyWebhookSignature, type MercadoPagoOrder, type MercadoPagoOrderDetail, type MercadoPagoOrderRecord, type MercadoPagoPaymentRecord, type SettlementDeps, type SettlementOutcome } from "./mercadopago.ts";
 
 // Request handlers mounted in app/api/mercadopago/*. They answer 410 until both switches are on: server environment
 // (MERCADOPAGO_PAYMENTS_ENABLED=1 with credentials) and checkout_payment_settings.mercadopago_enabled in the database.
@@ -12,6 +12,7 @@ export type MercadoPagoDeps = {
   nowMs: () => number;
   authorizeBuyer: () => Promise<string | null>;
   rpc: (name: string, args: Record<string, unknown>) => Promise<unknown>; // Supabase service role, throws Error(message) on error.
+  orderDetail: (orderId: string) => Promise<MercadoPagoOrderDetail | null>; // Only for orders loadBuyerOrder already authorized.
   createPreference: (body: ReturnType<typeof contadoPreference>) => Promise<{ id?: string; init_point?: string }>;
   expirePreference: (id: string, body: ReturnType<typeof expiredPreference>) => Promise<void>;
   createOrder: (request: ReturnType<typeof financedOrder>) => Promise<MercadoPagoOrderRecord>; // A failed charge (HTTP 402) still returns its order.
@@ -62,6 +63,12 @@ async function loadBuyerOrder(deps: MercadoPagoDeps, orderId: unknown): Promise<
   return { ...order, preferenceUrl: typeof url === "string" && url.startsWith("https://") ? url : null };
 }
 
+/** Extra data for Mercado Pago's fraud checks: if it cannot be read, the order is charged without it. */
+const readDetail = (deps: MercadoPagoDeps, orderId: unknown) => deps.orderDetail(String(orderId)).catch(() => {
+  console.error("[mercadopago] order detail unavailable: charging without it");
+  return null;
+});
+
 function toOrder(value: unknown): MercadoPagoOrder | null {
   const row = value as { reference?: unknown; priceMode?: unknown; total?: unknown; expiresAt?: unknown } | null;
   const total = Number(row?.total);
@@ -78,7 +85,7 @@ export async function handleCreatePreference(request: Request, deps: MercadoPago
     const order = await loadBuyerOrder(deps, body.orderId);
     if (order.mode !== "contado") throw new CheckoutError("PAYMENT_MODE_MISMATCH", 409);
     if (order.preferenceUrl) return Response.json({ url: order.preferenceUrl }, { headers: noStore });
-    const preference = await deps.createPreference(contadoPreference(order, deps.env.NEXT_PUBLIC_SITE_URL ?? "", String(body.orderId)));
+    const preference = await deps.createPreference(contadoPreference(order, deps.env.NEXT_PUBLIC_SITE_URL ?? "", String(body.orderId), await readDetail(deps, body.orderId)));
     if (typeof preference.init_point !== "string" || !preference.init_point.startsWith("https://") || typeof preference.id !== "string") throw new CheckoutError("PAYMENT_UNAVAILABLE", 502);
     await deps.rpc("record_checkout_mercadopago_preference", { p_order_id: body.orderId, p_preference_id: preference.id, p_init_point: preference.init_point });
     return Response.json({ url: preference.init_point }, { headers: noStore });
@@ -96,9 +103,10 @@ export async function handleCardPayment(request: Request, deps: MercadoPagoDeps)
     if (typeof installments !== "number" || !Number.isInteger(installments) || installments < 2 || installments > MAX_INSTALLMENTS) throw new CheckoutError("PAYMENT_INSTALLMENTS_INVALID", 400);
     const email = typeof body.payerEmail === "string" && body.payerEmail.length <= 254 && /^\S+@\S+\.\S+$/.test(body.payerEmail) ? body.payerEmail : null;
     if (!email || typeof body.token !== "string" || typeof body.paymentMethodId !== "string") throw new CheckoutError("PAYMENT_INVALID_REQUEST", 400);
+    const detail = await readDetail(deps, body.orderId);
     let orderRequest: ReturnType<typeof financedOrder>;
     try {
-      orderRequest = financedOrder(order, { token: body.token, installments, paymentMethodId: body.paymentMethodId, payerEmail: email });
+      orderRequest = financedOrder(order, { token: body.token, installments, paymentMethodId: body.paymentMethodId, payerEmail: email }, detail);
     } catch { throw new CheckoutError("PAYMENT_INVALID_REQUEST", 400); }
     const created = await deps.createOrder(orderRequest);
     // Confirm through the same path as the webhook: re-read the order and match it against the stored order.
