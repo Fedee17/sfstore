@@ -18,6 +18,10 @@ export const mercadoPagoUiStubs = {
     checkoutRequestPayment: p => ({ paymentMethod: 'mercadopago', priceMode: p === 'mp-cuotas' ? 'financiado' : 'contado' }),
   },
   '@/lib/whatsapp': { buildWhatsAppUrl: () => '/synthetic-whatsapp', buildCheckoutWhatsAppUrl: () => '/synthetic-whatsapp' },
+  // Recovery of an unpaid order (31/12/2026) has its own tests (checkout-payment-recovery).
+  '@/lib/checkout/contract': { isUuid: value => /^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(value ?? '') },
+  '@/lib/checkout/ordered-cart': { saveOrderedCart: () => {} },
+  '@/components/checkout-buy-again': { CheckoutBuyAgain: () => null },
   '@/components/mercadopago-payment': { MercadoPagoPayment: () => null },
   '@/lib/payments/mercadopago-browser': { mercadoPagoCheckoutUrl: async () => { throw Error('Unexpected Mercado Pago redirect'); } },
   '@/components/checkout-paid-thanks': { CheckoutPaidThanks: ({ message, children }) => createElement('section', null, createElement('h1', null, '¡Gracias por tu compra!'), createElement('p', null, message), children) },

@@ -1,4 +1,5 @@
 import { ARGENTINA_PROVINCES } from "./argentina.ts";
+import { normalizePostalCode } from "./postal-code-format.ts";
 
 /** Owner decision 04/12/2026: the product page quotes Andreani from the postal code alone. Shared by the quoter,
  *  its endpoint and the delivery step; the code → province table stays on the server (services/shipping-quoter.ts). */
@@ -7,13 +8,6 @@ export type QuoterResult =
   | { status: "quotation_required"; postalCode: string; province: string }
   | { status: "choose_province"; postalCode: string; provinces: string[] };
 export type QuoterDestination = { postalCode: string; province: string };
-
-/** 4 digits, or a full CPA (letter, 4 digits, 3 letters) reduced to its 4 digits. Anything else is null. */
-export function normalizePostalCode(input: string): string | null {
-  const value = input.trim();
-  if (/^\d{4}$/.test(value)) return value;
-  return /^[a-z]\d{4}[a-z]{3}$/i.test(value) ? value.slice(1, 5) : null;
-}
 
 export function isArgentinaProvince(value: unknown): value is string {
   return ARGENTINA_PROVINCES.some(province => province === value);

@@ -2,7 +2,8 @@
 
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { brand } from "@/lib/brand";
-import { normalizePostalCode, rememberQuoterDestination, type QuoterResult } from "@/lib/checkout/postal-code";
+import { rememberQuoterDestination, type QuoterResult } from "@/lib/checkout/postal-code";
+import { normalizePostalCode } from "@/lib/checkout/postal-code-format";
 import { notifyQuoterDestination, useQuoterDestination } from "@/lib/checkout/quoter-destination";
 import { formatExactPesos } from "@/lib/web-transfer-pricing";
 import styles from "./shipping-quoter.module.css";

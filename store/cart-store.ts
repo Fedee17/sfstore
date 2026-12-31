@@ -97,6 +97,10 @@ function withTotals(items: CartItem[]) {
     ...calculateTotals(items),
   };
 }
+/** Stored lines (this browser's cart or its last order) that are still readable; anything else is dropped. */
+export function readCartLines(rows: unknown): CartItem[] {
+  return Array.isArray(rows) ? rows.filter(item => item && typeof item.productId === "string" && Number.isSafeInteger(item.quantity) && item.quantity > 0).map(withCashPrice) : [];
+}
 export const cartItemKey = (item: Pick<CartItem, "productId" | "comboConnector">) => commercialLineKey(item.productId, item.comboConnector);
 function stockChecked(current: CartItem[], next: CartItem[]) { return withTotals(fitsComponentInventory(next) ? next : current); }
 
@@ -269,13 +273,13 @@ export const useCartStore = create<CartState>()(
       version: 2,
       migrate: (persisted) => {
         const previous=persisted as {items?:CartItem[]};
-        const items=Array.isArray(previous?.items)?previous.items.filter(p=>p && typeof p.productId==="string"&&Number.isSafeInteger(p.quantity)&&p.quantity>0).map(withCashPrice):[];
+        const items=readCartLines(previous?.items);
         return { ...withTotals(items), invalidPriceNotice: items.some(item => !hasValidWebPrice(item.price)) };
       },
       // Runs for the CURRENT storage version too: migrate alone skips those carts.
       merge: (persisted, current) => {
         const previous = persisted as { items?: CartItem[]; invalidPriceNotice?: boolean } | undefined;
-        const rows = Array.isArray(previous?.items) ? previous.items.filter(item => item && typeof item.productId === "string" && Number.isSafeInteger(item.quantity) && item.quantity > 0).map(withCashPrice) : [];
+        const rows = readCartLines(previous?.items);
         return { ...current, ...withTotals(rows), invalidPriceNotice: previous?.invalidPriceNotice === true || rows.some(item => !hasValidWebPrice(item.price)) };
       },
       partialize: ({ items, totalItems, subtotal, invalidPriceNotice }) => ({ items, totalItems, subtotal, invalidPriceNotice }),

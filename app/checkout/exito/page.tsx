@@ -5,6 +5,8 @@ import { TransferAlias } from "@/components/transfer-alias";
 import { getBuyerCheckoutReceipt } from "@/services/checkout-buyer-receipt";
 import { CheckoutPaymentReportForm } from "@/components/checkout-payment-report-form";
 import { MercadoPagoPayment } from "@/components/mercadopago-payment";
+import { CheckoutBuyAgain } from "@/components/checkout-buy-again";
+import { isUuid } from "@/lib/checkout/contract";
 import { CheckoutPaidThanks } from "@/components/checkout-paid-thanks";
 import { CheckoutFollowUp } from "@/components/checkout-follow-up";
 import { CheckoutComboOffer } from "@/components/checkout-combo-offer";
@@ -25,9 +27,14 @@ const pickupInfo=(order:Receipt)=>order.shipping_method==="pickup"?<div classNam
 // Paid receipts only (approved «Pago confirmado» mockup, 02/12/2026): order follow-up and the 24 h «Combinalo con» offer.
 const followUp=(order:Receipt)=><CheckoutFollowUp pickup={order.shipping_method==="pickup"} carrier={order.shipping_carrier} paidAt={order.paid_at} shipment={order.shipment}/>;
 const comboOffer=(order:Receipt)=>order.offer?<CheckoutComboOffer expiresAt={order.offer.expiresAt} offers={order.offer.items.map(item=>({offerId:item.id,product:item.product,notes:perfumeCardNotes(item.product)}))}/>:null;
-export default async function CheckoutSuccessPage({searchParams}:{searchParams:Promise<{order?:string;number?:string;total?:string}>}) {
- const order=await getBuyerCheckoutReceipt((await searchParams).order??"");
- if(order?.payment_method==="mercadopago") return mercadoPagoReceipt(order);
+const orderWhatsApp=(orderNumber:string,className:string)=><a className={className} href={buildWhatsAppUrl(`Hola SFSTORE, tengo una consulta sobre el pedido ${orderNumber}.`)} target="_blank" rel="noopener noreferrer">Consultar por WhatsApp<span className="sr-only"> (se abre en una pestaña nueva)</span></a>;
+type ReturnQuery = {order?:string;status?:string|string[];collection_status?:string|string[]};
+export default async function CheckoutSuccessPage({searchParams}:{searchParams:Promise<ReturnQuery>}) {
+ const query=await searchParams;
+ const order=await getBuyerCheckoutReceipt(query.order??"");
+ if(order?.payment_method==="mercadopago") return mercadoPagoReceipt(order,[query.status,query.collection_status].flat().includes("approved"));
+ // Another browser, or a lost session: the order exists but only its own buyer session can read it.
+ if(!order&&isUuid(query.order)) return frame(<div className={`${styles.panel} ${styles.empty}`}><h1>No podemos mostrar tu pedido acá</h1><p>Los pedidos se ven en el navegador donde compraste. Si ya pagaste, no pagues de nuevo: abrilo ahí o escribinos y lo revisamos.</p><div>{orderWhatsApp(`SF-${query.order}`,styles.primary)}</div></div>);
  if(!order||order.payment_method!=="transfer") return frame(<div className={`${styles.panel} ${styles.empty}`}><h1>Revisá el estado de tu pedido</h1><p>No hay un pedido autorizado para mostrar. No realices una transferencia sin confirmar su estado con la tienda.</p><div><a href={buildWhatsAppUrl("Hola SFSTORE, tengo un pedido y no veo los datos de pago. ¿Me ayudan?")} target="_blank" rel="noopener noreferrer" className={styles.primary}>Consultar por WhatsApp<span className="sr-only"> (se abre en una pestaña nueva)</span></a><Link href="/carrito" className={styles.secondary}>Volver al carrito</Link></div></div>);
  const paid=order.payment_status==="paid";const reported=order.report?.status==="pending";
  const awaitingAccreditation=order.state==="confirmed"&&!paid;
@@ -44,21 +51,25 @@ export default async function CheckoutSuccessPage({searchParams}:{searchParams:P
  <dl className={styles.amount}><dt>Total a transferir</dt><dd>{formatExactPesos(order.total)}</dd></dl><TransferAlias />
  <CheckoutPaymentReportForm orderId={order.id} operationKey={order.report?.operation_key}/></div>}
  {order.report&&order.report.status!=="uploading"?<a className={styles.back} href={`/api/checkout/payment-proof/${order.id}`}>Consultar comprobante privado</a>:null}
- {pickupInfo(order)}<div className={styles.muted}><p className="mt-3">Guardá esta ventana y el número de pedido para el seguimiento. Un mensaje por WhatsApp no reemplaza el aviso de pago en esta pantalla.</p><p className="mt-3"><a className={styles.back} href={buildWhatsAppUrl(`Hola SFSTORE, tengo una consulta sobre el pedido ${order.order_number}.`)} target="_blank" rel="noopener noreferrer">Consultar por WhatsApp<span className="sr-only"> (se abre en una pestaña nueva)</span></a></p></div><Link href="/carrito" className={styles.back}>Volver al carrito</Link></>);
+ {pickupInfo(order)}<div className={styles.muted}><p className="mt-3">Guardá esta ventana y el número de pedido para el seguimiento. Un mensaje por WhatsApp no reemplaza el aviso de pago en esta pantalla.</p><p className="mt-3">{orderWhatsApp(order.order_number,styles.back)}</p></div><Link href="/carrito" className={styles.back}>Volver al carrito</Link></>);
 }
 
-// Mercado Pago orders (26/11/2026): the status comes from the database (webhook or card payment confirmation).
-function mercadoPagoReceipt(order: Receipt) {
+// Mercado Pago orders (26/11/2026): the status comes from the database (webhook or card payment confirmation). An
+// approved return in the URL never counts as paid: it only stops offering a second payment while the confirmation arrives.
+function mercadoPagoReceipt(order: Receipt, returnedApproved: boolean) {
  const paid=order.payment_status==="paid";const closed=["expired","cancelled"].includes(order.state)||(order.expired&&!paid);
  const installments=order.price_mode==="financiado";
  const panel=<div className={styles.panel}><div><h2>Número de pedido</h2><p className={styles.orderNumber}>{order.order_number}</p></div>
  <p>Total {installments?"en cuotas (precio de lista)":"en un pago (precio de contado)"}: {formatExactPesos(order.total)}.</p>
  {receiptLines(order)}</div>;
  if(paid) return frame(<CheckoutPaidThanks firstName={order.first_name} orderNumber={order.order_number} message="Mercado Pago acreditó tu pago y tu pedido quedó confirmado. Ya lo estamos preparando." paidWith={<>Total pagado {installments?"en cuotas":"en un pago"} con Mercado Pago: <span className={styles.receiptPrice}>{formatExactPesos(order.total)}</span>.</>} pickup={pickupInfo(order)} followUp={followUp(order)} offer={comboOffer(order)}>{receiptLines(order)}</CheckoutPaidThanks>);
- return frame(<><h1>{closed?"Reserva finalizada":"Completá el pago"}</h1>
+ if(closed) return frame(<><h1>{order.state==="cancelled"?"Pedido cancelado":"Tu reserva venció"}</h1>
+ <div className={styles.panel}><p>{order.state==="cancelled"?"Este pedido ya no se puede pagar.":"El plazo para pagar terminó y liberamos los productos."} Si llegaste a pagar, escribinos: revisamos cada pago.</p>
+ <CheckoutBuyAgain orderId={order.id}/>{orderWhatsApp(order.order_number,styles.secondary)}</div>
+ {panel}</>);
+ return frame(<><h1>{returnedApproved?"Estamos confirmando tu pago":installments?"Completá el pago":"Todavía no recibimos tu pago"}</h1>
+ <div className={styles.panel}><MercadoPagoPayment orderId={order.id} mode={installments?"financiado":"contado"} total={order.total} confirming={returnedApproved}/>
+ {returnedApproved?null:<p>{installments?"Pagá con tarjeta de crédito en 2 o 3 cuotas.":"Pagá con dinero en cuenta o cualquier tarjeta en un pago."} Te reservamos los productos hasta el {formatReservationDeadline(order.expiresAt)}.</p>}</div>
  {panel}
- {closed?<p className={styles.info}>La reserva venció sin un pago aprobado. Si pagaste igual, escribinos: revisamos cada pago antes de devolverlo o confirmarlo.</p>
-  :<div className={styles.panel}><p>{installments?"Pagá con tarjeta de crédito en 2 o 3 cuotas.":"Pagá en Mercado Pago con dinero en cuenta o cualquier tarjeta en un pago."} Reservamos tus productos hasta el {formatReservationDeadline(order.expiresAt)}. Si ya pagaste, esperá unos segundos: el pedido se confirma cuando Mercado Pago acredita el pago.</p>
-  <MercadoPagoPayment orderId={order.id} mode={installments?"financiado":"contado"} total={order.total}/></div>}
- </>);
+ {orderWhatsApp(order.order_number,styles.secondary)}</>);
 }
