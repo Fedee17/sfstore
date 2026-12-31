@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import styles from "./home-featured.module.css";
-import { reducedMotionQuery, useCarouselPause, useCarouselRotation } from "@/components/use-carousel-rotation";
+import { reducedMotionQuery, useCarouselDrift, useCarouselPause, useCarouselRotation } from "@/components/use-carousel-rotation";
 
 const tabletQuery = "(min-width: 768px)";
 
@@ -20,76 +20,26 @@ function getColumns(layout: "featured" | "ritual") {
   return window.matchMedia(tabletQuery).matches ? 3 : 2;
 }
 
-function nextSlide(index: number, direction: number, last: number, loop: boolean) {
-  if (loop) {
-    if (index < 0 || index > last) return { index, animate: true };
-    return { index: index + direction, animate: true };
-  }
-  const next = Math.min(index, last) + direction;
-  if (next > last) return { index: 0, animate: false };
-  if (next < 0) return { index: last, animate: false };
-  return { index: next, animate: true };
-}
-
-export function HomeFeaturedCarousel({ cards, previews, layout = "featured", onRotationEnd }: { cards: ReactNode[]; previews?: ReactNode[]; layout?: "featured" | "ritual"; onRotationEnd?: () => void }) {
+export function HomeFeaturedCarousel({ cards, layout = "featured", onRotationEnd }: { cards: ReactNode[]; layout?: "featured" | "ritual"; onRotationEnd?: () => void }) {
   const trackId = useId();
   const columns = useSyncExternalStore(subscribeToLayout, () => getColumns(layout), () => 0);
   const carousel = useRef<HTMLDivElement>(null);
   const viewport = useRef<HTMLDivElement>(null);
   const track = useRef<HTMLDivElement>(null);
-  const [slide, setSlide] = useState({ index: 0, animate: false });
   const [visible, setVisible] = useState(false);
   const [hovering, setHovering] = useState(false);
-  // Owner request 10/12: touching a carousel only pauses it; it slides on by itself again after 8 s without use.
-  const { stopped, hold, pause } = useCarouselPause(8000);
+  // Owner requests 10/12 and 31/12: touching a carousel only pauses it, and it slides on again soon after.
+  const { stopped, hold, pause } = useCarouselPause(3000);
   const enabled = columns > 0 && cards.length > columns;
-  const swipe = enabled && (columns === 1 || columns === 2);
-  const arrows = enabled && (!swipe || layout === "ritual");
-  const loop = arrows && !swipe && previews?.length === cards.length;
-  const last = loop ? cards.length - 1 : enabled ? cards.length - columns : 0;
-  const index = loop ? Math.max(-1, Math.min(slide.index, cards.length)) : Math.max(0, Math.min(slide.index, last));
-  const offset = loop ? columns + 1 : 0;
-  const entries = cards.map((card, position) => ({ card, position, key: `product-${position}` }));
-  if (loop) {
-    const before = Array.from({ length: offset }, (_, position) => ({
-      card: previews[(cards.length - offset + position) % cards.length],
-      position: position - offset,
-      key: `before-${position}`,
-    }));
-    const after = Array.from({ length: offset }, (_, position) => ({
-      card: previews[position % cards.length],
-      position: cards.length + position,
-      key: `after-${position}`,
-    }));
-    entries.unshift(...before);
-    entries.push(...after);
-  }
-
-  /** In swipe mode the visible slide is wherever the finger left the scroll, not the last programmatic index. */
-  function swipedIndex() {
-    const current = viewport.current;
-    const first = track.current?.children[0] as HTMLElement | undefined;
-    const second = track.current?.children[1] as HTMLElement | undefined;
-    const stride = first && second ? second.offsetLeft - first.offsetLeft : 0;
-    return swipe && current && stride > 0 ? Math.round(current.scrollLeft / stride) : null;
-  }
-
-  function move(direction: number) {
-    const visibleIndex = swipedIndex();
-    setSlide(previous => nextSlide(visibleIndex ?? previous.index, direction, last, loop));
-  }
-
-  function syncSwipedSlide() {
-    const visibleIndex = swipedIndex();
-    if (visibleIndex !== null) setSlide(previous => previous.index === visibleIndex ? previous : { index: visibleIndex, animate: false });
-  }
+  // Phones with two cards in view have no arrows: the cards move by themselves and with the finger.
+  const arrows = enabled && (columns !== 2 || layout === "ritual");
 
   // A carousel that hands over at its end (Ritual Matero tabs) also waits on screen when its cards fit without rotating.
   const handsOver = Boolean(onRotationEnd) && columns > 0;
   const rotates = enabled || handsOver;
   useEffect(() => {
     if (!rotates || !carousel.current) return;
-    const observer = new IntersectionObserver(([entry]) => setVisible(entry.intersectionRatio >= 0.55), { threshold: 0.55 });
+    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), { threshold: 0.3 });
     observer.observe(carousel.current);
     return () => observer.disconnect();
   }, [rotates]);
@@ -117,67 +67,39 @@ export function HomeFeaturedCarousel({ cards, previews, layout = "featured", onR
     return () => { observer.disconnect(); cancelAnimationFrame(frame); };
   }, []);
 
-  // Owner report 01/12: first move 1.5 s after entering the view, then every 4 s. Owner request 01/12: at the last slide a
-  // carousel with onRotationEnd hands over (the next Ritual Matero tab) instead of going back to the first one.
-  useCarouselRotation(rotates && visible && !hovering && !stopped, () => {
-    if (onRotationEnd && (!enabled || (!loop && index >= last))) return onRotationEnd();
-    setSlide(previous => nextSlide(previous.index, 1, last, loop));
-  }, 4000, 1500);
-
-  useEffect(() => {
-    if (!swipe || !viewport.current || !track.current) return;
-    const first = track.current.children[0] as HTMLElement;
-    const current = track.current.children[index] as HTMLElement;
-    viewport.current.scrollTo({ left: current.offsetLeft - first.offsetLeft, behavior: slide.animate ? "smooth" : "instant" });
-  }, [swipe, index, slide]);
+  const moving = visible && !hovering && !stopped;
+  const { turn } = useCarouselDrift({ scroller: viewport, track, enabled, active: moving, onEnd: onRotationEnd });
+  // Owner request 01/12: Ritual Matero goes on to the next tab also when the cards of this one fit without moving.
+  useCarouselRotation(handsOver && !enabled && moving, () => onRotationEnd?.(), 4000);
 
   return (
     <div
       ref={carousel}
       className={styles.carousel}
       data-rotating-layout={enabled || undefined}
-      data-swipe={swipe || undefined}
       data-layout={layout}
       data-price-reveal={priceReveal}
-      onMouseEnter={() => setHovering(true)}
-      onMouseLeave={() => setHovering(false)}
+      onPointerEnter={event => { if (event.pointerType === "mouse") setHovering(true); }}
+      onPointerLeave={() => setHovering(false)}
       // Keyboard focus inside keeps it still until focus leaves (WCAG 2.2.2); a tap or click only pauses it.
       onFocusCapture={event => { if (event.target.matches(":focus-visible")) hold(); }}
       onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) pause(); }}
       onPointerDown={pause}
     >
       {arrows && (
-        <button type="button" className={styles.previous} aria-label="Producto anterior" aria-controls={trackId} onClick={() => move(-1)}>
+        <button type="button" className={styles.previous} aria-label="Producto anterior" aria-controls={trackId} onClick={() => turn(-1)}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>
         </button>
       )}
       <div className={styles.window}>
-       <div ref={viewport} className={styles.viewport} onScrollEnd={swipe ? syncSwipedSlide : undefined}>
-        <div
-          ref={track}
-          id={trackId}
-          className={styles.track}
-          data-animate={arrows && slide.animate && index === slide.index || undefined}
-          style={{ "--featured-index": index + offset } as CSSProperties}
-          onTransitionEnd={event => {
-            if (!loop || event.target !== track.current || event.propertyName !== "transform") return;
-            setSlide(previous => {
-              if (previous.index >= cards.length) return { index: 0, animate: false };
-              if (previous.index < 0) return { index: cards.length - 1, animate: false };
-              return previous;
-            });
-          }}
-        >
-          {entries.map(({ card, position, key }) => {
-            const peripheral = arrows && !swipe && (position < index || position >= index + columns);
-            return <div key={key} inert={peripheral} aria-hidden={peripheral || undefined}
-              data-peripheral={peripheral || undefined}>{card}</div>;
-          })}
+       <div ref={viewport} className={styles.viewport}>
+        <div ref={track} id={trackId} className={styles.track}>
+          {cards.map((card, position) => <div key={position}>{card}</div>)}
         </div>
        </div>
       </div>
       {arrows && (
-        <button type="button" className={styles.next} aria-label="Producto siguiente" aria-controls={trackId} onClick={() => move(1)}>
+        <button type="button" className={styles.next} aria-label="Producto siguiente" aria-controls={trackId} onClick={() => turn(1)}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
         </button>
       )}

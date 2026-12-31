@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { AddToCartButton } from "@/components/add-to-cart-button";
-import { reducedMotionQuery, useCarouselPause, useCarouselRotation } from "@/components/use-carousel-rotation";
+import { reducedMotionQuery, useCarouselDrift, useCarouselPause } from "@/components/use-carousel-rotation";
 import { brand, brandLinks } from "@/lib/brand";
 import { getHomeCardPricing } from "@/lib/catalog/home-card-presentation";
 import type { HomeReel } from "@/lib/instagram/home-reels";
@@ -33,12 +33,12 @@ function ReelProduct({ entry: { product, available } }: { entry: HomeReel["produ
   );
 }
 
-/** Two products at a time (owner request 30/12), sliding on by themselves until the visitor points at, touches or focuses them. */
+/** Two products at a time (owner request 30/12), sliding slowly by themselves (31/12) until the visitor points at, touches or focuses them. */
 function ReelProducts({ products }: { products: HomeReel["products"] }) {
   const track = useRef<HTMLUListElement>(null);
   const [visible, setVisible] = useState(false);
   const [hovering, setHovering] = useState(false);
-  const { stopped, hold, pause } = useCarouselPause(8000);
+  const { stopped, hold, pause } = useCarouselPause(3000);
   const moves = products.length > 2;
 
   useEffect(() => {
@@ -48,17 +48,7 @@ function ReelProducts({ products }: { products: HomeReel["products"] }) {
     return () => observer.disconnect();
   }, []);
 
-  function turn(direction: 1 | -1) {
-    const list = track.current;
-    if (!list) return;
-    const [first, second] = list.children as unknown as HTMLElement[];
-    const step = second.offsetLeft - first.offsetLeft;
-    const at = Math.round(list.scrollLeft / step);
-    const last = products.length - 2;
-    const next = direction > 0 ? (at >= last ? 0 : Math.min(at + 2, last)) : (at <= 0 ? last : Math.max(at - 2, 0));
-    list.scrollTo({ left: next * step, behavior: window.matchMedia(reducedMotionQuery).matches ? "auto" : "smooth" });
-  }
-  useCarouselRotation(moves && visible && !hovering && !stopped, () => turn(1));
+  const { turn } = useCarouselDrift({ scroller: track, track, enabled: moves, active: visible && !hovering && !stopped });
 
   return (
     <div onPointerEnter={event => { if (event.pointerType === "mouse") setHovering(true); }} onPointerLeave={() => setHovering(false)} onPointerDown={pause}
@@ -66,11 +56,11 @@ function ReelProducts({ products }: { products: HomeReel["products"] }) {
       <div className={styles.count}>
         <p>En este video{products.length > 1 ? `: ${products.length} productos` : ""}</p>
         {moves ? <div className={styles.turns}>
-          <button type="button" className={styles.arrow} aria-label="Productos anteriores" onClick={() => turn(-1)}><Icon name="previous" /></button>
-          <button type="button" className={styles.arrow} aria-label="Más productos" onClick={() => turn(1)}><Icon name="next" /></button>
+          <button type="button" className={styles.arrow} aria-label="Productos anteriores" onClick={() => turn(-2)}><Icon name="previous" /></button>
+          <button type="button" className={styles.arrow} aria-label="Más productos" onClick={() => turn(2)}><Icon name="next" /></button>
         </div> : null}
       </div>
-      <ul ref={track} aria-label="Productos de este video" className={styles.products} data-many={products.length > 1 || undefined}>{products.map(entry => <ReelProduct key={entry.product.id} entry={entry} />)}</ul>
+      <ul ref={track} aria-label="Productos de este video" className={styles.products} data-many={products.length > 1 || undefined} data-moves={moves || undefined}>{products.map(entry => <ReelProduct key={entry.product.id} entry={entry} />)}</ul>
     </div>
   );
 }

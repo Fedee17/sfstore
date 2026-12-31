@@ -23,17 +23,15 @@
 
 .carousel { --arrow-offset:-27px; position:relative; }
 .track { --columns:2; --gap:12px; display:grid; grid-template-columns:repeat(var(--columns),minmax(0,1fr)); gap:var(--gap); }
-.carousel[data-rotating-layout] .viewport { overflow:clip; padding-block:3px 7px; }
+.carousel[data-rotating-layout] .viewport { position:relative; overflow:auto hidden; contain:paint; padding-block:3px 7px; overscroll-behavior-inline:contain; scrollbar-width:none; }
 .carousel[data-rotating-layout] .track {
+  position:relative;
   grid-template-columns:none;
   grid-auto-flow:column;
   grid-auto-columns:calc((100% + var(--gap)) / var(--columns) - var(--gap));
-  transform:translateX(calc(-1 * var(--featured-index) * (100% + var(--gap)) / var(--columns)));
 }
-.carousel[data-swipe] .viewport { position:relative; overflow:auto hidden; contain:paint; overscroll-behavior-inline:contain; scroll-snap-type:x mandatory; scrollbar-width:none; }
-.carousel[data-swipe] .track { transform:none; }
-.carousel[data-swipe] .track > div { scroll-snap-align:start; }
-.track[data-animate] { transition:transform 680ms cubic-bezier(.22,.72,.27,1); }
+/* Room to scroll for the endless loop (components/use-carousel-rotation.ts). */
+.carousel[data-rotating-layout] .track::after { position:absolute; inset:0 auto auto 0; inline-size:var(--carousel-room, 0); block-size:1px; pointer-events:none; content:""; }
 .previous, .next {
   position:absolute; z-index:2; top:50%; display:grid; place-items:center;
   width:44px; height:44px; transform:translateY(-50%);
@@ -89,9 +87,6 @@
   .section { padding-block: 8px; }
   .section .sectionTitle { font-size: 27px; }
 }
-@media(prefers-reduced-motion:reduce) {
-  .track[data-animate] { transition:none; }
-}
 /* No background of its own: the page background spans the whole Home, without the botanical corner photo (owner request 20/11). */
 .discovery { position: relative; isolation: isolate; color: var(--boutique-ink); padding-block: .5rem; }
 .discovery .sectionTitle {
@@ -118,15 +113,15 @@
   .carousel[data-layout="ritual"] .track { --columns: 2; }
 }
 @media (768px <= width < 1024px) {
-  .carousel[data-layout="ritual"][data-swipe] { --arrow-offset: 0px; padding-inline: 48px; }
+  .carousel[data-layout="ritual"][data-rotating-layout] { --arrow-offset: 0px; padding-inline: 48px; }
 }
 /* Phones: the horizontal Ritual card takes the full width and the arrows go below it (owner request 20/11). */
 @media (width < 768px) {
-  .carousel[data-layout="ritual"][data-swipe] { display: grid; grid-template-columns: 1fr 44px 12px 44px 1fr; }
-  .carousel[data-layout="ritual"][data-swipe] .window { grid-column: 1 / -1; grid-row: 1; min-width: 0; }
-  .carousel[data-layout="ritual"][data-swipe] :is(.previous, .next) { position: static; grid-row: 2; transform: none; margin-block-start: 4px; }
-  .carousel[data-layout="ritual"][data-swipe] .previous { grid-column: 2; }
-  .carousel[data-layout="ritual"][data-swipe] .next { grid-column: 4; }
+  .carousel[data-layout="ritual"][data-rotating-layout] { display: grid; grid-template-columns: 1fr 44px 12px 44px 1fr; }
+  .carousel[data-layout="ritual"][data-rotating-layout] .window { grid-column: 1 / -1; grid-row: 1; min-width: 0; }
+  .carousel[data-layout="ritual"][data-rotating-layout] :is(.previous, .next) { position: static; grid-row: 2; transform: none; margin-block-start: 4px; }
+  .carousel[data-layout="ritual"][data-rotating-layout] .previous { grid-column: 2; }
+  .carousel[data-layout="ritual"][data-rotating-layout] .next { grid-column: 4; }
 }
 
 /* Owner request 10/12: «¿Cómo querés oler?» on the dark olive band of the boutique mockup, edge to edge; the cards stay light. */

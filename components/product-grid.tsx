@@ -82,12 +82,11 @@ export function ProductImage({ product, compact = false, loading = "lazy", isola
   </div>;
 }
 
-export function ProductCard({ product, label, featured = false, directPurchase = !featured, preview = false, recommendation, featuredPricing, compact = false, from = false, presentation, hideLabel = false, imageLoading, onImageError, homeLayout, isolatedPhoto, pricePanel }: {
+export function ProductCard({ product, label, featured = false, directPurchase = !featured, recommendation, featuredPricing, compact = false, from = false, presentation, hideLabel = false, imageLoading, onImageError, homeLayout, isolatedPhoto, pricePanel }: {
   product: CardProduct;
   label: string;
   featured?: boolean;
   directPurchase?: boolean;
-  preview?: boolean;
   recommendation?: string | null;
   featuredPricing?: CardPricing | null;
   compact?: boolean;
@@ -132,7 +131,7 @@ export function ProductCard({ product, label, featured = false, directPurchase =
 
   return (
     <article className={styles.card} data-featured={featured || undefined} data-presentation={presentation} data-home-layout={homeLayout} data-boutique-card={boutiqueCard || undefined} data-product-slug={product.slug}>
-      {!preview && (!featured || directPurchase) ? <AnalyticsView event="view_item_list" identity={`${label}:${product.id}`} params={{ items: [analyticsItem(product)].filter(Boolean) }} /> : null}
+      {!featured || directPurchase ? <AnalyticsView event="view_item_list" identity={`${label}:${product.id}`} params={{ items: [analyticsItem(product)].filter(Boolean) }} /> : null}
       <a href={href} aria-label={`Ver producto ${product.name}`} className={styles.imageLink}>
         <ProductImage product={product} loading={imageLoading}
           isolatedPhoto={isolatedPhoto} onImageError={onImageError} />

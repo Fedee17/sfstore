@@ -17,28 +17,27 @@ export function HomeProductCarousel({ products, label, layout = "featured", dire
   directPurchase?: boolean;
   hideLabel?: boolean;
   eagerImageCount?: number;
-  /** Ritual Matero: the automatic rotation reached the last slide (owner request 01/12: go on to the next tab). */
+  /** Ritual Matero: the last card has come in (owner request 01/12: go on to the next tab). */
   onRotationEnd?: () => void;
 }) {
   const visible = products.filter(product => product.primaryImageUrl?.trim());
-  function renderCard(product: HomeFeaturedProduct, index: number, preview = false) {
+  function renderCard(product: HomeFeaturedProduct, index: number) {
     return <HomeProductCard key={product.id} product={product}
       label={label ?? product.categoryName ?? publicCategoryLabels[product.category]}
-      directPurchase={directPurchase} hideLabel={hideLabel} preview={preview} layout={layout}
-      imageLoading={!preview && index < eagerImageCount ? "eager" : "lazy"} />;
+      directPurchase={directPurchase} hideLabel={hideLabel} layout={layout}
+      imageLoading={index < eagerImageCount ? "eager" : "lazy"} />;
   }
 
   if(!visible.length) return <p role="status">Estamos preparando las fotos de esta selección. <a href={publicCategoryPaths[products[0]?.category??'perfumes']}>Explorá el catálogo</a>.</p>;
   return <HomeFeaturedCarousel key={visible.map(product=>product.id).join(':')} layout={layout} cards={visible.map((product, index) => renderCard(product, index))}
-    previews={visible.map((product, index) => renderCard(product, index, true))} onRotationEnd={onRotationEnd} />;
+    onRotationEnd={onRotationEnd} />;
 }
 
-function HomeProductCard({ product, label, directPurchase, hideLabel, preview, layout, imageLoading }: {
+function HomeProductCard({ product, label, directPurchase, hideLabel, layout, imageLoading }: {
   product: HomeFeaturedProduct;
   label: string;
   directPurchase: boolean;
   hideLabel: boolean;
-  preview: boolean;
   layout: "featured" | "ritual";
   imageLoading: "eager" | "lazy";
 }) {
@@ -50,7 +49,6 @@ function HomeProductCard({ product, label, directPurchase, hideLabel, preview, l
       featured
       directPurchase={directPurchase}
       hideLabel={hideLabel}
-      preview={preview}
       imageLoading={imageLoading}
       featuredPricing={pricing}
       homeLayout={layout}

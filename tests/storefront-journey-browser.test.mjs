@@ -95,9 +95,10 @@ test('synthetic storefront: responsive Home, missing photos, exact SKU gallery, 
       await page.goto(origin);
       const carousel=page.locator('#productos [data-rotating-layout]');
       await carousel.waitFor();await carousel.scrollIntoViewIfNeeded();
-      const selector='#productos [style*="--featured-index"]';
-      const before=await page.locator(selector).getAttribute('style');
-      await page.waitForFunction(({selector,before})=>document.querySelector(selector)?.getAttribute('style')!==before,{selector,before},{timeout:12000});
+      const selector='#productos [data-rotating-layout] article';
+      const place=()=>page.locator(selector).first().evaluate(card=>card.getBoundingClientRect().left);
+      const before=await place();await page.waitForTimeout(1500);
+      assert.notEqual(await place(),before);
       if(viewport.width>=1024)assert.equal(await carousel.getByRole('button',{name:'Producto siguiente',exact:true}).count(),1);
       else assert.equal(await carousel.getByRole('button',{name:'Producto siguiente',exact:true}).count(),0);
       if(process.env.SFSTORE_TEST_SCREENSHOT_DIR)await page.screenshot({path:join(process.env.SFSTORE_TEST_SCREENSHOT_DIR,`journey-carousel-${viewport.width}.png`),animations:'disabled'});
