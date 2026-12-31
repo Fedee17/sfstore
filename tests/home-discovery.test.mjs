@@ -451,14 +451,6 @@ test('home card uses the supplied special price, derives savings and never defau
   for(const price of [0,-1,NaN,Infinity]) assert.equal(cardPresentation.getHomeCardPricing({price}),null);
 });
 
-test('home recommendations require current catalog evidence and never reuse unsupported mockup claims', () => {
-  const input={slug:'homme-black-100ml',name:'HOMME BLACK',shortDescription:'Una propuesta cálida y dulce para perfumes envolventes.'};
-  assert.equal(cardPresentation.getHomeCardRecommendation(input),'Para gustos dulces y cálidos.');
-  assert.notEqual(cardPresentation.getHomeCardRecommendation({...input,shortDescription:'Un perfume fresco.'}),'Para gustos dulces y cálidos.');
-  assert.equal(cardPresentation.getHomeCardRecommendation({...input,slug:'other',shortDescription:'x'.repeat(120)}),null);
-  assert.equal(cardPresentation.getHomeCardRecommendation({...input,slug:'other',shortDescription:'Descripción completa. Texto restante.'}),'Descripción completa.');
-});
-
 test('featured render preserves exhausted state and links and only strikes a genuinely reduced list price', async () => {
   const input=product('sold',{stock:0,price:100,transferPrice:90});
   const html=await renderHome([input],{getHomeFeaturedProducts:()=>[input]});

@@ -94,12 +94,11 @@ export function ProductImage({ product, compact = false, loading = "lazy", isola
   </div>;
 }
 
-export function ProductCard({ product, label, featured = false, directPurchase = !featured, recommendation, featuredPricing, compact = false, from = false, presentation, hideLabel = false, imageLoading, onImageError, homeLayout, isolatedPhoto, pricePanel }: {
+export function ProductCard({ product, label, featured = false, directPurchase = !featured, featuredPricing, compact = false, from = false, presentation, hideLabel = false, imageLoading, onImageError, homeLayout, isolatedPhoto, pricePanel }: {
   product: CardProduct;
   label: string;
   featured?: boolean;
   directPurchase?: boolean;
-  recommendation?: string | null;
   featuredPricing?: CardPricing | null;
   compact?: boolean;
   from?: boolean;
@@ -120,7 +119,6 @@ export function ProductCard({ product, label, featured = false, directPurchase =
     savings: getSavingsPercent(product.price, transfer),
     reduced: transfer < product.price,
   };
-  const description = featured ? recommendation ?? product.shortDescription : product.shortDescription;
   const brand = product.attributes?.find(({ name }) => name === "Marca")?.value.trim();
   // The brand label above already names it: the title shows the perfume only (the stored name stays complete).
   const title = brand ? nameWithoutBrand(product.name, brand) : product.name;
@@ -157,9 +155,8 @@ export function ProductCard({ product, label, featured = false, directPurchase =
           {brand ? <span className={styles.brand}>{brand}</span> : null}
           {!available ? <span className={styles.availability} data-available={false}>Agotado</span> : null}
         </div> : null}
+        {/* Owner requests 20/11 and 31/12: no card shows a description; the product page has it. */}
         <Heading className={styles.name}>{catalogCard ? <a href={href} className={styles.nameLink}>{title}</a> : title}</Heading>
-        {/* Owner request 20/11: Ritual Matero cards show the title only, without description; charger combos too (31/12), their name already says it. */}
-        {description && !related && !homeLayout && !boutiqueCard && product.kind !== "combo" ? <p className={styles.description}>{description}</p> : null}
         {notesCard ? <div className={styles.homeNotes}>{notes.length ? <PerfumeNoteChips notes={notes} /> : null}</div> : null}
         <div className={styles.bottom}>
           {pricePanel ?? (boutiqueCard && transfer !== null ? <ProductPricePanel prices={{ list: product.price, cash: transfer }} from={fromLabel}

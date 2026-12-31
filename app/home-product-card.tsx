@@ -1,6 +1,6 @@
 "use client";
 import { ProductCard } from "@/components/product-grid";
-import { getHomeCardPricing, getHomeCardRecommendation } from "@/lib/catalog/home-card-presentation";
+import { getHomeCardPricing } from "@/lib/catalog/home-card-presentation";
 import type { HomeFeaturedProduct } from "@/lib/catalog/home-selection";
 import { publicCategoryLabels, publicCategoryPaths } from "@/lib/catalog/public-product-visibility";
 import { ProductPricePanel } from "@/components/product-price-panel";
@@ -57,7 +57,6 @@ function HomeProductCard({ product, label, directPurchase, hideLabel, layout, im
       // cash option box.
       pricePanel={pricing ? <ProductPricePanel prices={{ list: pricing.list, cash: pricing.special }} from={product.homePriceFrom}
         variant="options" installments={getPublicInstallments()} /> : undefined}
-      recommendation={getHomeCardRecommendation(product)}
       from={product.homePriceFrom}
     />
   );

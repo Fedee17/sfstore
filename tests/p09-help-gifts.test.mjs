@@ -48,7 +48,7 @@ const modules = {
   '@/services/product-views': { getMostViewedProductIds: async () => [] },
   '@/lib/catalog/perfume-card-notes': { withPerfumeCardNotes: products => products },
   '@/lib/catalog/home-selection': { getHomeFeaturedProducts: () => [], getHomeEligibleProducts: () => [], sortFeaturedForDisplay: products => products },
-  '@/lib/catalog/home-card-presentation': { getHomeCardPricing: () => null, getHomeCardRecommendation: () => null },
+  '@/lib/catalog/home-card-presentation': { getHomeCardPricing: () => null },
   '@/lib/products/commercial-information': { getProductCommercialInformation: () => ({}) },
   '@/components/product-information': { getPerfumeHighlights: () => ({ notes: [] }) },
   '@/lib/products/public-families': { publicationAvailable: () => false },
