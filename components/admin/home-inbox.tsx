@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { adminUi } from "@/components/admin/admin-ui";
+import { VisitReminders } from "@/components/admin/showroom/visit-message-link";
 import { RetryButton } from "@/components/admin/retry-button";
 import { getAdminProductPublications } from "@/services/admin";
 import { getStockCoverage } from "@/services/commercial-history";
@@ -19,10 +20,10 @@ function Mark({ item }: { item: InboxItem }) {
 function TaskList({ title, items }: { title: string; items: readonly InboxItem[] }) {
   return <section className="mt-8 lg:mt-10">
     <h2 className={adminUi.subtitle}>{title}</h2>
-    <ul className={adminUi.list + " mt-3"}>{items.map(item => <li key={item.key} className="border-t border-sf-border first:border-t-0"><Link href={item.href} className="flex min-h-[72px] items-center gap-3 px-3.5 py-3 transition-colors hover:bg-sf-olive-soft/30 focus-visible:outline-2 focus-visible:-outline-offset-3 focus-visible:outline-sf-olive sm:px-[18px]">
+    <ul className={adminUi.list + " mt-3"}>{items.map(item => <li key={item.key} className="border-t border-sf-border first:border-t-0">{item.reminders ? <VisitReminders title={item.title} visits={item.reminders} /> : <Link href={item.href} className="flex min-h-[72px] items-center gap-3 px-3.5 py-3 transition-colors hover:bg-sf-olive-soft/30 focus-visible:outline-2 focus-visible:-outline-offset-3 focus-visible:outline-sf-olive sm:px-[18px]">
       <span className="min-w-0 flex-1"><span className="block font-semibold">{item.title}</span><span className="mt-0.5 block text-[.9375rem] text-sf-muted">{item.detail}</span></span>
       <Mark item={item} />
-    </Link></li>)}</ul>
+    </Link>}</li>)}</ul>
   </section>;
 }
 

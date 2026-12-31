@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { brand } from '../lib/brand.ts';
 import { buildHomeInbox } from '../lib/admin/home-inbox.ts';
+import { visitReminderUrl } from '../lib/admin/visit-reminder.ts';
 import { freeShowroomDays, parseVisitRequest, showroomCalendar, visitLabel, visitPhone } from '../lib/showroom.ts';
 
 const read = file => readFileSync(new URL('../' + file, import.meta.url), 'utf8');
@@ -48,6 +49,16 @@ test('the panel home says when to open the store, and never hides a failed read'
   assert.deepEqual(buildHomeInbox({ ...base, visits: null }).unavailable, ['turnos']);
 });
 
+test('the day before, the panel home asks to remind each visit once', () => {
+  const inbox = (visits, now = wednesday) => buildHomeInbox({ today: '2026-12-30', now: now.toISOString(), orders: [], coverage: new Map(), products: [], reservations: [], checkout: { deliver: 0, quotes: 0 }, visits }).items.find(item => item.key === 'visit-reminders');
+  const visit = (starts_at, name, reminded_at = null) => ({ starts_at, name, phone: '+5493564000000', closed: false, reminded_at });
+  const item = inbox([visit('2026-12-30T22:00:00+00:00', 'Hoy'), visit('2026-12-31T20:30:00+00:00', 'Ana'), visit('2026-12-31T21:00:00+00:00', 'Beto', '2026-12-30T15:00:00+00:00'),
+    { starts_at: '2026-12-31T22:00:00+00:00', name: null, phone: null, closed: true, reminded_at: null }, visit('2027-01-01T20:30:00+00:00', 'Pasado')]);
+  assert.deepEqual([item.title, item.reminders.map(row => row.name)], ['Recordar 1 turno de mañana', ['Ana']]);
+  assert.equal(inbox([visit('2026-12-31T21:00:00+00:00', 'Beto', '2026-12-30T15:00:00+00:00')]), undefined);
+  assert.equal(decodeURIComponent(visitReminderUrl(visit('2026-12-31T20:30:00+00:00', 'Ana Prueba'))), 'https://wa.me/5493564000000?text=Hola Ana, te escribimos de SFSTORE. Te esperamos el jueves 31 de diciembre a las 17:30 en el showroom. Si no podés venir, avisanos por acá.');
+});
+
 test('the section sits between the banner and the benefits, and the store says it opens by appointment', () => {
   const home = read('app/page.tsx');
   assert.ok(home.indexOf('<HomeHeroSlider') < home.indexOf('<HomeVisits') && home.indexOf('<HomeVisits') < home.indexOf('{benefits.map'));
@@ -81,8 +92,10 @@ test('on the whole schema a time goes to one person and only the server sees who
     await db.query('insert into showroom_visits(starts_at, closed) values($1, true), ($2, true) on conflict (starts_at) do nothing', [slot(0), slot(3)]);
     assert.equal((await db.query('select name from showroom_visits where starts_at = $1', [slot(0)])).rows[0].name, 'Persona 1', 'closing never drops a visit');
     assert.equal(await book(3, 2), 'taken', 'closed');
+    await db.query('update showroom_visits set reminded_at = now() where starts_at = $1 and not closed', [slot(0)]);
     await db.query('delete from showroom_visits where starts_at = $1 and not closed', [slot(0)]);
     assert.equal(await book(0, 2), 'booked', 'a cancelled time is offered again');
+    assert.equal((await db.query('select reminded_at from showroom_visits where starts_at = $1', [slot(0)])).rows[0].reminded_at, null, 'the next person starts without a reminder');
     for (let n = 10; n < 18; n += 1) assert.equal(await book(n, n), 'booked');
     assert.equal(await book(20, 20), 'busy');
     await assert.rejects(db.query('insert into showroom_visits(starts_at, name, phone) values($1, $2, $3)', [slot(30), 'Ana', '356']), /showroom_visits_kind_check/);

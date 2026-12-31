@@ -1,11 +1,11 @@
 import type { AdminProduct } from "../../services/admin.ts";
 import { catalogIssues } from "./catalog-review.ts";
 import { commercialDate } from "../commercial-reporting/periods.ts";
-import { visitLabel, visitTime, type VisitRow } from "../showroom.ts";
+import { visitLabel, visitNeedsReminder, visitTime, type VisitRow } from "../showroom.ts";
 import type { StockCoverage } from "./stock-health.ts";
 
 export type InboxTone = "critical" | "warning" | "info";
-export type InboxItem = { key: string; tone: InboxTone; count: number; title: string; detail: string; href: string };
+export type InboxItem = { key: string; tone: InboxTone; count: number; title: string; detail: string; href: string; /** Visits to remind one by one, instead of a link to a list. */ reminders?: readonly VisitRow[] };
 type InboxOrder = { id: string; status: string; estimated_date: string | null; customer_name?: string | null };
 /** A pending web reservation; reported means the buyer already sent a payment notice, so it no longer expires. */
 export type InboxReservation = { expires_at: string; reported: boolean };
@@ -52,6 +52,9 @@ export function buildHomeInbox(input: {
     if (shown.length) items.push({ key: "showroom-visits", tone: today.length ? "warning" : "info", count: shown.length, href: "/admin/turnos",
       title: today.length ? `Abrir el local hoy: ${today.length} ${plural(today.length, "turno", "turnos")}` : `${visits.length} ${plural(visits.length, "turno agendado", "turnos agendados")}`,
       detail: shown.slice(0, 3).map(row => `${row.name}, ${today.length ? visitTime(row.starts_at) : visitLabel(row.starts_at)}`).join(" · ") + (shown.length > 3 ? ` y ${shown.length - 3} más` : "") });
+    const remind = visits.filter(row => visitNeedsReminder(row, input.today));
+    if (remind.length) items.push({ key: "visit-reminders", tone: "warning", count: remind.length, href: "/admin/turnos", reminders: remind,
+      title: `Recordar ${remind.length} ${plural(remind.length, "turno", "turnos")} de mañana`, detail: "" });
   } else if (input.visits === null) unavailable.push("turnos");
   if (input.reservations) {
     const now = Date.parse(input.now), limit = now + RESERVATION_WARNING_HOURS * 3600000;
