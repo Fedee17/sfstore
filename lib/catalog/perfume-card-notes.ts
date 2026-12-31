@@ -13,6 +13,12 @@ export function perfumeCardNotes(product: NotesInput): readonly PerfumeNoteChip[
   return product.category === "perfumes" ? getPerfumeHighlights(getProductCommercialInformation(product)).notes : [];
 }
 
+/** Brand and every note of a perfume (not only the chips of its card), for the catalog filters. */
+export function perfumeTraits(product: NotesInput): { brand?: string; noteNames: readonly string[] } {
+  const { brand, noteNames } = getPerfumeHighlights(getProductCommercialInformation(product));
+  return { brand, noteNames };
+}
+
 export function withPerfumeCardNotes<T extends PublicProduct>(products: readonly T[]): (T & CardProduct)[] {
   return products.map(product => product.category === "perfumes" ? { ...product, cardNotes: perfumeCardNotes(product) } : product);
 }

@@ -1,9 +1,10 @@
-import { publicCategoryLabels as categoryLabels, publicCategoryPaths as categoryPaths } from "@/lib/catalog/public-product-visibility";
+import { publicCategoryLabels as categoryLabels } from "@/lib/catalog/public-product-visibility";
 import { ProductFamilyDetail } from "@/components/product-family-detail";
-import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ProductImageGallery } from "@/components/product-image-gallery";
+import { Breadcrumbs } from "@/components/breadcrumbs";
+import { productTrail } from "@/lib/catalog/product-trail";
 import { SiteHeader } from "@/components/site-header";
 import { ProductCard } from "@/components/product-grid";
 import { withPerfumeCardNotes } from "@/lib/catalog/perfume-card-notes";
@@ -74,7 +75,6 @@ export default async function ProductPage({ params, searchParams }: ProductPageP
   const installments = getPublicInstallments(preview?.vistaPreviaCuotas === "1");
 
   const categoryLabel = categoryLabels[product.category];
-  const categoryPath = categoryPaths[product.category];
   const relatedLabel = "Más en " + categoryLabel;
   // Section, compatibility, photo and the product on screen are decided once, by selectRelatedProducts.
   const relatedProducts = await getRelatedProducts(product);
@@ -87,15 +87,7 @@ export default async function ProductPage({ params, searchParams }: ProductPageP
       <SiteHeader />
       <div className={`${surface.canvas} ${surface.botanicalCorner}`}>
         <div className="mx-auto max-w-6xl px-3 pb-10 pt-3 sm:px-6 md:px-20 md:pt-6 min-[1312px]:px-8">
-          <nav aria-label="Ruta del producto" className="mb-1 flex min-w-0 flex-wrap items-center gap-2 text-xs font-medium text-[var(--boutique-olive,#003B73)] md:mb-3 md:text-sm">
-            <Link href="/" prefetch={false} className="hidden min-h-11 items-center hover:underline md:inline-flex">Inicio</Link>
-            <span aria-hidden="true" className="hidden md:inline">/</span>
-            <Link href={categoryPath} prefetch={false} className="inline-flex min-h-11 items-center hover:underline">
-              <span aria-hidden="true" className="md:hidden">← </span>{categoryLabel}
-            </Link>
-            <span aria-hidden="true" className="hidden md:inline">/</span>
-            <span aria-current="page" className="hidden break-words font-normal text-[var(--boutique-muted,#45576A)] md:inline">{product.name}</span>
-          </nav>
+          <Breadcrumbs label="Ruta del producto" steps={productTrail(product)} current={product.name} />
 
           {product.kind === "family" ? <ProductFamilyDetail product={product} installments={installments} /> : (
             <ProductDetailLayout

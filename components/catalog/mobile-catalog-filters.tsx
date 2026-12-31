@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, useTransition } from "react";
+import { useEffect, useId, useRef, useState, useTransition, type ReactNode } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
 import type { CatalogCategoryOption, CatalogFilterGroup } from "./catalog-sidebar";
@@ -12,9 +12,11 @@ type Props = {
   categories: CatalogCategoryOption[];
   filtersByCategory: Record<string, CatalogFilterGroup[]>;
   selectedCategory: string;
+  /** Shown at the end of the button row, e.g. the order control. */
+  children?: ReactNode;
 };
 
-export function MobileCatalogFilters({ basePath, categories, filtersByCategory, selectedCategory }: Props) {
+export function MobileCatalogFilters({ basePath, categories, filtersByCategory, selectedCategory, children }: Props) {
   const router = useRouter();
   const params = useSearchParams();
   const id = useId();
@@ -25,13 +27,13 @@ export function MobileCatalogFilters({ basePath, categories, filtersByCategory, 
   const [draft, setDraft] = useState<Record<string, string>>({});
   const [pending, startTransition] = useTransition();
   const category = categories.find((item) => item.matchValue === selectedCategory || item.hrefValue === params.get("categoria"));
-  const groups = category ? filtersByCategory[category.matchValue] ?? [] : [];
+  const groups = filtersByCategory[category?.matchValue ?? ""] ?? [];
   const selectedDraftCategory = categories.find((item) => item.hrefValue === draftCategory);
-  const draftGroups = selectedDraftCategory ? filtersByCategory[selectedDraftCategory.matchValue] ?? [] : [];
+  const draftGroups = filtersByCategory[selectedDraftCategory?.matchValue ?? ""] ?? [];
   const activeCount = Object.keys(readMobileFilterDraft(groups, new URLSearchParams(params.toString()))).length;
 
   const groupTitles: Record<string, string> = basePath === "/perfumes"
-    ? { familia: "¿Qué aromas te gustan?", intensidad: "¿Qué intensidad preferís?", momento: "¿Para qué ocasión?", genero: "¿Para quién buscás?" }
+    ? { familia: "¿Qué aromas te gustan?", intensidad: "¿Qué intensidad preferís?", momento: "¿Para qué ocasión?", genero: "¿Para quién buscás?", precio: "¿Cuánto querés gastar?", marca: "¿Qué marca buscás?", nota: "¿Qué nota querés que tenga?", contenido: "¿De qué tamaño?" }
     : { tipo: "¿Qué estilo de mate te gusta?", material: "¿Qué material preferís?", color: "Elegí un color", uso: "¿Cómo lo vas a usar?" };
   const categoryLabel = basePath === "/perfumes" ? "Tipo de perfume" : "¿Qué estás buscando?";
 
@@ -57,16 +59,26 @@ export function MobileCatalogFilters({ basePath, categories, filtersByCategory, 
     dialog.current?.showModal();
   }
 
+  function changeCategory(value: string) {
+    const next = categories.find((item) => item.hrefValue === value);
+    setDraftCategory(value);
+    // What was already chosen stays when the new category also has it.
+    setDraft((current) => readMobileFilterDraft(filtersByCategory[next?.matchValue ?? ""] ?? [], new URLSearchParams(current)));
+  }
+
   function navigate(href: string) {
     startTransition(() => router.push(href, { scroll: false }));
   }
 
   return <div className="mt-4 min-w-0 lg:hidden" aria-busy={pending}>
+    <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
     <button ref={opener} type="button" aria-haspopup="dialog" aria-controls={id} disabled={pending} onClick={open} className={`${styles.contact} inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-sm font-semibold`}>
       <Image unoptimized src="/icons/adjustments-horizontal.svg" alt="" aria-hidden="true" width={16} height={16} className="h-4 w-4 opacity-70" />
       Elegí a tu gusto{activeCount ? ` (${activeCount})` : ""}
     </button>
-    <p role="status" className={`${styles.link} mt-1 text-xs`}>{pending ? "Actualizando productos…" : activeCount ? `${activeCount} ${activeCount === 1 ? "preferencia elegida" : "preferencias elegidas"}` : ""}</p>
+    {children}
+    </div>
+    <p role="status" className={pending ? `${styles.link} mt-1 text-xs` : "sr-only"}>{pending ? "Actualizando productos…" : activeCount ? `${activeCount} ${activeCount === 1 ? "preferencia elegida" : "preferencias elegidas"}` : ""}</p>
     <dialog ref={dialog} id={id} aria-labelledby={`${id}-title`} aria-describedby={`${id}-description`} onKeyDown={(event) => {
       if (event.key !== "Tab") return;
       const items = [...event.currentTarget.querySelectorAll<HTMLElement>("button:not(:disabled), select:not(:disabled), summary, a[href], [tabindex='0']")].filter((item) => item.getClientRects().length > 0);
@@ -84,7 +96,7 @@ export function MobileCatalogFilters({ basePath, categories, filtersByCategory, 
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-3" data-testid="filter-scroll-region">
         <label className="mt-3 grid gap-1 text-sm font-semibold">{categoryLabel}
-          <select value={draftCategory} className={`${styles.field} min-h-11 rounded-xl px-3 text-base`} onChange={(event) => { setDraftCategory(event.target.value); setDraft({}); }}>
+          <select value={draftCategory} className={`${styles.field} min-h-11 rounded-xl px-3 text-base`} onChange={(event) => { changeCategory(event.target.value); }}>
             <option value="">Todos</option>{categories.map((item) => <option key={item.hrefValue} value={item.hrefValue}>{item.label}</option>)}
           </select>
         </label>
@@ -98,7 +110,7 @@ export function MobileCatalogFilters({ basePath, categories, filtersByCategory, 
       </div>
       <div className={`${styles.dialogBar} flex shrink-0 gap-3 border-t px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]`} data-testid="filter-actions">
         <button type="button" onClick={() => setDraft({})} className={`${styles.contact} min-h-12 rounded-xl px-4 text-sm font-semibold`}>Borrar selección</button>
-        <button type="button" onClick={() => { const href = mobileFilterHref(basePath, selectedDraftCategory, draftGroups, draft); dialog.current?.close(); navigate(href); }} className={`${styles.primary} min-h-12 flex-1 rounded-xl px-4 text-sm font-semibold`}>Ver productos</button>
+        <button type="button" onClick={() => { const href = mobileFilterHref(basePath, selectedDraftCategory, draftGroups, draft, new URLSearchParams(params.toString())); dialog.current?.close(); navigate(href); }} className={`${styles.primary} min-h-12 flex-1 rounded-xl px-4 text-sm font-semibold`}>Ver productos</button>
       </div>
     </dialog>
   </div>;

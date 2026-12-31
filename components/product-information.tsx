@@ -36,6 +36,7 @@ export function getPerfumeHighlights(information: CommercialInformation) {
     content: field("Contenido")?.values.join(" · "),
     presentation: field("Presentación")?.values.join(" · "),
     notes: featuredNotes,
+    noteNames: [...notes.values()],
   };
 }
 

@@ -28,6 +28,8 @@ function loadFilters(file, modules) {
 const taxonomy = loadFilters('lib/product-taxonomy.ts', { '@/lib/catalog/attribute-config': attributes });
 const filterModules = { '@/lib/catalog/attribute-config': attributes, '@/lib/product-taxonomy': taxonomy, '@/lib/catalog/matero-taxonomy': materoTaxonomy };
 const perfumes = loadFilters('lib/catalog/perfume-filters.ts', filterModules);
+const cardNotes = { withPerfumeCardNotes: p => p, perfumeCardNotes: () => [], perfumeTraits: p => ({ brand: p.brand, noteNames: p.notes ?? [] }) };
+const perfumeCatalogFilters = loadFilters('lib/catalog/perfume-catalog-filters.ts', { ...filterModules, '@/lib/catalog/availability-order': ordering, '@/lib/catalog/perfume-card-notes': cardNotes, '@/lib/catalog/perfume-filters': perfumes });
 const mates = loadFilters('lib/catalog/mate-filters.ts', filterModules);
 const item = (id, name, stock, extra = {}) => ({ id, name, stock, featured: false,
   slug: 'synthetic-' + id, category: 'perfumes', price: 100, shortDescription: 'Synthetic', ...extra });
@@ -89,7 +91,8 @@ function loadPage(file, products) {
     '@/components/catalog/catalog-sort-control': { CatalogSortControl: ({ basePath, order, params }) => React.createElement('form', { 'data-sort': order ?? '', 'data-base': basePath, 'data-params': JSON.stringify(params) }) },
     '@/components/analytics-view': { AnalyticsView: () => null },
     '@/lib/catalog/availability-order': ordering,
-    '@/lib/catalog/perfume-card-notes':{withPerfumeCardNotes:p=>p,perfumeCardNotes:()=>[]},
+    '@/lib/catalog/perfume-card-notes': cardNotes,
+    '@/lib/catalog/perfume-catalog-filters': perfumeCatalogFilters,
     ...pageMetadataStubs,
     '@/lib/catalog/attribute-config': attributes,
     '@/lib/catalog/perfume-filters': perfumes, '@/lib/catalog/mate-filters': mates,
@@ -138,7 +141,57 @@ test('perfume attribute filters retain their exact result set, including matchin
   const empty = await page.run({ categoria: 'arabe', familia: 'cuero' });
   assert.equal(empty.products, undefined);
   assert.match(empty.html, /No encontramos productos con esa combinación/);
-  assert.match(empty.html, /href="\/perfumes"/);
+  // Clearing takes off filters and stock, and keeps the category and the order.
+  const cleared = await page.run({ categoria: 'arabe', familia: 'cuero', disponibilidad: 'en-stock', orden: 'menor-precio' });
+  assert.match(cleared.html, /href="\/perfumes\?categoria=arabe&amp;orden=menor-precio"/);
+});
+
+const arabe = [{ name: 'commercial_category', value: 'arabe' }];
+const perfume = (id, extra = {}) => item(id, id, 1, { attributes: arabe, ...extra });
+
+// Owner request 31/12: more filters, visible without choosing a category first.
+test('perfume filters exist for the whole catalog and list only what is loaded', () => {
+  const groups = perfumeCatalogFilters.perfumeFiltersByCategory([
+    perfume('a', { brand: 'Lattafa', price: 80000, transferPrice: 60000, notes: ['Vainilla', 'Rosa'] }),
+    perfume('b', { brand: 'LATTAFA', price: 90000, transferPrice: 60001, notes: ['vainilla'] }),
+    item('c', 'c', 0, { brand: 'Armaf', price: 150000, transferPrice: 120000, notes: ['Vainilla'], attributes: [{ name: 'commercial_category', value: 'inspirado' }] }),
+  ]);
+  const options = (category, param) => groups[category].find(group => group.param === param)?.options.map(option => option.label);
+  assert.deepEqual(options('', 'marca'), ['Armaf', 'Lattafa']);
+  assert.deepEqual(options('arabe', 'marca'), ['Lattafa']);
+  assert.deepEqual(options('', 'precio'), ['Hasta $ 60.000', '$ 60.000 a $ 80.000', 'Más de $ 100.000']);
+  assert.deepEqual(options('', 'nota'), ['Vainilla'], 'a note of a single perfume is not listed');
+  assert.equal(options('', 'intensidad'), undefined);
+});
+
+test('brand, price and note filters combine, and an unknown value matches nothing', async () => {
+  const page = loadPage('app/perfumes/page.tsx', [
+    perfume('a', { brand: 'Lattafa', price: 80000, transferPrice: 60000, notes: ['Flor de azahar'] }),
+    perfume('b', { brand: 'Lattafa', price: 130000, transferPrice: 110000 }),
+    perfume('c', { brand: 'Armaf', price: 80000, transferPrice: 60000 }),
+  ]);
+  assert.deepEqual(ids((await page.run({ marca: 'lattafa' })).products), ['a', 'b']);
+  const both = await page.run({ marca: 'lattafa', precio: 'hasta-60000' });
+  assert.deepEqual(ids(both.products), ['a']);
+  assert.match(both.html, /data-active-filters="Hasta \$ 60\.000\|Lattafa"/);
+  assert.match(both.html, /href="\/perfumes\?marca=lattafa">Hasta/, 'taking a filter off keeps the others');
+  assert.deepEqual(ids((await page.run({ nota: 'flor-de-azahar' })).products), ['a']);
+  assert.match((await page.run({ marca: 'nadie' })).html, /No encontramos productos/);
+  assert.match((await page.run({ marca: ['lattafa', 'armaf'] })).html, /No encontramos productos/, 'a repeated parameter never breaks the page');
+});
+
+test('the stock switch keeps the other filters and tells available from sold out, families included', async () => {
+  const page = loadPage('app/perfumes/page.tsx', [perfume('in'), item('out', 'out', 0, { attributes: arabe }),
+    item('family', 'family', 0, { kind: 'family', attributes: arabe, variants: [item('v', 'v', 2, { attributes: arabe })] })]);
+  assert.deepEqual(ids((await page.run()).products), ['family', 'in', 'out']);
+  const available = await page.run({ categoria: 'arabe', disponibilidad: 'en-stock' });
+  assert.deepEqual(ids(available.products), ['family', 'in']);
+  assert.match(available.html, /href="\/perfumes\?categoria=arabe&amp;disponibilidad=en-stock" aria-current="page">En stock/);
+  assert.match(available.html, /href="\/perfumes\?categoria=arabe">Todos/);
+  const soldOut = await page.run({ disponibilidad: 'agotados' });
+  assert.deepEqual(ids(soldOut.products), ['out']);
+  assert.match(soldOut.html, />En stock</, 'the switch stays with a single result');
+  assert.deepEqual(ids((await page.run({ disponibilidad: 'cualquiera' })).products), ['family', 'in', 'out']);
 });
 
 test('mate material filters and the existing no-match state are unchanged', async () => {

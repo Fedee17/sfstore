@@ -46,6 +46,37 @@ export function CatalogFilterChips({ label, items }: { label: string; items: Cat
   );
 }
 
+/** Always visible stock switch: one tap shows what can be bought now, or what is sold out. */
+export function CatalogStockControl({ items }: { items: CatalogFilterChip[] }) {
+  return (
+    <nav aria-label="Disponibilidad" className={`${styles.stock} inline-flex min-h-11 items-stretch rounded-full p-1`}>
+      {items.map((item) => (
+        <Link key={item.href} href={item.href} scroll={false} aria-current={item.active ? "page" : undefined}
+          className={`${styles.stockOption} inline-flex items-center rounded-full px-3 text-sm font-semibold whitespace-nowrap transition sm:px-4`}>
+          {item.label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+/** Chosen filters above the grid; each one is a link that takes it off. */
+export function CatalogActiveFilters({ items }: { items: { label: string; href: string }[] }) {
+  if (!items.length) return null;
+  return (
+    <ul aria-label="Filtros elegidos" className="mt-3 flex min-w-0 flex-wrap gap-2">
+      {items.map((item) => (
+        <li key={item.href} className="min-w-0">
+          <Link href={item.href} scroll={false} aria-label={`Quitar filtro ${item.label}`}
+            className={`${styles.activeFilter} inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-full px-3 text-sm font-semibold transition`}>
+            <span className="min-w-0 truncate">{item.label}</span><span aria-hidden="true">×</span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function CatalogEmptyState({ title, text, href, action, titleAs: Title = "h3" }: {
   title: string;
   text: string;

@@ -5,20 +5,17 @@ import { MobileCatalogFilters } from "@/components/catalog/mobile-catalog-filter
 import { CatalogSidebar } from "@/components/catalog/catalog-sidebar";
 import { ProductGrid } from "@/components/product-grid";
 import { withPerfumeCardNotes } from "@/lib/catalog/perfume-card-notes";
-import { CatalogBackLink, CatalogEmptyState, CatalogFrame, catalogStyles } from "@/components/catalog/catalog-frame";
+import { CatalogActiveFilters, CatalogBackLink, CatalogEmptyState, CatalogFrame, CatalogStockControl, catalogStyles } from "@/components/catalog/catalog-frame";
 import {
   PERFUME_CATALOG_CATEGORIES,
   isRetiredPerfumeCategory,
   normalizePerfumeCategory,
-  perfumeFiltersByCategory,
   publicationHasCatalogAttribute,
 } from "@/lib/catalog/perfume-filters";
-import {
-  CATALOG_ATTRIBUTE_KEYS,
-  type CatalogAttributeKey,
-} from "@/lib/catalog/attribute-config";
+import { ALL_PERFUMES, matchesPerfumeFilters, perfumeFiltersByCategory } from "@/lib/catalog/perfume-catalog-filters";
+import { CATALOG_ATTRIBUTE_KEYS } from "@/lib/catalog/attribute-config";
 import { getPublicProductsByCategory } from "@/services/cached-public-catalog";
-import { orderCatalog, parseCatalogOrder } from "@/lib/catalog/availability-order";
+import { CATALOG_STOCK_OPTIONS, CATALOG_STOCK_PARAM, matchesCatalogStock, orderCatalog, parseCatalogOrder, parseCatalogStock } from "@/lib/catalog/availability-order";
 import { CatalogSortControl } from "@/components/catalog/catalog-sort-control";
 
 // The canonical drops filter and order parameters: every combination is the same catalog.
@@ -28,22 +25,7 @@ export const metadata: Metadata = pageMetadata({
   description: "Perfumes dulces, frescos, intensos y elegantes. Te ayudamos a elegir el aroma ideal para vos o para regalar.",
 });
 
-type PerfumesSearchParams = {
-  categoria?: string;
-  intensidad?: string;
-  familia?: string;
-  momento?: string;
-  genero?: string;
-  contenido?: string;
-  orden?: string;
-  estilo?: string;
-  para?: string;
-  presupuesto?: string;
-  tamano?: string;
-  uso?: string;
-  marca?: string;
-  [key: string]: string | undefined;
-};
+type PerfumesSearchParams = Record<string, string | undefined>;
 
 type PerfumesPageProps = {
   searchParams?: Promise<PerfumesSearchParams>;
@@ -74,26 +56,33 @@ export default async function PerfumesPage({ searchParams }: PerfumesPageProps) 
   );
   const isArabicCatalog = selectedCategoryItem?.hrefValue === "arabe";
   const products = await getPublicProductsByCategory("perfumes");
-  const candidateAttributeFilters: [CatalogAttributeKey, string | undefined][] = [
-    [CATALOG_ATTRIBUTE_KEYS.commercialCategory, selectedCategory],
-    [CATALOG_ATTRIBUTE_KEYS.olfactoryFamily, params.familia],
-    [CATALOG_ATTRIBUTE_KEYS.intensity, params.intensidad],
-    [CATALOG_ATTRIBUTE_KEYS.occasion, params.momento],
-    [CATALOG_ATTRIBUTE_KEYS.gender, params.genero],
-    [CATALOG_ATTRIBUTE_KEYS.volume, params.contenido],
-  ];
-  const activeAttributeFilters = candidateAttributeFilters.filter(
-    (entry): entry is [CatalogAttributeKey, string] => Boolean(entry[1]),
-  );
   const filtersByCategory = perfumeFiltersByCategory(products);
   const order = parseCatalogOrder(params.orden);
-  const filteredProducts = activeAttributeFilters.length > 0
-    ? products.filter((product) =>
-        activeAttributeFilters.every(([key, value]) =>
-          publicationHasCatalogAttribute(product, key, value),
-        ),
-      )
-    : products;
+  const stock = parseCatalogStock(params[CATALOG_STOCK_PARAM]);
+  const filteredProducts = products.filter((product) =>
+    (!selectedCategory || publicationHasCatalogAttribute(product, CATALOG_ATTRIBUTE_KEYS.commercialCategory, selectedCategory)) &&
+    matchesCatalogStock(product, stock) &&
+    matchesPerfumeFilters(product, query));
+
+  function hrefWith(param: string, value: string | null) {
+    const next = new URLSearchParams(query);
+    if (value) next.set(param, value);
+    else next.delete(param);
+    return next.size ? `/perfumes?${next}` : "/perfumes";
+  }
+  const stockItems = [
+    { label: "Todos", href: hrefWith(CATALOG_STOCK_PARAM, null), active: !stock },
+    ...CATALOG_STOCK_OPTIONS.map(({ label, value }) => ({ label, href: hrefWith(CATALOG_STOCK_PARAM, value), active: stock === value })),
+  ];
+  const activeFilters = (filtersByCategory[selectedCategoryItem?.matchValue ?? ALL_PERFUMES] ?? []).flatMap(({ param, options }) => {
+    const chosen = options.find(({ value }) => value === query.get(param));
+    return chosen ? [{ label: chosen.label, href: hrefWith(param, null) }] : [];
+  });
+
+  // Next to the filters button on phones, next to the stock switch on desktop.
+  const sortControl = filteredProducts.length > 1 ? <CatalogSortControl basePath="/perfumes" params={params} order={order} /> : null;
+  // Clearing takes off filters and stock; category and order stay.
+  const cleared = new URLSearchParams([...query].filter(([key]) => key === "categoria" || key === "estilo" || key === "orden"));
 
   // Owner decision 01/12: without a category the page title is enough; no «Todos los perfumes» subtitle.
   const showSubtitle = !isArabicCatalog && Boolean(selectedCategoryItem);
@@ -112,7 +101,7 @@ export default async function PerfumesPage({ searchParams }: PerfumesPageProps) 
           <CatalogBackLink href="/perfumes" label="Todos los perfumes" mobileOnly />
         ) : null}
 
-        <MobileCatalogFilters basePath="/perfumes" categories={PERFUME_CATALOG_CATEGORIES} filtersByCategory={filtersByCategory} selectedCategory={selectedCategory} />
+        <MobileCatalogFilters basePath="/perfumes" categories={PERFUME_CATALOG_CATEGORIES} filtersByCategory={filtersByCategory} selectedCategory={selectedCategory}>{sortControl}</MobileCatalogFilters>
 
         <div className="mt-4 grid min-w-0 gap-5 lg:mt-5 lg:grid-cols-[210px_minmax(0,1fr)] lg:items-start">
           <aside className={`${catalogStyles.panel} hidden min-w-0 rounded-2xl p-3 lg:block`}>
@@ -133,12 +122,16 @@ export default async function PerfumesPage({ searchParams }: PerfumesPageProps) 
               </h2>
             </div> : null}
 
-            {filteredProducts.length > 1 ? <div className={showSubtitle ? "mt-3" : ""}><CatalogSortControl basePath="/perfumes" params={params} order={order} /></div> : null}
+            <div className={`flex min-w-0 flex-wrap items-center gap-2${showSubtitle ? " mt-3" : ""}`}>
+              <CatalogStockControl items={stockItems} />
+              {sortControl ? <div className="ms-auto hidden lg:block">{sortControl}</div> : null}
+            </div>
+            <CatalogActiveFilters items={activeFilters} />
 
             {filteredProducts.length > 0 ? (
               <ProductGrid products={withPerfumeCardNotes(orderCatalog(filteredProducts, order))} label="Perfume" presentation="catalog" />
             ) : (
-              <CatalogEmptyState title="No encontramos productos con esa combinación." text="Probá sacando algún filtro o volvé a ver toda la categoría." href="/perfumes" action="Limpiar filtros" titleAs={showSubtitle ? "h3" : "h2"} />
+              <CatalogEmptyState title="No encontramos productos con esa combinación." text="Probá sacando algún filtro o volvé a ver toda la categoría." href={cleared.size ? `/perfumes?${cleared}` : "/perfumes"} action="Limpiar filtros" titleAs={showSubtitle ? "h3" : "h2"} />
             )}
           </div>
         </div>
