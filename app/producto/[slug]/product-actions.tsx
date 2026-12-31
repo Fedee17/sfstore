@@ -1,12 +1,14 @@
 ﻿"use client";
 
-import { useState } from "react";
+import { useRef } from "react";
 import { getProductWhatsAppLink } from "@/lib/whatsapp";
 import { useCartStore, cartItemKey } from "@/store/cart-store";
 import type { Product } from "@/types/product";
 import { CartConfirmationLabel, cartConfirmationClass, useCartAddConfirmation } from "@/components/add-to-cart-button";
 import { ProductDetailCartIcon, ProductDetailContact, productDetailBuyClass } from "@/components/product-detail-layout";
-import { INITIAL_PAYMENT_OPTION, ProductPriceOptions, type PaymentOption } from "@/components/product-price-options";
+import { ProductBuyBar } from "@/components/product-buy-bar";
+import { ProductPriceOptions } from "@/components/product-price-options";
+import { savePaymentPreference, usePaymentPreference } from "@/lib/checkout/payment-preference";
 import { getPublishedPaymentPrices } from "@/lib/products/payment-prices";
 
 type ProductActionsProps = {
@@ -17,31 +19,36 @@ type ProductActionsProps = {
 /** Price options and purchase actions of a simple product or combo page. */
 export function ProductActions({ product, installments }: ProductActionsProps) {
   const key = product.combo ? `${product.combo.presentationId}:${product.combo.connector}` : product.id;
-  const [payment, setPayment] = useState<PaymentOption>(INITIAL_PAYMENT_OPTION);
+  const payment = usePaymentPreference();
+  const actionsRef = useRef<HTMLDivElement>(null);
   const { addToCart, confirmed, feedback, announcement } = useCartAddConfirmation(product, key);
   const cartItem = useCartStore((state) => state.items.find((item) => cartItemKey(item) === key));
   const currentQuantity = cartItem?.quantity ?? 0;
   // List and cash price must both be valid: checkout charges the cash price.
-  const validPrice = getPublishedPaymentPrices(product) !== null;
+  const prices = getPublishedPaymentPrices(product);
+  const validPrice = prices !== null;
   const isAvailable = product.stock > 0 && validPrice;
   const reachedCartLimit = cartItem ? cartItem.quantity >= cartItem.stock : false;
   const isAtMaxStock = isAvailable && (reachedCartLimit || currentQuantity >= product.stock);
 
+  const buyButton = (
+    <button
+      type="button"
+      data-buy-action=""
+      onClick={addToCart}
+      disabled={!confirmed && isAtMaxStock}
+      aria-disabled={confirmed || undefined}
+      className={confirmed ? `${productDetailBuyClass} ${cartConfirmationClass}` : `${productDetailBuyClass} disabled:opacity-60 motion-reduce:transition-none`}
+    >
+      {confirmed ? <CartConfirmationLabel /> : <><ProductDetailCartIcon />{isAtMaxStock ? "Stock máximo en carrito" : "Agregar al carrito"}</>}
+    </button>
+  );
+
   return (
     <section aria-label="Precio y compra" className="@container min-w-0 space-y-3">
-      <ProductPriceOptions prices={getPublishedPaymentPrices(product)} installments={installments} payment={payment} onPaymentChange={setPayment} />
+      <ProductPriceOptions prices={prices} installments={installments} payment={payment} onPaymentChange={savePaymentPreference} />
       <div className="grid min-w-0 gap-2">
-        {isAvailable ? (
-          <button
-            type="button"
-            onClick={addToCart}
-            disabled={!confirmed && isAtMaxStock}
-            aria-disabled={confirmed || undefined}
-            className={confirmed ? `${productDetailBuyClass} ${cartConfirmationClass}` : `${productDetailBuyClass} disabled:opacity-60 motion-reduce:transition-none`}
-          >
-            {confirmed ? <CartConfirmationLabel /> : <><ProductDetailCartIcon />{isAtMaxStock ? "Stock máximo en carrito" : "Agregar al carrito"}</>}
-          </button>
-        ) : (
+        {isAvailable ? <div ref={actionsRef}>{buyButton}</div> : (
           <ProductDetailContact href={getProductWhatsAppLink(product)} inquiry={validPrice ? product.id : undefined}>
             {validPrice ? "Consultar disponibilidad" : "Consultar precio"}
           </ProductDetailContact>
@@ -52,6 +59,7 @@ export function ProductActions({ product, installments }: ProductActionsProps) {
           {announcement}
         </p>
       </div>
+      {isAvailable ? <ProductBuyBar watch={actionsRef} prices={prices} payment={payment} installments={installments}>{buyButton}</ProductBuyBar> : null}
     </section>
   );
 }

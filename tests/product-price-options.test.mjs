@@ -22,7 +22,7 @@ function load(file, overrides = {}, globals = {}) {
   return exports;
 }
 const ui = loadProductDetailUi(load, { '@/lib/whatsapp': { getProductWhatsAppLink: () => '/synthetic' } });
-const { ProductPriceOptions, INITIAL_PAYMENT_OPTION } = ui['@/components/product-price-options'];
+const { ProductPriceOptions } = ui['@/components/product-price-options'];
 const { getPublishedPaymentPrices, paymentPricesFromCalculator } = ui['@/lib/products/payment-prices'];
 // Products as the catalog delivers them under today's database policy: cash = 75% of list.
 const published = price => { try { return getPublishedPaymentPrices({ price, transferPrice: web.getWebTransferPrice(price) }); } catch { return null; } };
@@ -85,10 +85,6 @@ test('the saving is the difference between list and cash prices, e.g. the admin 
     assert.match(options({ prices }), /Precio a confirmar/);
   }
   assert.doesNotMatch(text(options({ prices: { list: 100, cash: 100 } })), /Ahorrás|Precio de lista:/);
-});
-
-test('cash, the most frequent purchase, starts selected', () => {
-  assert.equal(INITIAL_PAYMENT_OPTION, 'cash');
 });
 
 test('a product whose cash price is missing or above its list price asks for a quote', () => {

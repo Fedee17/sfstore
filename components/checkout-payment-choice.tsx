@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useState } from "react";
-import { formatWebPrice } from "@/lib/web-transfer-pricing";
+import { formatWebPrice, installmentAmount } from "@/lib/web-transfer-pricing";
 import { financedCftea, MAX_INSTALLMENTS } from "@/lib/products/commercial-pricing";
 import styles from "@/app/checkout/checkout.module.css";
 
@@ -41,7 +41,7 @@ const percent = (value: number) => value.toLocaleString("es-AR", { minimumFracti
 export function installmentLines(cash: number, list: number) {
   return [MAX_INSTALLMENTS, 2].filter((n, i, all) => all.indexOf(n) === i).map(n => ({
     installments: n,
-    amount: Math.ceil(list / n),
+    amount: installmentAmount(list, n),
     cftea: percent(financedCftea(BigInt(cents(cash)), BigInt(cents(list)), n)),
   }));
 }

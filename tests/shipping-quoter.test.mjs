@@ -140,5 +140,5 @@ test('the product page shows the quoter and the local Andreani prototype is gone
   for (const text of ['Calculá el envío', 'Envío por Andreani', 'Retiro en {town}', 'Sin cargo', 'brand.location.addressLocality', 'Cambiar', 'Te cotizamos el envío al hacer el pedido. Pagás recién cuando aceptás el total.',
     'Ingresá los 4 números de tu código postal.', 'No encontramos ese código postal.', '¿en qué provincia?']) assert.ok(quoter.includes(text), text);
   assert.doesNotMatch(quoter, /aprox|Correo Argentino|Via Cargo/i);
-  assert.match(quoter, /fetch\("\/api\/envio\/cotizar"/);
+  assert.match(read('lib/checkout/shipping-fee.ts'), /fetch\("\/api\/envio\/cotizar"/);
 });

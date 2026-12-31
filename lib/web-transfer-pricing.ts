@@ -68,3 +68,8 @@ export function formatExactPesos(amount: number): string {
   const cents = Math.round(amount * 100);
   return cents % 100 === 0 ? wholePesoFormatter.format(cents / 100) : centsPesoFormatter.format(cents / 100);
 }
+
+/** Amount of each installment: whole pesos, rounded up (owner rule: no cents, no «aprox.»). */
+export function installmentAmount(list: number, installments: number) {
+  return Math.ceil(list / installments);
+}

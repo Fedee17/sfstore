@@ -4,6 +4,7 @@ import { publicCategoryPaths } from "@/lib/catalog/public-product-visibility";
 import { displayedWebPrice, formatWebPrice, getWebTransferSubtotal, hasValidWebPrice } from "@/lib/web-transfer-pricing";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
 import { deliveryStepHref } from "@/lib/checkout/delivery-choice";
+import { InstallmentsNotice } from "@/components/installments-notice";
 import { useEffect, useState } from "react";
 import { useCartStore, useCartHydrated, cartItemKey, type CartItem } from "@/store/cart-store";
 import { CartItemIdentity } from "@/components/cart-item-identity";
@@ -128,6 +129,7 @@ export default function CartContent({ compact = false, titleId, onContinueShoppi
                 <strong>{transferSubtotal === null ? "Precio a confirmar" : formatWebPrice(transferSubtotal)}</strong>
               </span>
             </div>
+            {transferSubtotal === null ? null : <InstallmentsNotice listTotal={subtotal} />}
             {transferSubtotal === null ? null : <FreeShippingProgress cashSubtotal={transferSubtotal} />}
             {/* Owner request 04/12: no note under «Continuar»; delivery is chosen in its own step. */}
             {hasInvalidPrice ? <p role="alert" className={styles.notice}>Consultá el precio o eliminá los productos sin precio válido para continuar.</p> : <a href={deliveryStepHref} className={styles.primary}>Continuar</a>}

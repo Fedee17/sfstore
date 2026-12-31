@@ -36,6 +36,7 @@
   .productCart {
     inset-block-end: calc(16px + env(safe-area-inset-bottom));
   }
+  :global(body:has([data-product-buy-bar])) .productCart { inset-block-end: calc(81px + env(safe-area-inset-bottom)); }
 }
 
 @media (width < 1024px) {

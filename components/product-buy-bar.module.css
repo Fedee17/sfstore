@@ -1,0 +1,27 @@
+.bar { display: none; }
+
+@media (width < 768px) {
+  .bar {
+    position: fixed;
+    z-index: 40;
+    inset-inline: 0;
+    inset-block-end: 0;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--boutique-border, #dce3ea);
+    background: var(--boutique-surface, #fff);
+    box-shadow: 0 -6px 18px #2b20141f;
+  }
+  .price { display: grid; gap: 3px; min-width: 0; }
+  .price strong { color: var(--boutique-price, #003b73); font-size: 1.25rem; font-weight: 800; letter-spacing: -.03em; line-height: 1; white-space: nowrap; }
+  .price small { font-size: .75rem; font-weight: 650; letter-spacing: 0; }
+  .price span { color: var(--boutique-muted, #45576a); font-size: .75rem; line-height: 1.2; }
+  .action button { padding-inline: 10px; font-size: .9375rem; }
+  /* The end of the page stays readable above the bar. */
+  :global(body):has(.bar) { padding-block-end: calc(69px + env(safe-area-inset-bottom)); }
+  /* Like the floating buttons, it steps aside while a field is being filled. */
+  :global(body:has(:is(input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"]), textarea, select):focus)) .bar { visibility: hidden; }
+}

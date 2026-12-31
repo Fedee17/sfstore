@@ -1,12 +1,14 @@
 "use client";
 import { analyticsItem, track } from "@/lib/analytics/client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { Product } from "@/types/product";
 import { getFamilyRepresentativeImage } from "@/lib/products/family-presentation";
 import { colorSwatches, swatchBackground } from "@/lib/products/color-swatch";
 import { ProductSupportSections } from "@/components/product-purchase-summary";
-import { INITIAL_PAYMENT_OPTION, ProductPriceOptions, type PaymentOption } from "@/components/product-price-options";
+import { ProductBuyBar } from "@/components/product-buy-bar";
+import { ProductPriceOptions } from "@/components/product-price-options";
+import { savePaymentPreference, usePaymentPreference } from "@/lib/checkout/payment-preference";
 import { getPublishedPaymentPrices } from "@/lib/products/payment-prices";
 import { ProductImageGallery } from "@/components/product-image-gallery";
 import { AddToCartButton } from "@/components/add-to-cart-button";
@@ -19,11 +21,15 @@ import { ProductDetailCartIcon, ProductDetailContact, ProductDetailLayout, Produ
 export function ProductFamilyDetail({ product, installments }: { product: Product; installments: number | null }) {
   const variants = product.variants ?? [];
   const [choices, setChoices] = useState<Record<string, string>>({});
-  const [payment, setPayment] = useState<PaymentOption>(INITIAL_PAYMENT_OPTION);
+  const payment = usePaymentPreference();
+  const choicesRef = useRef<HTMLDivElement>(null);
+  const actionsRef = useRef<HTMLDivElement>(null);
   const dimensions = [...new Set(variants.flatMap(p => Object.keys(p.variantOptions ?? {})))].sort();
   const complete = dimensions.length > 0 && dimensions.every(d => !!choices[d]);
   const selected = complete ? variants.find(p => dimensions.every(d => p.variantOptions?.[d] === choices[d])) : undefined;
   const cartProduct = selected ? { ...selected, slug: product.slug } : null;
+  const prices = getPublishedPaymentPrices(selected ?? product);
+  const buyButton = cartProduct ? <AddToCartButton key={cartProduct.id} product={cartProduct} buttonClassName={productDetailBuyClass} icon={<ProductDetailCartIcon />} /> : null;
   const representative = getFamilyRepresentativeImage(product);
   const images = selected ? selected.images ?? [] : representative ? [representative.image] : [];
   const isColor = dimensions.length === 1 && dimensions[0].toLowerCase() === "color";
@@ -43,9 +49,9 @@ export function ProductFamilyDetail({ product, installments }: { product: Produc
     <ProductDetailSummary product={product} selected={selected} />
     <div aria-live="polite" className="@container min-w-0 space-y-1">
       {selected ? <p className="text-xs font-semibold text-[var(--boutique-olive,#003B73)]">Precio de la variante elegida</p> : null}
-      <ProductPriceOptions prices={getPublishedPaymentPrices(selected ?? product)} from={!selected} installments={installments} payment={payment} onPaymentChange={setPayment} />
+      <ProductPriceOptions prices={prices} from={!selected} installments={installments} payment={payment} onPaymentChange={savePaymentPreference} />
     </div>
-    {dimensions.map(d => { const values = [...new Set(variants.map(p => p.variantOptions?.[d]).filter((v): v is string => !!v))].sort();
+    <div ref={choicesRef} className="scroll-mt-4 space-y-3 empty:hidden">{dimensions.map(d => { const values = [...new Set(variants.map(p => p.variantOptions?.[d]).filter((v): v is string => !!v))].sort();
       const swatches = isColor ? colorSwatches(values) : null;
       return <fieldset key={d} className="min-w-0 rounded-2xl border border-[var(--boutique-border,#DCE3EA)] bg-[var(--boutique-surface,#fff)] px-3 pb-3 pt-1">
       <legend className="mb-2 break-words px-1 font-semibold text-[var(--boutique-olive,#003B73)]">{choices[d] ? `${d}: ${choices[d]}` : isColor ? "Elegí tu color" : `Elegí ${d.toLowerCase()}`}</legend>
@@ -79,7 +85,7 @@ export function ProductFamilyDetail({ product, installments }: { product: Produc
           </button>;
         })}
       </div>
-    </fieldset>; })}
+    </fieldset>; })}</div>
     {selected || complete ? <div role="status" aria-live="polite" aria-atomic="true" className="space-y-1 text-sm">
       {selected ? <>
         <p className="hidden break-words font-semibold lg:block">{dimensions.map(d => `${d}: ${choices[d]}`).join(" · ")}</p>
@@ -88,12 +94,17 @@ export function ProductFamilyDetail({ product, installments }: { product: Produc
       </> : <p>Esta combinación no está disponible.</p>}
     </div> : null}
     <div className="grid gap-2">
-      {cartProduct ? <AddToCartButton key={cartProduct.id} product={cartProduct} buttonClassName={productDetailBuyClass} icon={<ProductDetailCartIcon />} />
-        : <button type="button" disabled className={`${productDetailBuyClass} disabled:opacity-60`}><ProductDetailCartIcon />Agregar al carrito</button>}
+      <div ref={actionsRef}>{buyButton
+        ?? <button type="button" disabled className={`${productDetailBuyClass} disabled:opacity-60`}><ProductDetailCartIcon />Agregar al carrito</button>}</div>
       <ProductDetailContact href={getProductWhatsAppLink(selected ?? product)} inquiry={selected?.stock === 0 ? selected.id : undefined}>
         {selected?.stock === 0 ? "Consultar disponibilidad por WhatsApp" : "Consultar por WhatsApp"}
       </ProductDetailContact>
     </div>
+    {publicationAvailable(product) && selected?.stock !== 0 ? <ProductBuyBar watch={actionsRef} prices={prices} from={!selected} payment={payment} installments={installments}>
+      {buyButton ?? <button type="button" className={productDetailBuyClass} onClick={() => choicesRef.current?.scrollIntoView({ block: "center", behavior: "smooth" })}>
+        {isColor ? "Elegí tu color" : "Elegí una opción"}
+      </button>}
+    </ProductBuyBar> : null}
     {publicationAvailable(product) ? <ShippingQuoter /> : null}
     <p className="text-xs leading-5 text-[var(--boutique-ink,#102033)]/70">Agregar al carrito no reserva stock; se verifica al preparar el pedido.</p>
   </ProductDetailLayout>;

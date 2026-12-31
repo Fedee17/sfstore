@@ -99,7 +99,7 @@ test('an approved quotation is paid with Mercado Pago in one payment at the cash
   const page = read('app/checkout/page.tsx');
   assert.match(page, /paymentMethod:"mercadopago",priceMode:"contado"/);
   assert.match(page, /approvedTotal !== null \? "Aceptar total y pagar con Mercado Pago"/);
-  assert.match(page, /const payment: CheckoutPayment = approvedTotal === null && \(paymentChoice !== "mp-cuotas" \|\| mercadoPago\.installments\) \? paymentChoice : "mp-contado";/);
+  assert.match(page, /const payment: CheckoutPayment = approvedTotal === null && \(wanted !== "mp-cuotas" \|\| mercadoPago\.installments\) \? wanted : "mp-contado";/);
   assert.doesNotMatch(page, /"transfer"|transfieras|unsupportedPayment/i);
   assert.doesNotMatch(deliveryChoice.deliveryStepHref + deliveryChoice.deliveryChoiceHref?.('pickup'), /payment=/);
 });

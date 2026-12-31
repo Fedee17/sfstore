@@ -1,4 +1,4 @@
-import { displayedWebPrice, formatExactPesos, formatWebPrice } from "@/lib/web-transfer-pricing";
+import { displayedWebPrice, formatExactPesos, formatWebPrice, installmentAmount } from "@/lib/web-transfer-pricing";
 import { getSavingsPercent } from "@/lib/pricing";
 import { isValidPaymentPrices, type PaymentPrices } from "@/lib/products/payment-prices";
 import styles from "./product-price-panel.module.css";
@@ -50,7 +50,7 @@ export function ProductPricePanel({ prices, from = false, variant = "compact", i
   if (variant === "options") {
     return <div className={styles.options} aria-label="Precio del producto">
       <p data-testid="variant-list-price" className={styles.optionsList}>{from ? <span className={styles.from}>Desde </span> : null}{display.discounted ? <span className={styles.optionsStrike}>{display.list}</span> : display.list}</p>
-      {installments ? <p className={styles.optionsNote}>Mismo precio en {installments} cuotas de <strong>{formatWebPrice(Math.ceil(prices.list / installments))}</strong>.</p> : null}
+      {installments ? <p className={styles.optionsNote}>Mismo precio en {installments} cuotas de <strong>{formatWebPrice(installmentAmount(prices.list, installments))}</strong>.</p> : null}
       {display.discounted ? <div className={styles.optionsCash}>
         <div className={styles.optionsRow}>
           <p data-testid="variant-transfer-price" className={styles.optionsValue}>{from ? <span className={styles.from}>Desde </span> : null}{display.cash}</p>
