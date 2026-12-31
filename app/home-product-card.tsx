@@ -50,14 +50,12 @@ function HomeProductCard({ product, label, directPurchase, hideLabel, layout, im
       directPurchase={directPurchase}
       hideLabel={hideLabel}
       imageLoading={imageLoading}
-      featuredPricing={pricing}
       homeLayout={layout}
       isolatedPhoto={isolatedPhotosBySource.get(product.primaryImageUrl ?? "")}
       // Owner decisions 01/12: «Los más elegidos» and Ritual Matero show the list price with its installments line and the
       // cash option box.
       pricePanel={pricing ? <ProductPricePanel prices={{ list: pricing.list, cash: pricing.special }} from={product.homePriceFrom}
         variant="options" installments={getPublicInstallments()} /> : undefined}
-      from={product.homePriceFrom}
     />
   );
 }

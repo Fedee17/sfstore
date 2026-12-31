@@ -6,6 +6,7 @@ import { ProductGrid } from "@/components/product-grid";
 import { CatalogBackLink, CatalogEmptyState, CatalogFilterChips, CatalogFrame, catalogStyles } from "@/components/catalog/catalog-frame";
 import {
   MATE_CATALOG_CATEGORIES,
+  MATE_FILTER_KEYS,
   mateCategoriesWithProducts,
   mateFiltersByCategory,
   normalizeMateCategory,
@@ -14,6 +15,7 @@ import {
   CATALOG_ATTRIBUTE_KEYS,
   type CatalogAttributeKey,
 } from "@/lib/catalog/attribute-config";
+import { mobileFilterHref } from "@/lib/catalog/mobile-filter-state";
 import { publicationHasCatalogAttribute } from "@/lib/catalog/perfume-filters";
 import { MATERO_ACCESSORIES_CATEGORY } from "@/lib/catalog/matero-taxonomy";
 import { publicCategoryLabels } from "@/lib/catalog/public-product-visibility";
@@ -96,6 +98,19 @@ export default async function MatesPage({ searchParams }: MatesPageProps) {
     );
   });
 
+  const keptOrder = new URLSearchParams(params.orden ? { orden: params.orden } : {});
+  const categoryChips = subcategoryGroup ? null : <CatalogFilterChips label="Categorías" items={[
+    { label: "Todos", href: mobileFilterHref("/mates", undefined, [], {}, keptOrder), active: !selectedCategoryItem },
+    ...categories.map((category) => ({
+      label: category.label,
+      href: mobileFilterHref("/mates", category, [], {}, keptOrder),
+      active: category.matchValue === selectedCategory,
+    })),
+  ]} />;
+  // Filter values of each product, so the phone sheet says how many a combination gives before applying it.
+  const productValues = products.filter((product) => (product.categorySlug ?? product.category) === selectedCategory).map((product) =>
+    Object.fromEntries((filtersByCategory[selectedCategory] ?? []).map((group) => [group.param, group.options
+      .filter((option) => MATE_FILTER_KEYS[group.param] && publicationHasCatalogAttribute(product, MATE_FILTER_KEYS[group.param], option.value)).map((option) => option.value)])));
   const sortControl = filteredProducts.length > 1 ? <CatalogSortControl basePath="/mates" params={params} order={order} /> : null;
 
   return (
@@ -103,21 +118,24 @@ export default async function MatesPage({ searchParams }: MatesPageProps) {
       <section className="storefront-catalog mx-auto max-w-6xl px-5 py-6 sm:px-8 lg:py-8">
         <header className={`${catalogStyles.divider} min-w-0 pb-4 lg:pb-5`}>
           <h1 className={`${catalogStyles.title} catalog-title break-words`}>{selectedCategoryItem?.label ?? publicCategoryLabels.mates}</h1>
-          <p className={`${catalogStyles.lead} mt-2 max-w-xl text-sm leading-6 sm:text-base`}>
+          {!selectedCategoryItem || selectedCategory === MATERO_ACCESSORIES_CATEGORY ? <p className={`${catalogStyles.lead} mt-2 max-w-xl text-sm leading-6 sm:text-base`}>
             {selectedCategory === MATERO_ACCESSORIES_CATEGORY
               ? "Bombillones, latas, porta mates y todo lo que acompaña tu mate, para usar o para regalar."
               : "Mates, termos, bombillas, yerbas y accesorios para todos los días o para regalar."}
-          </p>
+          </p> : null}
         </header>
 
-        {selectedCategoryItem ? (
-          <CatalogBackLink href="/mates" label="Todo matero" mobileOnly={showSidebar} />
+        {/* Phones show every category in one row, the chosen one marked (mobile review 31/12); the back link stays for
+            Accesorios materos, whose row holds its subcategories, and for desktop pages without the sidebar. */}
+        {categoryChips ? <div className="lg:hidden">{categoryChips}</div> : null}
+        {selectedCategoryItem && !showSidebar ? (
+          <div className={subcategoryGroup ? "" : "hidden lg:block"}><CatalogBackLink href="/mates" label="Todo matero" /></div>
         ) : null}
 
         {subcategoryGroup ? <CatalogFilterChips label="Subcategorías" items={[
           { label: "Todos", href: subcategoryHref(""), active: !params.subcategoria },
           ...subcategoryGroup.options.map((option) => ({ label: option.label, href: subcategoryHref(option.value), active: params.subcategoria === option.value })),
-        ]} /> : <MobileCatalogFilters basePath="/mates" categories={categories} filtersByCategory={filtersByCategory} selectedCategory={selectedCategory}>{sortControl}</MobileCatalogFilters>}
+        ]} /> : <MobileCatalogFilters basePath="/mates" categories={categories} filtersByCategory={filtersByCategory} selectedCategory={selectedCategory} categoryChips productValues={productValues}>{sortControl}</MobileCatalogFilters>}
 
         <div className={`mt-4 grid min-w-0 gap-5 lg:mt-5 lg:items-start ${showSidebar ? "lg:grid-cols-[210px_minmax(0,1fr)]" : ""}`}>
           {showSidebar ? <aside className={`${catalogStyles.panel} hidden min-w-0 rounded-2xl p-3 lg:block`}>

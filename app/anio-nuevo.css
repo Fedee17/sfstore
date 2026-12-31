@@ -105,7 +105,7 @@ html[data-season="anio-nuevo"] .ny-only.ny-ribbon {
   font-size: 12.5px;
 }
 @media (width < 768px) {
-  html[data-season="anio-nuevo"] .ny-only.ny-ribbon { padding: 7px 10px; font-size: 12.5px; }
+  html[data-season="anio-nuevo"] .ny-only.ny-ribbon { padding: 7px 10px; font-size: 12.5px; text-wrap: balance; }
   .ny-ribbon .ny-spark, .ny-count { display: none; }
 }
 

@@ -13,11 +13,15 @@
   padding: 2.5rem 1.25rem 2rem;
   font-size: .875rem;
 }
-@media (width >= 640px) { .columns { grid-template-columns: 1.2fr 1fr 1.2fr; padding-inline: 2rem; } }
+@media (width >= 640px) { .columns { grid-template-columns: 1.2fr 1fr; padding-inline: 2rem; } }
+@media (width >= 1024px) { .columns { grid-template-columns: 1.5fr .6fr 1fr 1.2fr; } }
 /* Owner report 10/12: the three columns start on one line — every heading (and the store name) takes the same line box,
    and the first link sits right under its heading like the text of the other columns. */
 .heading { margin-block-end: .5rem; font-size: .75rem; font-weight: 700; line-height: 1.75rem; letter-spacing: .08em; text-transform: uppercase; }
 .heading + ul { margin-block-start: -.5rem; }
+/* Phones: the three sections in one row, so the footer does not grow. */
+.catalog { display: flex; flex-wrap: wrap; column-gap: 1.75rem; }
+@media (width >= 640px) { .catalog { display: grid; } }
 .muted { color: color-mix(in srgb, var(--boutique-surface) 85%, transparent); line-height: 1.5rem; }
 .link {
   display: inline-flex; align-items: center; min-block-size: 2.75rem;

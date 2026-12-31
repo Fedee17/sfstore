@@ -22,12 +22,12 @@ export type WithdrawalRequest = { name: string; order: string; product: string; 
 const clean = (value: string) => value.trim().replace(/\s+/g, " ");
 
 /** Only the name is required: the regulation forbids asking for registration or any other step. */
-export function validateWithdrawalRequest(input: WithdrawalRequest): { ok: true; value: WithdrawalRequest } | { ok: false; error: string } {
+export function validateWithdrawalRequest(input: WithdrawalRequest): { ok: true; value: WithdrawalRequest } | { ok: false; field: keyof WithdrawalRequest; error: string } {
   const value = { name: clean(input.name), order: clean(input.order), product: clean(input.product), comment: input.comment.trim() };
-  if (value.name.length < 2 || value.name.length > 120) return { ok: false, error: "Escribí tu nombre y apellido." };
-  if (value.order.length > 40) return { ok: false, error: "El número de pedido es demasiado largo." };
-  if (value.product.length > 200) return { ok: false, error: "El detalle del producto es demasiado largo." };
-  if (value.comment.length > 500) return { ok: false, error: "El comentario puede tener hasta 500 caracteres." };
+  if (value.name.length < 2 || value.name.length > 120) return { ok: false, field: "name", error: "Escribí tu nombre y apellido." };
+  if (value.order.length > 40) return { ok: false, field: "order", error: "El número de pedido es demasiado largo." };
+  if (value.product.length > 200) return { ok: false, field: "product", error: "El detalle del producto es demasiado largo." };
+  if (value.comment.length > 500) return { ok: false, field: "comment", error: "El comentario puede tener hasta 500 caracteres." };
   return { ok: true, value };
 }
 

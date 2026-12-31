@@ -5,8 +5,7 @@ import Image from "next/image";
 import { canOptimizeImage } from "@/lib/images/remote-images";
 import { readPhotoBackground } from "@/lib/images/photo-background";
 import { publicationAvailable } from "@/lib/products/public-families";
-import { getSavingsPercent } from "@/lib/pricing";
-import { cardCashPrice, formatWebPrice, hasValidWebPrice } from "@/lib/web-transfer-pricing";
+import { cardCashPrice, hasValidWebPrice } from "@/lib/web-transfer-pricing";
 import { getProductWhatsAppLink } from "@/lib/whatsapp";
 import type { PublicProduct } from "@/services/products";
 import { AddToCartButton } from "@/components/add-to-cart-button";
@@ -15,7 +14,6 @@ import { analyticsItem } from "@/lib/analytics/client";
 import { cardPhotoFraming } from "@/lib/catalog/card-photo-framing";
 import { nameWithoutBrand } from "@/lib/catalog/product-presentation";
 import { PerfumeNoteChips } from "@/components/perfume-note-chips";
-import { isMateroSubcategory } from "@/lib/catalog/matero-taxonomy";
 import { ProductPricePanel } from "@/components/product-price-panel";
 import { getPublicInstallments } from "@/lib/payments/installments";
 import type { CardProduct } from "@/lib/catalog/perfume-card-notes";
@@ -39,7 +37,6 @@ function CardColors({ colors }: { colors: NonNullable<ReturnType<typeof availabl
 const CARD_PHOTO_SIZES = "(min-width: 1024px) 320px, (min-width: 768px) 34vw, 50vw";
 const CART_PHOTO_SIZES = "80px";
 
-type CardPricing = { list: number; special: number; savings: number | null; reduced: boolean };
 type ProductImageProps = {
   product: Pick<PublicProduct, "primaryImageUrl" | "primaryImageAlt" | "name" | "imagePlaceholder">;
   compact?: boolean;
@@ -94,14 +91,12 @@ export function ProductImage({ product, compact = false, loading = "lazy", isola
   </div>;
 }
 
-export function ProductCard({ product, label, featured = false, directPurchase = !featured, featuredPricing, compact = false, from = false, presentation, hideLabel = false, imageLoading, onImageError, homeLayout, isolatedPhoto, pricePanel }: {
+export function ProductCard({ product, label, featured = false, directPurchase = !featured, compact = false, presentation, hideLabel = false, imageLoading, onImageError, homeLayout, isolatedPhoto, pricePanel }: {
   product: CardProduct;
   label: string;
   featured?: boolean;
   directPurchase?: boolean;
-  featuredPricing?: CardPricing | null;
   compact?: boolean;
-  from?: boolean;
   presentation?: "catalog" | "related";
   hideLabel?: boolean;
   homeLayout?: "featured" | "ritual";
@@ -113,18 +108,12 @@ export function ProductCard({ product, label, featured = false, directPurchase =
   const available = publicationAvailable(product);
   const validPrice = hasValidWebPrice(product.price);
   const transfer = cardCashPrice(product);
-  const pricing = featured ? featuredPricing : transfer === null ? null : {
-    list: product.price,
-    special: transfer,
-    savings: getSavingsPercent(product.price, transfer),
-    reduced: transfer < product.price,
-  };
   const brand = product.attributes?.find(({ name }) => name === "Marca")?.value.trim();
   // The brand label above already names it: the title shows the perfume only (the stored name stays complete).
   const title = brand ? nameWithoutBrand(product.name, brand) : product.name;
   const href = `/producto/${encodeURIComponent(product.slug)}`;
   const related = presentation === "related";
-  const fromLabel = featured ? from : (compact || related) && product.kind === "family";
+  const fromLabel = (compact || related) && product.kind === "family";
   const Heading = featured || related ? "h3" : "h2";
   const catalogCard = presentation === "catalog";
   const showCategory = !catalogCard && !hideLabel;
@@ -134,14 +123,16 @@ export function ProductCard({ product, label, featured = false, directPurchase =
   const canPurchase = !related && directPurchase && available && validPrice && Boolean(product.primaryImageUrl?.trim()) && !chooseVariant;
   // Owner decision 01/12 («Los más elegidos»): note chips between the title and the price; the price box comes as pricePanel.
   const featuredHome = homeLayout === "featured";
-  // Owner decision 03/12: every other perfume card (catalog, search, related) is the «Los más elegidos» card.
-  // Owner decision 10/12: so is every Mates-section card. Owner request 31/12: only perfumes carry chips (their notes).
-  const boutiqueCard = !homeLayout && (product.category === "perfumes" || isMateroSubcategory(product.categorySlug ?? product.category));
+  // Owner decisions 03/12 (perfumes), 10/12 (Mates) and 31/12 (Accesorios): every other card is the «Los más elegidos» card.
+  // Owner request 31/12: only perfumes carry chips (their notes).
+  const boutiqueCard = !homeLayout;
   const notesCard = product.category === "perfumes" && (featuredHome || boutiqueCard);
+  // The chargers differ only in the end of their name (the connector): it is never cut.
+  const wholeName = product.category === "accesorios";
   const notes = product.cardNotes ?? [];
 
   return (
-    <article className={styles.card} data-featured={featured || undefined} data-presentation={presentation} data-home-layout={homeLayout} data-boutique-card={boutiqueCard || undefined} data-product-slug={product.slug}>
+    <article className={styles.card} data-featured={featured || undefined} data-presentation={presentation} data-home-layout={homeLayout} data-boutique-card={boutiqueCard || undefined} data-whole-name={wholeName || undefined} data-product-slug={product.slug}>
       {!featured || directPurchase ? <AnalyticsView event="view_item_list" identity={`${label}:${product.id}`} params={{ items: [analyticsItem(product)].filter(Boolean) }} /> : null}
       <a href={href} aria-label={`Ver producto ${product.name}`} className={styles.imageLink}>
         <ProductImage product={product} loading={imageLoading}
@@ -158,22 +149,9 @@ export function ProductCard({ product, label, featured = false, directPurchase =
         {/* Owner requests 20/11 and 31/12: no card shows a description; the product page has it. */}
         <Heading className={styles.name}>{catalogCard ? <a href={href} className={styles.nameLink}>{title}</a> : title}</Heading>
         {notesCard ? <div className={styles.homeNotes}>{notes.length ? <PerfumeNoteChips notes={notes} /> : null}</div> : null}
-        <div className={styles.bottom}>
+        <div className={styles.bottom} data-buy-action="">
           {pricePanel ?? (boutiqueCard && transfer !== null ? <ProductPricePanel prices={{ list: product.price, cash: transfer }} from={fromLabel}
-            variant="options" installments={getPublicInstallments()} /> : pricing ? (
-            <>
-              {pricing.reduced || !featured ? <p className={styles.list}>
-                {featured ? <span className="sr-only">Precio de lista: </span> : "Lista: "}
-                {fromLabel ? "Desde " : ""}<s>{formatWebPrice(pricing.list)}</s>
-              </p> : null}
-              <div className={styles.priceRow}>
-                <p className={styles.special}><span className="sr-only">Precio especial: </span>{fromLabel ? <small>Desde </small> : null}{formatWebPrice(pricing.special)}</p>
-                <div className={styles.badges}>
-                  <span className={styles.payment}>{pricing.savings !== null ? `${pricing.savings}% OFF · ` : ''}Contado</span>
-                </div>
-              </div>
-            </>
-          ) : <p className={styles.list}>Precio a confirmar</p>)}
+            variant="options" installments={getPublicInstallments()} /> : <p className={styles.list}>Precio a confirmar</p>)}
           <div className={styles.actions}>
             {related || validPrice && (chooseVariant || !canPurchase && (!directPurchase || available)) ? <a href={href} className={styles.button}>{chooseVariant && !related ? "Elegir opción" : "Ver producto"}</a> : null}
             {canPurchase ? <AddToCartButton product={product} compact primary={catalogCard || featured} buttonClassName={homeLayout || catalogCard ? styles.homeBuy : undefined} /> : null}

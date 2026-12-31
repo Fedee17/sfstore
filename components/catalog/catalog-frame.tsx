@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { SiteHeader } from "@/components/site-header";
+import { CatalogChipRow } from "./catalog-chip-row";
 import surface from "@/components/storefront-surface.module.css";
 import styles from "./catalog.module.css";
 
@@ -34,7 +35,7 @@ export type CatalogFilterChip = { label: string; href: string; active: boolean }
 /** Owner decision 01/12: one always visible row of filter links; it scrolls sideways when it does not fit. */
 export function CatalogFilterChips({ label, items }: { label: string; items: CatalogFilterChip[] }) {
   return (
-    <nav aria-label={label} className={`${styles.chips} mt-4 flex min-w-0 gap-2 overflow-x-auto pb-1 lg:flex-wrap`}>
+    <CatalogChipRow label={label} active={items.find((item) => item.active)?.href} className={`${styles.chips} mt-4 flex min-w-0 gap-2 overflow-x-auto pb-1 lg:flex-wrap`}>
       {items.map((item, index) => (
         <Link key={item.href} href={item.href} scroll={false} aria-current={item.active ? "page" : undefined}
           style={{ "--chip-index": index } as CSSProperties}
@@ -42,7 +43,7 @@ export function CatalogFilterChips({ label, items }: { label: string; items: Cat
           {item.label}
         </Link>
       ))}
-    </nav>
+    </CatalogChipRow>
   );
 }
 

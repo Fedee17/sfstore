@@ -29,7 +29,9 @@ test('accessories show their subcategory; other sections and empty products show
 
 test('every Mates-section card is the perfume card, without characteristic chips',()=>{
  const grid=source('components/product-grid.tsx');
- assert.match(grid,/const boutiqueCard = !homeLayout && \(product\.category === "perfumes" \|\| isMateroSubcategory\(product\.categorySlug \?\? product\.category\)\);/);
+ // Owner, 31/12/2026: Accesorios too («este formato es viejo»): one card for every section.
+ assert.match(grid,/const boutiqueCard = !homeLayout;/);
+ assert.doesNotMatch(grid,/% OFF|styles\.priceRow/);
  assert.match(grid,/data-boutique-card=\{boutiqueCard \|\| undefined\}/);
  assert.doesNotMatch(grid,/MateFeatureChips|mateCardFeatures/);
  assert.match(grid,/const notesCard = product\.category === "perfumes" && /);
