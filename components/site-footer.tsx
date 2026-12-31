@@ -48,6 +48,14 @@ export function SiteFooter() {
             </div>
           </div>
         </section>
+        <nav aria-label="Catálogo">
+          <h2 className={styles.heading}>Catálogo</h2>
+          <ul className={styles.catalog}>
+            <li><Link href="/perfumes" className={styles.link}>Perfumes</Link></li>
+            <li><Link href="/mates" className={styles.link}>Mates</Link></li>
+            <li><Link href="/accesorios" className={styles.link}>Accesorios</Link></li>
+          </ul>
+        </nav>
         <nav aria-label="Ayuda y contacto">
           <h2 className={styles.heading}>Ayuda y contacto</h2>
           <ul className="grid">
@@ -62,7 +70,7 @@ export function SiteFooter() {
           <Link href="/arrepentimiento" className={styles.withdrawal}>Botón de arrepentimiento</Link>
           <p className={`${styles.muted} mt-4`}>
             Defensa de las y los Consumidores. Para reclamos.{" "}
-            <a href={CONSUMER_COMPLAINTS_URL} target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-4">Ingrese aquí<span className="sr-only"> (sitio oficial, abre una pestaña nueva)</span></a>
+            <a href={CONSUMER_COMPLAINTS_URL} target="_blank" rel="noopener noreferrer" className="py-3 font-semibold underline underline-offset-4">Ingrese aquí<span className="sr-only"> (sitio oficial, abre una pestaña nueva)</span></a>
           </p>
         </section>
       </div>

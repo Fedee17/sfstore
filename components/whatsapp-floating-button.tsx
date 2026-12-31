@@ -9,7 +9,8 @@ export function WhatsAppFloatingButton() {
   const pathname = usePathname();
   const admin = pathname === "/admin" || pathname?.startsWith("/admin/");
   const purchaseFlow = pathname === "/carrito" || pathname === "/checkout" || pathname?.startsWith("/checkout/");
-  const absent = admin || purchaseFlow;
+  // The withdrawal form already goes out by WhatsApp: a second WhatsApp button over it only covers the fields.
+  const absent = admin || purchaseFlow || pathname === "/arrepentimiento";
   // Mobile review 07/12: it steps aside while a buy action (a card's «Agregar al carrito») sits under it.
   const { ref, covering } = useBuyActionYield<HTMLAnchorElement>(!absent, pathname);
   if (absent) return null;

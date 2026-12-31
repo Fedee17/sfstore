@@ -111,3 +111,12 @@ export function matchesPerfumeFilters(product: PublicProduct, query: URLSearchPa
     return !wanted || options(product).some(({ value }) => value === normalizeCatalogAttributeValue(wanted));
   });
 }
+
+/** Values of one publication under every filter and its categories, so the phone sheet counts results before applying. */
+export function perfumeFilterValues(product: PublicProduct): Record<string, string[]> {
+  return {
+    categoria: PERFUME_CATALOG_CATEGORIES.map(({ matchValue }) => matchValue)
+      .filter((value) => publicationHasCatalogAttribute(product, CATALOG_ATTRIBUTE_KEYS.commercialCategory, value)),
+    ...Object.fromEntries(FILTERS.map(({ param, options }) => [param, options(product).map(({ value }) => value)])),
+  };
+}

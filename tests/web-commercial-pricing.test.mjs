@@ -97,8 +97,8 @@ test("actual catalog cards never use a legacy 80% transfer field", async () => {
   };
   const paymentPrices = load("lib/products/payment-prices.ts", { "@/lib/web-transfer-pricing": web });
   const add = load("components/add-to-cart-button.tsx", { react: React, "react/jsx-runtime": jsx, "@/lib/web-transfer-pricing": web, "@/lib/products/payment-prices": paymentPrices, "@/lib/whatsapp": { getProductWhatsAppLink: () => "/synthetic" }, "@/store/cart-store": { useCartStore: (selector) => selector({ items: [], addItem() {} }) } });
-  const { ProductGrid } = load("components/product-grid.tsx", { react: React, "react/jsx-runtime": jsx, "@/lib/products/public-families": await import("../lib/products/public-families.ts"), "@/lib/pricing": pricing, "@/lib/web-transfer-pricing": web, "@/lib/whatsapp": { getProductWhatsAppLink: () => "/synthetic" }, "@/components/add-to-cart-button": add, "@/components/product-price-panel": {}, "@/lib/payments/installments": {} });
-  // Owner decision 10/12: Mates cards use the perfume price box; Accesorios keep this card and its badge.
+  const { ProductGrid } = load("components/product-grid.tsx", { react: React, "react/jsx-runtime": jsx, "@/lib/products/public-families": await import("../lib/products/public-families.ts"), "@/lib/pricing": pricing, "@/lib/web-transfer-pricing": web, "@/lib/whatsapp": { getProductWhatsAppLink: () => "/synthetic" }, "@/components/add-to-cart-button": add, "@/components/product-price-panel": { ProductPricePanel: ({ prices }) => React.createElement("p", null, `lista ${prices.list} contado ${prices.cash}`) }, "@/lib/payments/installments": { getPublicInstallments: () => null } });
+  // Owner, 31/12: Accesorios use the same price box as Perfumes and Mates.
   const card = transferPrice => renderToStaticMarkup(React.createElement(ProductGrid, { products: [{ id: "synthetic", name: "Synthetic", slug: "synthetic", category: "accesorios", price: 100, transferPrice, stock: 2, imagePlaceholder: "SY" }], label: "Synthetic" }));
   for (const transferPrice of [null, 120]) {
     const html = card(transferPrice);
@@ -108,7 +108,7 @@ test("actual catalog cards never use a legacy 80% transfer field", async () => {
     const html = card(75);
     assert.match(html, /75/);
     // Owner request 04/12: the site no longer offers bank transfer (#126); the badge reads «Contado».
-    assert.match(html, /25% OFF · Contado</);
+    assert.match(html, /lista 100 contado 75</);
     assert.doesNotMatch(html, /Transf|Efectivo/);
     assert.doesNotMatch(html, /20% de ahorro|80%/);
   }

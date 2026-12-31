@@ -31,9 +31,9 @@ export default function HelpPage() {
             ["¿Cómo agrego productos a mi compra?", "Abrí el producto o elegí Agregar al carrito desde el catálogo. En el carrito podés revisar los productos, modificar cantidades y continuar con los datos de tu compra."],
             ["¿Qué hago si un producto está agotado?", "Usá Consultar disponibilidad o Sin stock: consultar para preguntarnos por WhatsApp."],
           ].map(([question, answer]) => (
-            <details key={question} className={`${catalogStyles.panel} rounded-2xl p-5`}>
-              <summary className={`${catalogStyles.heading} ${catalogStyles.question} min-h-11 cursor-pointer rounded-lg py-2 font-semibold`}>{question}</summary>
-              <p className={`${catalogStyles.lead} mt-3 text-sm leading-6`}>{answer}</p>
+            <details key={question} className={`${catalogStyles.panel} rounded-2xl`}>
+              <summary className={`${catalogStyles.heading} ${catalogStyles.question} cursor-pointer rounded-2xl p-5 font-semibold`}>{question}</summary>
+              <p className={`${catalogStyles.lead} px-5 pb-5 text-sm leading-6`}>{answer}</p>
             </details>
           ))}
         </div>

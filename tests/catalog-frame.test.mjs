@@ -15,6 +15,7 @@ const modules = {
   'next/link': { __esModule: true, default: ({ children, ...props }) => React.createElement('a', props, children) },
   '@/components/site-header': { SiteHeader: (props) => { headerCalls.push(props); return React.createElement('header', null); } },
   '@/components/storefront-surface.module.css': { __esModule: true, default: cssModule },
+  './catalog-chip-row': { CatalogChipRow: ({ label, className, children }) => React.createElement('nav', { 'aria-label': label, className }, children) },
   './catalog.module.css': { __esModule: true, default: cssModule },
 };
 const code = ts.transpileModule(readFileSync(new URL('../components/catalog/catalog-frame.tsx', import.meta.url), 'utf8'), {

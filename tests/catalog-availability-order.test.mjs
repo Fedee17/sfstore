@@ -9,6 +9,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import * as ordering from '../lib/catalog/availability-order.ts';
 import { publicationAvailable } from '../lib/products/public-families.ts';
 import * as attributes from '../lib/catalog/attribute-config.ts';
+import * as mobileFilterState from '../lib/catalog/mobile-filter-state.ts';
 import * as search from '../lib/catalog/search.ts';
 import * as materoTaxonomy from '../lib/catalog/matero-taxonomy.ts';
 import * as publicVisibility from '../lib/catalog/public-product-visibility.ts';
@@ -99,7 +100,7 @@ function loadPage(file, products) {
     '@/lib/catalog/perfume-filters': perfumes, '@/lib/catalog/mate-filters': mates,
     '@/lib/catalog/matero-taxonomy': materoTaxonomy,
     '@/lib/catalog/public-product-visibility': publicVisibility,
-    '@/lib/catalog/search': search,
+    '@/lib/catalog/search': search, '@/lib/catalog/mobile-filter-state': mobileFilterState,
     '@/services/cached-public-catalog': { getPublicProductsByCategory: async () => products, getPublicCatalog: async () => products },
     '@/components/product-grid': { ProductGrid: ({ products }) => {
       result = products;

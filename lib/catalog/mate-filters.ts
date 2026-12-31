@@ -34,7 +34,7 @@ type FilterablePublication = {
   variants?: FilterablePublication[];
 };
 
-const MATE_FILTER_KEYS: Record<string, CatalogAttributeKey> = {
+export const MATE_FILTER_KEYS: Record<string, CatalogAttributeKey> = {
   tipo: CATALOG_ATTRIBUTE_KEYS.mateType,
   material: CATALOG_ATTRIBUTE_KEYS.material,
   color: CATALOG_ATTRIBUTE_KEYS.color,

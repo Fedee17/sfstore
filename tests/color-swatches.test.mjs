@@ -43,5 +43,5 @@ test("a sold-out color says so under its circle, and the filters follow the list
   assert.match(read("components/product-family-detail.tsx"), /top-full[^>]*>Agotado<\/span>/);
   assert.match(read("components/product-grid.tsx"), /<p className="sr-only">Colores: \{colors\.names\.join\(", "\)\}<\/p>/);
   assert.match(read("components/catalog/catalog.module.css"), /\.filterBar \{ position: sticky;/);
-  assert.match(read("app/mates/page.tsx"), /selectedCategory=\{selectedCategory\}>\{sortControl\}<\/MobileCatalogFilters>/);
+  assert.match(read("app/mates/page.tsx"), /selectedCategory=\{selectedCategory\} categoryChips productValues=\{productValues\}>\{sortControl\}<\/MobileCatalogFilters>/);
 });

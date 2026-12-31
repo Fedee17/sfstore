@@ -115,7 +115,9 @@ test('Accesorios materos shows the subcategories as chips instead of the sidebar
  assert.match(page,/const showSidebar = !subcategoryGroup && /);
  assert.match(page,/subcategoryGroup \? <CatalogFilterChips /);
  assert.match(page,/label: "Todos", href: subcategoryHref\(""\), active: !params\.subcategoria/);
- assert.match(page,/<CatalogBackLink href="\/mates" label="Todo matero" mobileOnly=\{showSidebar\} \/>/);
+ // Mobile review 31/12: on phones the other categories are chips, so the back link stays only here and on desktop.
+ assert.match(page,/const categoryChips = subcategoryGroup \? null : <CatalogFilterChips label="Categorías"/);
+ assert.match(page,/<div className=\{subcategoryGroup \? "" : "hidden lg:block"\}><CatalogBackLink href="\/mates" label="Todo matero" \/><\/div>/);
  assert.match(source('app/perfumes/page.tsx'),/<CatalogBackLink href="\/perfumes" label="Todos los perfumes" mobileOnly \/>/);
 });
 

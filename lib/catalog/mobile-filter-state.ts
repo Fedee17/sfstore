@@ -26,3 +26,9 @@ export function mobileFilterHref(basePath: string, category: CatalogCategoryOpti
   }
   return params.size ? `${basePath}?${params}` : basePath;
 }
+
+/** Products the draft would show, from the filter values of each one. */
+export function countDraftMatches(products: Record<string, string[]>[], groups: CatalogFilterGroup[], draft: Record<string, string>, category?: string) {
+  return products.filter((values) => (!category || values.categoria?.includes(category)) &&
+    groups.every(({ param }) => !draft[param] || values[param]?.includes(draft[param]))).length;
+}

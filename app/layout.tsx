@@ -5,6 +5,7 @@ import { AnalyticsConsent } from "@/components/analytics-consent";
 import { SiteFooter } from "@/components/site-footer";
 import { MateMenuProvider } from "@/components/mate-menu-context";
 import { getMateMenuCategories } from "@/services/cached-public-catalog";
+import { SeasonMark } from "@/components/season-mark";
 import { Suspense } from "react";
 import { shareImage } from "@/lib/seo/share-image";
 import { openGraphBase } from "@/lib/seo/metadata";
@@ -79,6 +80,7 @@ export default async function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: newYearSeasonScript() }} />
       </head>
       <body className="min-h-full flex flex-col">
+        <SeasonMark />
         <MateMenuProvider categories={await getMateMenuCategories()}>{children}</MateMenuProvider>
         <SiteFooter />
         <WhatsAppFloatingButton />

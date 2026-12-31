@@ -12,7 +12,7 @@ import {
   normalizePerfumeCategory,
   publicationHasCatalogAttribute,
 } from "@/lib/catalog/perfume-filters";
-import { ALL_PERFUMES, matchesPerfumeFilters, perfumeFiltersByCategory } from "@/lib/catalog/perfume-catalog-filters";
+import { ALL_PERFUMES, matchesPerfumeFilters, perfumeFilterValues, perfumeFiltersByCategory } from "@/lib/catalog/perfume-catalog-filters";
 import { CATALOG_ATTRIBUTE_KEYS } from "@/lib/catalog/attribute-config";
 import { getPublicProductsByCategory } from "@/services/cached-public-catalog";
 import { CATALOG_STOCK_OPTIONS, CATALOG_STOCK_PARAM, matchesCatalogStock, orderCatalog, parseCatalogOrder, parseCatalogStock } from "@/lib/catalog/availability-order";
@@ -101,7 +101,8 @@ export default async function PerfumesPage({ searchParams }: PerfumesPageProps) 
           <CatalogBackLink href="/perfumes" label="Todos los perfumes" mobileOnly />
         ) : null}
 
-        <MobileCatalogFilters basePath="/perfumes" categories={PERFUME_CATALOG_CATEGORIES} filtersByCategory={filtersByCategory} selectedCategory={selectedCategory}>{sortControl}</MobileCatalogFilters>
+        <MobileCatalogFilters basePath="/perfumes" categories={PERFUME_CATALOG_CATEGORIES} filtersByCategory={filtersByCategory} selectedCategory={selectedCategory}
+          productValues={products.filter((product) => matchesCatalogStock(product, stock)).map(perfumeFilterValues)}>{sortControl}</MobileCatalogFilters>
 
         <div className="mt-4 grid min-w-0 gap-5 lg:mt-5 lg:grid-cols-[210px_minmax(0,1fr)] lg:items-start">
           <aside className={`${catalogStyles.panel} hidden min-w-0 rounded-2xl p-3 lg:block`}>

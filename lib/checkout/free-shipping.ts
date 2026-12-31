@@ -5,7 +5,7 @@ import { formatWebPrice } from "@/lib/web-transfer-pricing";
 export const FREE_SHIPPING_FROM = brand.delivery.freeShippingFrom;
 /** Rate key the checkout sends for a free shipping; the database accepts it only for an eligible cart. */
 export const FREE_SHIPPING_QUOTE_KEY = "0".repeat(64);
-export const freeShippingText = `Envío gratis con Andreani en compras desde ${formatWebPrice(FREE_SHIPPING_FROM)}.`;
+export const freeShippingText = `Envío gratis con Andreani en compras desde ${formatWebPrice(FREE_SHIPPING_FROM)} a precio de contado.`;
 
 /** Pesos the cart still needs, at the cash price, for a free shipping (0 = it already has it). */
 export function freeShippingMissing(cashSubtotal: number): number {

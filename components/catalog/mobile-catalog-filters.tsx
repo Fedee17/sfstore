@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState, useTransition, type ReactNode } fro
 import { useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
 import type { CatalogCategoryOption, CatalogFilterGroup } from "./catalog-sidebar";
-import { mobileFilterHref, readMobileFilterDraft } from "@/lib/catalog/mobile-filter-state";
+import { countDraftMatches, mobileFilterHref, readMobileFilterDraft } from "@/lib/catalog/mobile-filter-state";
 import styles from "./catalog.module.css";
 
 type Props = {
@@ -12,11 +12,15 @@ type Props = {
   categories: CatalogCategoryOption[];
   filtersByCategory: Record<string, CatalogFilterGroup[]>;
   selectedCategory: string;
+  /** The page shows the categories as chips: the sheet drops its category list, and its button when nothing is left. */
+  categoryChips?: boolean;
+  /** Filter values of each product («categoria» too when the sheet lets change it), to count the results before applying. */
+  productValues?: Record<string, string[]>[];
   /** Shown at the end of the button row, e.g. the order control. */
   children?: ReactNode;
 };
 
-export function MobileCatalogFilters({ basePath, categories, filtersByCategory, selectedCategory, children }: Props) {
+export function MobileCatalogFilters({ basePath, categories, filtersByCategory, selectedCategory, categoryChips = false, productValues, children }: Props) {
   const router = useRouter();
   const params = useSearchParams();
   const id = useId();
@@ -32,6 +36,7 @@ export function MobileCatalogFilters({ basePath, categories, filtersByCategory, 
   const groups = filtersByCategory[category?.matchValue ?? ""] ?? [];
   const selectedDraftCategory = categories.find((item) => item.hrefValue === draftCategory);
   const draftGroups = filtersByCategory[selectedDraftCategory?.matchValue ?? ""] ?? [];
+  const matches = productValues ? countDraftMatches(productValues, draftGroups, draft, categoryChips ? undefined : selectedDraftCategory?.matchValue) : undefined;
   const activeCount = Object.keys(readMobileFilterDraft(groups, new URLSearchParams(params.toString()))).length;
 
   const groupTitles: Record<string, string> = basePath === "/perfumes"
@@ -85,10 +90,10 @@ export function MobileCatalogFilters({ basePath, categories, filtersByCategory, 
 
   return <div ref={bar} data-stuck={stuck || undefined} className={`${styles.filterBar} -mx-5 mt-2 min-w-0 px-5 py-2 sm:-mx-8 sm:px-8 lg:hidden`} aria-busy={pending}>
     <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
-    <button ref={opener} type="button" aria-haspopup="dialog" aria-controls={id} disabled={pending} onClick={open} className={`${styles.contact} inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-sm font-semibold`}>
+    {categoryChips && !groups.length ? <span /> : <button ref={opener} type="button" aria-haspopup="dialog" aria-controls={id} disabled={pending} onClick={open} className={`${styles.contact} inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-sm font-semibold`}>
       <Image unoptimized src="/icons/adjustments-horizontal.svg" alt="" aria-hidden="true" width={16} height={16} className="h-4 w-4 opacity-70" />
       Elegí a tu gusto{activeCount ? ` (${activeCount})` : ""}
-    </button>
+    </button>}
     {children}
     </div>
     <p role="status" className={pending ? `${styles.link} mt-1 text-xs` : "sr-only"}>{pending ? "Actualizando productos…" : activeCount ? `${activeCount} ${activeCount === 1 ? "preferencia elegida" : "preferencias elegidas"}` : ""}</p>
@@ -108,11 +113,11 @@ export function MobileCatalogFilters({ basePath, categories, filtersByCategory, 
         <button type="button" autoFocus aria-label="Cerrar preferencias" onClick={() => dialog.current?.close()} className={`${styles.contact} min-h-11 min-w-11 rounded-full text-xl`}>×</button>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-3" data-testid="filter-scroll-region">
-        <label className="mt-3 grid gap-1 text-sm font-semibold">{categoryLabel}
+        {categoryChips ? null : <label className="mt-3 grid gap-1 text-sm font-semibold">{categoryLabel}
           <select value={draftCategory} className={`${styles.field} min-h-11 rounded-xl px-3 text-base`} onChange={(event) => { changeCategory(event.target.value); }}>
             <option value="">Todos</option>{categories.map((item) => <option key={item.hrefValue} value={item.hrefValue}>{item.label}</option>)}
           </select>
-        </label>
+        </label>}
         {!draftGroups.length && <p className={`${styles.hint} py-4 text-sm`}>{selectedDraftCategory ? "Ya podés explorar todas estas opciones." : "Elegí qué buscás para personalizar tu selección."}</p>}
         {draftGroups.map((group, index) => <details key={`${draftCategory}-${group.param}`} open={index === 0} className={styles.divider}>
           <summary className={`${styles.heading} min-h-11 cursor-pointer py-3 text-sm font-semibold`}>{groupTitles[group.param] ?? group.label}{draft[group.param] ? `: ${group.options.find((option) => option.value === draft[group.param])?.label}` : ""}</summary>
@@ -123,7 +128,7 @@ export function MobileCatalogFilters({ basePath, categories, filtersByCategory, 
       </div>
       <div className={`${styles.dialogBar} flex shrink-0 gap-3 border-t px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]`} data-testid="filter-actions">
         <button type="button" onClick={() => setDraft({})} className={`${styles.contact} min-h-12 rounded-xl px-4 text-sm font-semibold`}>Borrar selección</button>
-        <button type="button" onClick={() => { const href = mobileFilterHref(basePath, selectedDraftCategory, draftGroups, draft, new URLSearchParams(params.toString())); dialog.current?.close(); navigate(href); }} className={`${styles.primary} min-h-12 flex-1 rounded-xl px-4 text-sm font-semibold`}>Ver productos</button>
+        <button type="button" disabled={matches === 0} onClick={() => { const href = mobileFilterHref(basePath, selectedDraftCategory, draftGroups, draft, new URLSearchParams(params.toString())); dialog.current?.close(); navigate(href); }} className={`${styles.primary} min-h-12 flex-1 rounded-xl px-4 text-sm font-semibold disabled:opacity-60`}><span aria-live="polite">{matches === undefined ? "Ver productos" : matches === 0 ? "Sin productos con esa combinación" : `Ver ${matches} ${matches === 1 ? "producto" : "productos"}`}</span></button>
       </div>
     </dialog>
   </div>;
