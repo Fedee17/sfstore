@@ -13,7 +13,7 @@ export const VISIT_NAME_MAX = 80;
 export type ShowroomSlot = { startsAt: string; time: string };
 export type ShowroomDay = { date: string; weekday: string; day: string; month: string; slots: ShowroomSlot[] };
 export type VisitStatus = "booked" | "taken" | "limit" | "busy";
-export type VisitRow = { starts_at: string; closed: boolean; name: string | null; phone: string | null };
+export type VisitRow = { starts_at: string; closed: boolean; name: string | null; phone: string | null; reminded_at: string | null };
 
 const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
 const clock = (value: number) => `${String(Math.floor(value / 60)).padStart(2, "0")}:${String(value % 60).padStart(2, "0")}`;
@@ -50,6 +50,10 @@ export function visitLabel(startsAt: string) {
   return `${longDay.format(date).replace(",", "")} a las ${hour.format(date)}`;
 }
 export const visitTime = (startsAt: string) => hour.format(new Date(startsAt));
+
+/** The visit is tomorrow and the owner has not reminded it yet. `today` is the Argentine date. */
+export const visitNeedsReminder = (row: VisitRow, today: string) =>
+  !row.closed && !row.reminded_at && commercialDate(new Date(Date.parse(row.starts_at) - 86400000).toISOString()) === today;
 
 /** Full international number, as it is stored. */
 export function visitPhone(value: string) {

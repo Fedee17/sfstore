@@ -66,7 +66,7 @@ export function HomeVisits({ days: initial }: { days: ShowroomDay[] }) {
         <a href={booked.url} target="_blank" rel="noopener noreferrer" className={styles.action}>Abrir WhatsApp<span className="sr-only"> (abre una pestaña nueva)</span></a>
       </div> : <>
         <div className={styles.head}>
-          <div>
+          <div className={styles.intro}>
             <h2 id="turnos-title" className={styles.title}>Agendá tu visita al showroom</h2>
             <p className={styles.lead}>Elegí el día y te esperamos en {brand.location.streetAddress}.</p>
           </div>
@@ -76,7 +76,8 @@ export function HomeVisits({ days: initial }: { days: ShowroomDay[] }) {
             </button>
           </li>)}</ul>
         </div>
-        {day ? <ul className={styles.times} aria-label={`Horarios del ${day.weekday} ${day.day} ${day.month}`}>{day.slots.map(item => <li key={item.startsAt}>
+        {day ? <p id="turnos-horario" className={styles.step}>¿A qué hora venís el {day.weekday} {day.day}?</p> : null}
+        {day ? <ul className={styles.times} aria-labelledby="turnos-horario">{day.slots.map(item => <li key={item.startsAt}>
           <button type="button" aria-pressed={item.startsAt === startsAt} onClick={() => { setStartsAt(item.startsAt); setError(""); }} className={styles.time}>{item.time}</button>
         </li>)}</ul> : null}
         {slot ? <form noValidate onSubmit={confirm} className={styles.form}>

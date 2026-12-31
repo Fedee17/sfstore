@@ -6,6 +6,7 @@ import { cancelVisit, setTimesClosed, type VisitActionResult } from "@/app/admin
 import { adminUi } from "@/components/admin/admin-ui";
 import { dangerButton, dangerNote, rowClass, rowItem } from "@/components/admin/orders/list-parts";
 import { SidePanel } from "@/components/admin/orders/side-panel";
+import { VisitMessageLink } from "@/components/admin/showroom/visit-message-link";
 import { successNote } from "@/components/admin/prices/price-parts";
 import { buyerWhatsApp } from "@/lib/admin/checkout-presentation";
 import { countLabel } from "@/lib/admin/price-groups";
@@ -41,6 +42,7 @@ export function VisitsBoard({ rows, calendar }: { rows: VisitRow[]; calendar: Sh
     {visits.length ? <ul className={adminUi.list + " mt-6"}>{visits.map(row => <li key={row.starts_at} className={rowItem}>
       <button type="button" aria-haspopup="dialog" onClick={() => { setNotice(null); setConfirming(false); setVisitAt(row.starts_at); }} className={rowClass}>
         <span className="min-w-0 flex-1"><span className="block font-semibold wrap-anywhere">{row.name}</span><span className="block text-[.9375rem] text-sf-muted">{upper(visitLabel(row.starts_at))}</span></span>
+        {row.reminded_at ? <span className={adminUi.tag + " bg-sf-olive-soft text-sf-deep"}>Recordado</span> : null}
       </button>
     </li>)}</ul> : <div className={adminUi.empty + " mt-6"}><p className="font-semibold text-sf-heading">Nadie agendó todavía</p><p>Cuando alguien reserve en la web, aparece acá.</p></div>}
 
@@ -59,7 +61,7 @@ export function VisitsBoard({ rows, calendar }: { rows: VisitRow[]; calendar: Sh
       {visit ? <div className="grid gap-4">
         {notice ? <p role="alert" className={dangerNote}>{notice.text}</p> : null}
         <p className="text-sf-muted">WhatsApp: <span className="text-sf-heading tabular-nums">{visit.phone}</span></p>
-        <Link href={message(visit, `Te esperamos el ${visitLabel(visit.starts_at)} en el showroom.`) ?? "#"} prefetch={false} target="_blank" rel="noopener noreferrer" className={adminUi.primary}>Escribirle por WhatsApp</Link>
+        <VisitMessageLink visit={visit} className={adminUi.primary}>Escribirle por WhatsApp</VisitMessageLink>
         {confirming ? <div className="grid gap-3"><p>El horario vuelve a ofrecerse en la web.</p><div className="flex flex-wrap items-center gap-2.5">
           <button type="button" disabled={saving} className={dangerButton} onClick={() => run(() => cancelVisit(visit.starts_at), () => {
             setNotice({ tone: "ok", text: `Turno de ${visit.name} cancelado.`, whatsapp: message(visit, `Tuvimos que cancelar tu turno del ${visitLabel(visit.starts_at)}. ¿Te queda bien otro día?`) });

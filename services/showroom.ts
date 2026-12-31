@@ -6,7 +6,7 @@ import { freeShowroomDays, SHOWROOM_CACHE_TAG, type ShowroomDay, type VisitRow, 
 import { getSupabaseAdminClient } from "@/lib/supabase/server";
 
 async function readUpcoming(): Promise<VisitRow[]> {
-  const { data, error } = await getSupabaseAdminClient().from("showroom_visits").select("starts_at,closed,name,phone")
+  const { data, error } = await getSupabaseAdminClient().from("showroom_visits").select("starts_at,closed,name,phone,reminded_at")
     .gte("starts_at", new Date().toISOString()).order("starts_at").limit(1000);
   if (error) throw new Error("SHOWROOM_VISITS_READ_FAILED");
   return (data ?? []) as VisitRow[];
@@ -46,6 +46,11 @@ export async function listShowroomVisits() {
 
 export async function cancelShowroomVisit(startsAt: string) {
   const { error } = await getSupabaseAdminClient().from("showroom_visits").delete().eq("starts_at", startsAt).eq("closed", false);
+  if (error) throw new Error("SHOWROOM_VISIT_SAVE_FAILED");
+}
+
+export async function remindShowroomVisit(startsAt: string) {
+  const { error } = await getSupabaseAdminClient().from("showroom_visits").update({ reminded_at: new Date().toISOString() }).eq("starts_at", startsAt).eq("closed", false);
   if (error) throw new Error("SHOWROOM_VISIT_SAVE_FAILED");
 }
 
