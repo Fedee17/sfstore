@@ -235,12 +235,6 @@
   font-size: clamp(1.25rem, 6.2cqi, 1.75rem); line-height: 1.2;
 }
 .homeNotes { min-block-size: 2rem; }
-/* Mates-section characteristic chips (owner request 10/12: filled, not the plain outline of the mockup). */
-.feature {
-  background: linear-gradient(180deg, var(--boutique-photo), var(--boutique-soft));
-  box-shadow: inset 0 0 0 1px var(--boutique-border);
-  color: var(--boutique-olive);
-}
 /* Title size follows the card width, like the price (container units), not the window. */
 .card:is([data-home-layout="featured"], [data-boutique-card]) .body { container-type: inline-size; }
 

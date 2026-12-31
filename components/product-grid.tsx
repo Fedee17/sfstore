@@ -15,8 +15,6 @@ import { analyticsItem } from "@/lib/analytics/client";
 import { cardPhotoFraming } from "@/lib/catalog/card-photo-framing";
 import { nameWithoutBrand } from "@/lib/catalog/product-presentation";
 import { PerfumeNoteChips } from "@/components/perfume-note-chips";
-import { MateFeatureChips } from "@/components/mate-feature-chips";
-import { mateCardFeatures } from "@/lib/catalog/mate-card-features";
 import { isMateroSubcategory } from "@/lib/catalog/matero-taxonomy";
 import { ProductPricePanel } from "@/components/product-price-panel";
 import { getPublicInstallments } from "@/lib/payments/installments";
@@ -139,11 +137,10 @@ export function ProductCard({ product, label, featured = false, directPurchase =
   // Owner decision 01/12 («Los más elegidos»): note chips between the title and the price; the price box comes as pricePanel.
   const featuredHome = homeLayout === "featured";
   // Owner decision 03/12: every other perfume card (catalog, search, related) is the «Los más elegidos» card.
-  // Owner decision 10/12: so is every Mates-section card, with characteristic chips where perfumes show their notes.
+  // Owner decision 10/12: so is every Mates-section card. Owner request 31/12: only perfumes carry chips (their notes).
   const boutiqueCard = !homeLayout && (product.category === "perfumes" || isMateroSubcategory(product.categorySlug ?? product.category));
-  const notesCard = featuredHome || boutiqueCard;
+  const notesCard = product.category === "perfumes" && (featuredHome || boutiqueCard);
   const notes = product.cardNotes ?? [];
-  const features = product.category === "perfumes" ? [] : mateCardFeatures(product);
 
   return (
     <article className={styles.card} data-featured={featured || undefined} data-presentation={presentation} data-home-layout={homeLayout} data-boutique-card={boutiqueCard || undefined} data-product-slug={product.slug}>
@@ -163,7 +160,7 @@ export function ProductCard({ product, label, featured = false, directPurchase =
         <Heading className={styles.name}>{catalogCard ? <a href={href} className={styles.nameLink}>{title}</a> : title}</Heading>
         {/* Owner request 20/11: Ritual Matero cards show the title only, without description. */}
         {description && !related && !homeLayout && !boutiqueCard ? <p className={styles.description}>{description}</p> : null}
-        {notesCard ? <div className={styles.homeNotes}>{notes.length ? <PerfumeNoteChips notes={notes} /> : features.length ? <MateFeatureChips features={features} /> : null}</div> : null}
+        {notesCard ? <div className={styles.homeNotes}>{notes.length ? <PerfumeNoteChips notes={notes} /> : null}</div> : null}
         <div className={styles.bottom}>
           {pricePanel ?? (boutiqueCard && transfer !== null ? <ProductPricePanel prices={{ list: product.price, cash: transfer }} from={fromLabel}
             variant="options" installments={getPublicInstallments()} /> : pricing ? (

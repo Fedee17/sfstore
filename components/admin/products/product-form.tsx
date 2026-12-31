@@ -968,11 +968,11 @@ export function ProductForm({
         </section>
       ) : null}
 
-      {/* Owner request 11/12/2026: the chips of the Mates-section cards, one box each. */}
+      {/* Owner request 11/12/2026: the characteristics of the Mates-section products, one box each. */}
       {isMateroSubcategory(selectedCategory?.slug ?? "") ? (
         <section key={selectedCategory?.slug} className="grid min-w-0 gap-3 border-t border-sf-border pt-4">
           <input type="hidden" name={CARD_FEATURE_MARKER} value="1" />
-          <h3 className={label}>Características de la ficha{familySku ? <span className="font-normal text-sf-muted"> · para toda la familia</span> : null}</h3>
+          <h3 className={label}>Características para responder consultas{familySku ? <span className="font-normal text-sf-muted"> · para toda la familia</span> : null}</h3>
           <div className="grid min-w-0 grid-cols-2 gap-2 md:grid-cols-4">
             {Array.from({ length: CARD_FEATURE_LIMIT }, (_, index) => (
               <input

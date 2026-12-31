@@ -1,4 +1,4 @@
-// Characteristic chips of the Mates-section cards (owner decision 10/12/2026): the perfume card shows note chips there.
+// Characteristics of the Mates-section products, used by the WhatsApp replies in the admin (off the store cards, owner 31/12/2026).
 import {
   CATALOG_ATTRIBUTE_KEYS,
   getCatalogAttributeOptionLabel,

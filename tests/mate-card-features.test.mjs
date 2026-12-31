@@ -5,7 +5,7 @@ import {resolve} from 'node:path';
 import {mateCardFeatures, CARD_FEATURE_ATTRIBUTE} from '../lib/catalog/mate-card-features.ts';
 
 // Owner decision 10/12/2026: the cards of the Mates section (mates, termos, vasos térmicos, bombillas, accesorios)
-// are the perfume card, with characteristic chips where the perfume card has its note chips.
+// are the perfume card. Owner, 31/12/2026: without chips; the characteristics stay for the admin and WhatsApp replies.
 const root=resolve(import.meta.dirname,'..');
 const source=file=>readFileSync(resolve(root,file),'utf8');
 const attr=(name,value)=>({name,value});
@@ -27,15 +27,14 @@ test('accessories show their subcategory; other sections and empty products show
  assert.deepEqual(mateCardFeatures({category:'vasos-termicos',categorySlug:'vasos-termicos'}),[]);
 });
 
-test('every Mates-section card is the perfume card, with characteristic chips instead of the description',()=>{
+test('every Mates-section card is the perfume card, without characteristic chips',()=>{
  const grid=source('components/product-grid.tsx');
  assert.match(grid,/const boutiqueCard = !homeLayout && \(product\.category === "perfumes" \|\| isMateroSubcategory\(product\.categorySlug \?\? product\.category\)\);/);
  assert.match(grid,/data-boutique-card=\{boutiqueCard \|\| undefined\}/);
- assert.match(grid,/<MateFeatureChips features=\{features\} \/>/);
+ assert.doesNotMatch(grid,/MateFeatureChips|mateCardFeatures/);
+ assert.match(grid,/const notesCard = product\.category === "perfumes" && /);
  assert.doesNotMatch(grid,/perfumeCard|data-perfume-card/);
  assert.doesNotMatch(source('components/product-card.module.css'),/data-perfume-card/);
- const chips=source('components/mate-feature-chips.tsx');
- assert.match(chips,/aria-label="Características"/);
 });
 
 test('characteristics are public catalog data, outside the admin-managed attributes',()=>{
