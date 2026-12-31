@@ -53,6 +53,7 @@ export function buildCommercialFacts(input: CommercialSnapshot, policy: Evidence
   const excludedCategories = new Set(policy.excludedCategoryIds);
   const excludedOrders = new Set(policy.excludedOrderIds);
   const excludedPurchases = new Set(policy.excludedPurchaseIds);
+  const confirmedDates = new Set(policy.confirmedDateOrderIds);
   const validBatches = new Set(policy.sourceBatches.filter(b => input.batches.some(x =>
     x.id === b.id && x.source_sha256 === b.sha256)).map(b => b.id));
   const provenance = new Map<string, ProvenanceRow>();
@@ -83,7 +84,7 @@ export function buildCommercialFacts(input: CommercialSnapshot, policy: Evidence
   const allSales: SaleFact[] = input.orders.map(order => {
     const lines = linesByOrder.get(order.id) ?? [], payments = paymentsByOrder.get(order.id) ?? [];
     const p = provenance.get(`sale:${order.id}`) ?? null;
-    const dateQuality = quality(order.historical_import, p, false);
+    const dateQuality = order.historical_import && confirmedDates.has(order.id) ? "source_date" : quality(order.historical_import, p, false);
     const occurredOn = order.historical_import ? sourceDate(order.historical_occurred_on) : order.channel === "store" && order.store_sale_date ? sourceDate(order.store_sale_date) : commercialDate(order.created_at);
     const exclusionReasons = reasons(order.id, lines.map(l => l.product_id), "sale");
     const totalCents = moneyCents(order.total), shipping = moneyCents(order.shipping_cost);

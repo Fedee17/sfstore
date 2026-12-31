@@ -47,6 +47,13 @@ export function changeText(value: Change, previousName: string): { tone: "up" | 
   return { tone, text: `${number.format(rounded)} % ${tone === "up" ? "más" : "menos"} que en ${previousName}` };
 }
 
+/** «, del 1 al 17» for an open month; empty once the days compared cover the whole previous month. */
+export function sameDaysText(throughDay: number | null, previousMonth: string | null) {
+  if (throughDay === null || !previousMonth) return "";
+  const [year, month] = previousMonth.split("-").map(Number);
+  return throughDay >= new Date(Date.UTC(year, month, 0)).getUTCDate() ? "" : `, del 1 al ${throughDay}`;
+}
+
 /** What part of the sold merchandise (with a known cost) is profit. */
 export function marginShare(margin: { grossMarginCents: number | null; coveredRevenueCents: number }) {
   return margin.grossMarginCents === null ? null : wholePercent(margin.grossMarginCents, margin.coveredRevenueCents);

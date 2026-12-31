@@ -117,6 +117,9 @@ export function summarizeProducts(views: ViewRow[], signals: StoreSignalRow[], s
   };
 }
 
+/** The busiest slot is named only with this many visits and no tie. */
+export const VISIT_PEAK_MIN = 5;
+
 /** Store visits by Argentine weekday (Monday first) and hour; the database writes the key as `<weekday 0-6>-<hour>`. */
 export function summarizeVisitHours(rows: StoreSignalRow[]) {
   const cells = Array.from({ length: 7 }, () => Array.from({ length: 24 }, () => 0));
@@ -126,9 +129,8 @@ export function summarizeVisitHours(rows: StoreSignalRow[]) {
     if (!match || hour > 23 || !Number.isSafeInteger(row.hits) || row.hits <= 0) continue;
     cells[Number(match[1])][hour] += row.hits;
   }
-  let peak: { weekday: number; hour: number; visits: number } | null = null;
-  cells.forEach((row, weekday) => row.forEach((visits, hour) => { if (visits && (!peak || visits > peak.visits)) peak = { weekday, hour, visits }; }));
-  return { cells, total: cells.flat().reduce((n, v) => n + v, 0), peak: peak as { weekday: number; hour: number; visits: number } | null };
+  const [top, next] = cells.flatMap((row, weekday) => row.map((visits, hour) => ({ weekday, hour, visits }))).sort((a, b) => b.visits - a.visits);
+  return { cells, total: cells.flat().reduce((n, v) => n + v, 0), peak: top.visits >= VISIT_PEAK_MIN && top.visits > next.visits ? top : null };
 }
 
 const DEVICE_LABELS = { movil: "Celular", compu: "Computadora" } as const;
@@ -160,8 +162,10 @@ export function campaignHighlights(rows: Campaign[]) {
 
 /** Each device needs at least this many tabs on a step before its next step is compared. */
 export const DEVICE_MIN_TABS = 20;
+/** A smaller difference, in tabs per 100, is noise and not a step to fix. */
+export const DEVICE_MIN_GAP = 10;
 
-/** The step where the phone keeps the fewest tabs against the computer (per 100 that reached the step before), if any. */
+/** The step where the phone keeps the fewest tabs against the computer (per 100 that reached the step before), if the difference is worth acting on. */
 export function deviceGap(devices: ReturnType<typeof summarizeDevices>) {
   const phone = devices.find(d => d.device === "movil"), compu = devices.find(d => d.device === "compu");
   if (!phone || !compu) return null;
@@ -170,7 +174,7 @@ export function deviceGap(devices: ReturnType<typeof summarizeDevices>) {
     const from = DEVICE_STEPS[index];
     if (phone.steps[from] < DEVICE_MIN_TABS || compu.steps[from] < DEVICE_MIN_TABS) return;
     const p = phone.steps[to] / phone.steps[from] * 100, c = compu.steps[to] / compu.steps[from] * 100;
-    if (c > p && (!gap || c - p > gap.compu - gap.phone)) gap = { from, to, phone: p, compu: c };
+    if (c - p >= DEVICE_MIN_GAP && (!gap || c - p > gap.compu - gap.phone)) gap = { from, to, phone: p, compu: c };
   });
   return gap as { from: DeviceStep; to: DeviceStep; phone: number; compu: number } | null;
 }

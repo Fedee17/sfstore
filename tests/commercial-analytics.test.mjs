@@ -58,6 +58,20 @@ test("year rollover, invalid input and lower supported boundary",()=>{
  assert.equal(shiftCommercialMonth("2026-01",-1),"2025-12");assert.deepEqual(analyticsMonths("1900-01"),["1900-01"]);assert.throws(()=>analyticsMonths("2026-13"),/INVALID_MONTH/);assert.throws(()=>shiftCommercialMonth("2026-01",NaN),/INVALID_MONTH_OFFSET/);
  const f=fixture();assert.equal(f.run("1900-01").comparison.previousMonth,null);
 });
+// Owner review 31/12/2026.
+test("a combo piece is added to the loose piece under the name of the piece",()=>{
+ const f=fixture();f.sale("combo");f.sale("loose");f.input.saleLines[0].product_name="Cable · Combo Cargador + cable / USB-C a Lightning";f.input.saleLines[1].product_name="Cable";
+ const r=f.run();assert.deepEqual(r.products.map(x=>[x.name,x.quantity]),[["Cable",2]]);
+});
+test("refunds and unpaid orders are not reported as products that do not match",()=>{
+ const f=fixture();f.sale("refund",{payment_status:"refunded"});f.sale("unpaid",{status:"pending",payment_status:"pending"});f.input.payments.pop();f.input.saleLines.pop();f.sale("short");f.input.payments.at(-1).amount=70;
+ const r=f.run();assert.equal(r.margin.unreconciledSales,0);assert.equal(r.counts.refunded,1);assert.equal(r.counts.paymentMismatch,1);
+});
+test("the owner review: test purchases and orders out, and confirmed dates count as source dates",()=>{
+ assert.equal(COMMERCIAL_EVIDENCE.excludedPurchaseIds.length,2);assert.ok(COMMERCIAL_EVIDENCE.excludedOrderIds.includes("439d58e5-25d9-46d8-b2f9-f2d1a996c423"));
+ const f=fixture();f.sale("late",{historical_import:true,historical_occurred_on:"2026-10-05",affects_inventory:false,channel:"historical",status:"historical"});
+ assert.equal(f.run().counts.unverifiedDates,1);f.policy.confirmedDateOrderIds=["late"];assert.equal(f.run().counts.unverifiedDates,0);
+});
 test("shipping not included in margin or product rankings and labels stay snapshots",()=>{
  const f=fixture();f.sale("a",{shipping_cost:25},100,20);f.input.saleLines[0].subtotal=75;const r=f.run();assert.equal(r.margin.grossMarginCents,5500);assert.equal(r.margin.coveragePercent,100);assert.equal(r.margin.merchandiseRevenueCents,7500);assert.equal(r.products[0].revenueCents,7500);assert.equal(r.categories[0].name,"SYNTHETIC CATEGORY");
 });

@@ -2,7 +2,7 @@ import type { EvidencePolicy } from "./contracts.ts";
 
 /** Reviewed identifiers only: no customers, auth users, credentials or private reports. */
 export const COMMERCIAL_EVIDENCE: EvidencePolicy = {
-  version: "2026-12-08-mp-checks-v3",
+  version: "2026-12-31-owner-review-v4",
   // Registry from the authorized 2026-10-16 acceptance, not name-based matching.
   excludedOrderIds: [
     "349d9f2a-d7dc-4ea8-bb11-75499cb59e18",
@@ -16,8 +16,22 @@ export const COMMERCIAL_EVIDENCE: EvidencePolicy = {
     "bc09989c-532b-45c2-b2cb-a1e6ac9f65ca",
     // Owner confirmation 08/12: the «pepito» Afnan 9 PM Elixir order SF-c87ad085 was a test.
     "c87ad085-0fff-47e5-a877-ba105792e339",
+    // Owner confirmation 31/12: the four web orders of 13/10 for the same amount, created within seven seconds, were tests.
+    "439d58e5-25d9-46d8-b2f9-f2d1a996c423",
+    "a7fbe88a-7f22-4ad6-b8ba-0c7c4a0cb8a5",
+    "4c243082-a22d-491c-9c8d-2bb782e82ae6",
+    "7d892db3-1676-41da-9ff6-0fa2ea34e231",
   ],
-  excludedPurchaseIds: [],
+  // Owner confirmation 31/12: both «Auricular prueba» purchases of 17/09 were tests.
+  excludedPurchaseIds: [
+    "19ebeb4a-d9d3-4ad2-9f43-667efa881b99",
+    "39c40afb-2f4b-4283-be3a-26cf496953d7",
+  ],
+  // Owner review 31/12: real sales added after the Excel import, so no batch row backs their date.
+  confirmedDateOrderIds: [
+    "1a661223-3bef-442e-a2ad-b89a90ca86d6", // Ignite V150, 23/11.
+    "57573a27-5d73-42a7-b6d1-5835ba3fde9a", // Termo Stanley 1 L verde, 11/10.
+  ],
   excludedProductIds: [
     "9f8334ac-4a0d-42c9-975e-f580c564a0d5",
     "9d779bd4-b545-4f6e-a984-580d29015de9",

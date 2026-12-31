@@ -6,6 +6,7 @@ import { requireAdminSession } from "@/lib/admin-session";
 import { getSupabaseAdminClient } from "@/lib/supabase/server";
 import { commercialDate } from "@/lib/commercial-reporting/periods";
 import { isTestOrder, type FunnelOrder } from "@/lib/catalog/purchase-funnel";
+import { withoutReviewTraffic } from "@/lib/catalog/review-traffic";
 import { summarizeCampaigns, summarizeInquiries, summarizeSources, type StoreSignalRow } from "@/lib/catalog/store-signals";
 import {
   BEHAVIOR_MIN_DAYS, BEHAVIOR_WINDOW_DAYS, campaignHighlights, deviceGap, suggestActions, summarizeDevices, summarizeProducts, summarizeVisitHours, summarizeWeek,
@@ -87,7 +88,7 @@ export const getCustomerBehavior = cache(async () => {
   const client = getSupabaseAdminClient();
   const today = commercialDate(new Date().toISOString());
   const since = new Date(Date.parse(`${today}T12:00:00Z`) - (BEHAVIOR_WINDOW_DAYS - 1) * 86_400_000).toISOString().slice(0, 10);
-  const [signals, views, orders, catalog] = await Promise.all([
+  const [allSignals, allViews, orders, catalog] = await Promise.all([
     readAll<StoreSignalRow>((from, to) => client.from("store_signals_daily").select("day,kind,key,hits").gte("day", since)
       .order("day").order("kind").order("key").range(from, to), "STORE_SIGNALS_READ_FAILED"),
     readAll<ViewRow>((from, to) => client.from("product_views_daily").select("day,product_id,views").gte("day", since)
@@ -98,6 +99,7 @@ export const getCustomerBehavior = cache(async () => {
     "BEHAVIOR_ORDERS_READ_FAILED"),
     readCatalog(),
   ]);
+  const signals = withoutReviewTraffic(allSignals), views = withoutReviewTraffic(allViews);
   const real = orders.filter(order => !isTestOrder(order));
   const sales = real.flatMap(order => order.order_items ?? []);
   const week = summarizeWeek(signals, real.map(order => commercialDate(order.created_at)), today);

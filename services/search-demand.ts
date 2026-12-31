@@ -3,6 +3,7 @@ import "server-only";
 import { requireAdminSession } from "@/lib/admin-session";
 import { getSupabaseAdminClient } from "@/lib/supabase/server";
 import { commercialDate } from "@/lib/commercial-reporting/periods";
+import { withoutReviewTraffic } from "@/lib/catalog/review-traffic";
 import { SEARCH_DEMAND_WINDOW_DAYS, summarizeSearchDemand, type SearchDemandOutcome, type SearchDemandRow } from "@/lib/catalog/search-demand";
 
 const PAGE = 1000;
@@ -34,5 +35,5 @@ export async function getSearchDemand() {
     if ((data ?? []).length < PAGE) break;
     if (rows.length > MAX_ROWS) throw new Error("SEARCH_DEMAND_TOO_MANY_ROWS");
   }
-  return { since, ...summarizeSearchDemand(rows) };
+  return { since, ...summarizeSearchDemand(withoutReviewTraffic(rows)) };
 }

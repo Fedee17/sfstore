@@ -3,6 +3,7 @@ import "server-only";
 import { requireAdminSession } from "@/lib/admin-session";
 import { getSupabaseAdminClient } from "@/lib/supabase/server";
 import { commercialDate } from "@/lib/commercial-reporting/periods";
+import { withoutReviewTraffic } from "@/lib/catalog/review-traffic";
 import { FUNNEL_WINDOW_DAYS, summarizeFunnel, type FunnelOrder, type FunnelRow, type FunnelStep } from "@/lib/catalog/purchase-funnel";
 
 const PAGE = 1000;
@@ -36,5 +37,5 @@ export async function getPurchaseFunnel() {
     if ((page.data ?? []).length < PAGE) break;
     if (orders.length > MAX_ORDERS) throw new Error("PURCHASE_FUNNEL_TOO_MANY_ORDERS");
   }
-  return summarizeFunnel((data ?? []) as FunnelRow[], orders);
+  return summarizeFunnel(withoutReviewTraffic((data ?? []) as FunnelRow[]), orders);
 }
