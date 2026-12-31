@@ -50,3 +50,8 @@ test('characteristics are public catalog data, outside the admin-managed attribu
  assert.doesNotMatch(source('supabase/migrations/202610060001_atomic_product_save.sql'),/caracteristica/);
  assert.doesNotMatch(migration,/\b(?:insert into|update public|delete from|grant )\b/i);
 });
+
+// Owner, 31/12/2026: the engraved camioneros are plain wood, not gourd covered in leather.
+test('a wooden mate says «Madera»',()=>{
+ assert.deepEqual(mateCardFeatures({category:'mates',attributes:[attr('mate_type','camionero'),attr('material','madera'),attr('color','natural')]}),['Camionero','Madera','Natural']);
+});

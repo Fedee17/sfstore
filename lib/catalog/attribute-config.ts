@@ -99,6 +99,7 @@ export const MATE_MATERIAL_OPTIONS = [
   option("cuero", "Cuero"),
   option("calabaza", "Calabaza"),
   option("algarrobo", "Algarrobo"),
+  option("madera", "Madera"),
   option("acero", "Acero"),
   option("alpaca", "Alpaca"),
 ] as const;
