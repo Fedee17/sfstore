@@ -118,7 +118,7 @@ export default function CartContent({ compact = false, titleId, onContinueShoppi
           <aside className={styles.summary} aria-label="Resumen de compra">
             <dl className={styles.lines}>
               <div><dt>Subtotal de lista</dt><dd>{hasInvalidPrice ? "Pendiente" : formatWebPrice(subtotal)}</dd></div>
-              <div data-discount=""><dt>Descuento<span className="sr-only"> por pago de contado</span></dt><dd>{transferSubtotal === null ? "Pendiente" : `−${formatWebPrice(displayedWebPrice(subtotal) - transferSubtotal)}`}</dd></div>
+              <div data-discount=""><dt>Descuento por pago de contado</dt><dd>{transferSubtotal === null ? "Pendiente" : `−${formatWebPrice(displayedWebPrice(subtotal) - transferSubtotal)}`}</dd></div>
             </dl>
             <div className={styles.total}>
               <span>Total<span className="sr-only"> · Productos a precio de contado</span></span>

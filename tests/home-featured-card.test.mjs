@@ -101,9 +101,10 @@ test('featured section fits short desktop screens by shortening the photo',()=>{
 });
 
 // Owner request 01/12: Ritual Matero goes through its tabs: after the last mate, the termos; after them, the mates again.
-test('Ritual Matero rotation hands over to the next tab until the visitor picks one',()=>{
+test('Ritual Matero hands over to the next tab until the visitor picks one',()=>{
  const carousel=source('app/home-featured-carousel.tsx');
- assert.match(carousel,/if \(onRotationEnd && \(!enabled \|\| \(!loop && index >= last\)\)\) return onRotationEnd\(\);/);
+ assert.match(carousel,/useCarouselDrift\(\{ scroller: viewport, track, enabled, active: moving, onEnd: onRotationEnd \}\)/);
+ assert.match(carousel,/useCarouselRotation\(handsOver && !enabled && moving, \(\) => onRotationEnd\?\.\(\), 4000\);/);
  // Cards that fit without rotating still wait on screen and then hand over.
  assert.match(carousel,/const handsOver = Boolean\(onRotationEnd\) && columns > 0;\s*const rotates = enabled \|\| handsOver;/);
  const ritual=source('app/ritual-matero.tsx');

@@ -55,9 +55,12 @@
 .turns { display: flex; gap: .375rem; }
 /* Two products in view; the rest slide in sideways. */
 .products { display: grid; gap: .875rem; margin-block-start: .75rem; }
-.products[data-many] { grid-auto-columns: calc(50% - .4375rem); grid-auto-flow: column; overflow-x: auto; margin-inline: -.375rem; padding: .375rem; scroll-padding-inline: .375rem; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.products[data-many] { grid-auto-columns: calc(50% - .4375rem); grid-auto-flow: column; overflow-x: auto; margin-inline: -.375rem; padding: .375rem; scrollbar-width: none; }
+/* Room to scroll for the endless loop (components/use-carousel-rotation.ts). */
+.products[data-moves] { position: relative; }
+.products[data-moves]::after { position: absolute; inset: 0 auto auto 0; inline-size: var(--carousel-room, 0); block-size: 1px; pointer-events: none; content: ""; }
 /* The list clips what overflows, a shadow included. */
-.products[data-many] > .product { scroll-snap-align: start; box-shadow: none; }
+.products[data-many] > .product { box-shadow: none; }
 .product { display: grid; grid-template-columns: 5.25rem minmax(0, 1fr); align-items: center; gap: .75rem .875rem; padding: .75rem; border-radius: 1.25rem; background: var(--boutique-surface); color: var(--boutique-ink); box-shadow: 0 10px 24px rgb(0 0 0 / .28); }
 .productPhoto { display: block; inline-size: 5.25rem; block-size: 5.25rem; border-radius: .875rem; background: var(--boutique-photo); object-fit: cover; }
 .productName { color: var(--boutique-heading); font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }

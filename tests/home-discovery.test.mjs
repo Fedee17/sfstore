@@ -312,9 +312,9 @@ test('banner rotates with the shared hook: pauses on hover, stops on focus and s
   for (const wiring of ['useCarouselRotation(slides.length > 1 && !hovering && !stopped,', 'onMouseEnter={() => setHovering(true)} onMouseLeave={() => setHovering(false)} onFocusCapture={stop} onPointerDown={stop}', 'aria-live={rotating ? "off" : "polite"}']) assert.ok(hero.includes(wiring), wiring);
   // Owner 23/11: no visible pause button; a tap or focus stops the rotation for good.
   assert.doesNotMatch(hero + featured, /CarouselRotationToggle/);
-  // Owner request 10/12: a tap pauses the product carousels for 8 s instead of stopping them for good.
+  // Owner request 10/12: a tap pauses the product carousels (3 s since 31/12) instead of stopping them for good.
   assert.ok(featured.includes('onPointerDown={pause}'));
-  assert.ok(featured.includes('useCarouselPause(8000)'));
+  assert.ok(featured.includes('useCarouselPause(3000)'));
   assert.ok(hook.includes('(prefers-reduced-motion: reduce)'));
   assert.ok(hook.includes('if (document.hidden) return;'));
   assert.ok(featured.includes('from "@/components/use-carousel-rotation"'));
