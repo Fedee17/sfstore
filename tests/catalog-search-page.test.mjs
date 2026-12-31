@@ -63,6 +63,8 @@ function harness({ rows = publicRows, offers = publicOffers, fail = false } = {}
     'react/jsx-runtime': jsx, 'next/link': { default: ({ children, ...props }) => React.createElement('a', props, children) },
     '@/components/site-header': { SiteHeader: () => null }, '@/lib/catalog/search': search, '@/services/cached-public-catalog': { getPublicCatalog: () => service.getCatalogPublications(), getPublicProductsByCategory: section => service.getProductsByCategorySlug(section) },
     '@/lib/catalog/availability-order': availability,
+    '@/lib/products/public-families': families,
+    '@/components/catalog/catalog-sort-control': { CatalogSortControl: () => null },
     '@/lib/catalog/perfume-card-notes':{withPerfumeCardNotes:p=>p,perfumeCardNotes:()=>[]},
     '@/components/product-grid': { ProductGrid: ({ products, label }) => { if (label === 'Sugerido') alternatives = products; else result = products; return React.createElement('div', null, ...products.map(p => React.createElement('a', { key: p.id, href: '/producto/' + p.slug }, p.name))); } },
   }).default;

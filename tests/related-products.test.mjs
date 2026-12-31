@@ -120,6 +120,12 @@ test("at most four suggestions, catalog untouched", () => {
 // subcategory «accesorios»; vasos térmicos share the termos kind. A mate must still reach those accessories.
 const accessory = (slug, categorySlug, options) => ({ ...matero(slug, categorySlug, options), category: "accesorios" });
 
+test("accessories: the same subcategory goes before gift boxes", () => {
+  const head = accessory("cabezal", "electronica");
+  const catalog = [accessory("a-box", "regalos"), accessory("z-cable", "electronica"), accessory("y-cargador", "electronica")];
+  assert.deepEqual(selectRelatedProducts(head, catalog).map(product => product.slug), ["y-cargador", "z-cable", "a-box"]);
+});
+
 test("mates: matero accessories from the Accesorios section are cross-sold, never electronics or gift boxes", () => {
   const current = matero("mate-camionero", "mates");
   const catalog = [

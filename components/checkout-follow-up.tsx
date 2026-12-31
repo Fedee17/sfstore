@@ -6,7 +6,7 @@ const stepDate = new Intl.DateTimeFormat("es-AR", { timeZone: "America/Argentina
 const when = (value: string | null) => value && Number.isFinite(Date.parse(value)) ? stepDate.format(new Date(value)).replace(", ", " · ") : null;
 
 // «Seguí tu envío» (approved «Pago confirmado» mockup, 02/12/2026): real milestones of a paid web order. The carrier
-// link stays inactive until the store records the dispatch code.
+// link appears once the store records the dispatch code: before that it looked like a button that did nothing (31/12).
 export function CheckoutFollowUp({ pickup, carrier, paidAt, shipment }: { pickup: boolean; carrier: string | null; paidAt: string | null; shipment: CheckoutShipment | null }) {
   const steps = followUpSteps(paidAt, pickup, shipment);
   const lastDone = steps.map(step => step.done).lastIndexOf(true);
@@ -17,7 +17,7 @@ export function CheckoutFollowUp({ pickup, carrier, paidAt, shipment }: { pickup
     steps[2].done ? [when(steps[2].date), code ? `Código de seguimiento: ${code}` : null].filter(Boolean).join(" · ") : "Acá vas a ver el código de seguimiento.",
     when(steps[3].date),
   ];
-  const page = pickup ? null : carrierTrackingPage(carrier, code);
+  const page = pickup || !code ? null : carrierTrackingPage(carrier, code);
   return <section className={styles.paidCard} aria-labelledby="seguimiento-envio">
     <div className={styles.followHead}><h2 id="seguimiento-envio">{pickup ? "Seguí tu pedido" : "Seguí tu envío"}</h2>{!pickup && carrier ? <span>{carrier}</span> : null}</div>
     <ol className={styles.followSteps}>
@@ -30,10 +30,6 @@ export function CheckoutFollowUp({ pickup, carrier, paidAt, shipment }: { pickup
         </li>;
       })}
     </ol>
-    {page ? <>
-      {code ? <a className={styles.followLink} href={page} target="_blank" rel="noopener noreferrer">Ver seguimiento en {carrier}<span className="sr-only"> (se abre en una pestaña nueva)</span></a>
-        : <span className={styles.followLink} aria-disabled="true">Ver seguimiento en {carrier}</span>}
-      {code ? null : <p className={styles.followNote}>Se activa cuando cargamos el código de despacho.</p>}
-    </> : null}
+    {page ? <a className={styles.followLink} href={page} target="_blank" rel="noopener noreferrer">Ver seguimiento en {carrier}<span className="sr-only"> (se abre en una pestaña nueva)</span></a> : null}
   </section>;
 }

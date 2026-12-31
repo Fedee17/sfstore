@@ -91,7 +91,7 @@ test('tracking code and carrier pages follow the database rule', () => {
 const styles = new Proxy({}, { get: (_, key) => String(key) });
 const { CheckoutFollowUp } = load('components/checkout-follow-up.tsx', { '@/app/checkout/checkout.module.css': { default: styles } });
 
-test('«Seguí tu envío» shows the mockup steps and keeps the carrier link inactive until dispatch', () => {
+test('«Seguí tu envío» shows the mockup steps and offers the carrier link only once dispatched', () => {
   const html = renderToStaticMarkup(jsx.jsx(CheckoutFollowUp, { pickup: false, carrier: 'Andreani', paidAt: '2026-12-02T17:41:00.000Z', shipment: null }));
   assert.match(html, /Seguí tu envío/); assert.match(html, /Andreani/);
   assert.match(html, /data-state="done"[^]*Pago confirmado[^]*2\/12 · 14:41/);
@@ -99,8 +99,7 @@ test('«Seguí tu envío» shows the mockup steps and keeps the carrier link ina
   // Owner, 31/12/2026: the receipt promises the same dispatch time as the help page.
   assert.ok(html.includes(brand.delivery.dispatch)); assert.doesNotMatch(html, /24 a 48/);
   assert.match(html, /data-state="pending"[^]*Despachado[^]*Acá vas a ver el código de seguimiento\./);
-  assert.match(html, /<span class="followLink" aria-disabled="true">Ver seguimiento en Andreani<\/span>/);
-  assert.match(html, /Se activa cuando cargamos el código de despacho\./);
+  assert.doesNotMatch(html, /Ver seguimiento/);
   const sent = renderToStaticMarkup(jsx.jsx(CheckoutFollowUp, { pickup: false, carrier: 'Andreani', paidAt: '2026-12-02T17:41:00.000Z', shipment: { tracking_code: 'AB1234', dispatched_at: '2026-12-03T13:00:00.000Z', delivered_at: null } }));
   assert.match(sent, /<a class="followLink" href="https:\/\/www\.andreani\.com\/envio\/AB1234" target="_blank" rel="noopener noreferrer">/);
   assert.match(sent, /Código de seguimiento: AB1234/); assert.doesNotMatch(sent, /Copiá el código/);
@@ -158,4 +157,13 @@ test('«Combinalo con» shows each product as a quiet boutique card, with notes 
   assert.match(css, /\.offerButton \{ min-height: 40px;[^}]*border-radius: 8px;/);
   assert.match(css, /\.offerTimer \[role="timer"\] \{[^}]*tabular-nums/);
   assert.match(css, /\.offerItems \{ display: grid; grid-template-columns: repeat\(auto-fit, minmax\(19rem, 1fr\)\)/);
+});
+
+// Mobile review 31/12: the receipt says where the order goes, what the shipping cost and how to open it again.
+test('the receipt shows the delivery address and shipping cost, and how to see the order again', () => {
+  const receipt = read('services/checkout-buyer-receipt.ts'), page = read('app/checkout/exito/page.tsx');
+  assert.match(receipt, /shipping_address,shipping_city,shipping_province,shipping_postal_code,shipping_cost/);
+  assert.match(receipt, /shipping_method === "shipping" && payment\.shipping_address/);
+  assert.match(page, /order\.destination\.cost>0\?formatExactPesos\(order\.destination\.cost\):"Gratis"/);
+  assert.match(read('components/checkout-paid-thanks.tsx'), /Para volver a verlo, abrí esta página en este mismo navegador\./);
 });

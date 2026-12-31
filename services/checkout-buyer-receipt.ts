@@ -14,7 +14,7 @@ export async function getBuyerCheckoutReceipt(orderId: string) {
     const { data, error } = await client.from("checkout_operations")
       .select("result, state, expires_at").eq("order_id",orderId).eq("buyer_id",buyerId).maybeSingle();
     if (error || !data) return null;
-    const { data: payment, error: paymentError } = await client.from("orders").select("payment_status,shipping_method,shipping_carrier,customers(full_name)").eq("id",orderId).maybeSingle();
+    const { data: payment, error: paymentError } = await client.from("orders").select("payment_status,shipping_method,shipping_carrier,shipping_address,shipping_city,shipping_province,shipping_postal_code,shipping_cost,customers(full_name)").eq("id",orderId).maybeSingle();
     if (paymentError) return null;
     // The paid receipt thanks the buyer by the first word of the name typed at checkout.
     const customer = Array.isArray(payment?.customers) ? payment.customers[0] : payment?.customers;
@@ -36,7 +36,9 @@ export async function getBuyerCheckoutReceipt(orderId: string) {
       paid_at = payments.data?.[0] ? String(payments.data[0].paid_at ?? payments.data[0].created_at) : null;
     }
     const offer = paid ? await getReceiptComboOffer(orderId, buyerId, lines.data ?? []) : null;
-    return { lines: lines.data ?? [], report: report.data as {status:string;reported_at:string|null;operation_key:string;rejection_reason:string|null}|null, payment_status: String(payment?.payment_status ?? "pending"), shipping_method: payment?.shipping_method === "pickup" ? "pickup" as const : payment?.shipping_method === "shipping" ? "shipping" as const : null, id: orderId, order_number: String(data.result.orderNumber), total: Number(data.result.total), payment_method: (data.result.paymentMethod === "cash" ? "cash" : data.result.paymentMethod === "mercadopago" ? "mercadopago" : "transfer") as "transfer" | "cash" | "mercadopago",
+    const destination = payment?.shipping_method === "shipping" && payment.shipping_address
+      ? { address: `${payment.shipping_address}, ${payment.shipping_city}, ${payment.shipping_province} (${payment.shipping_postal_code})`, cost: Number(payment.shipping_cost ?? 0) } : null;
+    return { destination, lines: lines.data ?? [], report: report.data as {status:string;reported_at:string|null;operation_key:string;rejection_reason:string|null}|null, payment_status: String(payment?.payment_status ?? "pending"), shipping_method: payment?.shipping_method === "pickup" ? "pickup" as const : payment?.shipping_method === "shipping" ? "shipping" as const : null, id: orderId, order_number: String(data.result.orderNumber), total: Number(data.result.total), payment_method: (data.result.paymentMethod === "cash" ? "cash" : data.result.paymentMethod === "mercadopago" ? "mercadopago" : "transfer") as "transfer" | "cash" | "mercadopago",
       price_mode: (data.result.priceMode === "financiado" ? "financiado" : "contado") as "contado" | "financiado",
       first_name, shipping_carrier: (payment?.shipping_carrier as string | null | undefined) ?? null, shipment, paid_at, offer, state: String(data.state), expiresAt: String(data.expires_at), expired: Date.parse(String(data.expires_at)) <= Date.now() };
   } catch { return null; }

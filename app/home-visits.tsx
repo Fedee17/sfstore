@@ -21,6 +21,7 @@ export function HomeVisits({ days: initial }: { days: ShowroomDay[] }) {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [error, setError] = useState("");
+  const [wrong, setWrong] = useState<"name" | "phone" | null>(null);
   const [sending, setSending] = useState(false);
   const [booked, setBooked] = useState<{ label: string; url: string } | null>(null);
   const done = useRef<HTMLDivElement>(null);
@@ -29,11 +30,19 @@ export function HomeVisits({ days: initial }: { days: ShowroomDay[] }) {
   const day = days.find(item => item.date === date);
   const slot = day?.slots.find(item => item.startsAt === startsAt);
 
+  // Saturdays the showroom opens anyway: a booking is optional.
+  const walkIn = Boolean(day && brand.visitHours.some(hours => hours.walkIn && (hours.days as readonly number[]).includes(new Date(`${day.date}T12:00:00Z`).getUTCDay())));
+
   async function confirm(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (sending || !slot) return;
-    if (name.trim().length < 2) { setError("Ingresá tu nombre."); return; }
-    if (!visitPhone(phone)) { setError("Ingresá el WhatsApp con característica, sin 0 ni 15."); return; }
+    const missing = name.trim().length < 2 ? "name" : !visitPhone(phone) ? "phone" : null;
+    setWrong(missing);
+    if (missing) {
+      setError(missing === "name" ? "Ingresá tu nombre." : "Ingresá el WhatsApp con característica, sin 0 ni 15.");
+      (event.currentTarget.elements.namedItem(missing) as HTMLInputElement | null)?.focus();
+      return;
+    }
     // The tab opens with the click, or the browser blocks it; on a phone WhatsApp opens over this same page.
     const tab = window.matchMedia("(pointer: coarse)").matches ? null : window.open("", "_blank");
     if (tab) tab.opener = null;
@@ -56,6 +65,9 @@ export function HomeVisits({ days: initial }: { days: ShowroomDay[] }) {
     setError(problems[problem]);
   }
 
+  const invalid = error ? wrong : null;
+  const problem = error ? <p id="turnos-error" role="alert" className={styles.error}>{error}</p> : null;
+
   return <section id="turnos" aria-labelledby="turnos-title" className={styles.section}>
     <div className={styles.panel}>
       {booked ? <div ref={done} tabIndex={-1} role="status" className={styles.done}>
@@ -76,16 +88,17 @@ export function HomeVisits({ days: initial }: { days: ShowroomDay[] }) {
             </button>
           </li>)}</ul>
         </div>
-        {day ? <p id="turnos-horario" className={styles.step}>¿A qué hora venís el {day.weekday} {day.day}?</p> : null}
+        {day ? <p id="turnos-horario" className={styles.step}>¿A qué hora venís el {day.weekday} {day.day}?{walkIn ? <small>También podés venir sin turno.</small> : null}</p> : null}
         {day ? <ul className={styles.times} aria-labelledby="turnos-horario">{day.slots.map(item => <li key={item.startsAt}>
           <button type="button" aria-pressed={item.startsAt === startsAt} onClick={() => { setStartsAt(item.startsAt); setError(""); }} className={styles.time}>{item.time}</button>
         </li>)}</ul> : null}
         {slot ? <form noValidate onSubmit={confirm} className={styles.form}>
-          <label>Nombre<input name="name" autoComplete="name" maxLength={VISIT_NAME_MAX} value={name} onChange={event => setName(event.target.value)} /></label>
-          <label>WhatsApp<input name="phone" type="tel" autoComplete="tel" maxLength={40} placeholder="3564…" value={phone} onChange={event => setPhone(event.target.value)} /></label>
+          <label>Nombre<input name="name" autoComplete="name" maxLength={VISIT_NAME_MAX} value={name} aria-invalid={invalid === "name" || undefined} aria-describedby={invalid === "name" ? "turnos-error" : undefined} onChange={event => { setName(event.target.value); if (invalid === "name") setError(""); }} /></label>
+          <label>WhatsApp<input name="phone" type="tel" autoComplete="tel" maxLength={40} placeholder="3564…" value={phone} aria-invalid={invalid === "phone" || undefined} aria-describedby={invalid === "phone" ? "turnos-error" : undefined} onChange={event => { setPhone(event.target.value); if (invalid === "phone") setError(""); }} /></label>
+          {problem}
           <button type="submit" disabled={sending} className={styles.action}>{sending ? "Reservando…" : "Confirmar por WhatsApp"}</button>
         </form> : null}
-        {error ? <p role="alert" className={styles.error}>{error}</p> : null}
+        {slot ? null : problem}
       </>}
     </div>
   </section>;

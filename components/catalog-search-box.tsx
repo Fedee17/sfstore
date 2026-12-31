@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useId, useState, type KeyboardEvent, type ReactNode } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
+import { canOptimizeImage } from "@/lib/images/remote-images";
 import styles from "./site-header.module.css";
 
-type Suggestion = { slug: string; name: string; soldOut: boolean };
+type Suggestion = { slug: string; name: string; soldOut: boolean; image: string | null };
 
 export function CatalogSearchBox({ initialQuery, icon }: { initialQuery: string; icon: ReactNode }) {
   const router = useRouter();
@@ -83,7 +85,9 @@ export function CatalogSearchBox({ initialQuery, icon }: { initialQuery: string;
         <ul id={listId} role="listbox" aria-label="Productos sugeridos">
           {items.map((item, index) => (
             <li key={item.slug} role="option" id={`${listId}-${index}`} aria-selected={index === active}>
-              <a href={`/producto/${encodeURIComponent(item.slug)}`} tabIndex={-1}>{item.name}{item.soldOut ? <span className={styles.soldOut}>Agotado</span> : null}</a>
+              <a href={`/producto/${encodeURIComponent(item.slug)}`} tabIndex={-1}>
+                {item.image ? <Image src={item.image} alt="" width={40} height={40} unoptimized={!canOptimizeImage(item.image)} className={styles.suggestionPhoto} /> : <span aria-hidden="true" className={styles.suggestionPhoto} />}
+                {item.name}{item.soldOut ? <span className={styles.soldOut}>Agotado</span> : null}</a>
             </li>
           ))}
         </ul>

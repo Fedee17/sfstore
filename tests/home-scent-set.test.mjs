@@ -27,6 +27,7 @@ test('scent tabs group perfumes by olfactory family; floral only under Todos; no
   const fillers = Array.from({ length: 8 }, (_, i) => item('a' + i, { olfactory_family: 'Floral' }));
   const catalog = [...fillers,
     item('b-fresco', { olfactory_family: 'Aromático' }), item('c-gourmand', { olfactory_family: 'Gourmand' }),
+    item('b-fresco-2', { olfactory_family: 'Aromático' }), item('c-gourmand-2', { olfactory_family: 'Gourmand' }),
     item('d-cuero', { olfactory_family: 'Cuero' }),
     item('z-elegido', { olfactory_family: 'Cítrico' }, { featured: true }),
     item('sin-stock', { olfactory_family: 'Fresco' }, { stock: 0 }),
@@ -34,9 +35,9 @@ test('scent tabs group perfumes by olfactory family; floral only under Todos; no
   ];
   assert.deepEqual(groups(catalog), {
     'Todos': fillers.map(p => p.id),
-    'Frescos & Cítricos': ['b-fresco'],
-    'Dulces & Nocturnos': ['c-gourmand'],
-    'Amaderados': ['d-cuero'],
+    'Frescos & Cítricos': ['b-fresco', 'b-fresco-2'],
+    'Dulces & Nocturnos': ['c-gourmand', 'c-gourmand-2'],
+    // «Amaderados» has a single perfume left: no tab (mobile review 31/12).
   });
 });
 
