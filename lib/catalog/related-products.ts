@@ -77,7 +77,8 @@ export function selectRelatedProducts<T extends RelatedCandidate>(current: T, ca
     && !(family && (product.familyId === family || product.id === family)) && Boolean(product.primaryImageUrl?.trim()));
   const { ranked, rest } = current.category === "perfumes" ? perfumeCandidates(current, candidates)
     : current.category === "mates" ? materoCandidates(current, candidates)
-    : { ranked: [], rest: candidates };
+    // Accessories: same subcategory first, so a charger suggests chargers and cables before gift boxes.
+    : { ranked: availableFirst(candidates.filter(product => product.categorySlug === current.categorySlug)), rest: availableFirst(candidates.filter(product => product.categorySlug !== current.categorySlug)) };
   const ordered = [...ranked, ...availableFirst(rest)] as T[];
   return [...ordered.filter(publicationAvailable), ...ordered.filter(product => !publicationAvailable(product))].slice(0, limit);
 }

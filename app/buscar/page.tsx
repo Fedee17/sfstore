@@ -10,7 +10,8 @@ import { CatalogFrame, catalogStyles } from "@/components/catalog/catalog-frame"
 import { searchProductsWithRecovery } from "@/lib/catalog/search";
 import { getPublicCatalog } from "@/services/cached-public-catalog";
 import { AnalyticsView } from "@/components/analytics-view";
-import { availableFirst, availableWithPhoto } from "@/lib/catalog/availability-order";
+import { CatalogSortControl } from "@/components/catalog/catalog-sort-control";
+import { availableWithPhoto, orderCatalog, parseCatalogOrder } from "@/lib/catalog/availability-order";
 import { pageMetadata } from "@/lib/seo/metadata";
 
 // Result pages depend on the typed term: out of the index, links still followed.
@@ -24,10 +25,11 @@ export const metadata = pageMetadata({
 const alternativesLimit = 4;
 
 export default async function SearchPage({ searchParams }: {
-  searchParams: Promise<{ buscar?: string | string[] }>;
+  searchParams: Promise<{ buscar?: string | string[]; orden?: string | string[] }>;
 }) {
   const params = await searchParams;
   const query = (Array.isArray(params.buscar) ? params.buscar[0] : params.buscar ?? "").trim();
+  const order = parseCatalogOrder(params.orden);
   const catalog = await getPublicCatalog();
   const { products, recovered } = searchProductsWithRecovery(catalog, query);
   // CONV-02: a search with no results still offers a way on: available products with a photo, featured first.
@@ -49,9 +51,12 @@ export default async function SearchPage({ searchParams }: {
         <h1 className={`${catalogStyles.title} catalog-title break-words`}>
           {query ? `Resultados para “${query}”` : "Todos los productos"}
         </h1>
-        <p className={`${catalogStyles.count} mt-3 text-sm`}>{products.length} {products.length === 1 ? "producto encontrado" : "productos encontrados"}</p>
+        <div className="mt-3 flex min-h-11 flex-wrap items-center justify-between gap-2">
+          <p className={`${catalogStyles.count} text-sm`}>{products.length} {products.length === 1 ? "producto encontrado" : "productos encontrados"}</p>
+          {products.length > 1 ? <CatalogSortControl basePath="/buscar" params={{ buscar: query }} order={order} /> : null}
+        </div>
         {recovered ? <p className={`${catalogStyles.emptyText} mt-2 text-sm`}>No hubo coincidencias exactas. Te mostramos los productos más parecidos a tu búsqueda.</p> : null}
-        {products.length ? <ProductGrid products={withPerfumeCardNotes(availableFirst(products))} label="Producto" presentation="catalog" /> : (
+        {products.length ? <ProductGrid products={withPerfumeCardNotes(orderCatalog(products, order))} label="Producto" presentation="catalog" /> : (
           <>
             <div className={`${catalogStyles.panel} mt-8 rounded-2xl p-6`}>
               <h2 className={`${catalogStyles.heading} catalog-subtitle`}>No encontramos productos con esa búsqueda.</h2>

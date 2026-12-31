@@ -26,20 +26,20 @@ function route() {
 const suggest = async q => (await route().GET(new Request(`https://example.test/api/catalog/suggestions?q=${encodeURIComponent(q)}`))).json();
 
 test("exact suggestions are unchanged", async () => {
-  assert.deepEqual(await suggest("termo"), [{ slug: "termo-stanley", name: "Termo Stanley 1L", soldOut: false }]);
+  assert.deepEqual(await suggest("termo"), [{ slug: "termo-stanley", name: "Termo Stanley 1L", soldOut: false, image: null }]);
   assert.deepEqual(await suggest("x"), []);
 });
 
 test("typos and synonyms also suggest products", async () => {
-  assert.deepEqual(await suggest("stanly"), [{ slug: "termo-stanley", name: "Termo Stanley 1L", soldOut: false }]);
-  assert.deepEqual(await suggest("perfume mujer"), [{ slug: "yara", name: "Yara Rosa", soldOut: false }]);
+  assert.deepEqual(await suggest("stanly"), [{ slug: "termo-stanley", name: "Termo Stanley 1L", soldOut: false, image: null }]);
+  assert.deepEqual(await suggest("perfume mujer"), [{ slug: "yara", name: "Yara Rosa", soldOut: false, image: null }]);
 });
 
 // Mobile review 31/12, point 10: a sold-out product says so and goes last; a family is available through any variant.
 test("sold-out suggestions are marked and shown last", async () => {
   assert.deepEqual(await suggest("botella"), [
-    { slug: "botella-roja", name: "Botella roja", soldOut: false },
-    { slug: "botella-azul", name: "Botella azul", soldOut: true },
+    { slug: "botella-roja", name: "Botella roja", soldOut: false, image: null },
+    { slug: "botella-azul", name: "Botella azul", soldOut: true, image: null },
   ]);
   assert.match(readFileSync(new URL("../components/catalog-search-box.tsx", import.meta.url), "utf8"), /item\.soldOut \? <span className=\{styles\.soldOut\}>Agotado<\/span>/);
 });

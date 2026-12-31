@@ -77,27 +77,34 @@ function editDistance(a: string, b: string, max: number) {
   return rows[a.length][b.length];
 }
 
+function synonymMatch(content: string, words: Set<string>, term: SearchTerm) {
+  return exactMatch(content, term) || Boolean((synonyms.get(term.word) ?? synonyms.get(term.singular))?.some(word => words.has(word)));
+}
+
 function recoveredMatch(content: string, words: Set<string>, term: SearchTerm) {
-  if (exactMatch(content, term)) return true;
-  if ((synonyms.get(term.word) ?? synonyms.get(term.singular))?.some(word => words.has(word))) return true;
+  if (synonymMatch(content, words, term)) return true;
   // Typos: one letter for five or six letters, two from seven; shorter words are left alone.
   const allowed = term.word.length >= 7 ? 2 : term.word.length >= 5 ? 1 : 0;
   return allowed > 0 && [...words].some(word => word.length >= 4 && editDistance(term.word, word, allowed) <= allowed);
 }
 
 /**
- * The exact search, unchanged. Only when it finds nothing, a second pass accepts synonyms and small typos;
- * every word must still match. `recovered` tells the page to say the results are approximate.
+ * The exact search, unchanged. Only when it finds nothing, a second pass accepts synonyms («perfume hombre»), which mean
+ * the same, and a third one small typos; every word must still match. `recovered` (typos only) tells the page to say
+ * the results are approximate.
  */
 export function searchProductsWithRecovery<T extends SearchableProduct>(products: T[], query: string): { products: T[]; recovered: boolean } {
   const exact = searchProducts(products, query);
   const terms = searchTerms(query);
   const meaningful = terms.filter(term => !connectors.has(term.word));
   if (exact.length || !meaningful.length) return { products: exact, recovered: false };
-  const recovered = products.filter(product => {
+  const pass = (match: typeof recoveredMatch) => products.filter(product => {
     const content = searchContent(product);
     const words = new Set(content.split(/[^a-z0-9]+/).filter(Boolean));
-    return meaningful.every(term => recoveredMatch(content, words, term));
+    return meaningful.every(term => match(content, words, term));
   });
+  const same = pass(synonymMatch);
+  if (same.length) return { products: same, recovered: false };
+  const recovered = pass(recoveredMatch);
   return { products: recovered, recovered: recovered.length > 0 };
 }

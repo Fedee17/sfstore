@@ -84,6 +84,8 @@
   line-height: 1.35;
   overflow-wrap: anywhere;
 }
+/* A charger combo says which head and cable it brings: never cut. */
+.description[data-combo] { display: block; }
 .bottom { display: flex; flex-direction: column; gap: 6px; margin-block-start: auto; padding-block-start: 3px; }
 .list { color: var(--boutique-muted, #526479); font-size: .75rem; overflow-wrap: anywhere; }
 .priceRow { display: grid; min-width: 0; gap: 5px; }

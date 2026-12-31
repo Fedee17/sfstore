@@ -66,7 +66,8 @@ test("gender and commercial synonyms: «perfume mujer», «hombre», «regalo»"
   assert.deepEqual(names(searchProductsWithRecovery(catalog, "perfumes para hombre")), ["Asad Lattafa"]);
   assert.deepEqual(names(searchProductsWithRecovery(catalog, "fragancia dama")), ["Yara Rosa Lattafa"]);
   assert.deepEqual(names(searchProductsWithRecovery(catalog, "regalos")), ["Mate imperial"]);
-  assert.equal(searchProductsWithRecovery(catalog, "perfume mujer").recovered, true);
+  assert.equal(searchProductsWithRecovery(catalog, "perfume mujer").recovered, false, "a synonym means the same: not an approximate result");
+  assert.equal(searchProductsWithRecovery(catalog, "perfume femenono").recovered, true);
 });
 
 test("every word still has to match after recovery", () => {

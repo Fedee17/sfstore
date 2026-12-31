@@ -147,6 +147,8 @@
 .paidCard .receiptPrice { color: var(--boutique-price, #3b4a1c); font-weight: 800; }
 .paidEyebrow { color: var(--boutique-muted, #6b5847); font-size: .75rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; }
 .paidNumber { color: var(--boutique-heading, #2b1a10); font-size: 1rem; font-weight: 800; overflow-wrap: anywhere; }
+.paidTotal { color: var(--boutique-heading, #2b1a10); font-size: 1rem; font-weight: 600; }
+.paidTotal .receiptPrice { font-size: 1.25rem; }
 .paidContact { display: grid; gap: 10px; }
 .paidWhatsApp, .paidInstagram { display: flex; min-height: 52px; align-items: center; justify-content: center; gap: 10px; padding: 10px 12px; border-radius: 999px; font-size: .9375rem; font-weight: 600; text-align: center; text-decoration: none; }
 .paidWhatsApp { background: var(--boutique-buy-background, #2f3a17); color: #fff; box-shadow: var(--boutique-buy-shadow, none); }
@@ -170,8 +172,6 @@ li[data-state="current"] .followDot { border-color: var(--boutique-olive, #3b4a1
 li[data-state="current"] .followDot span { width: 8px; height: 8px; border-radius: 50%; background: var(--boutique-olive, #3b4a1c); }
 .followLink { display: flex; min-height: 48px; align-items: center; justify-content: center; padding: 8px 14px; border: 1.5px solid var(--boutique-olive, #3b4a1c); border-radius: 999px; color: var(--boutique-olive, #3b4a1c); font-size: .9375rem; font-weight: 600; text-align: center; text-decoration: none; }
 a.followLink:hover { background: var(--boutique-badge, #e3ead2); }
-.followLink[aria-disabled="true"] { cursor: not-allowed; }
-.followNote { margin-top: -4px; color: var(--boutique-muted, #6b5847); font-size: .75rem; text-align: center; overflow-wrap: anywhere; }
 /* Owner request 03/12: «Combinalo con» as a quiet boutique block: two products, no badge or price box, the
    «Los más elegidos» note chips, a slim button and a compact countdown. Olive, warm cream and a gold accent. */
 .offer { display: grid; gap: 14px; padding: 18px; border-radius: 20px; background: var(--boutique-deep, #2f3a17); color: var(--boutique-on-deep, #f7efe4); }

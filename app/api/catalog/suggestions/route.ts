@@ -10,10 +10,11 @@ const readSuggestionCatalog = unstable_cache(async () => {
   return products.map((product) => ({
     slug: product.slug, name: product.name, shortDescription: product.shortDescription,
     categoryName: product.categoryName, categorySlug: product.categorySlug, soldOut: !publicationAvailable(product),
+    image: product.primaryImageUrl?.trim() || null,
     variants: product.variants?.map(({ name, variantLabel }) => ({ name, variantLabel })),
     attributes: product.attributes?.map(({ name, value }) => ({ name, value })),
   }));
-}, ["public-catalog-suggestions-v3"], publicCatalogCacheOptions);
+}, ["public-catalog-suggestions-v4"], publicCatalogCacheOptions);
 
 export async function GET(request: Request) {
   const query = (new URL(request.url).searchParams.get("q") ?? "").trim();
@@ -27,7 +28,7 @@ export async function GET(request: Request) {
     const related = products.filter((product) => !normalizeSearch(product.name).includes(term));
     // A sold-out product named in the search keeps its place among the six; it is just shown after the available ones.
     const shown = soldOutLast([...soldOutLast(direct), ...soldOutLast(related)].slice(0, 6));
-    return Response.json(shown.map(({ slug, name, soldOut }) => ({ slug, name, soldOut })));
+    return Response.json(shown.map(({ slug, name, soldOut, image }) => ({ slug, name, soldOut, image })));
   } catch {
     return Response.json([], { status: 503 });
   }

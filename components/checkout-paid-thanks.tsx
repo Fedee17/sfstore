@@ -19,7 +19,8 @@ export function CheckoutPaidThanks({ firstName, orderNumber, message, paidWith, 
       <p className={styles.paidEyebrow}>Número de pedido</p>
       <p className={styles.paidNumber}>{orderNumber}</p>
       {children}
-      <p>{paidWith}</p>
+      <p className={styles.paidTotal}>{paidWith}</p>
+      <p>Para volver a verlo, abrí esta página en este mismo navegador.</p>
     </section>
     {pickup ? <section className={styles.paidCard} aria-label="Retiro en el local">{pickup}</section> : null}
     {followUp}

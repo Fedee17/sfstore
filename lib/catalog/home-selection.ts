@@ -136,7 +136,8 @@ function planHomePerfumeRows(products: PublicProduct[], order: readonly string[]
   ].filter(collection => collection.products.length);
   const scentGroups = [
     { label: "Todos", products: pick(() => true) },
-    ...SCENT_GROUPS.map(({ label, families }) => ({ label, products: pick(product => hasAttribute(product, CATALOG_ATTRIBUTE_KEYS.olfactoryFamily, families)) })),
+    // A tab with a single perfume reads as an empty shelf (mobile review 31/12).
+    ...SCENT_GROUPS.map(({ label, families }) => ({ label, products: pick(product => hasAttribute(product, CATALOG_ATTRIBUTE_KEYS.olfactoryFamily, families)) })).filter(group => group.products.length > 1),
   ].filter(group => group.products.length);
   return { scentGroups, collections };
 }

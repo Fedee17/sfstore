@@ -35,19 +35,22 @@
 .day[aria-pressed="true"] span:first-child { background: color-mix(in srgb, var(--boutique-deep) 16%, transparent); }
 
 .step { margin-block-start: .75rem; font-size: 1.0625rem; font-weight: 700; text-align: center; }
+.step small { display: block; font-size: .875rem; font-weight: 500; }
 .times { display: grid; grid-template-columns: repeat(auto-fill, minmax(4.75rem, 1fr)); gap: .5rem; margin-block-start: .75rem; }
 .time { inline-size: 100%; min-block-size: 2.75rem; border: 1px solid color-mix(in srgb, var(--boutique-on-deep) 40%, transparent); border-radius: 999px; color: var(--boutique-on-deep); font-weight: 700; font-variant-numeric: tabular-nums; cursor: pointer; transition: background-color 150ms, color 150ms; }
 .time:hover { border-color: var(--boutique-highlight); color: var(--boutique-highlight); }
 .time[aria-pressed="true"] { border-color: var(--boutique-highlight); background: var(--boutique-highlight); color: var(--boutique-deep); }
 
-.form { display: grid; gap: .75rem; align-items: end; margin-block-start: 1.25rem; }
+.form { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; align-items: end; margin-block-start: 1.25rem; }
 .form label { display: grid; gap: .25rem; font-size: .9375rem; font-weight: 600; }
-.form input { min-block-size: 3rem; min-inline-size: 0; padding-inline: .875rem; border-radius: .875rem; background: var(--boutique-surface); color: var(--boutique-ink); font-size: 1rem; font-weight: 400; }
-.action { display: inline-flex; align-items: center; justify-content: center; min-block-size: 3rem; padding-inline: 1.5rem; border-radius: 999px; background: var(--boutique-highlight); color: var(--boutique-deep); font-weight: 800; white-space: nowrap; cursor: pointer; box-shadow: 0 5px 14px rgb(0 0 0 / .3); }
+.form input { inline-size: 100%; min-block-size: 3rem; min-inline-size: 0; padding-inline: .875rem; border-radius: .875rem; background: var(--boutique-surface); color: var(--boutique-ink); font-size: 1rem; font-weight: 400; }
+.form input[aria-invalid="true"] { outline: 3px solid var(--boutique-highlight); outline-offset: 2px; }
+.action { display: inline-flex; align-items: center; justify-content: center; min-block-size: 3rem; padding-inline: 1rem; border-radius: 999px; background: var(--boutique-highlight); color: var(--boutique-deep); font-weight: 800; text-align: center; cursor: pointer; box-shadow: 0 5px 14px rgb(0 0 0 / .3); }
 .action:hover { background: var(--color-sf-highlight); }
 .action:disabled { opacity: .7; cursor: default; }
 .panel :is(button, a, input):focus-visible { outline: 2px solid var(--boutique-highlight); outline-offset: 3px; }
 .error { margin-block-start: .875rem; font-weight: 600; text-align: center; }
+.form .error { margin-block-start: 0; }
 
 @media (width >= 900px) {
   .panel { --pad: 2.25rem; padding-block: 2rem 1.75rem; }
@@ -56,6 +59,7 @@
   .times { display: flex; flex-wrap: wrap; justify-content: center; }
   .time { inline-size: 5rem; }
   .form { grid-template-columns: 1fr 1fr auto; }
+  .form .error { grid-column: 1 / -1; order: 1; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .step, .times, .form { animation: visit-in 300ms ease-out; }

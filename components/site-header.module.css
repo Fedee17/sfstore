@@ -146,6 +146,8 @@
   font-size: .875rem;
   overflow-wrap: anywhere;
 }
+.suggestions a { gap: 10px; padding-block: 4px; }
+.suggestionPhoto { flex: none; inline-size: 40px; block-size: 40px; border-radius: 8px; background: var(--boutique-canvas); object-fit: cover; }
 .soldOut { flex: none; margin-inline-start: auto; padding-inline-start: 12px; color: var(--boutique-muted); font-size: .8125rem; font-weight: 600; }
 .suggestions a:hover,
 .suggestions [aria-selected="true"] a,
@@ -154,7 +156,12 @@
   background-color: var(--boutique-soft);
   color: var(--boutique-header-cart-ink);
 }
+/* Touch screens: the list stays above the on-screen keyboard and «Ver todos» is always at hand at its bottom edge. */
+@media (pointer: coarse) { .suggestions { max-block-size: min(360px, 38dvh); } }
 .searchAll {
+  position: sticky;
+  inset-block-end: 0;
+  background: var(--boutique-surface);
   width: 100%;
   border-top: 1px solid var(--boutique-border);
   color: var(--boutique-header-cart-ink);

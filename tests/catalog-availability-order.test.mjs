@@ -91,6 +91,7 @@ function loadPage(file, products) {
     '@/components/catalog/catalog-sort-control': { CatalogSortControl: ({ basePath, order, params }) => React.createElement('form', { 'data-sort': order ?? '', 'data-base': basePath, 'data-params': JSON.stringify(params) }) },
     '@/components/analytics-view': { AnalyticsView: () => null },
     '@/lib/catalog/availability-order': ordering,
+    '@/lib/products/public-families': { publicationAvailable },
     '@/lib/catalog/perfume-card-notes': cardNotes,
     '@/lib/catalog/perfume-catalog-filters': perfumeCatalogFilters,
     ...pageMetadataStubs,
@@ -125,8 +126,8 @@ for (const route of ['perfumes', 'mates', 'accesorios', 'buscar']) {
     assert.deepEqual(ids(result), ['in', 'out']);
     assert.match(html, /href="\/producto\/synthetic-out"/);
     assert.doesNotMatch(html, /Disponibles primero/);
-    // I3: only Perfumes and Mates offer the price order; Accesorios and search keep the recommended order alone.
-    if (route === 'perfumes' || route === 'mates') assert.match(html, new RegExp('data-sort="" data-base="/' + route + '"'));
+    // I3: Perfumes and Mates offer the price order, and search since the mobile review of 31/12; Accesorios keeps the recommended order alone.
+    if (route !== 'accesorios') assert.match(html, new RegExp('data-sort="" data-base="/' + route + '"'));
     else assert.doesNotMatch(html, /data-sort/);
     assert.deepEqual(products, before);
   });
@@ -265,7 +266,7 @@ test('I3: perfumes and mates read ?orden and order the filtered grid with it', (
 });
 
 test('I3: ?orden reaches the grid and the control on both catalogs, and an unknown value falls back to recommended', async () => {
-  for (const route of ['perfumes', 'mates']) {
+  for (const route of ['perfumes', 'mates', 'buscar']) {
     const products = [item('expensive', 'Alfa caro', 1, { category: route, price: 200, transferPrice: 150, featured: true }), item('cheap', 'Zeta barato', 1, { category: route, price: 100, transferPrice: 75 })];
     const page = loadPage('app/' + route + '/page.tsx', products);
     const cheapFirst = await page.run({ orden: 'menor-precio' });
@@ -276,6 +277,11 @@ test('I3: ?orden reaches the grid and the control on both catalogs, and an unkno
     assert.deepEqual(ids(unknown.products), ['expensive', 'cheap']);
     assert.match(unknown.html, /data-sort=""/);
   }
+});
+
+test('Accesorios: complete chargers go first among the available products', async () => {
+  const products = [item('box', 'Box', 1, { category: 'accesorios', featured: true }), item('sin', 'Cargador agotado', 0, { category: 'accesorios', kind: 'combo' }), item('cargador', 'Cargador completo', 1, { category: 'accesorios', kind: 'combo' })];
+  assert.deepEqual(ids((await loadPage('app/accesorios/page.tsx', products).run()).products), ['cargador', 'box', 'sin']);
 });
 
 test('I3: a single result shows no order control', async () => {
