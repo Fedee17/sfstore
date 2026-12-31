@@ -46,7 +46,8 @@ test('the «Subcategoría» filter lists only subcategories present among the Ac
   sku('mate','mates','yerbas')];
  const groups=filters.mateFiltersByCategory(products);
  assert.deepEqual(groups['accesorios-materos'],[{label:'Subcategoría',param:'subcategoria',options:[{value:'materas',label:'Materas'},{value:'latas-de-yerba',label:'Latas de yerba'},{value:'porta-mate',label:'Porta mate'}]}]);
- assert.deepEqual(groups.mates,filters.MATE_FILTERS_BY_CATEGORY.mates);
+ // The only mate has no filter data: no filters for Mates.
+ assert.equal(groups.mates,undefined);
  // No product with a subcategory: no empty filter group.
  assert.equal(filters.mateFiltersByCategory([sku('sin-sub','accesorios-materos',undefined)])['accesorios-materos'],undefined);
  // A family matches through any of its variants.
@@ -61,7 +62,19 @@ test('the /mates page filters Accesorios materos by ?subcategoria and builds the
  assert.match(page,/const filtersByCategory = mateFiltersByCategory\(products\);/);
  assert.equal((page.match(/filtersByCategory=\{filtersByCategory\}/g)??[]).length,2);
  assert.match(page,/publicationHasCatalogAttribute\(product, key, value\)/);
- assert.doesNotMatch(page,/filtersByCategory=\{MATE_FILTERS_BY_CATEGORY\}/);
+});
+
+// Mobile review 31/12, point 11: «Suela» and «Marrón» returned no products.
+test('the Mates filters offer only options with products, and no empty group',()=>{
+ const {mateFiltersByCategory}=load('lib/catalog/mate-filters.ts'),{CATALOG_ATTRIBUTE_KEYS:K}=config;
+ const mate=(slug,attributes,extra={})=>({...sku(slug,'mates',undefined),attributes,...extra});
+ const groups=mateFiltersByCategory([
+  mate('a',[{name:K.color,value:'negro'},{name:K.mateType,value:'imperial'}]),
+  mate('b',[],{kind:'family',variants:[mate('b1',[{name:K.color,value:'natural'}])]}),
+  // A color loaded on another category does not count.
+  {...sku('termo','termos',undefined),attributes:[{name:K.color,value:'marron'}]},
+ ]);
+ assert.deepEqual(groups.mates.map(group=>[group.param,group.options.map(option=>option.value)]),[['tipo',['imperial']],['color',['negro','natural']]]);
 });
 
 test('cross-sell reads the kind of an accessory from its subcategory; without one it is a generic matero accessory',()=>{
