@@ -65,7 +65,9 @@
 
 /* Stock switch and the filters already chosen. */
 .stock { border: 1px solid var(--boutique-border); background: var(--boutique-surface); }
-.stockOption { color: var(--boutique-olive); }
+/* The touch area reaches the edge of the switch (44 px). */
+.stockOption { position: relative; color: var(--boutique-olive); }
+.stockOption::after { position: absolute; inset: -5px 0; content: ""; }
 .stockOption:hover { background: var(--boutique-soft); }
 .stockOption[aria-current="page"] { background: var(--boutique-buy-background); color: var(--boutique-surface); }
 .activeFilter { background: var(--boutique-badge); color: var(--boutique-olive); }

@@ -82,6 +82,7 @@ export function HomeReels({ reels }: { reels: HomeReel[] }) {
   const fan = useRef<HTMLDivElement>(null);
   const player = useRef<HTMLVideoElement>(null);
   const bar = useRef<HTMLSpanElement>(null);
+  const room = useRef<HTMLDivElement>(null);
   /** The visitor is on the products: the reel repeats instead of taking them away. */
   const browsing = useRef(false);
   const touch = useRef<{ x: number; moved: boolean }>({ x: 0, moved: false });
@@ -114,6 +115,8 @@ export function HomeReels({ reels }: { reels: HomeReel[] }) {
 
   function show(position: number) {
     browsing.current = false;
+    // The reels change by themselves: the tallest list seen keeps its room, so what is below does not jump (up to 332 px).
+    if (room.current) room.current.style.minBlockSize = `${room.current.offsetHeight}px`;
     bar.current?.style.setProperty("--progress", "0");
     setSelectedId(reels[(position + reels.length) % reels.length].id);
   }
@@ -179,11 +182,13 @@ export function HomeReels({ reels }: { reels: HomeReel[] }) {
           </div> : null}
         </div>
 
+        <div ref={room} className={styles.room}>
         <div key={reel.id} className={styles.details} onPointerEnter={() => { browsing.current = true; }} onPointerLeave={event => { if (event.pointerType === "mouse") browsing.current = false; }}
           onFocus={() => { browsing.current = true; }} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) browsing.current = false; }}>
           <h3 className={styles.title}>{reel.title}</h3>
           {reel.products.length ? <ReelProducts products={reel.products} />
             : <Link href="/buscar" className={styles.browse}>Ver todos los productos</Link>}
+        </div>
         </div>
       </div>
     </section>

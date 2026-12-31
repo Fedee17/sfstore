@@ -49,6 +49,7 @@
 .arrow:hover { border-color: var(--boutique-highlight); background: var(--boutique-highlight); color: var(--boutique-deep); }
 .arrow svg { inline-size: 1.25rem; fill: none; stroke: currentColor; stroke-width: 2.25; stroke-linecap: round; stroke-linejoin: round; }
 
+.room { display: grid; min-inline-size: 0; grid-template-columns: minmax(0, 1fr); align-content: start; }
 .details { min-inline-size: 0; }
 .title { font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 800; line-height: 1.12; letter-spacing: -.03em; text-align: center; text-wrap: balance; overflow-wrap: anywhere; }
 .count { display: flex; align-items: center; justify-content: center; gap: .5rem 1rem; min-block-size: 2.75rem; margin-block-start: 1rem; font-size: .9375rem; font-weight: 700; }
@@ -93,6 +94,7 @@
   /* The fan opens as far as its column, so the last card stops before the products. */
   .show { container-type: inline-size; }
   .fan { --card: 16.25rem; --spread: calc(25cqi - var(--card) * .26); }
+  .room { align-content: center; }
   .title { text-align: start; }
   .count { justify-content: space-between; }
   .details { inline-size: 100%; }

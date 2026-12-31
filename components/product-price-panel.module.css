@@ -26,7 +26,7 @@
   .optionsRow { flex-wrap: nowrap; gap: .5rem; }
   .optionsValue { font-size: clamp(1.25rem, 9.6cqi, 1.625rem); white-space: nowrap; }
   .options:has(.optionsStrike) .optionsList { font-size: 1.0625rem; }
-  .optionsSavings { padding-inline-start: .5rem; font-size: clamp(.625rem, 4.1cqi, .75rem); white-space: nowrap; }
+  .optionsSavings { padding-inline-start: .5rem; font-size: clamp(.6875rem, 4.1cqi, .75rem); white-space: nowrap; }
 }
 @container (width < 14rem) {
   .optionsRow { flex-direction: column; align-items: start; gap: .25rem; }

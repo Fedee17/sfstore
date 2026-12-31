@@ -61,13 +61,14 @@ test('simple products and the two virtual connectors keep only their own photogr
  assert.equal(useCartStore.getState().items[0].primaryImageUrl,undefined);
 });
 
-test('cart and checkout retain the SKU, charge and show whole pesos',()=>{
+test('cart and checkout keep the SKU without showing it to the buyer, charge and show whole pesos',()=>{
  useCartStore.getState().clearCart();useCartStore.getState().addItem({...sku('Gris'),price:100.01,transferPrice:75.01});
  const state=useCartStore.getState(),modules={'@/lib/checkout/delivery-choice':deliveryChoice,...freeShippingStubs,'@/lib/orders/workflow':whatsAppWorkflow,'@/components/catalog/catalog-frame':{CatalogFrame:({children})=>React.createElement('main',null,children)},'./checkout.module.css':{default:{}},'../checkout.module.css':{default:{}},'react':React,'react/jsx-runtime':jsx,'@/components/cart-item-identity':{CartItemIdentity},'@/components/site-header':{SiteHeader:()=>null},'@/store/cart-store':{useCartHydrated:()=>true,useCartStore:()=>state,cartItemKey},'@/lib/web-transfer-pricing':prices,'@/lib/catalog/public-product-visibility':{publicCategoryLabels:{mates:'Mates'},publicCategoryPaths:{mates:'/mates'}},'@/lib/whatsapp':{buildWhatsAppUrl:()=>'/synthetic'},'next/navigation':{useRouter:()=>({}),useSearchParams:()=>new URLSearchParams()},'@/components/transfer-alias':{TransferAlias:()=>null},'@/lib/checkout/guest-client':{},'@/lib/checkout/argentina':argentina,'@/components/checkout-captcha':{CheckoutCaptcha:()=>null},'@/services/orders':{}};
+ assert.equal(state.items[0].sku,'SKU-Gris');
  const Cart=load('components/cart-content.tsx',modules).default;
  const Checkout=load('app/checkout/page.tsx',{...mercadoPagoUiStubs,...mercadoPagoUiStubs,...modules},{},'\nexport { CheckoutContent };').CheckoutContent;
  for(const Component of [Cart,Checkout]){
-  const html=renderToStaticMarkup(React.createElement(Component));assert.match(html,/src="\/sku-Gris.svg"/);assert.match(html,/Color: Gris/);assert.match(html,/SKU-Gris/);assert.match(html,/Termo de prueba/);assert.doesNotMatch(html,/detail-Gris.svg/);assert.match(html,/>\$\s*76</);assert.match(html,/\$\s*101</);
+  const html=renderToStaticMarkup(React.createElement(Component));assert.match(html,/src="\/sku-Gris.svg"/);assert.match(html,/Color: Gris/);assert.doesNotMatch(html,/>SKU: /);assert.match(html,/Termo de prueba/);assert.doesNotMatch(html,/detail-Gris.svg/);assert.match(html,/>\$\s*76</);assert.match(html,/\$\s*101</);
  }
  // Owner decision 02/12 (option A): the cash price is charged in whole pesos, so cart and checkout show the same $ 76
  // and there is no rounding discount left to explain.
