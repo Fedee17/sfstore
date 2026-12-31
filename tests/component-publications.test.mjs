@@ -190,3 +190,11 @@ test('electronics retain their source category and all five publications belong 
  assert.equal((await service.getProductsByCategorySlug('mates')).length,0);
  assert.equal((await service.getProductsByCategorySlug('perfumes')).length,0);
 });
+
+// Mobile review 31/12, point 12: each combo says what the box brings, with the names of its own pieces.
+test('a charger combo names the head and the cable it includes', () => {
+  assert.deepEqual(projectComponentPublications(physical, offers).map(combo => combo.shortDescription), [
+    'Incluye: Cabezal iPhone y Cable USB-C a USB-C. Más barato que comprarlos por separado.',
+    'Incluye: Cabezal iPhone y Cable USB-C a Lightning. Más barato que comprarlos por separado.',
+  ]);
+});

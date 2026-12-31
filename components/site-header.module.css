@@ -146,6 +146,7 @@
   font-size: .875rem;
   overflow-wrap: anywhere;
 }
+.soldOut { flex: none; margin-inline-start: auto; padding-inline-start: 12px; color: var(--boutique-muted); font-size: .8125rem; font-weight: 600; }
 .suggestions a:hover,
 .suggestions [aria-selected="true"] a,
 .dropdownItem:hover,

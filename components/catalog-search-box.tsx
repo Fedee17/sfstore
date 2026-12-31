@@ -4,7 +4,7 @@ import { useEffect, useId, useState, type KeyboardEvent, type ReactNode } from "
 import { useRouter } from "next/navigation";
 import styles from "./site-header.module.css";
 
-type Suggestion = { slug: string; name: string };
+type Suggestion = { slug: string; name: string; soldOut: boolean };
 
 export function CatalogSearchBox({ initialQuery, icon }: { initialQuery: string; icon: ReactNode }) {
   const router = useRouter();
@@ -83,7 +83,7 @@ export function CatalogSearchBox({ initialQuery, icon }: { initialQuery: string;
         <ul id={listId} role="listbox" aria-label="Productos sugeridos">
           {items.map((item, index) => (
             <li key={item.slug} role="option" id={`${listId}-${index}`} aria-selected={index === active}>
-              <a href={`/producto/${encodeURIComponent(item.slug)}`} tabIndex={-1}>{item.name}</a>
+              <a href={`/producto/${encodeURIComponent(item.slug)}`} tabIndex={-1}>{item.name}{item.soldOut ? <span className={styles.soldOut}>Agotado</span> : null}</a>
             </li>
           ))}
         </ul>
