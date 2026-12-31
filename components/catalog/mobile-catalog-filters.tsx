@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, useTransition } from "react";
+import { useEffect, useId, useRef, useState, useTransition, type ReactNode } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
 import type { CatalogCategoryOption, CatalogFilterGroup } from "./catalog-sidebar";
@@ -12,9 +12,11 @@ type Props = {
   categories: CatalogCategoryOption[];
   filtersByCategory: Record<string, CatalogFilterGroup[]>;
   selectedCategory: string;
+  /** Shown at the end of the button row, e.g. the order control. */
+  children?: ReactNode;
 };
 
-export function MobileCatalogFilters({ basePath, categories, filtersByCategory, selectedCategory }: Props) {
+export function MobileCatalogFilters({ basePath, categories, filtersByCategory, selectedCategory, children }: Props) {
   const router = useRouter();
   const params = useSearchParams();
   const id = useId();
@@ -69,11 +71,14 @@ export function MobileCatalogFilters({ basePath, categories, filtersByCategory, 
   }
 
   return <div className="mt-4 min-w-0 lg:hidden" aria-busy={pending}>
+    <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
     <button ref={opener} type="button" aria-haspopup="dialog" aria-controls={id} disabled={pending} onClick={open} className={`${styles.contact} inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-sm font-semibold`}>
       <Image unoptimized src="/icons/adjustments-horizontal.svg" alt="" aria-hidden="true" width={16} height={16} className="h-4 w-4 opacity-70" />
       Elegí a tu gusto{activeCount ? ` (${activeCount})` : ""}
     </button>
-    <p role="status" className={`${styles.link} mt-1 text-xs`}>{pending ? "Actualizando productos…" : activeCount ? `${activeCount} ${activeCount === 1 ? "preferencia elegida" : "preferencias elegidas"}` : ""}</p>
+    {children}
+    </div>
+    <p role="status" className={pending ? `${styles.link} mt-1 text-xs` : "sr-only"}>{pending ? "Actualizando productos…" : activeCount ? `${activeCount} ${activeCount === 1 ? "preferencia elegida" : "preferencias elegidas"}` : ""}</p>
     <dialog ref={dialog} id={id} aria-labelledby={`${id}-title`} aria-describedby={`${id}-description`} onKeyDown={(event) => {
       if (event.key !== "Tab") return;
       const items = [...event.currentTarget.querySelectorAll<HTMLElement>("button:not(:disabled), select:not(:disabled), summary, a[href], [tabindex='0']")].filter((item) => item.getClientRects().length > 0);

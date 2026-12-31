@@ -141,7 +141,9 @@ test('perfume attribute filters retain their exact result set, including matchin
   const empty = await page.run({ categoria: 'arabe', familia: 'cuero' });
   assert.equal(empty.products, undefined);
   assert.match(empty.html, /No encontramos productos con esa combinación/);
-  assert.match(empty.html, /href="\/perfumes"/);
+  // Clearing takes off filters and stock, and keeps the category and the order.
+  const cleared = await page.run({ categoria: 'arabe', familia: 'cuero', disponibilidad: 'en-stock', orden: 'menor-precio' });
+  assert.match(cleared.html, /href="\/perfumes\?categoria=arabe&amp;orden=menor-precio"/);
 });
 
 const arabe = [{ name: 'commercial_category', value: 'arabe' }];

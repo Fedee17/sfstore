@@ -79,6 +79,11 @@ export default async function PerfumesPage({ searchParams }: PerfumesPageProps) 
     return chosen ? [{ label: chosen.label, href: hrefWith(param, null) }] : [];
   });
 
+  // Next to the filters button on phones, next to the stock switch on desktop.
+  const sortControl = filteredProducts.length > 1 ? <CatalogSortControl basePath="/perfumes" params={params} order={order} /> : null;
+  // Clearing takes off filters and stock; category and order stay.
+  const cleared = new URLSearchParams([...query].filter(([key]) => key === "categoria" || key === "estilo" || key === "orden"));
+
   // Owner decision 01/12: without a category the page title is enough; no «Todos los perfumes» subtitle.
   const showSubtitle = !isArabicCatalog && Boolean(selectedCategoryItem);
 
@@ -96,7 +101,7 @@ export default async function PerfumesPage({ searchParams }: PerfumesPageProps) 
           <CatalogBackLink href="/perfumes" label="Todos los perfumes" mobileOnly />
         ) : null}
 
-        <MobileCatalogFilters basePath="/perfumes" categories={PERFUME_CATALOG_CATEGORIES} filtersByCategory={filtersByCategory} selectedCategory={selectedCategory} />
+        <MobileCatalogFilters basePath="/perfumes" categories={PERFUME_CATALOG_CATEGORIES} filtersByCategory={filtersByCategory} selectedCategory={selectedCategory}>{sortControl}</MobileCatalogFilters>
 
         <div className="mt-4 grid min-w-0 gap-5 lg:mt-5 lg:grid-cols-[210px_minmax(0,1fr)] lg:items-start">
           <aside className={`${catalogStyles.panel} hidden min-w-0 rounded-2xl p-3 lg:block`}>
@@ -119,14 +124,14 @@ export default async function PerfumesPage({ searchParams }: PerfumesPageProps) 
 
             <div className={`flex min-w-0 flex-wrap items-center gap-2${showSubtitle ? " mt-3" : ""}`}>
               <CatalogStockControl items={stockItems} />
-              {filteredProducts.length > 1 ? <div className="ms-auto"><CatalogSortControl basePath="/perfumes" params={params} order={order} /></div> : null}
+              {sortControl ? <div className="ms-auto hidden lg:block">{sortControl}</div> : null}
             </div>
             <CatalogActiveFilters items={activeFilters} />
 
             {filteredProducts.length > 0 ? (
               <ProductGrid products={withPerfumeCardNotes(orderCatalog(filteredProducts, order))} label="Perfume" presentation="catalog" />
             ) : (
-              <CatalogEmptyState title="No encontramos productos con esa combinación." text="Probá sacando algún filtro o volvé a ver toda la categoría." href="/perfumes" action="Limpiar filtros" titleAs={showSubtitle ? "h3" : "h2"} />
+              <CatalogEmptyState title="No encontramos productos con esa combinación." text="Probá sacando algún filtro o volvé a ver toda la categoría." href={cleared.size ? `/perfumes?${cleared}` : "/perfumes"} action="Limpiar filtros" titleAs={showSubtitle ? "h3" : "h2"} />
             )}
           </div>
         </div>
