@@ -31,7 +31,15 @@ export function CartDrawer({ children, className, label, hidden, yieldToBuyActio
 
   // Owner request 20/11: adding a product opens the cart, so the buyer sees it was added and what to do next.
   useEffect(() => {
-    const open = () => showCart(dialog.current);
+    // The added line is brought into view: on a small phone the list shows one product at a time.
+    const open = (event: Event) => {
+      showCart(dialog.current);
+      const key: unknown = event instanceof CustomEvent ? event.detail : null;
+      requestAnimationFrame(() => {
+        const lines = [...dialog.current?.querySelectorAll<HTMLElement>("[data-line]") ?? []];
+        (lines.find(line => line.dataset.line === key) ?? lines.at(-1))?.scrollIntoView({ block: "nearest" });
+      });
+    };
     window.addEventListener(cartAddedEvent, open);
     return () => window.removeEventListener(cartAddedEvent, open);
   }, []);

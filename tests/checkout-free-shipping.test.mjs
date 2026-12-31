@@ -77,5 +77,5 @@ test("delivery step says Andreani shipping is free for an eligible cart, and how
 
 test("checkout summary shows «Envío: Gratis» above the total for an eligible cart", () => {
   const page = source("app/checkout/page.tsx");
-  assert.match(page, /\{freeShipping \? <div><span>Envío<\/span><span data-free="">Gratis<\/span><\/div> : null\}\n\s+<div className=\{styles\.totalRow\}>/);
+  assert.match(page, /\{shippingRequired \? <div><span>Envío por \{SHIPPING_CARRIER\}<\/span><span>\{freeShipping \? "Gratis" : selectedQuoteKey \? formatExactPesos\(shippingFee\) : "A calcular"\}<\/span><\/div> : null\}\n\s+<div className=\{styles\.totalRow\}>/);
 });

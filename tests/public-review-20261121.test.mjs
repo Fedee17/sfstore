@@ -11,7 +11,7 @@ test('a contact edit keeps a computed rate; only destination changes (or a manua
  for(const field of ['fullName','phone','email'])assert.doesNotMatch(list,new RegExp(`"${field}"`));
  assert.match(checkout,/destinationChanged \|\| quotationId !== null \|\| approvedTotal !== null/);
  // Shipping errors next to «Calcular envío»; a single rate is preselected.
- assert.match(checkout,/Calcular envío<\/button>\s*\{shippingError \? <p role="alert"/);
+ assert.match(checkout,/\{calculating \? "Calculando…" : "Calcular envío"\}<\/button>\s*\{shippingError \? <p role="alert"/);
  assert.match(checkout,/if \(rates\.length === 1\) setSelectedQuoteKey\(rates\[0\]\.quoteKey\)/);
  // Spent idempotency keys are cleared with the cart after the order exists.
  assert.match(checkout,/clearCart\(\);\s*clearShippingDraft\(\);\s*clearContactDraft\(\);\s*clearCheckoutOperations\(\);/);

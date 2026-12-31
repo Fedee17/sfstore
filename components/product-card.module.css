@@ -194,12 +194,11 @@
    and title, price and button on the right. One card per slide on phones, two from 768px. */
 .card[data-home-layout="ritual"] { display: grid; grid-template-columns: minmax(0, 36%) minmax(0, 1fr); align-items: stretch; }
 .card[data-home-layout="ritual"] .photo { aspect-ratio: auto; block-size: 100%; min-block-size: 8rem; }
-/* Without description the content is centred next to the photo instead of leaving a gap under the title. */
-.card[data-home-layout="ritual"] .body { justify-content: center; }
+/* The title is centred in the space left over; price and button stay at the card bottom, level across the row (31/12). */
 .card[data-home-layout="ritual"] .bottom { margin-block-start: 0; }
 /* Owner request 20/11: the product title leads the card. */
 .card[data-home-layout="ritual"] .name {
-  margin-block-end: .25rem;
+  margin-block: auto;
   color: var(--boutique-heading);
   font-size: clamp(1.1875rem, 1rem + 1vw, 1.625rem);
   font-weight: 800;

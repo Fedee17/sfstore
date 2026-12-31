@@ -39,7 +39,7 @@ export function useCartAddConfirmation(product: Product, key: string, messagePre
           locked.current = false;
           setConfirmed(false);
         }, 2000);
-        window.dispatchEvent(new Event(cartAddedEvent));
+        window.dispatchEvent(new CustomEvent(cartAddedEvent, { detail: key }));
         return;
       }
       setFeedback(`${messagePrefix}Ya agregaste el stock disponible.`);

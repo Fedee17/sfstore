@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { CatalogFrame } from "@/components/catalog/catalog-frame";
 import { brand } from "@/lib/brand";
 import { ARGENTINA_PROVINCES } from "@/lib/checkout/argentina";
-import { deliveryChoiceHref, emptyShippingAddress, saveShippingDraft, useShippingDraft, validateShippingAddress, type ShippingAddress, type ShippingAddressErrors } from "@/lib/checkout/delivery-choice";
+import { deliveryChoiceHref, emptyShippingAddress, saveShippingDraft, useTypedShippingAddress, validateShippingAddress, type ShippingAddress, type ShippingAddressErrors } from "@/lib/checkout/delivery-choice";
 import { normalizePostalCode } from "@/lib/checkout/postal-code-format";
 import { useShippingFee } from "@/lib/checkout/shipping-fee";
 import { useQuoterDestination } from "@/lib/checkout/quoter-destination";
@@ -28,8 +28,8 @@ export default function DeliveryStepPage() {
   const cashSubtotal = getWebTransferSubtotal(items);
   // Owner decision 10/12/2026: from $ 175.000 at the cash price, Andreani shipping is free.
   const freeShipping = freeShippingMissing(cashSubtotal) === 0;
-  // Coming back through «Cambiar»: the form opens with what the buyer already typed in this tab.
-  const draft = useShippingDraft();
+  // Coming back through «Cambiar» or reloading: the form opens with what the buyer already typed in this tab.
+  const draft = useTypedShippingAddress();
   // Otherwise the postal code and province quoted on a product page come prefilled.
   const remembered = useQuoterDestination();
   const [openChoice, setOpenChoice] = useState<boolean | undefined>(undefined);
@@ -46,8 +46,17 @@ export default function DeliveryStepPage() {
   useEffect(() => { if (attempt) formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(); }, [attempt]);
 
   const update = <Field extends keyof ShippingAddress>(field: Field, value: ShippingAddress[Field]) => {
-    setEdited({ ...address, [field]: value });
+    const next = { ...address, [field]: value };
+    setEdited(next);
+    saveShippingDraft(next);
     setErrors(current => ({ ...current, [field]: undefined }));
+  };
+  const toggleShipping = (option: HTMLElement) => {
+    setOpenChoice(!shippingOpen);
+    // On phones the form opens below the screen: bring the option up so its fields are seen.
+    if (!shippingOpen) requestAnimationFrame(() => {
+      if ((formRef.current?.getBoundingClientRect().bottom ?? 0) > window.innerHeight) option.scrollIntoView({ block: "start", behavior: "smooth" });
+    });
   };
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -57,10 +66,10 @@ export default function DeliveryStepPage() {
     saveShippingDraft({ ...address, province: address.province.trim(), city: address.city.trim(), address: address.address.trim(), postalCode: address.postalCode.trim() });
     router.push(deliveryChoiceHref("shipping"));
   };
-  const field = (name: Exclude<keyof ShippingAddress, "province">, label: string, autoComplete: string) => (
+  const field = (name: Exclude<keyof ShippingAddress, "province">, label: string, autoComplete: string, placeholder?: string) => (
     <div className={styles.field}>
       <label htmlFor={`delivery-${name}`}>{label}</label>
-      <input id={`delivery-${name}`} value={address[name]} autoComplete={autoComplete} maxLength={200} aria-invalid={Boolean(errors[name])} aria-describedby={errors[name] ? `delivery-error-${name}` : undefined} onChange={event => update(name, event.target.value)} />
+      <input id={`delivery-${name}`} value={address[name]} autoComplete={autoComplete} placeholder={placeholder} maxLength={200} aria-invalid={Boolean(errors[name])} aria-describedby={errors[name] ? `delivery-error-${name}` : undefined} onChange={event => update(name, event.target.value)} />
       {errors[name] ? <span id={`delivery-error-${name}`} className={styles.error}>{errors[name]}</span> : null}
     </div>
   );
@@ -76,6 +85,7 @@ export default function DeliveryStepPage() {
               <div>
                 <a className={styles.primary} href="/perfumes">Ver perfumes</a>
                 <a className={styles.secondary} href="/mates">Ver mates</a>
+                <a className={styles.secondary} href="/accesorios">Ver accesorios</a>
               </div>
             </div>
           ) : (
@@ -91,11 +101,11 @@ export default function DeliveryStepPage() {
                   <span>
                     <strong>Retiro en el local</strong>
                     <span data-free="">Sin cargo</span>
-                    <span>{brand.address}. {brand.hours}. {brand.delivery.pickup}</span>
+                    <span>{brand.address}. {brand.hours}.</span>
                   </span>
                   {arrow}
                 </a>
-                <button type="button" className={styles.option} aria-expanded={shippingOpen} aria-controls="delivery-shipping" data-selected={shippingOpen || undefined} onClick={() => setOpenChoice(!shippingOpen)}>
+                <button type="button" className={styles.option} aria-expanded={shippingOpen} aria-controls="delivery-shipping" data-selected={shippingOpen || undefined} onClick={event => toggleShipping(event.currentTarget)}>
                   <span className={styles.icon}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M3 6h11v10H3zM14 9h4l3 3v4h-7M7 19a2 2 0 1 0 0-.01M17 19a2 2 0 1 0 0-.01" /></svg></span>
                   <span>
                     <strong>Envío a domicilio</strong>
@@ -116,7 +126,7 @@ export default function DeliveryStepPage() {
                       {errors.province ? <span id="delivery-error-province" className={styles.error}>{errors.province}</span> : null}
                     </div>
                     {field("city", "Localidad", "address-level2")}
-                    {field("address", "Dirección", "street-address")}
+                    {field("address", "Dirección", "street-address", "Calle, número, piso y depto.")}
                     {field("postalCode", "Código postal", "postal-code")}
                   </div>
                   <button type="submit" className={styles.primary}>Continuar</button>
@@ -133,8 +143,8 @@ export default function DeliveryStepPage() {
               <p className={`${styles.muted} mt-1`}>Precio de contado de los productos (1 pago con cualquier tarjeta).</p>
             </div>
             <CheckoutSummaryLines items={items} totalItems={totalItems} subtotal={subtotal}>
-              {shippingOpen && shippingFee !== null ? <div><span>Envío por Andreani</span><span>{formatExactPesos(shippingFee)}</span></div> : null}
-              <div className={styles.totalRow}><span>{shippingOpen && shippingFee !== null ? "Total con envío" : "Total con retiro en el local"}</span><span>{formatExactPesos(cashSubtotal + (shippingOpen ? shippingFee ?? 0 : 0))}</span></div>
+              {shippingOpen ? <div><span>Envío por Andreani</span><span>{freeShipping ? "Gratis" : shippingFee !== null ? formatExactPesos(shippingFee) : "A calcular"}</span></div> : null}
+              <div className={styles.totalRow}><span>{!shippingOpen ? "Total con retiro en el local" : freeShipping || shippingFee !== null ? "Total con envío" : "Total sin el envío"}</span><span>{formatExactPesos(cashSubtotal + (shippingOpen ? shippingFee ?? 0 : 0))}</span></div>
             </CheckoutSummaryLines>
             <InstallmentsNotice listTotal={subtotal} />
             <FreeShippingProgress cashSubtotal={cashSubtotal} />

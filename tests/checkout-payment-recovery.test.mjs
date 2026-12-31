@@ -101,5 +101,5 @@ test('the security check sits beside the button that needs it', () => {
   const page = read('app/checkout/page.tsx');
   assert.match(page, /const quotesShipping = shippingRequired && !freeShipping;/);
   assert.match(page, /<CheckoutCaptcha onToken=\{setCaptchaToken\} \/>\s*<button type="button" disabled=\{isSubmitting\} onClick=\{calculateShipping\}/);
-  assert.match(page, /\{quotesShipping \? null : <CheckoutCaptcha onToken=\{setCaptchaToken\} \/>\}/);
+  assert.match(page, /\{quotesShipping \|\| mercadoPagoDown \|\| payment === "transferencia" \? null : <CheckoutCaptcha onToken=\{setCaptchaToken\} \/>\}/);
 });

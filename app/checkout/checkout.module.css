@@ -22,7 +22,7 @@
 .fields { display: grid; gap: 20px; }
 .field { display: grid; gap: 8px; align-content: start; min-width: 0; }
 .field > :is(span, label):first-child { font-size: 1rem; font-weight: 700; color: var(--boutique-heading, #102033); }
-.field :is(input, select) { width: 100%; min-height: 56px; padding: 12px 16px; border: 1.5px solid var(--boutique-border, #d5e0ed); border-radius: 14px; background: #fff; color: var(--boutique-ink, #102033); font: inherit; font-size: 1.0625rem; transition: border-color .15s, box-shadow .15s; }
+.field :is(input, select) { width: 100%; min-height: 56px; padding: 12px 16px; border: 1.5px solid color-mix(in srgb, var(--boutique-muted, #526479) 75%, #fff); border-radius: 14px; background: #fff; scroll-margin-block: 72px; color: var(--boutique-ink, #102033); font: inherit; font-size: 1.0625rem; transition: border-color .15s, box-shadow .15s; }
 .field :is(input, select)::placeholder { color: var(--boutique-muted, #526479); opacity: .7; }
 .field :is(input, select):hover { border-color: var(--boutique-olive, #003b73); }
 .field .fieldHint { color: var(--boutique-muted, #526479); font-size: .875rem; line-height: 1.4; }
@@ -83,6 +83,7 @@
 .rows > .totalRow { flex-wrap: wrap; align-items: baseline; padding-top: 10px; border-top: 1px solid var(--boutique-border, #dfe6ef); color: var(--boutique-ink, #102033); font-size: 1.125rem; font-weight: 750; }
 .rows > .totalRow > span:last-child { color: var(--boutique-price, #003b73); font-size: 1.625rem; font-weight: 750; overflow-wrap: anywhere; }
 .rows > .totalRow > span[data-pending] { font-size: .9375rem; line-height: 1.4; }
+.deliveryTerm { color: var(--boutique-muted, #526479); font-size: .875rem; line-height: 1.5; }
 .alert { padding: 12px 14px; border: 1px solid var(--boutique-danger, #9a3324); border-radius: 14px; background: color-mix(in srgb, var(--boutique-danger, #9a3324) 7%, var(--boutique-surface, #fff)); color: var(--boutique-danger, #9a3324); font-size: .875rem; font-weight: 650; }
 /* Order receipt (/checkout/exito). */
 .receipt { display: grid; gap: 16px; max-width: 760px; margin-inline: auto; color: var(--boutique-ink, #102033); font-size: .9375rem; line-height: 1.6; }

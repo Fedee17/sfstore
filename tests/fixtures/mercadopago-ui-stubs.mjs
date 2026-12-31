@@ -9,6 +9,7 @@ import { freeShippingStubs } from './free-shipping-stubs.mjs';
 // The paid receipt (02/12/2026) renders its heading, message and order details; its buttons, «Seguí tu envío» and
 // «Combinalo con» have their own tests (checkout-followup-ui).
 export const mercadoPagoUiStubs = {
+  '@/lib/checkout/shipping-client': { postShippingAction: async () => { throw new Error('No network in tests'); } },
   '@/components/checkout-payment-choice': {
     useMercadoPagoAvailable: () => ({ status: 'enabled', installments: false }),
     CheckoutPaymentChoice: () => null,

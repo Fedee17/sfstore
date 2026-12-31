@@ -31,6 +31,7 @@ export function validateShippingAddress(value: ShippingAddress): ShippingAddress
   if (!value.province.trim()) errors.province = "Ingresá la provincia.";
   if (!value.city.trim()) errors.city = "Ingresá la localidad.";
   if (!value.address.trim()) errors.address = "Ingresá la dirección.";
+  else if (!/\d|\bs\/?n\b|sin n[uú]mero/i.test(value.address)) errors.address = "Agregá el número, o S/N si no tiene.";
   if (!value.postalCode.trim()) errors.postalCode = "Ingresá el código postal.";
   else if (!normalizePostalCode(value.postalCode)) errors.postalCode = "Ingresá los 4 números de tu código postal.";
   return errors;
@@ -45,21 +46,33 @@ function readDraftText() {
   try { return sessionStorage.getItem(draftKey); } catch { return null; }
 }
 
-/** Address saved in this tab by the delivery step (null on the server and before it exists). */
+const useDraftText = () => useSyncExternalStore(noSubscription, readDraftText, () => null);
+
+/** Complete address saved in this tab by the delivery step (null on the server and before it exists). */
 export function useShippingDraft() {
-  const text = useSyncExternalStore(noSubscription, readDraftText, () => null);
+  const text = useDraftText();
   return useMemo(() => parseShippingDraft(text), [text]);
+}
+
+/** What the buyer typed so far in the delivery step, complete or not: a reload must not erase it. */
+export function useTypedShippingAddress() {
+  const text = useDraftText();
+  return useMemo(() => parseTypedShippingAddress(text), [text]);
 }
 
 /** Returns the saved address only when it is complete and well formed; anything else is ignored. */
 export function parseShippingDraft(text: string | null): ShippingAddress | null {
+  const value = parseTypedShippingAddress(text);
+  return value && !Object.keys(validateShippingAddress(value)).length ? value : null;
+}
+
+export function parseTypedShippingAddress(text: string | null): ShippingAddress | null {
   try {
     const raw: unknown = JSON.parse(text ?? "null");
     if (!raw || typeof raw !== "object") return null;
     const record = raw as Record<string, unknown>;
     const field = (key: keyof ShippingAddress) => typeof record[key] === "string" ? (record[key] as string).slice(0, 200) : "";
-    const value: ShippingAddress = { province: field("province"), city: field("city"), address: field("address"), postalCode: field("postalCode") };
-    return Object.keys(validateShippingAddress(value)).length ? null : value;
+    return { province: field("province"), city: field("city"), address: field("address"), postalCode: field("postalCode") };
   } catch { return null; }
 }
 

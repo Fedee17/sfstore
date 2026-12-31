@@ -21,7 +21,7 @@ function load(file,modules={},globals={}){
 }
 const memory=new Map(),storage={getItem:k=>memory.get(k)??null,setItem:(k,v)=>memory.set(k,v),removeItem:k=>memory.delete(k)};
 const store=load('store/cart-store.ts',{'@/lib/products/component-combos':combos},{localStorage:storage});
-const {useCartStore}=store;
+const {useCartStore,withRestoredLines}=store;
 const product=(id,extra={})=>({id,name:`Producto ${id}`,slug:id,category:'mates',kind:'simple',price:100,transferPrice:75,stock:3,featured:false,shortDescription:'',imagePlaceholder:'P',...extra});
 
 test('catalog sync updates price and stock, trims quantity, removes sold-out lines and leaves unknown SKUs untouched',()=>{
@@ -36,6 +36,17 @@ test('catalog sync updates price and stock, trims quantity, removes sold-out lin
  useCartStore.getState().clearSyncNotices();assert.deepEqual(useCartStore.getState().syncNotices,[]);
  // Sync notices are session-only: they are never written to localStorage.
  assert.doesNotMatch(memory.get('sfstore-cart'),/syncNotices/);
+});
+
+// Mobile review 31/12/2026.
+test('undo puts back only what was removed, in its place, and keeps later changes',()=>{
+ const line=(productId,quantity=1)=>({productId,quantity,name:productId,slug:productId,category:'mates',price:100,transferPrice:75,stock:9});
+ const before=[line('a'),line('b'),line('c')];
+ assert.deepEqual(withRestoredLines(before,[line('a'),line('c')],[line('a',3),line('c'),line('d')]).map(i=>[i.productId,i.quantity]),[['a',3],['b',1],['c',1],['d',1]]);
+ assert.deepEqual(withRestoredLines(before,[],[]).map(i=>i.productId),['a','b','c']);
+ // Added again meanwhile: it is not duplicated. Gone for another reason: it does not come back.
+ assert.deepEqual(withRestoredLines(before,[line('a'),line('c')],[line('b',2)]).map(i=>[i.productId,i.quantity]),[['b',2]]);
+ assert.match(readFileSync(new URL('../components/cart-content.tsx',import.meta.url),'utf8'),/item\.quantity > 1 \? decreaseQuantity\(cartItemKey\(item\)\) : remove\(\)/);
 });
 
 test('restoreItems undoes a removal or an emptied cart with the exact previous lines',()=>{
@@ -57,7 +68,7 @@ test('cart explains the stock limit next to the disabled «+»',()=>{
 test('adding a product announces it so the always-mounted drawer opens and refreshes the cart',()=>{
  const button=readFileSync(new URL('../components/add-to-cart-button.tsx',import.meta.url),'utf8');
  const drawer=readFileSync(new URL('../components/cart-drawer.tsx',import.meta.url),'utf8');
- assert.match(button,/window\.dispatchEvent\(new Event\(cartAddedEvent\)\)/);
+ assert.match(button,/window\.dispatchEvent\(new CustomEvent\(cartAddedEvent, \{ detail: key \}\)\)/);
  assert.match(drawer,/addEventListener\(cartAddedEvent, open\)/);
  assert.match(drawer,/refreshCartCatalog\(\);\r?\n  if \(dialog && !dialog\.open\) dialog\.showModal\(\);/);
 });
@@ -91,7 +102,7 @@ test('owner request 04/12: the total shows the list total struck beside it for c
  const item={productId:'a',name:'Producto a',slug:'a',category:'mates',price:100,transferPrice:75,quantity:2,stock:3};
  const Cart=load('components/cart-content.tsx',{'@/lib/checkout/delivery-choice':deliveryChoice,...freeShippingStubs,'react':React,'react/jsx-runtime':jsx,'@/components/cart-item-identity':{CartItemIdentity:({action,children})=>React.createElement(React.Fragment,null,action,children)},'@/store/cart-store':{useCartHydrated:()=>true,useCartStore:()=>({items:[item],totalItems:2,subtotal:200}),cartItemKey:i=>i.productId},'@/lib/catalog/public-product-visibility':{publicCategoryPaths:{mates:'/mates'}},'@/lib/whatsapp':{buildWhatsAppUrl:()=>'/synthetic'}}).default;
  const html=renderToStaticMarkup(React.createElement(Cart));
- assert.match(html,/<span>Total<span class="sr-only"> · Productos a precio de contado<\/span><\/span><span><s><span class="sr-only">Sin descuento: <\/span>\$ 200<\/s><strong>\$ 150<\/strong><\/span>/);
+ assert.match(html,/<span>Total <small>de contado<\/small><\/span><span><s><span class="sr-only">Sin descuento: <\/span>\$ 200<\/s><strong>\$ 150<\/strong><\/span>/);
  // Owner choice 04/12: remove icon beside the name (before the stepper); each line shows its list price struck.
  assert.ok(html.indexOf('Eliminar Producto a del carrito')<html.indexOf('Quitar una unidad'));
  assert.match(html,/<s><span class="sr-only">Sin descuento: <\/span>\$ 200<\/s><span><span class="sr-only">Subtotal: <\/span>\$ 150<\/span>/);
