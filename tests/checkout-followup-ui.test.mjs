@@ -10,12 +10,13 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import * as jsx from 'react/jsx-runtime';
 import * as combos from '../lib/products/component-combos.ts';
 import * as prices from '../lib/web-transfer-pricing.ts';
+import { brand } from '../lib/brand.ts';
 import * as shipment from '../lib/checkout/shipment.ts';
 
 const require = createRequire(import.meta.url);
 const read = file => readFileSync(new URL('../' + file, import.meta.url), 'utf8');
 function load(file, modules = {}, globals = {}) {
-  modules = { ...analyticsRenderStubs, '@/lib/web-transfer-pricing': prices, '@/lib/checkout/shipment': shipment, ...modules };
+  modules = { ...analyticsRenderStubs, '@/lib/web-transfer-pricing': prices, '@/lib/checkout/shipment': shipment, '@/lib/brand': { brand }, ...modules };
   const exports = {};
   const code = ts.transpileModule(read(file), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022 } }).outputText;
   new Function('require', 'exports', ...Object.keys(globals), code)(name => modules[name] ?? require(name), exports, ...Object.values(globals));
@@ -94,7 +95,9 @@ test('«Seguí tu envío» shows the mockup steps and keeps the carrier link ina
   const html = renderToStaticMarkup(jsx.jsx(CheckoutFollowUp, { pickup: false, carrier: 'Andreani', paidAt: '2026-12-02T17:41:00.000Z', shipment: null }));
   assert.match(html, /Seguí tu envío/); assert.match(html, /Andreani/);
   assert.match(html, /data-state="done"[^]*Pago confirmado[^]*2\/12 · 14:41/);
-  assert.match(html, /data-state="current"[^]*Preparando tu pedido[^]*Lo despachamos dentro de 24 a 48 h hábiles\./);
+  assert.match(html, /data-state="current"[^]*Preparando tu pedido/);
+  // Owner, 31/12/2026: the receipt promises the same dispatch time as the help page.
+  assert.ok(html.includes(brand.delivery.dispatch)); assert.doesNotMatch(html, /24 a 48/);
   assert.match(html, /data-state="pending"[^]*Despachado[^]*Acá vas a ver el código de seguimiento\./);
   assert.match(html, /<span class="followLink" aria-disabled="true">Ver seguimiento en Andreani<\/span>/);
   assert.match(html, /Se activa cuando cargamos el código de despacho\./);
@@ -104,7 +107,12 @@ test('«Seguí tu envío» shows the mockup steps and keeps the carrier link ina
   const correo = renderToStaticMarkup(jsx.jsx(CheckoutFollowUp, { pickup: false, carrier: 'Correo Argentino', paidAt: null, shipment: { tracking_code: 'AB1234', dispatched_at: '2026-12-03T13:00:00.000Z', delivered_at: null } }));
   assert.doesNotMatch(correo, /followLink|Copiá el código/);
   const pickup = renderToStaticMarkup(jsx.jsx(CheckoutFollowUp, { pickup: true, carrier: null, paidAt: null, shipment: null }));
-  assert.match(pickup, /Seguí tu pedido/); assert.match(pickup, /Listo para retirar/); assert.doesNotMatch(pickup, /followLink/);
+  assert.match(pickup, /Seguí tu pedido/); assert.doesNotMatch(pickup, /followLink/);
+  // A paid pickup order can be collected right away: it never asks the buyer to wait for a notice.
+  assert.match(pickup, /data-state="current"[^]*Listo para retirar[^]*data-state="pending"[^]*Retirado/);
+  assert.doesNotMatch(pickup, /Te avisamos|Preparando/);
+  const collected = renderToStaticMarkup(jsx.jsx(CheckoutFollowUp, { pickup: true, carrier: null, paidAt: null, shipment: { tracking_code: null, dispatched_at: '2026-12-03T13:00:00.000Z', delivered_at: '2026-12-03T21:00:00.000Z' } }));
+  assert.match(collected, /Retirado<\/p><p>3\/12 · 18:00/); assert.doesNotMatch(collected, /data-state="(current|pending)"/);
 });
 
 test('«Combinalo con» keeps its texts, timer and place on the receipt', () => {

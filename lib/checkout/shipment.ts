@@ -16,13 +16,17 @@ export function normalizeTrackingCode(value: string) {
 export type CheckoutShipment = { tracking_code: string | null; dispatched_at: string | null; delivered_at: string | null };
 export type FollowUpStep = { label: string; done: boolean; date: string | null };
 
-/** Real order milestones only: paid, preparing, dispatched (or ready to pick up), delivered (or picked up). */
+/** Real order milestones only: paid, preparing, dispatched and delivered. A paid pickup order can be collected right away
+ *  (brand.delivery.pickup), so it goes from paid to ready to picked up, with no «preparing» wait. */
 export function followUpSteps(paidAt: string | null, pickup: boolean, shipment: CheckoutShipment | null): FollowUpStep[] {
   const dispatched = Boolean(shipment?.dispatched_at), delivered = Boolean(shipment?.delivered_at);
+  const paid = { label: "Pago confirmado", done: true, date: paidAt };
+  const received = { label: pickup ? "Retirado" : "Entregado", done: delivered, date: shipment?.delivered_at ?? null };
+  if (pickup) return [paid, { label: "Listo para retirar", done: true, date: null }, received];
   return [
-    { label: "Pago confirmado", done: true, date: paidAt },
+    paid,
     { label: "Preparando tu pedido", done: true, date: null },
-    { label: pickup ? "Listo para retirar" : "Despachado", done: dispatched, date: shipment?.dispatched_at ?? null },
-    { label: pickup ? "Retirado" : "Entregado", done: delivered, date: shipment?.delivered_at ?? null },
+    { label: "Despachado", done: dispatched, date: shipment?.dispatched_at ?? null },
+    received,
   ];
 }

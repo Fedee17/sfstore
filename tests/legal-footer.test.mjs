@@ -56,5 +56,7 @@ test('the withdrawal page needs no account, shows the code on screen and sends i
   const form=source('components/withdrawal-form.tsx');
   assert.match(form,/crypto\.getRandomValues/);
   assert.match(form,/buildWhatsAppUrl\(buildWithdrawalMessage\(/);
+  // The buyer knows before tapping that the request goes by WhatsApp.
+  assert.ok(form.indexOf('Se abre WhatsApp con tu solicitud')>0&&form.indexOf('Se abre WhatsApp con tu solicitud')<form.indexOf('<button type="submit"'));
   assert.match(form,/role="status"/);
 });

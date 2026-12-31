@@ -1,3 +1,4 @@
+import { brand } from "@/lib/brand";
 import { carrierTrackingPage, followUpSteps, type CheckoutShipment } from "@/lib/checkout/shipment";
 import styles from "@/app/checkout/checkout.module.css";
 
@@ -10,10 +11,10 @@ export function CheckoutFollowUp({ pickup, carrier, paidAt, shipment }: { pickup
   const steps = followUpSteps(paidAt, pickup, shipment);
   const lastDone = steps.map(step => step.done).lastIndexOf(true);
   const code = shipment?.tracking_code ?? null;
-  const details = [
+  const details = pickup ? steps.map(step => when(step.date)) : [
     when(paidAt),
-    lastDone === 1 ? (pickup ? "Te avisamos cuando esté listo para retirar." : "Lo despachamos dentro de 24 a 48 h hábiles.") : null,
-    steps[2].done ? [when(steps[2].date), code ? `Código de seguimiento: ${code}` : null].filter(Boolean).join(" · ") : pickup ? null : "Acá vas a ver el código de seguimiento.",
+    lastDone === 1 ? brand.delivery.dispatch : null,
+    steps[2].done ? [when(steps[2].date), code ? `Código de seguimiento: ${code}` : null].filter(Boolean).join(" · ") : "Acá vas a ver el código de seguimiento.",
     when(steps[3].date),
   ];
   const page = pickup ? null : carrierTrackingPage(carrier, code);
