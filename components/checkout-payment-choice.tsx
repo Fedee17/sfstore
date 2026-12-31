@@ -17,7 +17,7 @@ export function useMercadoPagoAvailable(): MercadoPagoAvailability {
   const [availability, setAvailability] = useState<MercadoPagoAvailability>({ status: "loading", installments: false });
   useEffect(() => {
     let active = true;
-    // Development-only preview of the installments option, as on the product page (?vistaPreviaCuotas=1).
+    // Development-only preview of the installments option (?vistaPreviaCuotas=1).
     if (process.env.NODE_ENV === "development" && new URLSearchParams(window.location.search).get("vistaPreviaCuotas") === "1") {
       setAvailability({ status: "enabled", installments: true });
       return;

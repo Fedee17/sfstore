@@ -31,7 +31,6 @@ type ProductPageProps = {
   params: Promise<{
     slug: string;
   }>;
-  searchParams?: Promise<{ vistaPreviaCuotas?: string | string[] }>;
 };
 
 function createMetadataDescription(
@@ -66,13 +65,11 @@ export async function generateMetadata({
   });
 }
 
-export default async function ProductPage({ params, searchParams }: ProductPageProps) {
+export default async function ProductPage({ params }: ProductPageProps) {
   const { slug } = await params;
   const product = await getPublicProductBySlug(slug);
   if (!product) notFound();
-  // Installments stay hidden until that payment method is enabled; a local development server can preview them.
-  const preview = process.env.NODE_ENV === "development" ? await searchParams : undefined;
-  const installments = getPublicInstallments(preview?.vistaPreviaCuotas === "1");
+  const installments = getPublicInstallments();
 
   const categoryLabel = categoryLabels[product.category];
   const relatedLabel = "Más en " + categoryLabel;
