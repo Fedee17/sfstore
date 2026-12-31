@@ -21,15 +21,14 @@ import { mercadoPagoCheckoutUrl } from "@/lib/payments/mercadopago-browser";
 import { getWhatsAppUrl } from "@/lib/orders/workflow";
 import { buildCheckoutWhatsAppUrl } from "@/lib/whatsapp";
 import { clearShippingDraft, deliveryStepHref, parseDeliveryChoice, useShippingDraft, validateShippingAddress, type DeliveryMethod } from "@/lib/checkout/delivery-choice";
+import { clearContactDraft, saveContactDraft, useContactDraft, type ContactDraft } from "@/lib/checkout/contact-draft";
+import { savePaymentPreference, usePaymentPreference } from "@/lib/checkout/payment-preference";
 import { saveOrderedCart } from "@/lib/checkout/ordered-cart";
 import { SHIPPING_CARRIER } from "@/lib/checkout/carriers";
 import { FREE_SHIPPING_QUOTE_KEY, freeShippingMissing } from "@/lib/checkout/free-shipping";
 import { FreeShippingProgress } from "@/components/free-shipping-progress";
 
-type CheckoutForm = {
-  fullName: string;
-  phone: string;
-  email: string;
+type CheckoutForm = ContactDraft & {
   deliveryMethod: DeliveryMethod;
   province: string;
   city: string;
@@ -47,22 +46,26 @@ function CheckoutContent() {
   // unavailable the order goes by WhatsApp instead.
   const mercadoPago = useMercadoPagoAvailable();
   const mercadoPagoDown = mercadoPago.status === "unavailable";
-  const [paymentChoice, setPaymentChoice] = useState<CheckoutPayment>("mp-contado");
+  const [paymentChoice, setPaymentChoice] = useState<CheckoutPayment | null>(null);
+  // Until the buyer picks here, the payment is the one chosen on the product page.
+  const preferred: CheckoutPayment = usePaymentPreference() === "installments" ? "mp-cuotas" : "mp-contado";
+  const wanted = paymentChoice ?? preferred;
   // Chosen in /checkout/entrega; without a valid value the form keeps both options (pickup preselected, as before).
   const chosenDelivery = parseDeliveryChoice(searchParams.get("entrega"));
 
   const { items, totalItems, subtotal, clearCart } = useCartStore();
   const cartHydrated = useCartHydrated();
-  const [formState, setForm] = useState<CheckoutForm>({
-    fullName: "",
-    phone: "",
-    email: "",
+  const [formState, setForm] = useState<Omit<CheckoutForm, keyof ContactDraft>>({
     deliveryMethod: chosenDelivery ?? "pickup",
     province: "",
     city: "",
     address: "",
     postalCode: "",
   });
+  // Name, phone and email survive a reload of this tab.
+  const savedContact = useContactDraft();
+  const [editedContact, setEditedContact] = useState<ContactDraft | null>(null);
+  const contact = editedContact ?? savedContact;
   const [errors, setErrors] = useState<Partial<Record<keyof CheckoutForm, string>>>(
     {},
   );
@@ -88,7 +91,7 @@ function CheckoutContent() {
   const shippingDraft = useShippingDraft();
   const stepAddress = chosenDelivery === "shipping" ? shippingDraft : null;
   const addressFromStep = stepAddress !== null;
-  const form: CheckoutForm = stepAddress ? { ...formState, ...stepAddress } : formState;
+  const form: CheckoutForm = { ...formState, ...contact, ...stepAddress };
   const feedbackRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   useEffect(() => {
@@ -105,7 +108,7 @@ function CheckoutContent() {
   const quotesShipping = shippingRequired && !freeShipping;
   const selectedQuoteKey = freeShipping ? FREE_SHIPPING_QUOTE_KEY : chosenRateKey;
   // An approved quotation is the cash price plus shipping: one payment.
-  const payment: CheckoutPayment = approvedTotal === null && (paymentChoice !== "mp-cuotas" || mercadoPago.installments) ? paymentChoice : "mp-contado";
+  const payment: CheckoutPayment = approvedTotal === null && (wanted !== "mp-cuotas" || mercadoPago.installments) ? wanted : "mp-contado";
   const paymentLabel = payment === "mp-cuotas" ? "Mercado Pago · Hasta 3 cuotas" : payment === "transferencia" ? "Transferencia" : "Mercado Pago · 1 pago";
   const productsTotal = payment === "mp-cuotas" ? subtotal : getWebTransferSubtotal(items);
   const shippingFee = shippingQuote?.rates.find(rate => rate.quoteKey === selectedQuoteKey)?.fee ?? 0;
@@ -116,12 +119,21 @@ function CheckoutContent() {
     delivery: { method: form.deliveryMethod, address: form.address.trim(), city: form.city.trim(), province: form.province, postalCode: form.postalCode.trim(), carrier: SHIPPING_CARRIER },
     shippingFee: selectedQuoteKey ? shippingFee : null });
 
+  const choosePayment = (choice: CheckoutPayment) => {
+    setPaymentChoice(choice);
+    savePaymentPreference(choice === "mp-cuotas" ? "installments" : "cash");
+  };
+
   const updateField = <Field extends keyof CheckoutForm>(
     field: Field,
     value: CheckoutForm[Field],
   ) => {
     if (submissionLock.current) return;
-    setForm((currentForm) => ({ ...currentForm, [field]: value }));
+    if (field in contact) {
+      const next = { ...contact, [field]: value };
+      setEditedContact(next);
+      saveContactDraft(next);
+    } else setForm((currentForm) => ({ ...currentForm, [field]: value }));
     setErrors((currentErrors) => ({ ...currentErrors, [field]: undefined }));
     setSubmitError("");
     setShippingError("");
@@ -201,6 +213,7 @@ function CheckoutContent() {
       setOpeningReceipt(true);
       clearCart();
       clearShippingDraft();
+      clearContactDraft();
       clearCheckoutOperations();
       const receipt = `/checkout/exito?order=${createdOrder.id}`;
       // Owner request 02/12: «Continuar al pago con Mercado Pago» confirms the order and goes straight to Mercado Pago.
@@ -386,7 +399,7 @@ function CheckoutContent() {
                 </section>
 
                 {mercadoPago.status === "enabled" && approvedTotal === null && !(shippingRequired && !selectedQuoteKey) ? (
-                  <CheckoutPaymentChoice value={payment} onChange={setPaymentChoice} cashTotal={getWebTransferSubtotal(items)} listTotal={subtotal} shipping={shippingFee} installments={mercadoPago.installments} disabled={isSubmitting} />
+                  <CheckoutPaymentChoice value={payment} onChange={choosePayment} cashTotal={getWebTransferSubtotal(items)} listTotal={subtotal} shipping={shippingFee} installments={mercadoPago.installments} disabled={isSubmitting} />
                 ) : null}
 
                 {mercadoPagoDown ? null : (

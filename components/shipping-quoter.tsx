@@ -5,23 +5,15 @@ import { brand } from "@/lib/brand";
 import { rememberQuoterDestination, type QuoterResult } from "@/lib/checkout/postal-code";
 import { normalizePostalCode } from "@/lib/checkout/postal-code-format";
 import { notifyQuoterDestination, useQuoterDestination } from "@/lib/checkout/quoter-destination";
+import { requestQuote, type QuoteError, type QuoteOutcome } from "@/lib/checkout/shipping-fee";
 import { formatExactPesos } from "@/lib/web-transfer-pricing";
 import styles from "./shipping-quoter.module.css";
 
-const messages = {
+const messages: Record<QuoteError, string> = {
   invalid: "Ingresá los 4 números de tu código postal.",
   unknown: "No encontramos ese código postal.",
   unavailable: "No pudimos calcular el envío. Probá de nuevo en un rato.",
 };
-type Outcome = { result: QuoterResult } | { error: keyof typeof messages };
-
-async function requestQuote(postalCode: string, province?: string): Promise<Outcome> {
-  try {
-    const response = await fetch("/api/envio/cotizar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ postalCode, province }) });
-    if (response.ok) return { result: await response.json() as QuoterResult };
-    return { error: response.status === 404 ? "unknown" : response.status === 400 ? "invalid" : "unavailable" };
-  } catch { return { error: "unavailable" }; }
-}
 
 const truck = <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7" /><circle cx="7" cy="17.5" r="1.6" /><circle cx="17" cy="17.5" r="1.6" /></svg>;
 const town = brand.location.addressLocality;
@@ -33,12 +25,12 @@ export function ShippingQuoter() {
   const remembered = useQuoterDestination();
   const [text, setText] = useState("");
   const [result, setResult] = useState<QuoterResult | null>(null);
-  const [error, setError] = useState<keyof typeof messages | null>(null);
+  const [error, setError] = useState<QuoteError | null>(null);
   const [busy, setBusy] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const restored = useRef(false);
 
-  const apply = (outcome: Outcome) => {
+  const apply = (outcome: QuoteOutcome) => {
     setBusy(false);
     if ("error" in outcome) { setError(outcome.error); return; }
     setResult(outcome.result);

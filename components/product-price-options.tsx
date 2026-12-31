@@ -1,17 +1,12 @@
 "use client";
 
 import { useId, type ReactNode } from "react";
-import { formatWebPrice } from "@/lib/web-transfer-pricing";
+import { formatWebPrice, installmentAmount } from "@/lib/web-transfer-pricing";
 import { financedCftea } from "@/lib/products/commercial-pricing";
+import type { PaymentOption } from "@/lib/checkout/payment-preference";
 import { isValidPaymentPrices, type PaymentPrices } from "@/lib/products/payment-prices";
 import { getProductPriceDisplay, PriceTagIcon, ProductPriceUnavailable } from "./product-price-panel";
 import panelStyles from "./product-price-panel.module.css";
-
-/** Product-page price presentation, Mercado Libre order (owner, 03/12/2026): the cash price first, then the list price in installments as «Otra opción de compra». */
-export type PaymentOption = "installments" | "cash";
-
-/** The cash price, the most frequent purchase, starts selected; installments are one tap away. */
-export const INITIAL_PAYMENT_OPTION: PaymentOption = "cash";
 
 const valueClass = "product-price-value min-w-0 max-w-full font-extrabold leading-none tracking-tight [overflow-wrap:anywhere]";
 const mutedClass = "text-[var(--boutique-muted)]";
@@ -51,6 +46,7 @@ function cfteaText({ list, cash }: PaymentPrices, installments: number) {
 }
 
 /**
+ * Product-page price presentation, Mercado Libre order (owner, 03/12/2026): the cash price first, then the list price in installments as «Otra opción de compra».
  * Prices come from the product (or chosen variant) through lib/products/payment-prices.ts; nothing is recalculated here.
  * `installments` is null while card installments are not an enabled payment method: only the cash price is shown.
  */
@@ -64,8 +60,7 @@ export function ProductPriceOptions({ prices, from = false, installments, paymen
   const paymentName = useId();
   if (!isValidPaymentPrices(prices)) return <ProductPriceUnavailable />;
   const display = getProductPriceDisplay(prices);
-  // Whole pesos, rounded up (owner rule: no cents, no «aprox.»).
-  const installment = installments ? Math.ceil(prices.list / installments) : null;
+  const installment = installments ? installmentAmount(prices.list, installments) : null;
   const fromLabel = from ? <span className={fromClass}>Desde </span> : null;
 
   return (

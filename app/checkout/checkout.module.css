@@ -14,7 +14,7 @@
 .arrow { color: var(--boutique-olive, #003b73); }
 .option strong { display: block; font-size: 1.0625rem; font-weight: 750; color: var(--boutique-heading, #102033); }
 .option span span { display: block; margin-top: 4px; color: var(--boutique-muted, #526479); font-size: .875rem; line-height: 1.5; }
-.option [data-free] { color: var(--boutique-olive, #004a88); font-weight: 650; }
+.option :is([data-free], [data-cost]) { color: var(--boutique-olive, #004a88); font-weight: 650; }
 /* Panels: shipping form of the delivery step, checkout sections, summary and receipt. */
 .panel { display: grid; gap: 20px; min-width: 0; padding: 20px; border: 1px solid var(--boutique-border, #dfe6ef); border-radius: 20px; background: var(--boutique-surface, #fff); box-shadow: var(--boutique-shadow, none); }
 .panel h2 { font-size: 1.4375rem; font-weight: 750; line-height: 1.25; color: var(--boutique-heading, #102033); }

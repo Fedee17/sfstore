@@ -6,10 +6,13 @@ import { CatalogFrame } from "@/components/catalog/catalog-frame";
 import { brand } from "@/lib/brand";
 import { ARGENTINA_PROVINCES } from "@/lib/checkout/argentina";
 import { deliveryChoiceHref, emptyShippingAddress, saveShippingDraft, useShippingDraft, validateShippingAddress, type ShippingAddress, type ShippingAddressErrors } from "@/lib/checkout/delivery-choice";
+import { normalizePostalCode } from "@/lib/checkout/postal-code-format";
+import { useShippingFee } from "@/lib/checkout/shipping-fee";
 import { useQuoterDestination } from "@/lib/checkout/quoter-destination";
 import { useCartStore, useCartHydrated } from "@/store/cart-store";
 import { formatExactPesos, getWebTransferSubtotal } from "@/lib/web-transfer-pricing";
 import { freeShippingMissing } from "@/lib/checkout/free-shipping";
+import { InstallmentsNotice } from "@/components/installments-notice";
 import { FreeShippingProgress } from "@/components/free-shipping-progress";
 import { CheckoutSummaryLines } from "../checkout-summary-lines";
 import styles from "../checkout.module.css";
@@ -33,6 +36,9 @@ export default function DeliveryStepPage() {
   const shippingOpen = openChoice ?? draft !== null;
   const [edited, setEdited] = useState<ShippingAddress | null>(null);
   const address = edited ?? draft ?? (remembered ? { ...emptyShippingAddress, ...remembered } : emptyShippingAddress);
+  // Mobile review 31/12: the shipping cost shows here as soon as the destination is known (quoted or typed).
+  const postalCode = normalizePostalCode(address.postalCode);
+  const shippingFee = useShippingFee(hasItems && !freeShipping ? postalCode : null, address.province);
   const [errors, setErrors] = useState<ShippingAddressErrors>({});
   const formRef = useRef<HTMLFormElement>(null);
   // Focus the first invalid field only after a submit attempt, never while the buyer is correcting one.
@@ -93,7 +99,7 @@ export default function DeliveryStepPage() {
                   <span className={styles.icon}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M3 6h11v10H3zM14 9h4l3 3v4h-7M7 19a2 2 0 1 0 0-.01M17 19a2 2 0 1 0 0-.01" /></svg></span>
                   <span>
                     <strong>Envío a domicilio</strong>
-                    {freeShipping ? <><span data-free="">Gratis con Andreani</span><span>Completá tu dirección para recibirlo.</span></> : <span>Completá tu dirección y en el siguiente paso calculamos el costo.</span>}
+                    {freeShipping ? <><span data-free="">Gratis con Andreani</span><span>Completá tu dirección para recibirlo.</span></> : shippingFee !== null ? <><span data-cost="">{formatExactPesos(shippingFee)} por Andreani</span><span>A {address.province}, CP {postalCode}.</span></> : <span>Completá tu dirección y calculamos el costo.</span>}
                   </span>
                   <svg aria-hidden="true" className={styles.chevron} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m6 9 6 6 6-6" /></svg>
                 </button>
@@ -127,10 +133,12 @@ export default function DeliveryStepPage() {
               <p className={`${styles.muted} mt-1`}>Precio de contado de los productos (1 pago con cualquier tarjeta).</p>
             </div>
             <CheckoutSummaryLines items={items} totalItems={totalItems} subtotal={subtotal}>
-              <div className={styles.totalRow}><span>Total con retiro en el local</span><span>{formatExactPesos(cashSubtotal)}</span></div>
+              {shippingOpen && shippingFee !== null ? <div><span>Envío por Andreani</span><span>{formatExactPesos(shippingFee)}</span></div> : null}
+              <div className={styles.totalRow}><span>{shippingOpen && shippingFee !== null ? "Total con envío" : "Total con retiro en el local"}</span><span>{formatExactPesos(cashSubtotal + (shippingOpen ? shippingFee ?? 0 : 0))}</span></div>
             </CheckoutSummaryLines>
+            <InstallmentsNotice listTotal={subtotal} />
             <FreeShippingProgress cashSubtotal={cashSubtotal} />
-            {freeShipping ? null : <p className={styles.muted}>Con envío a domicilio, el costo del envío se calcula en el paso siguiente.</p>}
+            {freeShipping || shippingFee !== null ? null : <p className={styles.muted}>Con envío a domicilio, el costo del envío se calcula en el paso siguiente.</p>}
           </aside>
         ) : null}
       </div>

@@ -38,7 +38,7 @@ test('Mercado Pago cash first and selected, then up to 3 installments, then tran
   assert.match(text(html), /Mercado Pago · Hasta 3 cuotas\|✓\|\$ 89\.900\|3 cuotas de \$ 29\.967\| o \|2 de \$ 44\.950\|Mismo precio con tarjeta de crédito\.\|CFTEA: \|3 cuotas 486,79%\| · \|2 cuotas 937,50%\|/);
   assert.ok(html.indexOf('aria-pressed="true"') < html.indexOf('Hasta 3 cuotas'));
   assert.equal((choice({ installments: false }).match(/<button/g) ?? []).length, 2);
-  assert.match(read('app/checkout/page.tsx'), /useState<CheckoutPayment>\("mp-contado"\)/);
+  assert.match(read('app/checkout/page.tsx'), /=== "installments" \? "mp-cuotas" : "mp-contado"/);
 });
 
 test('installments are whole pesos, rounded up, on the list price plus shipping', () => {
