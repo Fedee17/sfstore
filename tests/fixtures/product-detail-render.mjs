@@ -4,6 +4,7 @@ import * as web from '../../lib/web-transfer-pricing.ts';
 import * as commercialPricing from '../../lib/products/commercial-pricing.ts';
 import { analyticsRenderStubs } from './analytics-render-stubs.mjs';
 import { freeShippingStubs } from './free-shipping-stubs.mjs';
+import { imageRenderStubs } from './page-render-stubs.mjs';
 import { readFileSync } from 'node:fs';
 
 export function loadPerfumeAccords(load) {
@@ -30,6 +31,7 @@ export function loadProductDetailUi(load, overrides = {}) {
   const modules = {
     ...analyticsRenderStubs,
     ...freeShippingStubs,
+    ...imageRenderStubs,
     './product-detail.module.css': { default: {} },
     ...attributes,
     '@/lib/products/commercial-information': commercial,

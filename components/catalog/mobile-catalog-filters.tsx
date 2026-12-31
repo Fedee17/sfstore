@@ -20,11 +20,13 @@ export function MobileCatalogFilters({ basePath, categories, filtersByCategory, 
   const router = useRouter();
   const params = useSearchParams();
   const id = useId();
+  const bar = useRef<HTMLDivElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
   const savedOverflow = useRef<string | null>(null);
   const [draftCategory, setDraftCategory] = useState("");
   const [draft, setDraft] = useState<Record<string, string>>({});
+  const [stuck, setStuck] = useState(false);
   const [pending, startTransition] = useTransition();
   const category = categories.find((item) => item.matchValue === selectedCategory || item.hrefValue === params.get("categoria"));
   const groups = filtersByCategory[category?.matchValue ?? ""] ?? [];
@@ -51,6 +53,14 @@ export function MobileCatalogFilters({ basePath, categories, filtersByCategory, 
     return () => { desktop.removeEventListener("change", closeOnDesktop); unlock(); };
   }, []);
 
+  useEffect(() => {
+    if (!bar.current) return;
+    // One pixel above the screen edge, the bar at rest is whole and the bar held at the top is not.
+    const observer = new IntersectionObserver(([entry]) => setStuck(entry.intersectionRatio < 1 && entry.boundingClientRect.top <= 0), { rootMargin: "-1px 0px 0px 0px", threshold: 1 });
+    observer.observe(bar.current);
+    return () => observer.disconnect();
+  }, []);
+
   function open() {
     setDraftCategory(category?.hrefValue ?? "");
     setDraft(readMobileFilterDraft(groups, new URLSearchParams(params.toString())));
@@ -67,10 +77,13 @@ export function MobileCatalogFilters({ basePath, categories, filtersByCategory, 
   }
 
   function navigate(href: string) {
+    // The bar follows the list down; a new selection starts from its first product.
+    const page = bar.current?.parentElement;
+    if (page && page.getBoundingClientRect().top < 0) page.scrollIntoView({ block: "start" });
     startTransition(() => router.push(href, { scroll: false }));
   }
 
-  return <div className="mt-4 min-w-0 lg:hidden" aria-busy={pending}>
+  return <div ref={bar} data-stuck={stuck || undefined} className={`${styles.filterBar} -mx-5 mt-2 min-w-0 px-5 py-2 sm:-mx-8 sm:px-8 lg:hidden`} aria-busy={pending}>
     <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
     <button ref={opener} type="button" aria-haspopup="dialog" aria-controls={id} disabled={pending} onClick={open} className={`${styles.contact} inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-sm font-semibold`}>
       <Image unoptimized src="/icons/adjustments-horizontal.svg" alt="" aria-hidden="true" width={16} height={16} className="h-4 w-4 opacity-70" />

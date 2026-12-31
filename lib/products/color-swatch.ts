@@ -40,6 +40,19 @@ export function colorSwatches(values: readonly string[]) {
   return swatches;
 }
 
+type WithOptions = { stock: number; variantOptions?: Record<string, string> | null };
+
+/** The family's only choice is its color. */
+export const isColorChoice = (dimensions: readonly string[]) => dimensions.length === 1 && dimensions[0].toLowerCase() === "color";
+
+/** Colors of a family that can be bought now, for its card; null when it offers something else. */
+export function availableColors(variants: readonly WithOptions[] | null | undefined) {
+  const dimensions = [...new Set((variants ?? []).flatMap(variant => Object.keys(variant.variantOptions ?? {})))];
+  if (!isColorChoice(dimensions)) return null;
+  const names = [...new Set((variants ?? []).filter(variant => variant.stock > 0).map(variant => variant.variantOptions?.[dimensions[0]]).filter((name): name is string => !!name))].sort();
+  return names.length ? { names, swatches: colorSwatches(names) } : null;
+}
+
 /** Cap on top, body below, like the product stands. */
 export function swatchBackground({ body, cap }: ColorSwatch) {
   return cap ? `linear-gradient(to bottom, ${cap} 0 40%, ${body} 40% 100%)` : body;
