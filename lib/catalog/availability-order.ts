@@ -34,6 +34,21 @@ export function parseCatalogOrder(value: unknown): CatalogOrder | null {
   return CATALOG_ORDER_OPTIONS.find(option => option.value === value)?.value ?? null;
 }
 
+export const CATALOG_STOCK_PARAM = "disponibilidad";
+export const CATALOG_STOCK_OPTIONS = [
+  { value: "en-stock", label: "En stock" },
+  { value: "agotados", label: "Agotados" },
+] as const;
+export type CatalogStock = (typeof CATALOG_STOCK_OPTIONS)[number]["value"];
+
+export function parseCatalogStock(value: unknown): CatalogStock | null {
+  return CATALOG_STOCK_OPTIONS.find(option => option.value === value)?.value ?? null;
+}
+
+export function matchesCatalogStock(product: Product, stock: CatalogStock | null) {
+  return !stock || publicationAvailable(product) === (stock === "en-stock");
+}
+
 /**
  * Catalog grid order. Without an explicit order it is the recommended one. By price, available publications stay
  * first, prices to be confirmed go after priced ones, and ties keep the recommended order.

@@ -25,13 +25,13 @@ export function MobileCatalogFilters({ basePath, categories, filtersByCategory, 
   const [draft, setDraft] = useState<Record<string, string>>({});
   const [pending, startTransition] = useTransition();
   const category = categories.find((item) => item.matchValue === selectedCategory || item.hrefValue === params.get("categoria"));
-  const groups = category ? filtersByCategory[category.matchValue] ?? [] : [];
+  const groups = filtersByCategory[category?.matchValue ?? ""] ?? [];
   const selectedDraftCategory = categories.find((item) => item.hrefValue === draftCategory);
-  const draftGroups = selectedDraftCategory ? filtersByCategory[selectedDraftCategory.matchValue] ?? [] : [];
+  const draftGroups = filtersByCategory[selectedDraftCategory?.matchValue ?? ""] ?? [];
   const activeCount = Object.keys(readMobileFilterDraft(groups, new URLSearchParams(params.toString()))).length;
 
   const groupTitles: Record<string, string> = basePath === "/perfumes"
-    ? { familia: "¿Qué aromas te gustan?", intensidad: "¿Qué intensidad preferís?", momento: "¿Para qué ocasión?", genero: "¿Para quién buscás?" }
+    ? { familia: "¿Qué aromas te gustan?", intensidad: "¿Qué intensidad preferís?", momento: "¿Para qué ocasión?", genero: "¿Para quién buscás?", precio: "¿Cuánto querés gastar?", marca: "¿Qué marca buscás?", nota: "¿Qué nota querés que tenga?", contenido: "¿De qué tamaño?" }
     : { tipo: "¿Qué estilo de mate te gusta?", material: "¿Qué material preferís?", color: "Elegí un color", uso: "¿Cómo lo vas a usar?" };
   const categoryLabel = basePath === "/perfumes" ? "Tipo de perfume" : "¿Qué estás buscando?";
 
@@ -55,6 +55,13 @@ export function MobileCatalogFilters({ basePath, categories, filtersByCategory, 
     savedOverflow.current = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     dialog.current?.showModal();
+  }
+
+  function changeCategory(value: string) {
+    const next = categories.find((item) => item.hrefValue === value);
+    setDraftCategory(value);
+    // What was already chosen stays when the new category also has it.
+    setDraft((current) => readMobileFilterDraft(filtersByCategory[next?.matchValue ?? ""] ?? [], new URLSearchParams(current)));
   }
 
   function navigate(href: string) {
@@ -84,7 +91,7 @@ export function MobileCatalogFilters({ basePath, categories, filtersByCategory, 
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-3" data-testid="filter-scroll-region">
         <label className="mt-3 grid gap-1 text-sm font-semibold">{categoryLabel}
-          <select value={draftCategory} className={`${styles.field} min-h-11 rounded-xl px-3 text-base`} onChange={(event) => { setDraftCategory(event.target.value); setDraft({}); }}>
+          <select value={draftCategory} className={`${styles.field} min-h-11 rounded-xl px-3 text-base`} onChange={(event) => { changeCategory(event.target.value); }}>
             <option value="">Todos</option>{categories.map((item) => <option key={item.hrefValue} value={item.hrefValue}>{item.label}</option>)}
           </select>
         </label>
@@ -98,7 +105,7 @@ export function MobileCatalogFilters({ basePath, categories, filtersByCategory, 
       </div>
       <div className={`${styles.dialogBar} flex shrink-0 gap-3 border-t px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]`} data-testid="filter-actions">
         <button type="button" onClick={() => setDraft({})} className={`${styles.contact} min-h-12 rounded-xl px-4 text-sm font-semibold`}>Borrar selección</button>
-        <button type="button" onClick={() => { const href = mobileFilterHref(basePath, selectedDraftCategory, draftGroups, draft); dialog.current?.close(); navigate(href); }} className={`${styles.primary} min-h-12 flex-1 rounded-xl px-4 text-sm font-semibold`}>Ver productos</button>
+        <button type="button" onClick={() => { const href = mobileFilterHref(basePath, selectedDraftCategory, draftGroups, draft, new URLSearchParams(params.toString())); dialog.current?.close(); navigate(href); }} className={`${styles.primary} min-h-12 flex-1 rounded-xl px-4 text-sm font-semibold`}>Ver productos</button>
       </div>
     </dialog>
   </div>;

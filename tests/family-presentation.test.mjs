@@ -131,9 +131,9 @@ test('family thumbnails can be omitted without removing stored photos or changin
  assert.match(normal,/aria-label="Ver imagen 2 de Prueba" aria-pressed="false"/);
  assert.match(normal,/synthetic-grey-detail.svg/);
  assert.match(hidden,/synthetic-grey.svg/);
- assert.doesNotMatch(hidden,/aria-pressed|synthetic-grey-detail.svg/);
+ assert.doesNotMatch(hidden,/aria-pressed|Ver imagen/);assert.match(hidden,/synthetic-grey-detail.svg/);
  assert.equal(JSON.stringify(props),before);
- assert.equal((hidden.match(/<img/g)??[]).length,1);
+ assert.equal((hidden.match(/<img/g)??[]).length,2);
 });
 
 test('the detail rounds displayed prices while keeping the selected SKU price exact for the cart',()=>{

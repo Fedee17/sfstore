@@ -19,6 +19,7 @@ function load(file, stubs = {}, cache = new Map()) {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true },
   }).outputText;
   new Function("require", "exports", compiled)((name) => {
+    if (name.endsWith(".css")) return {};
     if (Object.hasOwn(stubs, name)) return stubs[name];
     const candidate = name.startsWith("@/") ? name.slice(2) : name.startsWith(".") ? resolve(root, dirname(file), name) : null;
     if (candidate?.endsWith(".json")) return require(resolve(root, candidate));
@@ -74,15 +75,16 @@ test("the product page shows the managed volume with its label, and legacy rows 
   assert.equal(contenido(perfume([], { slug: "decant-synthetic" })), undefined);
 });
 
-const filters = load("lib/catalog/perfume-filters.ts");
-const sku = (id, volume, extra = {}) => ({ id, name: id, slug: id, attributes: volume ? [attr("contenido", volume)] : [], ...extra });
+const filters = { ...load("lib/catalog/perfume-filters.ts"), ...load("lib/catalog/perfume-catalog-filters.ts", { "react/jsx-runtime": { jsx() {}, jsxs() {} }, "next/link": {}, "next/image": {} }) };
+const arabe = attr("commercial_category", "arabe");
+const sku = (id, volume, { attributes = volume ? [attr("contenido", volume)] : [], ...extra } = {}) => ({ id, name: id, slug: id, category: "perfumes", attributes: [arabe, ...attributes], ...extra });
 
 test("the volume filter lists only the volumes loaded in the catalog, in numeric order", () => {
   const groups = filters.perfumeFiltersByCategory([sku("a", "100-ml"), sku("b", "30-ml"), sku("c", null), sku("d", "100-ml")]).arabe;
   const volume = groups.find((group) => group.param === "contenido");
   assert.deepEqual(volume, { label: "Contenido", param: "contenido", options: [{ value: "30-ml", label: "30 ml" }, { value: "100-ml", label: "100 ml" }] });
-  // Existing groups are kept as they are.
-  assert.deepEqual(groups.filter((group) => group !== volume), filters.PERFUME_FILTERS_BY_CATEGORY.arabe);
+  // Nothing else is loaded: no other list, so no option leads nowhere.
+  assert.deepEqual(groups, [volume]);
   // No loaded volume: no empty filter.
   assert.ok(!filters.perfumeFiltersByCategory([sku("c", null)]).arabe.some((group) => group.param === "contenido"));
 });
@@ -98,10 +100,9 @@ test("a family publication matches the volume of any of its SKUs", () => {
 
 test("the perfumes page filters by ?contenido and builds its filters from the loaded catalog", () => {
   const page = read("app/perfumes/page.tsx");
-  assert.match(page, /\[CATALOG_ATTRIBUTE_KEYS\.volume, params\.contenido\]/);
-  assert.match(page, /publicationHasCatalogAttribute\(product, key, value\)/);
+  assert.match(page, /matchesPerfumeFilters\(product, query\)/);
+  assert.match(read("lib/catalog/perfume-catalog-filters.ts"), /attributeFilter\("Contenido", "contenido", CATALOG_ATTRIBUTE_KEYS\.volume\)/);
   assert.match(page, /perfumeFiltersByCategory\(products\)/);
-  assert.doesNotMatch(page, /filtersByCategory=\{PERFUME_FILTERS_BY_CATEGORY\}/);
 });
 
 // Source of truth: the managed "contenido" row wins; contradictory legacy rows never produce a volume.

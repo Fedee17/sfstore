@@ -63,6 +63,14 @@
 /* Owner decision 01/12: «⇅ Ordenar» pill; the invisible native select inside carries the keyboard focus. */
 .sortButton:has(select:focus-visible) { outline: 2px solid var(--boutique-focus); outline-offset: 2px; }
 
+/* Stock switch and the filters already chosen. */
+.stock { border: 1px solid var(--boutique-border); background: var(--boutique-surface); }
+.stockOption { color: var(--boutique-olive); }
+.stockOption:hover { background: var(--boutique-soft); }
+.stockOption[aria-current="page"] { background: var(--boutique-buy-background); color: var(--boutique-surface); }
+.activeFilter { background: var(--boutique-badge); color: var(--boutique-olive); }
+.activeFilter:hover { background: var(--boutique-soft); }
+
 /* Primary action: same finish as the product page buy button. */
 .primary {
   background: var(--boutique-buy-background);
@@ -74,6 +82,8 @@
 .contact:focus-visible,
 .backLink:focus-visible,
 .chip:focus-visible,
+.stockOption:focus-visible,
+.activeFilter:focus-visible,
 .primary:focus-visible,
 .question:focus-visible,
 .item:focus-visible,

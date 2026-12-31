@@ -79,11 +79,15 @@ test('product gallery: main photo high priority sized to its column, thumbnails 
  const {ProductImageGallery}=load('components/product-image-gallery.tsx',{'react':React,'react/jsx-runtime':jsx,'next/image':image.module});
  const photo=(n,primary)=>({url:storage(`products/p/${n}.webp`),alt:null,sort_order:n,is_primary:primary});
  const html=renderToStaticMarkup(React.createElement(ProductImageGallery,{images:[photo(1,true),photo(2,false)],placeholder:'P',productName:'Perfume'}));
- const [main,...thumbs]=image.calls;
+ const [main,second,...thumbs]=image.calls;
  assert.equal(main.src,storage('products/p/1.webp'));
  assert.equal(main.fetchPriority,'high');assert.equal(main.loading,'eager');
  assert.equal(main.sizes,'(min-width: 1024px) 610px, (min-width: 768px) 45vw, 100vw');
  assert.equal(main.unoptimized,false);
+ // The photos share one sliding track: the second waits for the first and never takes its priority.
+ assert.equal(second.src,storage('products/p/2.webp'));assert.equal(second.loading,'lazy');assert.equal(second.fetchPriority,undefined);
+ assert.match(html,/snap-x snap-mandatory/);
+ assert.match(html,/aria-live="polite"[^>]*>Foto 1 de 2</);
  assert.equal(thumbs.length,2);
  for(const thumb of thumbs){assert.equal(thumb.sizes,'68px');assert.equal(thumb.loading,'lazy');assert.equal(thumb.alt,'');}
  // While loading, the 3:4 box of the catalog format is reserved (CLS).

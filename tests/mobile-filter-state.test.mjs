@@ -34,3 +34,8 @@ test('desactivar una opción no produce parámetro vacío', () => {
 test('categorías sin grupos siguen siendo navegables', () => {
   assert.equal(mobileFilterHref('/mates',{label:'Termos',hrefValue:'termos',matchValue:'termos'},[],{}),'/mates?categoria=termos');
 });
+test('disponibilidad y orden acompañan los cambios de filtro y de categoría; el resto no', () => {
+  const current=new URLSearchParams('categoria=arabe&familia=dulce&disponibilidad=en-stock&orden=menor-precio');
+  assert.equal(mobileFilterHref('/perfumes',category,groups,{},current),'/perfumes?categoria=arabe&disponibilidad=en-stock&orden=menor-precio');
+  assert.equal(mobileFilterHref('/perfumes',undefined,groups,{familia:'fresco'},current),'/perfumes?familia=fresco&disponibilidad=en-stock&orden=menor-precio');
+});

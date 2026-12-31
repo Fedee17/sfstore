@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
+import { mobileFilterHref, readMobileFilterDraft } from "@/lib/catalog/mobile-filter-state";
 import styles from "./catalog.module.css";
 
 export type CatalogCategoryOption = {
@@ -47,54 +48,90 @@ export function CatalogSidebar({
       category.hrefValue === urlCategory ||
       category.matchValue === selectedCategory,
   );
-  const filterGroups = selectedCategoryItem
-    ? filtersByCategory[selectedCategoryItem.matchValue] ?? []
-    : [];
+  const filterGroups = filtersByCategory[selectedCategoryItem?.matchValue ?? ""] ?? [];
   const hasActiveFilters = filterGroups.some((group) =>
     Boolean(searchParams.get(group.param)),
   );
   const FilterGroup = compactFilters ? "details" : "div";
   const scrollCategories = compactFilters && categories.length > 4;
 
-  function pushParams(params: URLSearchParams) {
-    const query = params.toString();
-    router.push(query ? `${basePath}?${query}` : basePath, {
-      scroll: false,
-    });
+  function show(category: CatalogCategoryOption | undefined, choices: Record<string, string>) {
+    const groups = filtersByCategory[category?.matchValue ?? ""] ?? [];
+    router.push(mobileFilterHref(basePath, category, groups, choices, new URLSearchParams(searchParams.toString())), { scroll: false });
   }
 
   function selectCategory(category: CatalogCategoryOption) {
-    const params = new URLSearchParams();
-    params.set("categoria", category.hrefValue);
-    pushParams(params);
+    const groups = filtersByCategory[category.matchValue] ?? [];
+    show(category, readMobileFilterDraft(groups, new URLSearchParams(searchParams.toString())));
   }
 
   function updateFilter(param: string, value: string) {
-    if (!selectedCategoryItem) {
-      return;
-    }
-
-    const params = new URLSearchParams(searchParams.toString());
-    params.set("categoria", selectedCategoryItem.hrefValue);
-
-    if (params.get(param) === value) {
-      params.delete(param);
-    } else {
-      params.set(param, value);
-    }
-
-    pushParams(params);
+    const choices = readMobileFilterDraft(filterGroups, new URLSearchParams(searchParams.toString()));
+    show(selectedCategoryItem, { ...choices, [param]: choices[param] === value ? "" : value });
   }
 
   function clearFilters() {
-    if (!selectedCategoryItem) {
-      return;
-    }
-
-    const params = new URLSearchParams();
-    params.set("categoria", selectedCategoryItem.hrefValue);
-    pushParams(params);
+    show(selectedCategoryItem, {});
   }
+
+  const filters = (
+    <>
+      <div className={`${styles.divider} flex min-w-0 flex-wrap items-center justify-between gap-2 ${compactFilters ? "px-2 pb-2" : "mt-2 pb-4"}`}>
+        <h2 className={`${styles.heading} min-w-0 break-words font-semibold ${compactFilters ? "text-sm" : "text-xl"}`}>
+          {compactFilters || !selectedCategoryItem ? "Filtros" : selectedCategoryItem.label}
+        </h2>
+        {hasActiveFilters ? (
+          <button
+            type="button"
+            onClick={clearFilters}
+            className={`${styles.link} shrink-0 cursor-pointer text-xs font-semibold underline-offset-4 hover:underline`}
+          >
+            Limpiar filtros
+          </button>
+        ) : null}
+      </div>
+
+      <div className={`grid min-w-0 ${compactFilters ? "mt-1 gap-1" : "mt-4 gap-5"}`}>
+        {filterGroups.map((group) => {
+          const selectedOption = group.options.find((option) => option.value === searchParams.get(group.param));
+          return (
+            <FilterGroup key={group.param} name={compactFilters ? "catalog-filter-groups" : undefined}
+              className={compactFilters ? `${styles.groupOpen} min-w-0 rounded-lg border border-transparent` : "min-w-0"}>
+              {compactFilters ? (
+                <summary className={`${styles.summary} min-h-10 cursor-pointer rounded-lg px-2 py-2.5 text-sm font-semibold`}>
+                  {group.label}
+                  {selectedOption ? <span className={`${styles.hint} block ps-4 text-xs`}>{selectedOption.label}</span> : null}
+                </summary>
+              ) : <p className={`${styles.hint} text-xs font-bold uppercase tracking-[0.12em]`}>
+                {group.label}
+              </p>}
+              <div className={`grid min-w-0 gap-1 ${compactFilters ? "max-h-[min(13rem,40dvh)] overflow-y-auto overscroll-contain p-1" : "mt-2"}`}>
+                {group.options.map((option) => {
+                  const active = searchParams.get(group.param) === option.value;
+
+                  return (
+                    <button
+                      key={option.value}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => updateFilter(group.param, option.value)}
+                      className={`${styles.filter} flex min-h-9 w-full min-w-0 cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-sm transition ${active ? "font-semibold" : ""}`}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={`${styles.check} h-3.5 w-3.5 shrink-0 rounded`}
+                      />
+                      <span className="min-w-0 break-words">{option.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </FilterGroup>
+          );
+        })}
+      </div>
+    </>
+  );
 
   return (
     <div className="min-w-0">
@@ -128,6 +165,7 @@ export function CatalogSidebar({
               </button>
             ))}
           </nav>
+          {filterGroups.length ? <div className="mt-3">{filters}</div> : null}
         </div>
       ) : (
         <div className="min-w-0">
@@ -140,60 +178,7 @@ export function CatalogSidebar({
             <span aria-hidden="true" className={styles.backArrow}>←</span><span className={styles.backText}>Volver a categorías</span>
           </button>
 
-          <div className={`${styles.divider} flex min-w-0 flex-wrap items-center justify-between gap-2 ${compactFilters ? "px-2 pb-2" : "mt-2 pb-4"}`}>
-            <h2 className={`${styles.heading} min-w-0 break-words font-semibold ${compactFilters ? "text-sm" : "text-xl"}`}>
-              {compactFilters ? "Filtros" : selectedCategoryItem.label}
-            </h2>
-            {hasActiveFilters ? (
-              <button
-                type="button"
-                onClick={clearFilters}
-                className={`${styles.link} shrink-0 cursor-pointer text-xs font-semibold underline-offset-4 hover:underline`}
-              >
-                Limpiar filtros
-              </button>
-            ) : null}
-          </div>
-
-          <div className={`grid min-w-0 ${compactFilters ? "mt-1 gap-1" : "mt-4 gap-5"}`}>
-            {filterGroups.map((group) => {
-              const selectedOption = group.options.find((option) => option.value === searchParams.get(group.param));
-              return (
-                <FilterGroup key={group.param} name={compactFilters ? "catalog-filter-groups" : undefined}
-                  className={compactFilters ? `${styles.groupOpen} min-w-0 rounded-lg border border-transparent` : "min-w-0"}>
-                  {compactFilters ? (
-                    <summary className={`${styles.summary} min-h-10 cursor-pointer rounded-lg px-2 py-2.5 text-sm font-semibold`}>
-                      {group.label}
-                      {selectedOption ? <span className={`${styles.hint} block ps-4 text-xs`}>{selectedOption.label}</span> : null}
-                    </summary>
-                  ) : <p className={`${styles.hint} text-xs font-bold uppercase tracking-[0.12em]`}>
-                    {group.label}
-                  </p>}
-                  <div className={`grid min-w-0 gap-1 ${compactFilters ? "max-h-[min(13rem,40dvh)] overflow-y-auto overscroll-contain p-1" : "mt-2"}`}>
-                    {group.options.map((option) => {
-                      const active = searchParams.get(group.param) === option.value;
-
-                      return (
-                        <button
-                          key={option.value}
-                          type="button"
-                          aria-pressed={active}
-                          onClick={() => updateFilter(group.param, option.value)}
-                          className={`${styles.filter} flex min-h-9 w-full min-w-0 cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-sm transition ${active ? "font-semibold" : ""}`}
-                        >
-                          <span
-                            aria-hidden="true"
-                            className={`${styles.check} h-3.5 w-3.5 shrink-0 rounded`}
-                          />
-                          <span className="min-w-0 break-words">{option.label}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </FilterGroup>
-              );
-            })}
-          </div>
+          {filters}
 
           {!compactFilters ? <button
             type="button"
