@@ -46,6 +46,7 @@ export function WithdrawalForm() {
       <textarea className={field} value={form.comment} onChange={update("comment")} rows={3} maxLength={500} />
     </label>
     {error ? <p id="withdrawal-error" role="alert" className="text-sm font-semibold text-[#9a3324]">{error}</p> : null}
+    <p className="text-sm leading-6 text-[#685748]">Se abre WhatsApp con tu solicitud ya escrita: enviá ese mensaje para que nos llegue.</p>
     <button type="submit" className="inline-flex min-h-12 w-fit items-center rounded-full bg-[#444f25] px-6 font-semibold text-white hover:bg-[#303919] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#637134]">Pedir el arrepentimiento</button>
   </form>;
 }
