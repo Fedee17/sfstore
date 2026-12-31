@@ -100,6 +100,14 @@
 }
 .emptyText { color: var(--boutique-muted); }
 
+/* Phones and tablets: filters and order stay at hand while the list scrolls (mobile review 31/12/2026). */
+@media (width < 1024px) {
+  .filterBar { position: sticky; z-index: 20; inset-block-start: 0; }
+  .filterBar[data-stuck] { background: var(--boutique-canvas); box-shadow: 0 4px 12px #2b20141f; }
+  /* What takes the keyboard focus never ends up under the bar. */
+  :global(html):has(.filterBar) { scroll-padding-block-start: 68px; }
+}
+
 /* Sidebar and mobile preferences. */
 .heading { color: var(--boutique-heading); }
 .item { color: var(--boutique-olive); }

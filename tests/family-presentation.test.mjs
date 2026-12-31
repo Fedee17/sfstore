@@ -13,7 +13,7 @@ import {getFamilyRepresentativeImage} from '../lib/products/family-presentation.
 import {groupPublicProducts} from '../lib/products/public-families.ts';
 import * as prices from '../lib/web-transfer-pricing.ts';
 const image={url:'/synthetic-grey.svg',alt:'Gris de prueba',is_primary:true,sort_order:0};
-const black={id:'black',kind:'variant',familyId:'family',familyName:'Familia de prueba',familySlug:'family',name:'Prueba Negro',sku:'BLACK',slug:'black',category:'mates',price:100,transferPrice:75,stock:2,featured:false,shortDescription:'Prueba',imagePlaceholder:'PR',variantOptions:{Color:'Negro'},images:[{...image,url:'/synthetic-black.svg'}]};
+const black={id:'black',kind:'variant',familyId:'family',familyName:'Familia de prueba',familySlug:'family',name:'Prueba Negro',sku:'BLACK',slug:'black',category:'mates',price:100,transferPrice:75,stock:2,featured:false,shortDescription:'Prueba',imagePlaceholder:'PR',variantOptions:{Color:'Negro'},primaryImageUrl:'/synthetic-black.svg',images:[{...image,url:'/synthetic-black.svg'}]};
 const grey={...black,id:'grey',sku:'GREY',name:'Prueba Gris',price:120,transferPrice:90,variantOptions:{Color:'Gris'},images:[image,{...image,url:'/synthetic-grey-detail.svg',is_primary:false,sort_order:1}]};
 const green={...black,id:'green',sku:'GREEN',stock:0,variantOptions:{Color:'Verde'}};
 const [family]=groupPublicProducts([black,grey,green]);
@@ -73,15 +73,15 @@ test('initial family renders the representative cover without any selected optio
  const html=render();
  assert.match(html,/Imagen representativa: Gris/);assert.match(html,/synthetic-grey.svg/);
  assert.doesNotMatch(html,/aria-pressed="true"|data-cart-product/);
- assert.match(html,/<button[^>]*disabled[^>]*>[\s\S]*?Agregar al carrito<\/button>/);
- assert.equal(html.split('Elegí tu color').length-1,1);
+ // Mobile review 31/12/2026: the buy button says what is missing instead of a gray «Agregar al carrito».
+ assert.match(html,/<button type="button" class="[^"]*">Elegí tu color<\/button>/);assert.doesNotMatch(html,/Agregar al carrito<\/button>/);
  assert.doesNotMatch(html,/Todavía no|Elegí un color para continuar|Elegí tu variante|Elegí un color para agregar/);
  assert.match(html,/Desde .*75/);assert.match(html,/Verde · Agotado/);
 });
 test('selected SKU controls its own price, availability and images, not the cover SKU',()=>{
  const html=render({Color:'Negro'});
  assert.match(html,/data-cart-product="black"/);assert.match(html,/data-cart-price="100"/);
- assert.match(html,/Disponible: 2 unidades/);assert.match(html,/synthetic-black.svg/);
+ assert.match(html,/Disponible: 2 unidades/);assert.match(html,/aria-label="Ver la foto de Negro"/);assert.match(html,/synthetic-black.svg/);
  assert.doesNotMatch(html,/Imagen representativa|synthetic-grey.svg|Desde /);
  const greyHtml=render({Color:'Gris'});
  assert.match(greyHtml,/data-cart-product="grey"/);assert.match(greyHtml,/data-cart-price="120"/);

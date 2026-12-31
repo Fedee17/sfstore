@@ -21,7 +21,21 @@ import { isMateroSubcategory } from "@/lib/catalog/matero-taxonomy";
 import { ProductPricePanel } from "@/components/product-price-panel";
 import { getPublicInstallments } from "@/lib/payments/installments";
 import type { CardProduct } from "@/lib/catalog/perfume-card-notes";
+import { availableColors, swatchBackground } from "@/lib/products/color-swatch";
 import styles from "./product-card.module.css";
+
+const CARD_COLORS = 5;
+
+/** Colors to choose from, over the card photo: circles, or how many there are when a color has no known swatch. */
+function CardColors({ colors }: { colors: NonNullable<ReturnType<typeof availableColors>> }) {
+  const { names, swatches } = colors;
+  return <span aria-hidden="true" className={styles.colors}>
+    {swatches ? <>
+      {[...swatches].slice(0, CARD_COLORS).map(([name, swatch]) => <span key={name} className={styles.color} style={{ background: swatchBackground(swatch) }} />)}
+      {names.length > CARD_COLORS ? `+${names.length - CARD_COLORS}` : null}
+    </> : `${names.length} colores`}
+  </span>;
+}
 
 // Card widths: 2 columns on phones, 3 on tablets, up to ~300 px in the desktop grids; cart/checkout thumbnails are 64-80 px.
 const CARD_PHOTO_SIZES = "(min-width: 1024px) 320px, (min-width: 768px) 34vw, 50vw";
@@ -119,6 +133,8 @@ export function ProductCard({ product, label, featured = false, directPurchase =
   const catalogCard = presentation === "catalog";
   const showCategory = !catalogCard && !hideLabel;
   const chooseVariant = product.kind === "family";
+  const familyColors = chooseVariant ? availableColors(product.variants) : null;
+  const colors = familyColors && familyColors.names.length > 1 ? familyColors : null;
   const canPurchase = !related && directPurchase && available && validPrice && Boolean(product.primaryImageUrl?.trim()) && !chooseVariant;
   // Owner decision 01/12 («Los más elegidos»): note chips between the title and the price; the price box comes as pricePanel.
   const featuredHome = homeLayout === "featured";
@@ -135,8 +151,10 @@ export function ProductCard({ product, label, featured = false, directPurchase =
       <a href={href} aria-label={`Ver producto ${product.name}`} className={styles.imageLink}>
         <ProductImage product={product} loading={imageLoading}
           isolatedPhoto={isolatedPhoto} onImageError={onImageError} />
+        {colors ? <CardColors colors={colors} /> : null}
       </a>
       <div className={styles.body}>
+        {colors ? <p className="sr-only">Colores: {colors.names.join(", ")}</p> : null}
         {showCategory || brand || !available ? <div className={styles.meta}>
           {showCategory ? <span className={styles.category}>{label}</span> : null}
           {brand ? <span className={styles.brand}>{brand}</span> : null}

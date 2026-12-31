@@ -21,7 +21,25 @@
   font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
   box-shadow: var(--boutique-shadow, 0 2px 5px #10203314);
 }
-.imageLink { display: block; }
+.imageLink { display: block; position: relative; }
+.colors {
+  position: absolute;
+  z-index: 1;
+  inset: auto auto 8px 8px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-block-size: 24px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: var(--boutique-surface, #fff);
+  box-shadow: 0 1px 4px #10203333;
+  color: var(--boutique-olive, #003b73);
+  font-size: .6875rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.color { inline-size: 14px; block-size: 14px; border: 1px solid #10203340; border-radius: 50%; }
 .imageLink:focus-visible { outline: 3px solid var(--boutique-focus, #0072ce); outline-offset: -4px; z-index: 1; }
 .photo, .cartPhoto {
   display: grid;
