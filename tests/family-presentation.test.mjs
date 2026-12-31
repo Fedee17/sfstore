@@ -127,6 +127,8 @@ test('family thumbnails can be omitted without removing stored photos or changin
   assert.match(html,/aria-label="Foto anterior"/);
   assert.match(html,/aria-label="Foto siguiente"/);
  }
+ // With a finger the arrows would swallow the swipe; without thumbnails they stay as the other way through.
+ assert.match(normal,/pointer-coarse:hidden/);assert.doesNotMatch(hidden,/pointer-coarse:hidden/);
  assert.match(normal,/aria-label="Ver imagen 1 de Prueba" aria-pressed="true"/);
  assert.match(normal,/aria-label="Ver imagen 2 de Prueba" aria-pressed="false"/);
  assert.match(normal,/synthetic-grey-detail.svg/);

@@ -163,8 +163,11 @@ export function ProductImageGallery({
         </div>
         {hasNavigation ? <>
           <p aria-live="polite" className="sr-only">{`Foto ${activeIndex + 1} de ${imageCount}`}</p>
-          <GalleryArrow direction="previous" onClick={() => showPhoto((activeIndex - 1 + imageCount) % imageCount)} />
-          <GalleryArrow direction="next" onClick={() => showPhoto((activeIndex + 1) % imageCount)} />
+          {/* A swipe that starts on an arrow would not move the photos: with a finger, swiping and the thumbnails are enough. */}
+          <div className={hasThumbnails ? "pointer-coarse:hidden" : undefined}>
+            <GalleryArrow direction="previous" onClick={() => showPhoto((activeIndex - 1 + imageCount) % imageCount)} />
+            <GalleryArrow direction="next" onClick={() => showPhoto((activeIndex + 1) % imageCount)} />
+          </div>
         </> : null}
       </div>
 
