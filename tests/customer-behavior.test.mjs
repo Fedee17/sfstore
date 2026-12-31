@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { test } from 'node:test';
 import { campaignTag, deviceOf, deviceSignal, parseStoreSignal, summarizeCampaigns } from '../lib/catalog/store-signals.ts';
+import { withoutReviewTraffic } from '../lib/catalog/review-traffic.ts';
 import { campaignHighlights, deviceGap, suggestActions, summarizeDevices, summarizeProducts, summarizeVisitHours, summarizeWeek } from '../lib/catalog/customer-behavior.ts';
 
 const root = resolve(import.meta.dirname, '..');
@@ -131,6 +132,27 @@ test('the device gap names the step where the phone loses most against the compu
   assert.equal(deviceGap([device('Celular', { visita: 5, product: 1, cart: 0, checkout: 0, pedido: 0 }), device('Computadora', { visita: 5, product: 4, cart: 0, checkout: 0, pedido: 0 })]), null);
 });
 
+// Owner review 31/12/2026: 35 against 36 of every 100 was shown as «Ahí se pierde más».
+test('a difference of a few tabs between phone and computer is not a step to fix', () => {
+  const lane = (device, product) => ({ device, label: device, steps: { visita: 100, product, cart: 0, checkout: 0, pedido: 0 }, conversion: null });
+  assert.equal(deviceGap([lane('movil', 35), lane('compu', 36)]), null);
+  assert.equal(deviceGap([lane('movil', 35), lane('compu', 45)]).to, 'product');
+});
+
+// Owner review 31/12/2026: the reviews of the store with automated browsers were counted as visits.
+test('review days keep only the visits with a named source or campaign, in every page metric', () => {
+  const rows = [
+    { day: '2026-12-31', kind: 'source', key: 'directo', hits: 150 }, { day: '2026-12-31', kind: 'source', key: 'instagram', hits: 20 },
+    { day: '2026-12-31', kind: 'campaign', key: 'historia', hits: 3 }, { day: '2026-12-31', kind: 'visit_hour', key: '3-12', hits: 90 },
+    { day: '2026-12-30', kind: 'device_step', key: 'movil:visita', hits: 9 }, { day: '2026-12-29', kind: 'source', key: 'directo', hits: 2 },
+  ];
+  assert.deepEqual(withoutReviewTraffic(rows).map(row => row.hits), [20, 3, 2]);
+  assert.deepEqual(withoutReviewTraffic([{ day: '2026-12-31', product_id: id(1), views: 9 }, { day: '2027-01-01', product_id: id(1), views: 1 }]).map(row => row.views), [1]);
+  assert.match(read('services/customer-behavior.ts'), /signals = withoutReviewTraffic\(allSignals\), views = withoutReviewTraffic\(allViews\)/);
+  assert.match(read('services/purchase-funnel.ts'), /summarizeFunnel\(withoutReviewTraffic\(/);
+  assert.match(read('services/search-demand.ts'), /summarizeSearchDemand\(withoutReviewTraffic\(rows\)\)/);
+});
+
 test('suggested actions follow fixed rules: restock, when to post, which page to review', () => {
   const actions = suggestActions({
     inquiries: [{ id: id(1), name: 'Asad', inquiries: 17, stock: 0 }, { id: id(2), name: 'Yara', inquiries: 9, stock: 0 }],
@@ -157,6 +179,9 @@ test('visit hours fill a weekday × hour grid and name the busiest slot', () => 
   assert.equal(hours.total, 14);
   assert.deepEqual(hours.peak, { weekday: 2, hour: 21, visits: 10 });
   assert.equal(summarizeVisitHours([]).peak, null);
+  const slot = (key, hits) => ({ day: '2026-12-10', kind: 'visit_hour', key, hits });
+  assert.equal(summarizeVisitHours([slot('1-15', 4)]).peak, null, 'a handful of visits is not a best hour');
+  assert.equal(summarizeVisitHours([slot('1-15', 8), slot('2-15', 8)]).peak, null, 'a tie names nothing');
 });
 
 test('devices split every step and the share of visits that ended in an order', () => {

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   REPORT_MIN_SALES, ROTATION_MIN_PRODUCTS, SALES_PEAK_MIN, TREND_MIN_MONTHS,
-  bestMonthTitle, changeText, marginShare, monthLabel, rotationView, salesPeak, topSellerTitle, wholePercent,
+  bestMonthTitle, changeText, marginShare, monthLabel, rotationView, salesPeak, sameDaysText, topSellerTitle, wholePercent,
 } from "../lib/admin/report-view.ts";
 import { adminMoneyFromCents, adminWholeMoneyFromCents } from "../lib/admin/money.ts";
 
@@ -33,6 +33,16 @@ test("the comparison with the previous month in plain words", () => {
   assert.deepEqual(changeText({ previousCents: 100, differenceCents: 0, percent: 0 }, "noviembre"), { tone: "same", text: "Igual que en noviembre" });
   assert.deepEqual(changeText({ previousCents: 0, differenceCents: 500, percent: null }, "noviembre"), { tone: "up", text: "En noviembre no hubo" });
   assert.deepEqual(changeText({ previousCents: 100000, differenceCents: 10, percent: 0.01 }, "noviembre"), { tone: "same", text: "Casi igual que en noviembre" });
+});
+
+// Owner review 31/12/2026: «noviembre, del 1 al 31».
+test("the days compared never go past the end of the previous month", () => {
+  assert.equal(sameDaysText(17, "2026-11"), ", del 1 al 17");
+  assert.equal(sameDaysText(30, "2026-11"), "");
+  assert.equal(sameDaysText(31, "2026-11"), "");
+  assert.equal(sameDaysText(29, "2026-02"), "");
+  assert.equal(sameDaysText(30, "2026-12"), ", del 1 al 30");
+  assert.equal(sameDaysText(null, "2026-11"), "");
 });
 
 test("the profit share is over what has a cost, and missing without costs", () => {

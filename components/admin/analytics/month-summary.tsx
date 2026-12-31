@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { AdminIcon } from "@/components/admin/admin-icons";
 import { adminWholeMoneyFromCents as money } from "@/lib/admin/money";
-import { changeText, marginShare, monthLabel } from "@/lib/admin/report-view";
+import { changeText, marginShare, monthLabel, sameDaysText } from "@/lib/admin/report-view";
 import type { CommercialAnalytics } from "@/lib/commercial-reporting/analytics";
 
 const count = (n: number, one: string, many: string) => `${n.toLocaleString("es-AR")} ${n === 1 ? one : many}`;
@@ -14,7 +14,7 @@ export function MonthSummary({ data, today }: { data: CommercialAnalytics; today
   const open = c.throughDay !== null, future = r.month > today.slice(0, 7);
   const status = open ? `Mes en curso · hasta el ${today.slice(8, 10)}/${today.slice(5, 7)}` : future ? "Mes futuro" : "Mes cerrado";
   const previous = c.previousMonth ? monthLabel(c.previousMonth, "name") : null;
-  const sameDays = open ? `, del 1 al ${c.throughDay}` : "";
+  const sameDays = sameDaysText(c.throughDay, c.previousMonth);
   const salesChange = previous ? changeText(c.sales, previous) : null;
   const purchasesChange = previous ? changeText(c.purchases, previous) : null;
   const share = marginShare(margin);

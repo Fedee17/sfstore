@@ -320,7 +320,7 @@ export async function BehaviorHours() {
       {peak ? <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl bg-sf-olive-soft px-4 py-3.5">
         <b className="text-lg text-sf-olive-strong">{`${WEEKDAYS[peak.weekday]} ${hourLabel(peak.hour)}`}</b>
         <span className="text-sm">{`es el momento con más visitas. Publicá un rato antes y tené el WhatsApp a mano.${weekendNote}`}</span>
-      </div> : total ? <Empty>{`Con ${count(measured, "día medido", "días medidos")} todavía no se puede elegir el mejor horario: hacen falta ${BEHAVIOR_MIN_DAYS}, para ver cada día de la semana dos veces.`}</Empty> : null}
+      </div> : total ? <Empty>{measured >= BEHAVIOR_MIN_DAYS ? "Todavía no hay un horario que se destaque." : `Con ${count(measured, "día medido", "días medidos")} todavía no se puede elegir el mejor horario: hacen falta ${BEHAVIOR_MIN_DAYS}, para ver cada día de la semana dos veces.`}</Empty> : null}
     </Panel>
   </Block>;
 }

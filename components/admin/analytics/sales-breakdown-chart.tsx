@@ -43,7 +43,7 @@ export function SalesBreakdownChart({ views }: { views: BreakdownView[] }) {
           onPointerEnter={() => setActive(i)} onPointerLeave={() => setActive(null)} onFocus={() => setActive(i)} onBlur={() => setActive(null)}>
           <span className="truncate text-sm" title={row.name}>{row.name}</span>
           <span className="flex min-w-0 items-center gap-2">
-            <span aria-hidden="true" className="h-4 rounded-r-md bg-sf-olive" style={{ width: `${Math.max(1, value(row) / max * 100)}%`, maxWidth: "calc(100% - 7.5rem)", opacity: active === null || active === i ? 1 : 0.45 }} />
+            <span aria-hidden="true" className="h-4 rounded-r-md bg-sf-olive" style={{ width: `calc((100% - 7.5rem) * ${Math.max(0.01, value(row) / max)})`, opacity: active === null || active === i ? 1 : 0.45 }} />
             <span className="shrink-0 text-sm font-semibold tabular-nums">{metric === "revenue" ? adminWholeMoneyFromCents(row.revenueCents) : counted(row.count, view.countName)}</span>
           </span>
         </li>)}

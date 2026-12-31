@@ -62,5 +62,5 @@ test('no technical jargon or English reaches the screen', () => {
 
 test('an open month says so and is compared with the same days', () => {
   assert.match(summary, /Mes en curso · hasta el/);
-  assert.match(summary, /const sameDays = open \? `, del 1 al \$\{c\.throughDay\}` : ""/);
+  assert.match(summary, /const sameDays = sameDaysText\(c\.throughDay, c\.previousMonth\)/);
 });

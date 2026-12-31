@@ -20,13 +20,16 @@ function change(current: number, previous: number | null) {
   return { previousCents: previous, differenceCents: previous === null ? null : current - previous,
     percent: previous === null || previous === 0 ? null : (current - previous) / previous * 100 };
 }
+// A combo piece is stored as «<piece> · Combo <combo> / <connector>» (202610200001): the ranking adds it to the loose
+// piece, so the row carries the name of the piece.
+const pieceName = (name: string) => name.split(" · Combo ")[0];
 type Ranking = { key: string; name: string; quantity: number; revenueCents: number; unpricedQuantity: number };
 function rankings(sales: SaleFact[], category: boolean, family = false): Ranking[] {
   const groups = new Map<string, Ranking>();
   for (const sale of sales) for (const line of sale.lines) {
     // Historical category names are snapshots. Missing product identities are NOT matched by a guessed name.
     const key = family ? (line.family_id_snapshot ? `family:${line.family_id_snapshot}` : `unclassified:${line.product_id??line.id}`) : category ? (line.category_name || "Sin categoría documentada") : (line.family_id_snapshot && line.product_id ? `variant:${line.product_id}` : line.product_id || `unidentified:${line.id}`);
-    const name = family ? (line.family_name_snapshot || `Sin familia documentada — ${line.product_name}`) : category ? key : (line.product_name || "Producto sin nombre documentado");
+    const name = family ? (line.family_name_snapshot || `Sin familia documentada — ${line.product_name}`) : category ? key : (pieceName(line.product_name) || "Producto sin nombre documentado");
     const row = groups.get(key) ?? { key, name, quantity: 0, revenueCents: 0, unpricedQuantity: 0 };
     row.quantity += line.quantity;
     if (!Number.isSafeInteger(row.quantity)) throw new Error("COMMERCIAL_QUANTITY_OVERFLOW");
@@ -95,7 +98,8 @@ export function buildCommercialAnalytics(input: CommercialSnapshot, month: strin
       purchases: report.purchases.filter(p => !p.excluded && p.recognized).length,
       imputedPurchases: report.purchases.filter(p => !p.excluded && p.recognized && p.dateQuality === "imputed").length,
       unverifiedDates: [...report.sales.filter(s => !s.excluded), ...report.purchases.filter(p => !p.excluded && p.recognized)].filter(x => x.dateQuality === "unknown").length,
-      reconciliationIssues: report.sales.filter(s => !s.excluded && s.issues.length > 0).length },
+      refunded: report.sales.filter(s => !s.excluded && s.issues.includes("REFUND_NET_NOT_CERTIFIED")).length,
+      paymentMismatch: report.sales.filter(s => !s.excluded && s.registered && s.issues.includes("PAID_STATE_WITHOUT_EXACT_APPROVED_PAYMENT") && !s.issues.includes("REFUND_NET_NOT_CERTIFIED")).length },
   };
 }
 export type CommercialAnalytics = ReturnType<typeof buildCommercialAnalytics>;

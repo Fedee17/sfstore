@@ -68,7 +68,9 @@ function Dashboard({ data: a, today }: { data: CommercialAnalytics; today: strin
   const families = a.families.filter(row => row.key.startsWith("family:"));
   const paidByMethod = a.paymentMethods.reduce((n, row) => n + row.amountCents, 0);
   const notes = [
-    counts.reconciliationIssues ? `${plural(counts.reconciliationIssues, "venta tiene", "ventas tienen")} productos que no coinciden con el total cobrado; sus unidades cuentan, pero no su importe por producto.` : null,
+    margin.unreconciledSales ? `${plural(margin.unreconciledSales, "venta tiene", "ventas tienen")} productos que no coinciden con el total cobrado; sus unidades cuentan, pero no su importe por producto.` : null,
+    counts.refunded ? `${plural(counts.refunded, "venta devuelta no se cuenta", "ventas devueltas no se cuentan")}.` : null,
+    counts.paymentMismatch ? `${plural(counts.paymentMismatch, "venta figura pagada, pero su cobro no coincide con el total: no se cuenta", "ventas figuran pagadas, pero su cobro no coincide con el total: no se cuentan")}.` : null,
     counts.unverifiedDates ? `${plural(counts.unverifiedDates, "operación no tiene", "operaciones no tienen")} una fecha comprobada.` : null,
     counts.imputedPurchases ? `${plural(counts.imputedPurchases, "compra importada tiene", "compras importadas tienen")} una fecha estimada (${money(t.imputedPurchasesCents)}).` : null,
     t.unknownDatePurchasesCents ? `Compras sin fecha comprobada: ${money(t.unknownDatePurchasesCents)}.` : null,

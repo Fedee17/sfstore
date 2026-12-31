@@ -46,6 +46,8 @@ export type CommercialSnapshot = {
 export type EvidencePolicy = {
   version: string;
   excludedOrderIds: readonly string[]; excludedPurchaseIds: readonly string[];
+  /** Historical sales whose stored date the owner confirmed: same standing as a date from the source file. */
+  confirmedDateOrderIds?: readonly string[];
   excludedProductIds: readonly string[]; excludedCategoryIds: readonly string[];
   exclusionCoverage: "known_fixtures_only" | "reviewed_complete";
   sourceBatches: readonly { id: string; sha256: string }[];
