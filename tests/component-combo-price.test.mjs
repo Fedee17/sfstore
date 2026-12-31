@@ -42,7 +42,7 @@ test('a combo whose list and cash were rounded on their own shows and carries th
  assert.match(source,/if \(added\) window\.dispatchEvent\(new CustomEvent\(cartAddedEvent, \{ detail: commercialLineKey\(/);
  assert.doesNotMatch(source,/getWebTransferPrice/);
 });
-test('charger combo cards show no description: the name already says which head and cable they bring',()=>{
- // Owner request 31/12.
- assert.match(readFileSync(new URL('../components/product-grid.tsx',import.meta.url),'utf8'),/!boutiqueCard && product\.kind !== "combo" \? <p className=\{styles\.description\}>/);
+test('no product card shows a description: the product page has it',()=>{
+ // Owner requests 20/11 and 31/12.
+ assert.doesNotMatch(readFileSync(new URL('../components/product-grid.tsx',import.meta.url),'utf8'),/shortDescription\}|styles\.description/);
 });
