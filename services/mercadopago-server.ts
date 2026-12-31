@@ -2,6 +2,7 @@ import "server-only";
 import { requireAdminActionSession } from "@/lib/admin-session";
 import { getSupabaseAdminClient } from "@/lib/supabase/server";
 import { authorizeCheckoutBuyer } from "@/services/checkout-server";
+import { parseAdminMoneyCents } from "@/lib/products/admin-price-calculation";
 import { recheckMercadoPagoCharge, type MercadoPagoDeps } from "@/lib/payments/mercadopago-handlers";
 import { isMercadoPagoChargeId, verifyMercadoPagoRefund, type MercadoPagoOrderRecord, type MercadoPagoPaymentRecord } from "@/lib/payments/mercadopago";
 
@@ -43,6 +44,20 @@ export function mercadoPagoDeps(): MercadoPagoDeps {
       const { data, error } = await getSupabaseAdminClient().rpc(name, args);
       if (error) throw new Error(error.message);
       return data;
+    },
+    orderDetail: async orderId => {
+      const { data, error } = await getSupabaseAdminClient().from("orders")
+        .select("shipping_cost,customers(full_name,email),order_items(product_id,product_name,category_name,quantity,unit_price)").eq("id", orderId).maybeSingle();
+      if (error) throw new Error(error.message);
+      if (!data) return null;
+      const customer = (Array.isArray(data.customers) ? data.customers[0] : data.customers) as { full_name: string | null; email: string | null } | null;
+      return {
+        buyerName: customer?.full_name ?? null,
+        buyerEmail: customer?.email ?? null,
+        shippingCents: parseAdminMoneyCents(String(data.shipping_cost ?? 0)),
+        lines: data.order_items.map(line => ({ productId: String(line.product_id), name: String(line.product_name), category: line.category_name as string | null,
+          quantity: Number(line.quantity), unitCents: parseAdminMoneyCents(String(line.unit_price)) })),
+      };
     },
     createPreference: body => mp("/checkout/preferences", { method: "POST", body: JSON.stringify(body) }),
     expirePreference: async (id, body) => { await mp(`/checkout/preferences/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(body) }); },

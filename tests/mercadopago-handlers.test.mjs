@@ -42,6 +42,7 @@ function deps(mode, { payment = {}, order = {}, confirm = { status: 'approved', 
       if (name === 'open_checkout_mercadopago_preferences') return open;
       return { status: 'review' };
     },
+    orderDetail: async () => null,
     createPreference: async body => { calls.preference.push(body); return { id: '3458578784-ecaacd13-b6ea-48da-a272-71280f1a69f5', init_point: 'https://www.mercadopago.com.ar/checkout/v1/redirect?pref_id=synthetic' }; },
     expirePreference: async (id, body) => { calls.expired.push([id, body]); },
     createOrder: async request => { calls.order.push(request); return mpOrder(order); },
@@ -61,6 +62,23 @@ test('with payments disabled every handler answers 410 and touches nothing', asy
     assert.equal((await handle(post({ orderId }), d)).status, 410);
     assert.equal(d.calls.rpc.length + d.calls.preference.length + d.calls.order.length, 0);
   }
+});
+
+test('the order detail travels to Mercado Pago, and failing to read it never blocks the payment', async () => {
+  const detail = { buyerName: 'Ana Pérez', buyerEmail: null, shippingCents: BigInt(0), lines: [{ productId: '99999999-9999-4999-8999-999999999999', name: 'Khamrah', category: 'Perfumes', quantity: 1, unitCents: BigInt(1530000) }] };
+  const asked = [];
+  const full = deps('contado', {}, { orderDetail: async id => { asked.push(id); return detail; } });
+  assert.equal((await handlers.handleCreatePreference(post({ orderId }), full)).status, 200);
+  assert.deepEqual(asked, [orderId]);
+  assert.equal(full.calls.preference[0].items[0].title, 'Khamrah');
+  const down = deps('contado', {}, { orderDetail: async () => { throw new Error('timeout'); } });
+  assert.equal((await handlers.handleCreatePreference(post({ orderId }), down)).status, 200);
+  assert.equal(down.calls.preference[0].items[0].title, 'Pedido SF-1');
+  const card = deps('financiado', {}, { orderDetail: async () => { throw new Error('timeout'); } });
+  assert.equal((await handlers.handleCardPayment(post({ orderId, installments: 3, token: 'tok_simulado_123', paymentMethodId: 'visa', payerEmail: 'a@example.test' }), card)).status, 200);
+  // Nothing is read for an order that is not the buyer's.
+  const stranger = deps('contado', {}, { authorizeBuyer: async () => null, orderDetail: async () => assert.fail('detail read without authorization') });
+  assert.equal((await handlers.handleCreatePreference(post({ orderId }), stranger)).status, 401);
 });
 
 test('payments off with the webhook secret loaded: signature checked, nothing read or settled', async () => {

@@ -27,15 +27,49 @@ const amountText = (cents: bigint) => {
   return `${cents / BigInt(100)}.${String(cents % BigInt(100)).padStart(2, "0")}`;
 };
 
+/** Buyer and lines of the stored order. Mercado Pago uses them for its fraud checks; they never decide the amount. */
+export type MercadoPagoOrderDetail = {
+  buyerName: string | null;
+  buyerEmail: string | null;
+  shippingCents: bigint;
+  lines: { productId: string; name: string; category: string | null; quantity: number; unitCents: bigint }[];
+};
+
+const isEmail = (value: unknown): value is string => typeof value === "string" && value.length <= 128 && /^\S+@\S+\.\S+$/.test(value);
+
+// Mercado Pago's own list (GET /item_categories): perfumery goes under "fashion" (Health & Beauty).
+const itemCategory = (category: string | null) => /perfum/i.test(category ?? "") ? "fashion" : /mate|termo|vaso|bombilla/i.test(category ?? "") ? "home" : "others";
+
+/** First word as the name, the rest as the surname; whatever is missing is left out. */
+function buyerNames(detail: MercadoPagoOrderDetail | null) {
+  const [first, ...rest] = (detail?.buyerName ?? "").trim().split(/\s+/).filter(Boolean);
+  return { first: first || undefined, last: rest.join(" ") || undefined };
+}
+
+/** The order's products (and shipping), only when they add up to exactly the total to charge. */
+function orderLines(order: MercadoPagoOrder, detail: MercadoPagoOrderDetail | null) {
+  if (!detail?.lines.length || detail.lines.length > 99) return null; // Mercado Pago takes up to 100 items, shipping included.
+  const lines = detail.lines.map(line => ({ code: line.productId.replaceAll("-", "").slice(0, 30), title: line.name.slice(0, 256),
+    description: line.category?.slice(0, 256) || undefined, category: itemCategory(line.category), quantity: line.quantity, unitCents: line.unitCents }));
+  if (detail.shippingCents > BigInt(0)) lines.push({ code: "envio", title: "Envío", description: undefined, category: "others", quantity: 1, unitCents: detail.shippingCents });
+  if (lines.some(line => !line.title || !Number.isInteger(line.quantity) || line.quantity < 1 || line.unitCents <= BigInt(0))) return null;
+  const sum = lines.reduce((total, line) => total + line.unitCents * BigInt(line.quantity), BigInt(0));
+  return sum === order.totalCents ? lines : null;
+}
+
 /** Checkout Pro preference for a contado order: one installment, no voucher/ATM methods, approve-or-reject only. */
-export function contadoPreference(order: MercadoPagoOrder, siteUrl: string, orderId: string) {
+export function contadoPreference(order: MercadoPagoOrder, siteUrl: string, orderId: string, detail: MercadoPagoOrderDetail | null = null) {
   if (order.mode !== "contado") throw new Error("Checkout Pro solo cobra el precio de contado.");
   const site = new URL(siteUrl);
   if (site.protocol !== "https:") throw new Error("Mercado Pago requiere una URL https.");
   // Every return lands on the order receipt, which shows the status stored by the webhook, never the URL outcome.
   const back = new URL(`/checkout/exito?order=${encodeURIComponent(orderId)}`, site).toString();
+  const total = pesos(order.totalCents);
+  const buyer = buyerNames(detail);
   return {
-    items: [{ id: order.reference, title: order.description, quantity: 1, unit_price: pesos(order.totalCents), currency_id: "ARS" }],
+    items: orderLines(order, detail)?.map(line => ({ id: line.code, title: line.title, description: line.description, category_id: line.category, quantity: line.quantity, unit_price: pesos(line.unitCents), currency_id: "ARS" }))
+      ?? [{ id: order.reference, title: order.description, quantity: 1, unit_price: total, currency_id: "ARS" }],
+    payer: detail ? { name: buyer.first, surname: buyer.last, email: isEmail(detail?.buyerEmail) ? detail.buyerEmail : undefined } : undefined,
     external_reference: order.reference,
     payment_methods: {
       installments: 1, // A contado price can never be paid in installments (Ley 25.065 art. 37 c).
@@ -61,11 +95,12 @@ export const expiredPreference = (nowIso: string) => ({ expires: true, expiratio
  * Checkout API order (POST /v1/orders) for a financiado order. The browser only supplies the card token, the card
  * brand and the chosen installments; amount, reference and description come from the stored order.
  */
-export function financedOrder(order: MercadoPagoOrder, card: { token: string; installments: number; paymentMethodId: string; payerEmail: string }) {
+export function financedOrder(order: MercadoPagoOrder, card: { token: string; installments: number; paymentMethodId: string; payerEmail: string }, detail: MercadoPagoOrderDetail | null = null) {
   if (order.mode !== "financiado") throw new Error("Las cuotas solo cobran el precio de lista.");
   if (!Number.isInteger(card.installments) || card.installments < 2 || card.installments > MAX_INSTALLMENTS) throw new Error("Cantidad de cuotas no habilitada.");
   if (!/^[A-Za-z0-9_-]{8,200}$/.test(card.token) || !/^[a-z_]{2,40}$/.test(card.paymentMethodId)) throw new Error("Datos de tarjeta inválidos.");
   const amount = amountText(order.totalCents);
+  const buyer = buyerNames(detail);
   return {
     body: {
       type: "online",
@@ -73,7 +108,8 @@ export function financedOrder(order: MercadoPagoOrder, card: { token: string; in
       total_amount: amount,
       external_reference: order.reference,
       description: order.description,
-      payer: { email: card.payerEmail },
+      payer: { email: card.payerEmail, first_name: buyer.first, last_name: buyer.last },
+      items: orderLines(order, detail)?.map(line => ({ external_code: line.code, title: line.title, description: line.description, category_id: line.category, quantity: line.quantity, unit_price: amountText(line.unitCents) })),
       transactions: { payments: [{ amount, payment_method: { id: card.paymentMethodId, type: "credit_card", token: card.token, installments: card.installments, statement_descriptor: "SFSTORE" } }] },
     },
     // One charge per card token (tokens are single-use): a retried or double-submitted request cannot charge twice,

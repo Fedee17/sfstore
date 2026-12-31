@@ -51,6 +51,41 @@ test('Checkout Pro charges the stored contado total in exactly one installment',
   assert.deepEqual(mp.expiredPreference('2026-11-26T12:00:00.000Z'), { expires: true, expiration_date_to: '2026-11-26T12:00:00.000Z' });
 });
 
+const detail = { buyerName: ' Ana  María Pérez ', buyerEmail: 'ana@example.test', shippingCents: B(130000), lines: [
+  { productId: '99999999-9999-4999-8999-999999999999', name: 'Perfume Khamrah', category: 'Perfumes', quantity: 1, unitCents: B(1000000) },
+  { productId: '88888888-8888-4888-8888-888888888888', name: 'Bombilla plana', category: 'Mates', quantity: 2, unitCents: B(200000) },
+] };
+const sum = items => items.reduce((total, item) => total + Math.round(Number(item.unit_price) * 100) * item.quantity, 0);
+
+test('Checkout Pro receives the buyer and the products of the order, adding up to the total', () => {
+  const pref = mp.contadoPreference(contado, 'https://sfstore.example', '11111111-1111-4111-8111-111111111111', detail);
+  assert.deepEqual(pref.payer, { name: 'Ana', surname: 'María Pérez', email: 'ana@example.test' });
+  assert.deepEqual(pref.items.map(item => [item.title, item.quantity, item.unit_price, item.category_id]),
+    [['Perfume Khamrah', 1, 10000, 'fashion'], ['Bombilla plana', 2, 2000, 'home'], ['Envío', 1, 1300, 'others']]);
+  assert.equal(sum(pref.items), 1530000);
+});
+
+test('installments send the same detail with amounts as text; the card email stays the payer', () => {
+  const lines = [{ ...detail.lines[0], unitCents: B(1640000) }];
+  const { body } = mp.financedOrder(financiado, card, { ...detail, lines });
+  assert.deepEqual(body.payer, { email: card.payerEmail, first_name: 'Ana', last_name: 'María Pérez' });
+  assert.deepEqual(body.items.map(item => item.unit_price), ['16400.00', '1300.00']);
+  assert.ok(body.items.every(item => item.external_code.length <= 30));
+  assert.equal(sum(body.items), 1770000);
+  assert.equal(body.total_amount, '17700.00');
+});
+
+test('products that do not add up to the total are never sent: the order is charged as a single line', () => {
+  const wrong = [{ ...detail, shippingCents: B(0) }, { ...detail, lines: [] }, { ...detail, lines: [{ ...detail.lines[0], quantity: 1.4, unitCents: B(1000000) }] }, null];
+  for (const value of wrong) {
+    const pref = mp.contadoPreference(contado, 'https://sfstore.example', '11111111-1111-4111-8111-111111111111', value);
+    assert.deepEqual(pref.items.map(item => [item.title, item.unit_price]), [['Pedido SF-000123', 15300]]);
+    assert.equal(JSON.parse(JSON.stringify(mp.financedOrder(financiado, card, value).body)).items, undefined);
+  }
+  // A one-word name or a missing email is left out instead of being sent empty.
+  assert.deepEqual(JSON.parse(JSON.stringify(mp.contadoPreference(contado, 'https://sfstore.example', 'x', { ...detail, buyerName: 'Ana', buyerEmail: null }).payer)), { name: 'Ana' });
+});
+
 test('Checkout API (Orders API) charges the stored financiado total in 2 or 3 installments only', () => {
   for (const installments of [2, 3]) {
     const { body, idempotencyKey } = mp.financedOrder(financiado, { ...card, installments });
