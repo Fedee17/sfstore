@@ -118,6 +118,6 @@ test('Ritual Matero hands over to the next tab until the visitor picks one',()=>
 test('the cash box stays side by side in catalog cards and stacks only where both cannot fit',()=>{
  const css=source('components/product-price-panel.module.css');
  assert.ok(css.includes('@container (14rem <= width < 18.5rem) {\n  .optionsRow { flex-wrap: nowrap; gap: .5rem; }'));
- assert.match(css,/\.optionsSavings \{ padding-inline-start: \.5rem; font-size: clamp\(\.625rem, 4\.1cqi, \.75rem\); white-space: nowrap; \}/);
+ assert.match(css,/\.optionsSavings \{ padding-inline-start: \.5rem; font-size: clamp\(\.6875rem, 4\.1cqi, \.75rem\); white-space: nowrap; \}/);
  assert.ok(css.includes('@container (width < 14rem) {\n  .optionsRow { flex-direction: column; align-items: start; gap: .25rem; }\n  .optionsSavings { padding-inline-start: 0; border-inline-start: 0; }\n}'));
 });

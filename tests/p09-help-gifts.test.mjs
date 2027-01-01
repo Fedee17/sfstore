@@ -53,14 +53,15 @@ const modules = {
   '@/components/product-information': { getPerfumeHighlights: () => ({ notes: [] }) },
   '@/lib/products/public-families': { publicationAvailable: () => false },
 };
-function load(file) {
+function load(file, name = 'default') {
   const exports = {};
   const code = ts.transpileModule(readFileSync(new URL('../' + file, import.meta.url), 'utf8'), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
   }).outputText;
   new Function('require', 'exports', code)(name => Object.hasOwn(modules, name) ? modules[name] : name.endsWith('.module.css') ? { default: new Proxy({}, { get: (_, key) => key }) } : require(name), exports);
-  return exports.default;
+  return exports[name];
 }
+modules['@/components/help-questions'] = { HelpQuestions: load('components/help-questions.tsx', 'HelpQuestions') };
 const help = () => renderToStaticMarkup(React.createElement(load('app/ayuda/page.tsx')));
 function faq(html, title) {
   const sections = html.match(/<details\b[\s\S]*?<\/details>/g) ?? [];
@@ -70,9 +71,9 @@ function faq(html, title) {
 // Owner, 10/12: Mercado Pago online, transfer agreed by WhatsApp (#188); pickup the same day the payment is credited.
 test('help explains the payment, its confirmation and same-day pickup', () => {
   const html = help();
-  assert.match(faq(html, '¿Cómo pago mi compra?'), /Mercado Pago.*un pago.*precio de contado.*de lista.*2 o 3 cuotas.*precio de lista.*total definitivo/);
+  assert.match(faq(html, '¿Cómo pago mi compra?'), /Mercado Pago.*un pago.*precio de contado.*2 o 3 cuotas.*precio de lista.*total final, con el envío/);
   assert.match(faq(html, '¿Cómo sé que mi pago se acreditó?'), /Mercado Pago acredita.*Pago confirmado.*número de pedido.*No hace falta enviar comprobante/);
-  assert.match(faq(html, '¿Cómo pago mi compra?'), /transferencia.*WhatsApp.*precio de contado/);
+  assert.match(faq(html, '¿Cómo pago mi compra?'), /transferencia, al precio de contado.*WhatsApp/);
   assert.doesNotMatch(html, /comprobante de pago|Informar pago/i);
   const pickup = faq(html, '¿Cuándo puedo retirar mi compra?');
   assert.match(pickup, /lunes a viernes de 17:30 a 20:30 hs, con turno; sábados de 10:30 a 13/);
@@ -97,8 +98,10 @@ test('gift help keeps browsing internal and explicitly identifies the external W
   assert.match(html, /href="\/perfumes"[^>]*>Explorar Perfumes/);
   assert.match(html, /href="\/mates"[^>]*>Explorar Mates/);
   assert.match(html, /href="https:\/\/wa\.me\/[^\"]+" target="_blank" rel="noopener noreferrer"/);
-  assert.match(html, /Consultar regalos.*WhatsApp, abre una pestaña nueva/);
-  assert.doesNotMatch(html, /«Consultar regalos» abre WhatsApp/);
+  assert.match(html, /Consultar por WhatsApp<span class="sr-only"> \(se abre en una pestaña nueva\)/);
+  // Mobile review 31/12: one help block with three actions, and every question has its own link.
+  assert.equal((html.match(/wa\.me/g) ?? []).length, 1);
+  assert.deepEqual([...html.matchAll(/<details id="([^"]+)"/g)].map(match => match[1]), ['pago', 'acreditacion', 'retiro', 'envios', 'plazos', 'seguimiento', 'buscar', 'carrito', 'agotados']);
   assert.equal((html.match(/<summary /g) ?? []).length, 9);
 });
 

@@ -31,7 +31,7 @@ test('the withdrawal form says which field is wrong and clears it on correction'
 });
 
 test('the whole question row opens it, the footer links the catalog and a missing product keeps the season look',()=>{
- assert.match(source('app/ayuda/page.tsx'),/<details key=\{question\} className=\{`\$\{catalogStyles\.panel\} rounded-2xl`\}>/);
+ assert.match(source('components/help-questions.tsx'),/<details key=\{id\} id=\{id\} className=\{`\$\{catalogStyles\.panel\} scroll-mt-4 rounded-2xl`\}/);
  const footer=source('components/site-footer.tsx');
  for(const path of ['/perfumes','/mates','/accesorios'])assert.ok(footer.includes('href="'+path+'"'));
  assert.match(source('app/layout.tsx'),/<SeasonMark \/>/);
