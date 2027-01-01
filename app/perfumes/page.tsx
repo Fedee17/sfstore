@@ -15,6 +15,7 @@ import {
 import { ALL_PERFUMES, matchesPerfumeFilters, perfumeFilterValues, perfumeFiltersByCategory } from "@/lib/catalog/perfume-catalog-filters";
 import { CATALOG_ATTRIBUTE_KEYS } from "@/lib/catalog/attribute-config";
 import { getPublicProductsByCategory } from "@/services/cached-public-catalog";
+import { getCatalogPopularity } from "@/services/product-popularity";
 import { CATALOG_STOCK_OPTIONS, CATALOG_STOCK_PARAM, matchesCatalogStock, orderCatalog, parseCatalogOrder, parseCatalogStock } from "@/lib/catalog/availability-order";
 import { CatalogSortControl } from "@/components/catalog/catalog-sort-control";
 
@@ -55,7 +56,7 @@ export default async function PerfumesPage({ searchParams }: PerfumesPageProps) 
     (category) => category.matchValue === selectedCategory,
   );
   const isArabicCatalog = selectedCategoryItem?.hrefValue === "arabe";
-  const products = await getPublicProductsByCategory("perfumes");
+  const [products, popularity] = await Promise.all([getPublicProductsByCategory("perfumes"), getCatalogPopularity()]);
   const filtersByCategory = perfumeFiltersByCategory(products);
   const order = parseCatalogOrder(params.orden);
   const stock = parseCatalogStock(params[CATALOG_STOCK_PARAM]);
@@ -130,7 +131,7 @@ export default async function PerfumesPage({ searchParams }: PerfumesPageProps) 
             <CatalogActiveFilters items={activeFilters} />
 
             {filteredProducts.length > 0 ? (
-              <ProductGrid products={withPerfumeCardNotes(orderCatalog(filteredProducts, order))} label="Perfume" presentation="catalog" />
+              <ProductGrid products={withPerfumeCardNotes(orderCatalog(filteredProducts, order, popularity))} label="Perfume" presentation="catalog" />
             ) : (
               <CatalogEmptyState title="No encontramos productos con esa combinación." text="Probá sacando algún filtro o volvé a ver toda la categoría." href={cleared.size ? `/perfumes?${cleared}` : "/perfumes"} action="Limpiar filtros" titleAs={showSubtitle ? "h3" : "h2"} />
             )}

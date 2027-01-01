@@ -15,7 +15,7 @@ import * as materoTaxonomy from '../lib/catalog/matero-taxonomy.ts';
 import * as publicVisibility from '../lib/catalog/public-product-visibility.ts';
 import { catalogFrameStubs } from './fixtures/catalog-frame-stubs.mjs';
 import { pageMetadataStubs } from './fixtures/page-render-stubs.mjs';
-import { searchDemandStubs } from './fixtures/search-demand-stubs.mjs';
+import { catalogPopularity, searchDemandStubs } from './fixtures/search-demand-stubs.mjs';
 
 const require = createRequire(import.meta.url);
 function loadFilters(file, modules) {
@@ -260,7 +260,7 @@ test('I3: perfumes and mates read ?orden and order the filtered grid with it', (
   for (const page of ['app/perfumes/page.tsx', 'app/mates/page.tsx']) {
     const source = readFileSync(new URL('../' + page, import.meta.url), 'utf8');
     assert.match(source, /parseCatalogOrder\(params\.orden\)/, page);
-    assert.match(source, /orderCatalog\(filteredProducts, order\)/, page);
+    assert.match(source, /orderCatalog\(filteredProducts, order, popularity\)/, page);
     assert.doesNotMatch(source, /availableFirst\(filteredProducts\)/, page);
     assert.match(source, /<CatalogSortControl /, page);
   }
@@ -288,4 +288,14 @@ test('Accesorios: complete chargers go first among the available products', asyn
 test('I3: a single result shows no order control', async () => {
   const html = (await loadPage('app/perfumes/page.tsx', [item('only', 'Único', 1, { price: 100, transferPrice: 75 })]).run()).html;
   assert.doesNotMatch(html, /data-sort/);
+});
+
+test('every catalog page and the search put the most sold first (owner decision 31/12)', async () => {
+  catalogPopularity.sold = { b: 2 };
+  try {
+    for (const route of ['perfumes', 'mates', 'accesorios', 'buscar']) {
+      const products = [item('a', 'Alfa', 1, { category: route, featured: true }), item('b', 'Beta', 1, { category: route })];
+      assert.deepEqual(ids((await loadPage(`app/${route}/page.tsx`, products).run()).products), ['b', 'a'], route);
+    }
+  } finally { catalogPopularity.sold = {}; }
 });

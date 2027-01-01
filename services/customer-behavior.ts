@@ -3,6 +3,7 @@ import "server-only";
 import { cache } from "react";
 
 import { requireAdminSession } from "@/lib/admin-session";
+import { readAll } from "@/lib/supabase/read-all";
 import { getSupabaseAdminClient } from "@/lib/supabase/server";
 import { commercialDate } from "@/lib/commercial-reporting/periods";
 import { isTestOrder, type FunnelOrder } from "@/lib/catalog/purchase-funnel";
@@ -13,23 +14,7 @@ import {
   type CatalogItem, type ProductMeta, type SoldLine, type ViewRow,
 } from "@/lib/catalog/customer-behavior";
 
-const PAGE = 1000;
-const MAX_ROWS = 50_000;
 const ID_CHUNK = 200;
-
-type Page<T> = (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>;
-
-/** Every row of a paged read; any error or an unexpected size throws, so nothing is cut silently. */
-async function readAll<T>(page: Page<T>, code: string): Promise<T[]> {
-  const rows: T[] = [];
-  for (let from = 0; ; from += PAGE) {
-    const { data, error } = await page(from, from + PAGE - 1);
-    if (error) throw new Error(code);
-    rows.push(...(data ?? []));
-    if ((data ?? []).length < PAGE) return rows;
-    if (rows.length > MAX_ROWS) throw new Error(`${code}_TOO_MANY_ROWS`);
-  }
-}
 
 const chunks = (ids: string[]) => Array.from({ length: Math.ceil(ids.length / ID_CHUNK) }, (_, i) => ids.slice(i * ID_CHUNK, (i + 1) * ID_CHUNK));
 
