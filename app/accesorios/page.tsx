@@ -1,6 +1,7 @@
 import { CatalogFrame, catalogStyles } from "@/components/catalog/catalog-frame";
 import { ProductGrid } from "@/components/product-grid";
 import { getPublicProductsByCategory } from "@/services/cached-public-catalog";
+import { getCatalogPopularity } from "@/services/product-popularity";
 import { connection } from "next/server";
 import { availableFirst } from "@/lib/catalog/availability-order";
 import { publicationAvailable } from "@/lib/products/public-families";
@@ -15,7 +16,8 @@ export const metadata = pageMetadata({
 export default async function AccessoriesPage() {
   await connection(); // Read current stock/catalog at request time, never freeze a build snapshot.
   // Complete chargers first (mobile review 31/12): they were at the bottom, after the loose pieces.
-  const products = availableFirst(await getPublicProductsByCategory("accesorios"));
+  const [catalog, popularity] = await Promise.all([getPublicProductsByCategory("accesorios"), getCatalogPopularity()]);
+  const products = availableFirst(catalog, popularity);
   const sorted = [...products].sort((a, b) => Number(publicationAvailable(b)) - Number(publicationAvailable(a)) || Number(b.kind === "combo") - Number(a.kind === "combo"));
   return <CatalogFrame>
     <section className="storefront-catalog mx-auto max-w-6xl px-5 py-8 sm:px-8">

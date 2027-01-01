@@ -9,6 +9,7 @@ import { withPerfumeCardNotes } from "@/lib/catalog/perfume-card-notes";
 import { CatalogFrame, catalogStyles } from "@/components/catalog/catalog-frame";
 import { searchProductsWithRecovery } from "@/lib/catalog/search";
 import { getPublicCatalog } from "@/services/cached-public-catalog";
+import { getCatalogPopularity } from "@/services/product-popularity";
 import { AnalyticsView } from "@/components/analytics-view";
 import { CatalogSortControl } from "@/components/catalog/catalog-sort-control";
 import { availableWithPhoto, orderCatalog, parseCatalogOrder } from "@/lib/catalog/availability-order";
@@ -30,7 +31,7 @@ export default async function SearchPage({ searchParams }: {
   const params = await searchParams;
   const query = (Array.isArray(params.buscar) ? params.buscar[0] : params.buscar ?? "").trim();
   const order = parseCatalogOrder(params.orden);
-  const catalog = await getPublicCatalog();
+  const [catalog, popularity] = await Promise.all([getPublicCatalog(), getCatalogPopularity()]);
   const { products, recovered } = searchProductsWithRecovery(catalog, query);
   // CONV-02: a search with no results still offers a way on: available products with a photo, featured first.
   const alternatives = products.length ? [] : availableWithPhoto(catalog, alternativesLimit);
@@ -56,7 +57,7 @@ export default async function SearchPage({ searchParams }: {
           {products.length > 1 ? <CatalogSortControl basePath="/buscar" params={{ buscar: query }} order={order} /> : null}
         </div>
         {recovered ? <p className={`${catalogStyles.emptyText} mt-2 text-sm`}>No hubo coincidencias exactas. Te mostramos los productos más parecidos a tu búsqueda.</p> : null}
-        {products.length ? <ProductGrid products={withPerfumeCardNotes(orderCatalog(products, order))} label="Producto" presentation="catalog" /> : (
+        {products.length ? <ProductGrid products={withPerfumeCardNotes(orderCatalog(products, order, popularity))} label="Producto" presentation="catalog" /> : (
           <>
             <div className={`${catalogStyles.panel} mt-8 rounded-2xl p-6`}>
               <h2 className={`${catalogStyles.heading} catalog-subtitle`}>No encontramos productos con esa búsqueda.</h2>

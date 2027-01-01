@@ -20,6 +20,7 @@ import { publicationHasCatalogAttribute } from "@/lib/catalog/perfume-filters";
 import { MATERO_ACCESSORIES_CATEGORY } from "@/lib/catalog/matero-taxonomy";
 import { publicCategoryLabels } from "@/lib/catalog/public-product-visibility";
 import { getPublicProductsByCategory } from "@/services/cached-public-catalog";
+import { getCatalogPopularity } from "@/services/product-popularity";
 import { orderCatalog, parseCatalogOrder } from "@/lib/catalog/availability-order";
 import { CatalogSortControl } from "@/components/catalog/catalog-sort-control";
 
@@ -60,7 +61,7 @@ export default async function MatesPage({ searchParams }: MatesPageProps) {
   const selectedCategoryItem = MATE_CATALOG_CATEGORIES.find(
     (category) => category.matchValue === selectedCategory,
   );
-  const products = await getPublicProductsByCategory("mates");
+  const [products, popularity] = await Promise.all([getPublicProductsByCategory("mates"), getCatalogPopularity()]);
   const categories = mateCategoriesWithProducts(products);
   const filtersByCategory = mateFiltersByCategory(products);
   // Owner decision 01/12: Accesorios materos shows its subcategories as chips instead of the sidebar/mobile sheet.
@@ -153,7 +154,7 @@ export default async function MatesPage({ searchParams }: MatesPageProps) {
             {sortControl ? <div className={subcategoryGroup ? "mb-3" : "mb-3 hidden lg:block"}>{sortControl}</div> : null}
 
             {filteredProducts.length > 0 ? (
-              <ProductGrid products={orderCatalog(filteredProducts, order)} label="Mate" priceMode="compact" presentation="catalog" />
+              <ProductGrid products={orderCatalog(filteredProducts, order, popularity)} label="Mate" priceMode="compact" presentation="catalog" />
             ) : (
               <CatalogEmptyState title="No encontramos productos con esa combinación." text="Probá sacando algún filtro o volvé a ver toda la categoría." href="/mates" action="Limpiar filtros" />
             )}
